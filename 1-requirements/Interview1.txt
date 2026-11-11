@@ -1,0 +1,30 @@
+# Open questions (section 12 of the file):
+
+1. (Q) App name and icon.
+(A) suggest the name, no icon so far
+
+2. (Q) Should underline, subscript, superscript and text colour be supported using HTML tags, or dropped?
+(A) no extra formatting instructions in the eited file except what .MD allows formatting
+
+3. (Q) Ctrl+0 means both "normal paragraph" and "reset zoom". Which should it do?
+(A) normal paragraph
+
+4. (Q) Should other add-on syntaxes be rendered? For example, note boxes (> [!NOTE]), emoji codes, wiki-links ([[…]]) and ==highlight==.
+(A) not now, may be later, only if they are supported by .md standard
+
+5. (Q) Should the interface be English only, or translatable (into which languages)?
+(A) Now English only. Later may add Spanish, other languages
+
+6. (Q) What should the default document look like (e.g. GitHub-style or Word-style), and should users be able to supply their own CSS styling?
+(A) GitHub-style. No own CSS styling
+
+7. (Q) Should new files use Windows (CRLF) or Unix (LF) line endings by default?
+(A) Keep existing. New end-of-lines must be Windows.
+
+8. (Q) Is this for private use or open source (and which license)?
+(A) for private use at the beginning
+
+9. (Q) Should images from the web load automatically, or stay blocked until allowed?
+(A) Stay blocked until allowed.
+
+# Note: Some your proposed features have been rejected by me. In the future, I may want to implement them and/or make the app version for other OS, eg. Linux and MacOS. Make a note of the rejected features to be implemeted later.

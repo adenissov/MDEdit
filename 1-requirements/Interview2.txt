@@ -1,0 +1,13 @@
+I need your suggestions on the answers:
+
+# Three things for you to confirm (section 12)
+
+1. (Q) Name: I suggest MarkQuill, with DownPad and MDPad as alternatives. I haven't checked any of them against existing products.
+(A) The temp working name will be MDEdit, may change later
+
+2. (Q) Line endings: I read your answer as "an existing file keeps its style, including for lines you add; new files use Windows endings". The other reading would give mixed endings inside one file.
+(A) My original intent was as follows: in the scenario "open Windows or Linux file-> press Enter-> Save", the existing end-of-lines remain everywhere except the eol made by pressing Enter: it is made according to Windows rules. Question to you: what is the approach in other widely used editors, how much my one will foll out of the common use style?
+
+
+3. (Q) HTML: you chose HTML support earlier and then ruled out extra formatting. I reconciled these as: HTML already in a file is shown and preserved, but the editor never adds any.
+(A) I am not aware about the curr MD standard. Once it supports HTML tags, let us allow for them. Question to you: are they allowed by the MD standard?
