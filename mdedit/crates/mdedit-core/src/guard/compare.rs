@@ -1,6 +1,6 @@
 //! Comparison of the expected tree with the parse of the output, and where they differ (§4.4 step 3).
 
-use crate::guard::normalize::{normalize, same_but_sid, Current, Norm};
+use crate::guard::normalize::{is_blank_paragraph, normalize, same_but_sid, Current, Norm};
 use crate::model::doc::DocNode;
 
 /// One top-level block of the expected tree whose output does not read back as it should.
@@ -15,9 +15,8 @@ pub struct Mismatch {
 /// Compares two documents block by block. Returns the mismatching top-level blocks of `expected`
 /// (empty when the trees are equal in the sense of §4.7).
 pub fn compare(expected: &DocNode, actual: &DocNode, cur: &Current) -> Vec<Mismatch> {
-    let is_blank = |n: &DocNode| n.ty == "paragraph" && normalize(n, cur, 0).inline.is_empty();
-    let exp: Vec<(usize, &DocNode)> = expected.content.iter().enumerate().filter(|(_, n)| !is_blank(n)).collect();
-    let act: Vec<&DocNode> = actual.content.iter().filter(|n| !is_blank(n)).collect();
+    let exp: Vec<(usize, &DocNode)> = expected.content.iter().enumerate().filter(|(_, n)| !is_blank_paragraph(n)).collect();
+    let act: Vec<&DocNode> = actual.content.iter().filter(|n| !is_blank_paragraph(n)).collect();
     let differs = |e: &DocNode, a: &DocNode| -> Option<Vec<usize>> {
         if same_but_sid(e, a) {
             return None;

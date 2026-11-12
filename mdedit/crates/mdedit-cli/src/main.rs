@@ -23,6 +23,23 @@ fn main() {
     match args.first().map(String::as_str) {
         Some("emit-server") => server::run(),
         Some("roundtrip") => roundtrip(&args[1..]),
+        Some("bench") => {
+            // bench <file>: where the time of an open and of a guarded emit goes.
+            let text: Arc<str> = Arc::from(file(1));
+            let time = |name: &str, f: &mut dyn FnMut()| {
+                let best = (0..5).map(|_| { let t = std::time::Instant::now(); f(); t.elapsed() }).min().unwrap_or_default();
+                println!("{name:28} {:8.1} ms", best.as_secs_f64() * 1000.0);
+            };
+            time("pulldown-cmark events", &mut || drop(mdedit_core::parse::events::parse(&text, 0)));
+            time("convert (events + tree)", &mut || drop(mdedit_core::parse::convert(&text, true, false)));
+            let mut arena = SliceArena::new();
+            time("parse (generation)", &mut || drop(mdedit_core::parse(&mut arena, text.clone())));
+            let g = mdedit_core::parse(&mut arena, text.clone());
+            time("document to JSON", &mut || drop(serde_json::to_string(&g.doc)));
+            let opts = EmitOptions { eol: EolPolicy::Preserve, probes: Vec::new(), dominant: g.eol.dominant(), new_document: false };
+            let delta = opened(&g.doc, 0);
+            time("emit + guard (root opened)", &mut || drop(mdedit_core::emit(&mut arena, &delta, &opts)));
+        }
         Some("emit-delta") => {
             // emit-delta <file> <delta.json>: what a delta of the editor writes (for debugging).
             let mut arena = SliceArena::new();

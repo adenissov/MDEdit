@@ -251,6 +251,11 @@ fn unmark_edges(nodes: Vec<DocNode>, ty: &str) -> Vec<DocNode> {
     out
 }
 
+/// A paragraph that writes nothing: no content, or only spaces (§6.2).
+pub fn is_blank_paragraph(n: &DocNode) -> bool {
+    n.ty == "paragraph" && n.content.iter().all(|c| c.is_text() && !c.has_mark("code") && c.txt().trim_matches([' ', '\t']).is_empty())
+}
+
 /// A list can only be written tight when no item needs a blank line inside it (§4.7).
 pub fn effective_tight(list: &DocNode) -> bool {
     list.flag("tight") && list.content.iter().all(|item| item.content.iter().filter(|c| c.ty == "paragraph" && !c.content.is_empty()).count() <= 1)
@@ -285,7 +290,7 @@ pub fn normalize(n: &DocNode, cur: &Current, index: usize) -> Norm {
             .content
             .iter()
             .enumerate()
-            .filter(|(_, c)| !(c.ty == "paragraph" && prep_inline(&c.content, cur, false).is_empty()))
+            .filter(|(_, c)| !is_blank_paragraph(c))
             .map(|(i, c)| normalize(c, cur, i))
             .collect();
     }
