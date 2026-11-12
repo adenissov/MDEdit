@@ -16,7 +16,7 @@ pub fn find(s: &str, before: Option<char>) -> Vec<(usize, usize, String)> {
             www(rest).map(|n| (n, format!("http://{}", &rest[..n])))
         } else if prev.is_none_or(|c| !c.is_alphanumeric()) && (lower.starts_with("http://") || lower.starts_with("https://") || lower.starts_with("ftp://")) {
             let p = rest.find("://").unwrap() + 3;
-            www_like(&rest[p..]).map(|n| (p + n, rest[..p + n].to_string()))
+            url_like(&rest[p..], true).map(|n| (p + n, rest[..p + n].to_string()))
         } else if b[i] == b'@' {
             email_at(s, i, before)
         } else {
@@ -41,12 +41,12 @@ pub fn find(s: &str, before: Option<char>) -> Vec<(usize, usize, String)> {
 }
 
 fn www(s: &str) -> Option<usize> {
-    www_like(s)
+    url_like(s, false)
 }
 
 /// A valid domain followed by a path, with GFM's trailing-punctuation rules.
-fn www_like(s: &str) -> Option<usize> {
-    let d = domain(s)?;
+fn url_like(s: &str, short: bool) -> Option<usize> {
+    let d = domain(s, short)?;
     let mut end = d + s[d..].find(|c: char| c.is_whitespace() || c == '<').unwrap_or(s.len() - d);
     // trailing punctuation and unbalanced parentheses
     loop {
@@ -72,7 +72,7 @@ fn www_like(s: &str) -> Option<usize> {
 
 /// Length of a valid domain at the start of `s`: segments of alphanumerics, `_`
 /// and `-` separated by `.`, at least one `.`, no `_` in the last two segments.
-fn domain(s: &str) -> Option<usize> {
+fn domain(s: &str, short: bool) -> Option<usize> {
     let mut segs: Vec<&str> = Vec::new();
     let mut end = 0;
     let mut seg_start = 0;
@@ -91,7 +91,7 @@ fn domain(s: &str) -> Option<usize> {
     } else {
         end = seg_start.saturating_sub(1);
     }
-    if segs.len() < 2 || segs.iter().rev().take(2).any(|g| g.contains('_')) {
+    if segs.len() < if short { 1 } else { 2 } || segs.iter().rev().take(2).any(|g| g.contains('_')) {
         return None;
     }
     Some(end)

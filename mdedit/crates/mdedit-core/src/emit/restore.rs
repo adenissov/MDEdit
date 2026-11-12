@@ -212,7 +212,8 @@ fn align(region: &mut [Line], old: &[(&str, Option<Eol>)], dominant: Eol) {
                     let l = &mut region[idx];
                     let (oq, ocol, _) = shape(oc);
                     let (nq, ncol, _) = shape(&l.text);
-                    let same_shape = (oq == nq && (ocol == ncol || l.cont)) || (oq == 0 && l.cont);
+                    let blank = shape(oc).2.is_empty();
+                    let same_shape = (oq == nq && (ocol == ncol || l.cont || blank)) || (oq == 0 && l.cont);
                     if l.restore && same_shape {
                         l.text = oc.to_string();
                         set_end(l, oe, idx == last);

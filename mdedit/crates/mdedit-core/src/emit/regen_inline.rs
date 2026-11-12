@@ -71,17 +71,25 @@ pub fn inlines(nodes: &[Node], cx: &InlCx) -> String {
             out.push_str(&o.0);
             open.push(Open { mark: m, close: o.1, raw: o.2 });
         }
-        let raw = cx.raw || open.iter().any(|o| o.raw);
         let in_link = open.iter().any(|o| o.mark.ty == "link");
         match node.ty.as_str() {
             "text" => {
-                if raw {
+                let code = open.iter().any(|o| o.mark.ty == "code");
+                if code && cx.esc.table {
+                    out.push_str(&text.replace('|', "\\|"));
+                } else if open.iter().any(|o| o.raw) {
                     out.push_str(text);
                 } else {
-                    let before = out.chars().next_back().filter(|&c| c != '\n');
-                    let line_start = out.is_empty() || out.ends_with('\n');
-                    let esc = Esc { link_text: in_link, continuation: !out.is_empty(), ..cx.esc };
-                    out.push_str(&escape(text, before, first_char(nodes.get(i + 1)), line_start, esc));
+                    let s = if cx.raw {
+                        text.to_string()
+                    } else {
+                        let before = out.chars().next_back().filter(|&c| c != '\n');
+                        let line_start = !cx.esc.table && (out.is_empty() || out.ends_with('\n'));
+                        let esc = Esc { link_text: in_link, continuation: !out.is_empty(), ..cx.esc };
+                        escape(text, before, first_char(nodes.get(i + 1)), line_start, esc)
+                    };
+                    // B5: every no-break space MDEdit writes is an entity
+                    out.push_str(&s.replace('\u{a0}', "&nbsp;"));
                 }
             }
             "softbreak" => {
@@ -177,7 +185,6 @@ fn open_mark(m: &Mark, span: &[Node], next: Option<&Node>, out: &str, cx: &InlCx
 
 fn link(m: &Mark, span: &[Node], before: Option<char>, cx: &InlCx) -> (String, String, bool) {
     let href = m.str_attr("href");
-    let title = m.opt_str("title").unwrap_or("");
     let text = span_text(span);
     let plain = span.len() == 1 && span[0].is_text() && span[0].marks.len() == 1;
     match m.str_attr("form") {
@@ -192,10 +199,7 @@ fn link(m: &Mark, span: &[Node], before: Option<char>, cx: &InlCx) -> (String, S
         }
         form @ ("full" | "collapsed" | "shortcut") => {
             let label = m.str_attr("label");
-            if let Some((h, t)) = cx.defs.get(&norm_label(label))
-                && h == href
-                && t == title
-            {
+            if cx.defs.contains_key(&norm_label(label)) {
                 let same = norm_label(&text) == norm_label(label);
                 let close = match form {
                     "collapsed" if same => "][]".to_string(),

@@ -140,6 +140,13 @@ impl Builder<'_> {
             }
             return;
         }
+        self.span(s, e);
+        self.top().inl.push(n);
+    }
+
+    /// Inline syntax from s to e: a tight list item's text has no paragraph event,
+    /// so the first inline event opens one, and every inline event extends it.
+    fn span(&mut self, s: usize, e: usize) {
         if !self.top().textblock() {
             let mut p = Pb::new("paragraph", (s, e));
             p.implicit = true;
@@ -147,14 +154,13 @@ impl Builder<'_> {
         }
         let top = self.top();
         top.raw.1 = top.raw.1.max(e);
-        top.inl.push(n);
     }
 
     fn event(&mut self, ev: Event, s: usize, e: usize) {
         let t = self.t;
         match ev {
             Event::Start(tag) => self.start(tag, s, e),
-            Event::End(tag) => self.end(tag),
+            Event::End(tag) => self.end(tag, e),
             Event::Text(x) => {
                 if matches!(self.top().ty, "code_block") && self.image.is_none() {
                     self.top().code.push_str(&x);
@@ -217,7 +223,10 @@ impl Builder<'_> {
             }
             return;
         }
-        let mark = |m: Mark, this: &mut Self| this.marks.push(m);
+        let mark = |m: Mark, this: &mut Self| {
+            this.span(s, s);
+            this.marks.push(m)
+        };
         match tag {
             Tag::Paragraph => {
                 self.close_implicit();
@@ -314,7 +323,7 @@ impl Builder<'_> {
         }
     }
 
-    fn end(&mut self, tag: TagEnd) {
+    fn end(&mut self, tag: TagEnd, e: usize) {
         if let Some(img) = &mut self.image {
             if matches!(tag, TagEnd::Image) {
                 if img.depth == 0 {
@@ -330,6 +339,7 @@ impl Builder<'_> {
         }
         match tag {
             TagEnd::Emphasis | TagEnd::Strong | TagEnd::Strikethrough | TagEnd::Link => {
+                self.span(e, e);
                 self.marks.pop();
             }
             TagEnd::Image | TagEnd::Superscript | TagEnd::Subscript | TagEnd::MetadataBlock(_) => {}

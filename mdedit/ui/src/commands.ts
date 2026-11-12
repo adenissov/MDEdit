@@ -40,20 +40,55 @@ const once = (state: EditorState, select: Selection | null, cmd: Cmd) => chain(s
 const at = (state: EditorState, pos: number) => TextSelection.create(state.doc, pos);
 const range = (state: EditorState, from: number, to: number) => TextSelection.create(state.doc, from, to);
 
-/** Typing over a range (`type`, `replace`): text inherits the marks at the start (§5.2). */
+/** Typing over a range (`type`, `replace`): typed text takes the marks of the
+ * first character it replaces (so retyping a link's whole text keeps the link),
+ * or the marks at the caret. */
 export function typeText(state: EditorState, from: number, to: number, text: string): Transaction {
   const tr = state.tr.setSelection(range(state, from, to));
-  if (text) tr.insertText(text);
-  else tr.deleteSelection();
+  if (!text) return closeHistory(tr.deleteSelection());
+  const marks = from < to ? state.doc.nodeAt(from)?.marks ?? [] : state.storedMarks ?? state.doc.resolve(from).marks();
+  tr.replaceSelectionWith(schema.text(text, marks), false);
+  syncAutolink(tr, from);
   return closeHistory(tr);
+}
+
+/** The text of an autolink is also its destination (§5.2): after an edit inside
+ * one, its href follows the text and the form (`<…>` or bare) stays. */
+function syncAutolink(tr: Transaction, pos: number) {
+  const $p = tr.doc.resolve(pos);
+  const parent = $p.parent;
+  const start = $p.start();
+  const hit = parent.childAfter($p.parentOffset).node?.marks.find((m) => m.type === M.link && (m.attrs.form === "autolink" || m.attrs.form === "bare"));
+  if (!hit) return;
+  // the run of text carrying this link mark around `pos`
+  const runs: { a: number; b: number; text: string }[] = [];
+  let open = false;
+  parent.forEach((c, off) => {
+    if (c.isText && hit.isInSet(c.marks)) {
+      if (!open) runs.push({ a: start + off, b: 0, text: "" });
+      const r = runs[runs.length - 1];
+      r.b = start + off + c.nodeSize;
+      r.text += c.text;
+      open = true;
+    } else open = false;
+  });
+  const run = runs.find((r) => r.a <= pos && pos <= r.b);
+  if (!run) return;
+  const { a, b, text } = run;
+  const href = /^[^\s@/:]+@[^\s@]+$/.test(text) ? `mailto:${text}` : text;
+  if (href !== hit.attrs.href) tr.removeMark(a, b, M.link).addMark(a, b, M.link.create({ ...hit.attrs, href }));
 }
 
 export const enter = (state: EditorState, pos: number) =>
   once(state, at(state, pos), chainCommands(splitListItem(N.list_item), newlineInCode, createParagraphNear, liftEmptyBlock, splitBlock));
 
+/** A hard line break; spaces before it would be left at the end of the line. */
 export function shiftEnter(state: EditorState, pos: number): Transaction {
-  const tr = state.tr.setSelection(at(state, pos)).replaceSelectionWith(N.hard_break.create());
-  return closeHistory(tr.scrollIntoView());
+  const $p = state.doc.resolve(pos);
+  const ws = /[ \t]*$/.exec($p.parent.textBetween(0, $p.parentOffset, undefined, "\ufffc"))![0].length;
+  const tr = state.tr.delete(pos - ws, pos);
+  tr.setSelection(TextSelection.create(tr.doc, pos - ws));
+  return closeHistory(tr.replaceSelectionWith(N.hard_break.create()));
 }
 
 /** Backspace or Delete pressed `count` times at `pos`. */
@@ -335,9 +370,10 @@ export function replaceRanges(state: EditorState, ranges: [number, number][], by
   if (!ranges.length) return null;
   const tr = state.tr;
   for (const [from, to] of [...ranges].sort((a, b) => b[0] - a[0])) {
-    const marks: readonly Mark[] = state.doc.resolve(from).marksAcross(state.doc.resolve(to)) ?? [];
+    const marks: readonly Mark[] = state.doc.nodeAt(from)?.marks ?? [];
     if (by) tr.replaceWith(from, to, schema.text(by, marks));
     else tr.delete(from, to);
+    syncAutolink(tr, from);
   }
   return closeHistory(tr);
 }

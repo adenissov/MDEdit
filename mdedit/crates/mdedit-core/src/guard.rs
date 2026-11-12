@@ -4,6 +4,7 @@
 //! around math are normalized, lists compare by effective tightness, and a
 //! footnote reference without a definition is its literal text.
 
+use crate::arena::norm_label;
 use crate::model::Node;
 use crate::parse;
 use serde_json::{Map, Value, json};
@@ -11,12 +12,24 @@ use std::collections::HashSet;
 
 pub struct Norm {
     pub footnotes: HashSet<String>,
+    /// Labels of the link reference definitions: a reference link whose label
+    /// resolves is compared by label (§4.7).
+    pub labels: HashSet<String>,
 }
 
 impl Norm {
     pub fn of(doc: &Node) -> Norm {
         let footnotes = doc.content.iter().filter(|k| k.ty == "footnote_def").map(|k| k.str_attr("label").to_string()).collect();
-        Norm { footnotes }
+        let mut md = String::new();
+        for k in doc.content.iter().filter(|k| k.ty == "link_defs") {
+            md.push_str(k.str_attr("src"));
+            md.push_str("
+
+");
+        }
+        let p = pulldown_cmark::Parser::new_ext(&md, parse::options());
+        let labels = p.reference_definitions().iter().map(|(l, _)| norm_label(l)).collect();
+        Norm { footnotes, labels }
     }
 
     pub fn node(&self, n: &Node) -> Value {
@@ -66,6 +79,9 @@ impl Norm {
             .marks
             .iter()
             .map(|m| match m.ty.as_str() {
+                "link" if matches!(m.str_attr("form"), "full" | "collapsed" | "shortcut") && self.labels.contains(&norm_label(m.str_attr("label"))) => {
+                    json!({"type": "link", "label": norm_label(m.str_attr("label"))})
+                }
                 "link" => json!({"type": "link", "href": m.str_attr("href"), "title": m.opt_str("title").unwrap_or("")}),
                 "underline" => json!({"type": "underline", "tag": m.str_attr("tag")}),
                 t => json!({"type": t}),
@@ -121,7 +137,7 @@ pub fn reads_back(md: &str, defs_md: &str, expected: &Node, cell: bool) -> bool 
     let text = if defs_md.is_empty() { md.to_string() } else { format!("{md}\n\n{defs_md}") };
     let g = parse::parse(text.into(), 0);
     let Some(first) = g.doc.content.first() else { return false };
-    let norm = Norm { footnotes: g.doc.content.iter().filter(|k| k.ty == "footnote_def").map(|k| k.str_attr("label").to_string()).collect() };
+    let norm = Norm::of(&g.doc);
     if cell {
         let got = first.content.get(1).and_then(|r| r.content.first());
         return first.ty == "table" && got.is_some_and(|c| norm.content(&c.content) == norm.content(&expected.content));

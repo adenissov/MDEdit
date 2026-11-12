@@ -101,6 +101,13 @@ pub fn emit(arena: &Arena, delta: &Node, opts: &EmitOptions) -> Emitted {
         if bad.is_empty() {
             return Emitted { text, warnings: em.warnings, passes: pass + 1 };
         }
+        if std::env::var_os("MDEDIT_GUARD_DEBUG").is_some() {
+            let (ne, na) = (guard::Norm::of(&expected), guard::Norm::of(&parsed.doc));
+            eprintln!("guard pass {pass}: blocks {bad:?} differ in {text:?}");
+            for &i in &bad {
+                eprintln!("  expected {}\n  actual   {}", ne.node(&expected.content[i]), parsed.doc.content.get(i).map_or("-".into(), |n| na.node(n).to_string()));
+            }
+        }
         if best.as_ref().is_none_or(|b| bad.len() < b.0) {
             best = Some((bad.len(), text, em.warnings));
         }

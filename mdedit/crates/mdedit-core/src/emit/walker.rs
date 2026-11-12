@@ -134,6 +134,8 @@ impl<'a> Em<'a> {
 
     pub fn children(&mut self, parent: &'a Node, kids: &'a [Node], pe: Option<Ent<'a>>, ctx: &Ctx, top: bool) -> Option<Prev<'a>> {
         let mut prev: Option<Prev<'a>> = None;
+        let mut lc = parent.is_list().then(|| self.list_cx(parent, false));
+        let tf = (parent.ty == "table").then(|| self.table_fmt(parent, &[]));
         for (i, kid) in kids.iter().enumerate() {
             if top {
                 self.top = i;
@@ -170,6 +172,9 @@ impl<'a> Em<'a> {
             }
             // body
             let mut written = Prev { node, entry: e.map(|(g, x)| (g.id, x)), list_char: None, unclosed: None };
+            if let (Some(lc), Some(_)) = (lc.as_mut(), e) {
+                self.marker(e, lc);
+            }
             match e {
                 Some((g, x)) if keep && !self.links_changed(node) => self.keep(node, g, x, ctx, prev.as_ref(), &mut written),
                 Some((g, x)) if !keep && node.is_container() && self.recursable(node, g, x) => {
@@ -181,11 +186,18 @@ impl<'a> Em<'a> {
                     self.children(node, &kid.content, Some((g, x)), &c, false);
                     written.list_char = list_char(node, Some((g, x)));
                 }
+                _ if lc.is_some() => self.item(node, None, ctx, lc.as_mut().unwrap()),
+                _ if tf.is_some() => {
+                    let f = tf.as_ref().unwrap();
+                    let cells = self.cells(node, f.cols);
+                    self.out.gen_(&f.row(&cells));
+                }
                 _ => {
                     let switch = self.adjacent_list(node, prev.as_ref());
                     let fence = prev.as_ref().is_some_and(|p| p.node.is_list());
                     self.block(node, ctx, switch, fence, Some(i));
-                    written.list_char = list_char(node, self.hint_of(node)).map(|c| if switch { other_bullet(c) } else { c });
+                    let c = list_char(node, self.hint_of(node)).or(node.is_list().then(|| self.default_list_char(node)));
+                    written.list_char = c.map(|c| if switch { other_bullet(c) } else { c });
                 }
             }
             prev = Some(written);
@@ -321,17 +333,14 @@ impl<'a> Em<'a> {
         if n.ty == "ordered_list" { self.style.delim } else { self.style.bullet }
     }
 
-    /// B12: a kept block whose reference links no longer resolve to the same target.
+    /// B12: a kept block with a reference link whose definition is gone.
     fn links_changed(&self, n: &Node) -> bool {
         if !self.defs_changed {
             return false;
         }
         fn walk(n: &Node, defs: &Defs) -> bool {
             let bad = n.marks.iter().any(|m| {
-                m.ty == "link" && matches!(m.str_attr("form"), "full" | "collapsed" | "shortcut") && {
-                    let d = defs.get(&crate::arena::norm_label(m.str_attr("label")));
-                    d.is_none_or(|(h, t)| h != m.str_attr("href") || t != m.opt_str("title").unwrap_or(""))
-                }
+                m.ty == "link" && matches!(m.str_attr("form"), "full" | "collapsed" | "shortcut") && !defs.contains_key(&crate::arena::norm_label(m.str_attr("label")))
             });
             bad || n.content.iter().any(|c| walk(c, defs))
         }

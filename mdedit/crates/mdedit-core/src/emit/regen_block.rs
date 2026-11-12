@@ -226,141 +226,201 @@ impl<'a> Em<'a> {
         self.kids(&n.content, &c, &|_, _| format!("\n{blank}\n"));
     }
 
+    pub fn list_cx(&self, n: &Node, switch: bool) -> ListCx {
+        let le = self.hint_of(n);
+        let ch = list_char(n, le).unwrap_or(self.default_list_char(n));
+        ListCx {
+            ordered: n.ty == "ordered_list",
+            ch: if switch { switch_char(ch) } else { ch },
+            ones: le.map_or(self.style.ones, |(g, x)| g.entries[x].hint.ones),
+            tight: n.bool_attr("tight").unwrap_or(true),
+            start: n.int_attr("start").unwrap_or(1),
+            number: None,
+            col_prev: None,
+        }
+    }
+
+    /// The marker of the next item: its own when it is in place (B3: never
+    /// renumbered), else numbered from the item before it (B10).
+    pub fn marker(&self, home: Option<Ent<'a>>, lc: &mut ListCx) -> (String, usize) {
+        let (m, col) = match home.and_then(|(g, x)| g.entries[x].hint.marker.clone().map(|m| (m, g.entries[x].hint.content_col))) {
+            Some((m, col)) => {
+                if lc.ordered {
+                    lc.number = m[..m.len() - 1].parse().ok().or(lc.number);
+                }
+                (format!("{}{}", &m[..m.len() - 1], lc.ch), col)
+            }
+            None => {
+                let n = match lc.number {
+                    None => lc.start,
+                    Some(p) if lc.ones => p,
+                    Some(p) => p + 1,
+                };
+                lc.number = Some(n);
+                let m = if lc.ordered { format!("{n}{}", lc.ch) } else { lc.ch.to_string() };
+                let col = match lc.col_prev {
+                    Some((len, col)) if len == m.len() => col,
+                    _ => m.len() + self.style.marker_gap,
+                };
+                (m, col)
+            }
+        };
+        lc.col_prev = Some((m.len(), col));
+        (m, col)
+    }
+
+    /// One list item: marker, task box and content (the separator is the caller's).
+    pub fn item(&mut self, item: &'a Node, home: Option<Ent<'a>>, ctx: &Ctx, lc: &mut ListCx) {
+        let item = self.node_of(item);
+        let (marker, col) = self.marker(home, lc);
+        let mut c = ctx.clone();
+        c.prefix.push_str(&" ".repeat(col));
+        c.tight = lc.tight;
+        let empty = item.content.len() == 1 && item.content[0].ty == "paragraph" && item.content[0].content.is_empty() && item.bool_attr("checked").is_none();
+        if empty {
+            self.out.gen_(&marker);
+            return;
+        }
+        self.out.gen_(&format!("{marker}{}", " ".repeat(col.saturating_sub(marker.len()).max(1))));
+        if let Some(chk) = item.bool_attr("checked") {
+            self.out.gen_(if chk { "[x] " } else { "[ ] " });
+        }
+        let tight = lc.tight;
+        self.kids(&item.content, &c, &|p, k| if tight && !(p.ty == "paragraph" && k.ty == "paragraph") && k.ty != "code_block" { "\n".into() } else { format!("\n{}\n", c.prefix.trim_end()) });
+    }
+
     fn list(&mut self, n: &'a Node, ctx: &Ctx, switch: bool) {
         let le = self.hint_of(n);
-        let ordered = n.ty == "ordered_list";
-        let tight = n.bool_attr("tight").unwrap_or(true);
-        let ch = list_char(n, le).unwrap_or(self.default_list_char(n));
-        let ch = if switch { switch_char(ch) } else { ch };
-        let ones = le.map_or(self.style.ones, |(g, x)| g.entries[x].hint.ones);
-        let mut number: i64 = n.int_attr("start").unwrap_or(1);
-        let mut col_prev: Option<(usize, usize)> = None;
+        let mut lc = self.list_cx(n, switch);
         let blank = ctx.prefix.trim_end().to_string();
         for (i, item) in n.content.iter().enumerate() {
             let (item, _, ie) = self.resolve(item);
             let home: Option<Ent> = ie.filter(|(g, x)| le.is_some_and(|(lg, lx)| lg.id == g.id && g.entries[*x].parent == Some(lx)));
             if i > 0 {
-                self.out.gen_(&if tight { "\n".to_string() } else { format!("\n{blank}\n") });
+                self.out.gen_(&if lc.tight { "\n".to_string() } else { format!("\n{blank}\n") });
                 self.out.gen_(&ctx.prefix);
             }
-            let (marker, col) = match home.and_then(|(g, x)| g.entries[x].hint.marker.clone().map(|m| (m, g.entries[x].hint.content_col))) {
-                Some((m, col)) => {
-                    if ordered {
-                        number = m[..m.len() - 1].parse().unwrap_or(number);
-                    }
-                    let m = format!("{}{ch}", &m[..m.len() - 1]);
-                    (m, col)
-                }
-                None => {
-                    if ordered && i > 0 && !ones {
-                        number += 1;
-                    }
-                    let m = if ordered { format!("{number}{ch}") } else { ch.to_string() };
-                    let col = match col_prev {
-                        Some((len, col)) if len == m.len() => col,
-                        _ => m.len() + self.style.marker_gap,
-                    };
-                    (m, col)
-                }
-            };
-            col_prev = Some((marker.len(), col));
-            let mut c = ctx.clone();
-            c.prefix.push_str(&" ".repeat(col));
-            c.tight = tight;
-            let empty = item.content.len() == 1 && item.content[0].ty == "paragraph" && item.content[0].content.is_empty() && item.bool_attr("checked").is_none();
-            if empty {
-                self.out.gen_(&marker);
-                continue;
-            }
-            self.out.gen_(&format!("{marker}{}", " ".repeat(col.saturating_sub(marker.len()).max(1))));
-            if let Some(chk) = item.bool_attr("checked") {
-                self.out.gen_(if chk { "[x] " } else { "[ ] " });
-            }
-            self.kids(&item.content, &c, &|p, k| if tight && !(p.ty == "paragraph" && k.ty == "paragraph") && k.ty != "code_block" { "\n".into() } else { format!("\n{}\n", c.prefix.trim_end()) });
+            self.item(item, home, ctx, &mut lc);
         }
     }
 
-    fn table(&mut self, n: &'a Node, ctx: &Ctx) {
+    /// The cell texts of a row written from the model.
+    pub fn cells(&mut self, row: &Node, cols: usize) -> Vec<String> {
+        row.content.iter().take(cols).map(|c| cell_pad(&self.inline_text(c, Kind::Cell, |s| s.to_string()))).collect()
+    }
+
+    /// The style a table's rows are written in (B10: per table; default outer
+    /// pipes, one space, aligned). `rows` gives the widths of a new or reshaped table.
+    pub fn table_fmt(&self, n: &Node, rows: &[Vec<String>]) -> TableFmt {
         let te = self.hint_of(n);
         let aligns: Vec<String> = n.attrs.get("aligns").and_then(|a| a.as_array()).map(|a| a.iter().map(|v| v.as_str().unwrap_or("").to_string()).collect()).unwrap_or_default();
         let cols = aligns.len().max(1);
         let st = te.and_then(|(g, x)| g.entries[x].hint.table.clone());
         let same_shape = te.is_some_and(|(g, x)| g.node(x).attrs.get("aligns") == n.attrs.get("aligns"));
         let (pipes, padded, aligned) = st.as_ref().map_or((true, true, true), |s| (s.pipes || cols == 1, s.padded, s.aligned));
-        // cell texts of the rows that are written from the model
-        let mut rows: Vec<Option<Vec<String>>> = Vec::new();
-        let mut keep: Vec<Option<Ent>> = Vec::new();
-        for r in &n.content {
-            let (row, kept, re) = self.resolve(r);
-            let home = re.filter(|(g, x)| te.is_some_and(|(tg, tx)| tg.id == g.id && g.entries[*x].parent == Some(tx)));
-            if kept && home.is_some() && same_shape {
-                rows.push(None);
-                keep.push(home);
-            } else {
-                let cells = row.content.iter().take(cols).map(|c| self.inline_text(c, Kind::Cell, |s| s.to_string())).map(|s| cell_pad(&s)).collect::<Vec<_>>();
-                rows.push(Some(cells));
-                keep.push(None);
-            }
-        }
-        let widths: Vec<usize> = (0..cols)
+        let widths = (0..cols)
             .map(|c| match &st {
                 Some(s) if same_shape && s.widths.len() == cols => s.widths[c],
-                _ => rows.iter().flatten().filter_map(|r| r.get(c)).map(|t| UnicodeWidthStr::width(t.as_str())).max().unwrap_or(0).max(3),
+                _ => rows.iter().filter_map(|r| r.get(c)).map(|t| UnicodeWidthStr::width(t.as_str())).max().unwrap_or(0).max(3),
             })
             .collect();
-        let fmt = |cells: &[String]| -> String {
-            let parts: Vec<String> = (0..cols)
-                .map(|c| {
-                    let t = cells.get(c).cloned().unwrap_or_default();
-                    let t = if aligned {
-                        let pad = widths[c].saturating_sub(UnicodeWidthStr::width(t.as_str()));
-                        match aligns[c].as_str() {
-                            "right" => format!("{}{t}", " ".repeat(pad)),
-                            "center" => format!("{}{t}{}", " ".repeat(pad / 2), " ".repeat(pad - pad / 2)),
-                            _ => format!("{t}{}", " ".repeat(pad)),
-                        }
-                    } else {
-                        t
-                    };
-                    if padded { format!(" {t} ") } else { t }
-                })
-                .collect();
-            let row = parts.join("|");
-            if pipes { format!("|{row}|") } else { row.trim().to_string() }
-        };
-        let delim = match &st {
-            Some(s) if same_shape => s.delim_row.clone(),
-            _ => {
-                let cells: Vec<String> = (0..cols)
-                    .map(|c| {
-                        let w = if aligned { widths[c] } else { 3 };
-                        match aligns[c].as_str() {
-                            "left" => format!(":{}", "-".repeat(w.saturating_sub(1).max(2))),
-                            "right" => format!("{}:", "-".repeat(w.saturating_sub(1).max(2))),
-                            "center" => format!(":{}:", "-".repeat(w.saturating_sub(2).max(1))),
-                            _ => "-".repeat(w),
-                        }
-                    })
-                    .collect();
-                fmt_delim(&cells, pipes, padded)
+        let delim = st.filter(|_| same_shape).map(|s| s.delim_row);
+        TableFmt { cols, aligns, pipes, padded, aligned, widths, delim, same_shape }
+    }
+
+    fn table(&mut self, n: &'a Node, ctx: &Ctx) {
+        let te = self.hint_of(n);
+        let cols = n.attrs.get("aligns").and_then(|a| a.as_array()).map_or(1, |a| a.len().max(1));
+        let same_shape = te.is_some_and(|(g, x)| g.node(x).attrs.get("aligns") == n.attrs.get("aligns"));
+        // rows kept in place are copied; the others are written from the model
+        let mut rows: Vec<Result<Vec<String>, Ent>> = Vec::new();
+        for r in &n.content {
+            let (row, kept, re) = self.resolve(r);
+            match re.filter(|(g, x)| kept && same_shape && te.is_some_and(|(tg, tx)| tg.id == g.id && g.entries[*x].parent == Some(tx))) {
+                Some(e) => rows.push(Err(e)),
+                None => rows.push(Ok(self.cells(row, cols))),
             }
-        };
-        for (i, (r, k)) in rows.iter().zip(&keep).enumerate() {
+        }
+        let written: Vec<Vec<String>> = rows.iter().filter_map(|r| r.as_ref().ok().cloned()).collect();
+        let f = self.table_fmt(n, &written);
+        for (i, r) in rows.iter().enumerate() {
             if i > 0 {
                 self.out.gen_(&format!("\n{}", ctx.prefix));
             }
-            match (r, k) {
-                (Some(cells), _) => self.out.gen_(&fmt(cells)),
-                (None, Some((g, x))) => {
+            match r {
+                Ok(cells) => self.out.gen_(&f.row(cells)),
+                Err((g, x)) => {
                     let e = &g.entries[*x];
                     self.out.verb(g, e.start, e.end);
                 }
-                _ => {}
             }
             if i == 0 {
-                self.out.gen_(&format!("\n{}{delim}", ctx.prefix));
+                self.out.gen_(&format!("\n{}{}", ctx.prefix, f.delim_row()));
             }
         }
+    }
+}
+
+/// Numbering and marker state while the items of one list are written.
+pub struct ListCx {
+    ordered: bool,
+    ch: char,
+    ones: bool,
+    pub tight: bool,
+    start: i64,
+    number: Option<i64>,
+    col_prev: Option<(usize, usize)>,
+}
+
+pub struct TableFmt {
+    pub cols: usize,
+    aligns: Vec<String>,
+    pipes: bool,
+    padded: bool,
+    aligned: bool,
+    widths: Vec<usize>,
+    delim: Option<String>,
+    pub same_shape: bool,
+}
+
+impl TableFmt {
+    pub fn row(&self, cells: &[String]) -> String {
+        let parts: Vec<String> = (0..self.cols)
+            .map(|c| {
+                let t = cells.get(c).cloned().unwrap_or_default();
+                let t = if self.aligned {
+                    let pad = self.widths[c].saturating_sub(UnicodeWidthStr::width(t.as_str()));
+                    match self.aligns[c].as_str() {
+                        "right" => format!("{}{t}", " ".repeat(pad)),
+                        "center" => format!("{}{t}{}", " ".repeat(pad / 2), " ".repeat(pad - pad / 2)),
+                        _ => format!("{t}{}", " ".repeat(pad)),
+                    }
+                } else {
+                    t
+                };
+                if self.padded { format!(" {t} ") } else { t }
+            })
+            .collect();
+        let row = parts.join("|");
+        if self.pipes { format!("|{row}|") } else { row.trim().to_string() }
+    }
+
+    pub fn delim_row(&self) -> String {
+        if let Some(d) = &self.delim {
+            return d.clone();
+        }
+        let cells: Vec<String> = (0..self.cols)
+            .map(|c| {
+                let w = if self.aligned { self.widths[c] } else { 3 };
+                match self.aligns[c].as_str() {
+                    "left" => format!(":{}", "-".repeat(w.saturating_sub(1).max(2))),
+                    "right" => format!("{}:", "-".repeat(w.saturating_sub(1).max(2))),
+                    "center" => format!(":{}:", "-".repeat(w.saturating_sub(2).max(1))),
+                    _ => "-".repeat(w),
+                }
+            })
+            .collect();
+        fmt_delim(&cells, self.pipes, self.padded)
     }
 }
 
