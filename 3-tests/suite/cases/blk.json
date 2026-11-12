@@ -97,7 +97,8 @@
       "C-BLK-003"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-5"
     ],
     "behaviours": [
       "B10",
@@ -153,7 +154,8 @@
       "C-BLK-004"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-5"
     ],
     "behaviours": [
       "B5"
@@ -204,7 +206,8 @@
     ],
     "requirements": [
       "F-5",
-      "MD-5"
+      "MD-5",
+      "CMD-5"
     ],
     "behaviours": [
       "B5",
@@ -251,7 +254,8 @@
     ],
     "requirements": [
       "F-5",
-      "MD-5"
+      "MD-5",
+      "CMD-5"
     ],
     "behaviours": [
       "B5",
@@ -298,7 +302,8 @@
     ],
     "requirements": [
       "F-5",
-      "MD-5"
+      "MD-5",
+      "CMD-5"
     ],
     "behaviours": [
       "B5",
@@ -345,7 +350,8 @@
     ],
     "requirements": [
       "F-5",
-      "F-6"
+      "F-6",
+      "CMD-5"
     ],
     "behaviours": [
       "B5",
@@ -396,7 +402,8 @@
       "A-BLK-005"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-5"
     ],
     "behaviours": [
       "B5"
@@ -501,7 +508,8 @@
     ],
     "requirements": [
       "F-5",
-      "F-6"
+      "F-6",
+      "CMD-17"
     ],
     "behaviours": [
       "B10",
@@ -561,7 +569,8 @@
     "requirements": [
       "F-5",
       "MD-3",
-      "F-6"
+      "F-6",
+      "CMD-17"
     ],
     "behaviours": [
       "B14",
@@ -665,9 +674,10 @@
       "F-5"
     ],
     "behaviours": [
-      "B11"
+      "B11",
+      "B2"
     ],
-    "rationale": "With the paragraph gone, two tight \"-\" lists become one loose list. B11 keeps adjacent lists apart by switching the marker. \"should\": this needs a change outside the deleted block, which B2 forbids (see specification questions).",
+    "rationale": "With the paragraph gone, two tight \"-\" lists become one loose list. B2 (v1.2, Q3): meaning wins, and the smallest change to the neighbour is allowed: the later list switches its marker (B11). The first list keeps its bytes.",
     "input": {
       "text": "- a\n- b\n\ntext\n\n- c\n- d\n"
     },
@@ -687,11 +697,24 @@
       {
         "check": "equivalent_to",
         "markdown": "- a\n- b\n\n* c\n* d\n",
-        "strength": "should"
+        "strength": "must"
       },
       {
         "check": "not_contains",
         "text": "text",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "^- a\\n- b\\n\\n+\\* c\\n\\* d\\n$",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          7
+        ],
         "strength": "must"
       }
     ]
@@ -704,7 +727,8 @@
     ],
     "requirements": [
       "F-4",
-      "F-6"
+      "F-6",
+      "CMD-16"
     ],
     "behaviours": [
       "B7",
@@ -968,7 +992,8 @@
       "C-BLK-005"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-5"
     ],
     "behaviours": [
       "B5"
@@ -1014,7 +1039,8 @@
       "C-BLK-006"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-5"
     ],
     "behaviours": [
       "B5"
@@ -1252,7 +1278,8 @@
     ],
     "requirements": [
       "MD-3",
-      "F-4"
+      "F-4",
+      "CMD-23"
     ],
     "behaviours": [
       "B7",
@@ -1315,7 +1342,8 @@
     ],
     "requirements": [
       "MD-3",
-      "F-5"
+      "F-5",
+      "CMD-5"
     ],
     "behaviours": [
       "B2",
@@ -1517,7 +1545,7 @@
       "B1",
       "B8"
     ],
-    "rationale": "There is nothing after the caret. The document content is unchanged, so the trailing spaces and the file end should come back as they were.",
+    "rationale": "There is nothing after the caret, so the content is unchanged. B1 (v1.2, Q19): the original bytes are written, trailing spaces and file end included.",
     "input": {
       "text": "one\n\ntwo  \n"
     },
@@ -1539,7 +1567,7 @@
     "expect": [
       {
         "check": "bytes_equal_input",
-        "strength": "should"
+        "strength": "must"
       },
       {
         "check": "equivalent_to",
@@ -1561,7 +1589,7 @@
       "B6",
       "B16"
     ],
-    "rationale": "A level-3 heading has no Setext form and \"<br>\" is not among the tags the editor may write outside a table, so B6 applies: the save is not refused and no text is lost. \"should\" for the warning: the editor model may not allow a break in a heading at all.",
+    "rationale": "A level-3 heading has no Setext form and \"<br>\" is not among the tags the editor may write outside a table, so B6 applies: the save is not refused, no text is lost, and a fidelity warning is reported (B6 (a), v1.2, Q10).",
     "input": {
       "text": "### Alpha beta\n\ntext\n"
     },
@@ -1608,7 +1636,7 @@
       {
         "check": "fidelity_warning",
         "value": true,
-        "strength": "should"
+        "strength": "must"
       }
     ]
   },
@@ -1619,7 +1647,9 @@
       "A-BLK-021"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-1",
+      "CMD-6"
     ],
     "behaviours": [
       "B6"
@@ -1675,13 +1705,14 @@
     ],
     "requirements": [
       "F-5",
-      "F-6"
+      "F-6",
+      "CMD-5"
     ],
     "behaviours": [
       "B5",
       "B6"
     ],
-    "rationale": "An ATX heading is one line and level 3 has no Setext form, so B5 (never re-wrap) cannot be met; B6 says save the closest text and warn. Catches a refused save or a dropped second line.",
+    "rationale": "An ATX heading is one line and level 3 has no Setext form, so B5 (never re-wrap) cannot be met; B6 says save the closest text and warn (B6 (a), v1.2, Q10). Catches a refused save, a dropped second line or a missing warning.",
     "input": {
       "text": "First line\nsecond line\n\nAfter.\n"
     },
@@ -1730,7 +1761,123 @@
       {
         "check": "fidelity_warning",
         "value": true,
-        "strength": "should"
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-BLK-035",
+    "title": "Deleting the paragraph between a list and an indented code block",
+    "provenance": [
+      "v1.2"
+    ],
+    "requirements": [
+      "F-5",
+      "CM-6",
+      "CM-8"
+    ],
+    "behaviours": [
+      "B2",
+      "B6",
+      "B10"
+    ],
+    "rationale": "Without the paragraph, the indented code would become a paragraph of the last list item. B2 (v1.2, Q3): meaning wins; the smallest change is to write the code block fenced (B10 default fence). The list keeps its bytes, and no warning is due because Markdown can express the result.",
+    "input": {
+      "text": "- a\n- b\n\nNote.\n\n    code line\n"
+    },
+    "steps": [
+      {
+        "op": "delete_block",
+        "block": {
+          "containing": "Note.",
+          "kind": "paragraph"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "- a\n- b\n\n```\ncode line\n```\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "- a\n- b\n",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "Note.",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          6
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "fidelity_warning",
+        "value": false,
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-BLK-036",
+    "title": "A paragraph turned into a code block holds its visible text, line by line",
+    "provenance": [
+      "v1.2"
+    ],
+    "requirements": [
+      "CMD-5",
+      "CM-6",
+      "F-6"
+    ],
+    "behaviours": [
+      "B10",
+      "B2"
+    ],
+    "rationale": "Contract §5.2 (v1.2, Q24): the \"Code block\" paragraph style makes a fenced block (B10 default: three backticks, no info string) of the visible text; the bold delimiters do not become code, and the soft break stays a line break.",
+    "input": {
+      "text": "Intro.\n\nRun **make** now\nthen test.\n\nEnd.\n"
+    },
+    "steps": [
+      {
+        "op": "set_block",
+        "block": {
+          "containing": "Run",
+          "kind": "paragraph"
+        },
+        "to": "code"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Intro.\n\n```\nRun make now\nthen test.\n```\n\nEnd.\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "\n```\nRun make now\nthen test.\n```\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          6
+        ],
+        "strength": "must"
       }
     ]
   }

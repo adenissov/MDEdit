@@ -474,7 +474,8 @@
       "C-SRC-007"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-16"
     ],
     "behaviours": [
       "B18"
@@ -526,7 +527,8 @@
     ],
     "requirements": [
       "F-5",
-      "F-6"
+      "F-6",
+      "CMD-16"
     ],
     "behaviours": [
       "B5",
@@ -680,10 +682,11 @@
     ],
     "requirements": [
       "MD-1",
-      "MD-6"
+      "MD-6",
+      "CMD-19"
     ],
     "behaviours": [],
-    "rationale": "New block math is written with \"$$\" lines, separated from the paragraph by a blank line.",
+    "rationale": "New block math is written with \"$$\", separated from the paragraph by a blank line. With v1.2 (Q22) equivalent_to ignores leading and trailing whitespace inside math, so the one-line and the three-line form both pass; the three-line form stays a should.",
     "input": {
       "text": "Intro\n"
     },
@@ -722,7 +725,7 @@
       {
         "check": "equivalent_to",
         "markdown": "Intro\n\n$$\nx_1 = y_2\n$$\n",
-        "strength": "should"
+        "strength": "must"
       },
       {
         "check": "matches",
@@ -749,7 +752,8 @@
     ],
     "requirements": [
       "MD-1",
-      "MD-6"
+      "MD-6",
+      "CMD-19"
     ],
     "behaviours": [
       "B13"
@@ -789,7 +793,8 @@
     ],
     "requirements": [
       "MD-1",
-      "MD-6"
+      "MD-6",
+      "CMD-19"
     ],
     "behaviours": [
       "B2"
@@ -843,7 +848,8 @@
     ],
     "requirements": [
       "MD-2",
-      "F-6"
+      "F-6",
+      "CMD-20"
     ],
     "behaviours": [
       "B10"
@@ -946,7 +952,8 @@
     ],
     "requirements": [
       "F-5",
-      "F-6"
+      "F-6",
+      "CMD-16"
     ],
     "behaviours": [
       "B18",
@@ -1137,6 +1144,183 @@
           2,
           2
         ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-SRC-023",
+    "title": "A leading blank line put into an indented code block turns it into a fenced block",
+    "provenance": [
+      "v1.2"
+    ],
+    "requirements": [
+      "CM-6",
+      "F-5"
+    ],
+    "behaviours": [
+      "B18",
+      "B10",
+      "B6"
+    ],
+    "rationale": "Indented code cannot start with a blank line (it is dropped on reopen). B18 (v1.2, Q15): the block is written fenced, which holds it, with the B10 default fence; no warning is due.",
+    "input": {
+      "text": "Para.\n\n    alpha\n    beta\n"
+    },
+    "steps": [
+      {
+        "op": "source_replace",
+        "block": {
+          "source": 1,
+          "kind": "code"
+        },
+        "find": "alpha",
+        "with": "\nalpha"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Para.\n\n```\n\nalpha\nbeta\n```\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "```\n\nalpha\nbeta\n```",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "^Para\\.\\n\\n",
+        "strength": "must"
+      },
+      {
+        "check": "fidelity_warning",
+        "value": false,
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-SRC-024",
+    "title": "A \"---\" line put into front matter: the save succeeds and warns",
+    "provenance": [
+      "v1.2"
+    ],
+    "requirements": [
+      "MD-3",
+      "F-5"
+    ],
+    "behaviours": [
+      "B18",
+      "B6"
+    ],
+    "rationale": "A \"---\" line ends front matter (B14), so the block cannot hold this content. B18 (v1.2, Q15): MDEdit writes the closest text and reports a fidelity warning (B6 (b)). Catches a refused save, lost lines or a silent change of meaning.",
+    "input": {
+      "text": "---\ntitle: x\n---\n\nText.\n"
+    },
+    "steps": [
+      {
+        "op": "source_replace",
+        "block": {
+          "source": 1,
+          "kind": "front_matter"
+        },
+        "find": "title: x",
+        "with": "title: x\n---\nmore: y"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "fidelity_warning",
+        "value": true,
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "title: x",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "more: y",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "Text.",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-SRC-025",
+    "title": "A blank line put into an HTML block: the save succeeds and warns",
+    "provenance": [
+      "v1.2"
+    ],
+    "requirements": [
+      "MD-4",
+      "CM-14",
+      "F-5"
+    ],
+    "behaviours": [
+      "B18",
+      "B6"
+    ],
+    "rationale": "A blank line ends an HTML block that starts with <div>, so the rest would be read as Markdown. B18 (v1.2, Q15): MDEdit writes the closest text and reports a fidelity warning (B6 (b)).",
+    "input": {
+      "text": "<div>\nalpha\n</div>\n\nAfter.\n"
+    },
+    "steps": [
+      {
+        "op": "source_replace",
+        "block": {
+          "source": 1,
+          "kind": "html"
+        },
+        "find": "alpha",
+        "with": "alpha\n\nbeta"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "fidelity_warning",
+        "value": true,
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "alpha",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "beta",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "After.",
         "strength": "must"
       }
     ]

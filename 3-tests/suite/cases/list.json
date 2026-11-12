@@ -157,9 +157,10 @@
       "F-6"
     ],
     "behaviours": [
-      "B10"
+      "B10",
+      "B3"
     ],
-    "rationale": "B10: numbering inferred as incrementing. Catches \"1.\" for the new item.",
+    "rationale": "B10: numbering inferred as incrementing, so the new item is \"2.\" (one more than the item before it). B3 (v1.2, Q12): the untouched item \"2. three\" is not renumbered. Catches \"1.\" for the new item and a renumbering writer.",
     "input": {
       "text": "1. one two\n2. three\n"
     },
@@ -182,7 +183,7 @@
       },
       {
         "check": "matches",
-        "regex": "^1\\. one ?\\n2\\. two\\n",
+        "regex": "^1\\. one ?\\n2\\. two\\n2\\. three\\n$",
         "strength": "must"
       }
     ]
@@ -238,9 +239,10 @@
       "F-6"
     ],
     "behaviours": [
-      "B10"
+      "B10",
+      "B3"
     ],
-    "rationale": "The list must still start at 5 and the new item must use \")\". An item written \"6.\" starts a second list.",
+    "rationale": "The list must still start at 5 and the new item must use \")\" with the number after its predecessor (B10); the untouched item keeps \"6)\" (B3 v1.2, Q12). An item written \"6.\" starts a second list.",
     "input": {
       "text": "5) alpha beta\n6) gamma\n"
     },
@@ -263,8 +265,8 @@
       },
       {
         "check": "matches",
-        "regex": "\\n\\d+\\) beta\\n",
-        "strength": "should"
+        "regex": "^5\\) alpha ?\\n6\\) beta\\n6\\) gamma\\n$",
+        "strength": "must"
       }
     ]
   },
@@ -320,12 +322,13 @@
       "C-LIST-005"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-6"
     ],
     "behaviours": [
       "B10"
     ],
-    "rationale": "Tab on a list item. Catches indentation smaller than the content column (no nesting) or a blank line that makes the list loose.",
+    "rationale": "Tab on a list item. B10 (v1.2, Q23): the nested item starts at the parent's content column (2 here). Catches indentation smaller than the content column (no nesting), a wider indent, or a blank line that makes the list loose.",
     "input": {
       "text": "- parent\n- child\n- sibling\n"
     },
@@ -349,8 +352,8 @@
       },
       {
         "check": "matches",
-        "regex": "^- parent\\n {2,3}- child\\n- sibling\\n$",
-        "strength": "should"
+        "regex": "^- parent\\n {2}- child\\n- sibling\\n$",
+        "strength": "must"
       }
     ]
   },
@@ -363,7 +366,8 @@
     ],
     "requirements": [
       "F-5",
-      "F-6"
+      "F-6",
+      "CMD-6"
     ],
     "behaviours": [
       "B3",
@@ -409,7 +413,8 @@
       "A-LIST-006"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-6"
     ],
     "behaviours": [
       "B3",
@@ -454,7 +459,8 @@
       "A-LIST-007"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-6"
     ],
     "behaviours": [
       "B3",
@@ -500,7 +506,8 @@
       "C-LIST-007"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-6"
     ],
     "behaviours": [
       "B5"
@@ -538,7 +545,8 @@
     ],
     "requirements": [
       "F-5",
-      "MD-5"
+      "MD-5",
+      "CMD-6"
     ],
     "behaviours": [
       "B5",
@@ -576,7 +584,8 @@
       "C-LIST-008"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-22"
     ],
     "behaviours": [
       "B3"
@@ -625,7 +634,8 @@
       "A-LIST-011"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-22"
     ],
     "behaviours": [
       "B2",
@@ -675,7 +685,9 @@
       "C-LIST-009"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-6",
+      "CMD-22"
     ],
     "behaviours": [
       "B10"
@@ -717,7 +729,8 @@
       "C-LIST-010"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-6"
     ],
     "behaviours": [
       "B10"
@@ -759,7 +772,8 @@
       "C-LIST-011"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-6"
     ],
     "behaviours": [
       "B10"
@@ -802,7 +816,8 @@
     ],
     "requirements": [
       "F-5",
-      "MD-5"
+      "MD-5",
+      "CMD-6"
     ],
     "behaviours": [
       "B5",
@@ -1073,7 +1088,8 @@
       "A-LIST-019"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-1"
     ],
     "behaviours": [
       "B3",
@@ -1166,7 +1182,8 @@
     ],
     "requirements": [
       "F-5",
-      "F-6"
+      "F-6",
+      "CMD-6"
     ],
     "behaviours": [
       "B11"
@@ -1230,7 +1247,8 @@
     ],
     "requirements": [
       "F-5",
-      "F-6"
+      "F-6",
+      "CMD-6"
     ],
     "behaviours": [
       "B11"
@@ -1293,7 +1311,8 @@
     ],
     "requirements": [
       "F-5",
-      "F-6"
+      "F-6",
+      "CMD-6"
     ],
     "behaviours": [
       "B11"
@@ -1346,7 +1365,8 @@
       "C-STYLE-015"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-6"
     ],
     "behaviours": [
       "B10"
@@ -1403,7 +1423,9 @@
       "C-LIST-017"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-6",
+      "CMD-22"
     ],
     "behaviours": [
       "B10"
@@ -1540,6 +1562,50 @@
         "check": "bytes",
         "text": "- a\n- b\n\nAfter\n",
         "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "T-LIST-034",
+    "title": "Indenting an item of an ordered list starts a nested list at 1 and renumbers nothing",
+    "provenance": [
+      "v1.2"
+    ],
+    "requirements": [
+      "F-6",
+      "CM-8",
+      "CMD-6"
+    ],
+    "behaviours": [
+      "B3",
+      "B10"
+    ],
+    "rationale": "B10 (v1.2, Q12, Q23): a nested list created by indent starts at 1, at the parent's content column (3 for \"1. \"); B3: the untouched \"3. three\" keeps its number. Catches \"2.\" carried into the nested list (an ordered list that does not start at 1 cannot interrupt the parent's paragraph, so \"2. two\" stays text of the first item) and renumbering of the outer list.",
+    "input": {
+      "text": "1. one\n2. two\n3. three\n"
+    },
+    "steps": [
+      {
+        "op": "indent",
+        "block": {
+          "containing": "two",
+          "kind": "list_item"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "1. one\n   1. two\n2. three\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "^1\\. one\\n {3}1\\. two\\n3\\. three\\n$",
+        "strength": "must"
       }
     ]
   }

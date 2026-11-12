@@ -1,9 +1,10 @@
-# MDEdit — Requirements Specification (Draft v0.4)
+# MDEdit — Requirements Specification (Draft v0.5)
 
-Date: 2026-11-11
+Date: 2026-11-12
 Status: Draft, for review
-Sources: initial request, three question rounds, `Interview1.txt`, `Interview2.txt`
+Sources: initial request, three question rounds, `Interview1.txt`, `Interview2.txt`, `Interview3.txt`
 
+**Changes in v0.5** (2026-11-12; `Interview3.txt` accepts all 26 recommendations of the test judgement, `3-tests/TEST-JUDGEMENT.md` §5): stable IDs for the constructs of §4.1 (CM-1 … CM-14) and §4.2 (GFM-1 … GFM-5) and for the commands of §5.1 and §5.2 (CMD-1 … CMD-23); Clear Formatting described (CMD-12). Product rules added: F-3 (Save As UTF-16 writes a BOM; switching to UTF-8 writes none), F-4 (files with no line ending; a new file ends with a line ending; unchanged lines inside an edited block), F-5 (a neighbour's meaning wins over its bytes; content restored by hand counts as unedited), MD-3 (front-matter boundaries), MD-7 (alert marker), CM-10 (links whose definition is deleted), IMG-4 and IMG-5 (`title` and other attributes of an `<img>`; a lone `<img>` stays an image), CMD-18 (footnote numbering). The detailed rules are in the test contract (`3-tests/TEST-CONTRACT.md` v1.2).
 **Changes in v0.4:** the ribbon is replaced by a menu bar and one compact toolbar (§8); GitHub alerts and ` ```math ` blocks added (§4.3); GitHub shortcuts adopted (§5.5); crash recovery added (F-11); "always load remote images" setting added (IMG-6); insert date/time dropped. No open questions remain (§12).
 **Changes in v0.3:** working name MDEdit; line-ending rule confirmed (F-4); four HTML-based formatting commands added (underline, subscript, superscript, image width); §12 holds the open points from the common-practice review.
 **Changes in v0.2:** the answers from `Interview1.txt` are applied, a technical review corrected several requirements (listed in §13), and §11 records every rejected or postponed feature for later versions.
@@ -55,10 +56,31 @@ MDEdit (working name; may change) is a desktop application for Windows, for priv
 The editor renders, edits and round-trips all of the following.
 
 ### 4.1 CommonMark core
-Headings H1–H6 (ATX and Setext); paragraphs; hard and soft line breaks; **bold**, *italic*, bold+italic; `inline code`; fenced and indented code blocks with a language tag and syntax highlighting; blockquotes, including nested ones; ordered, unordered and nested lists; horizontal rules; links (inline, reference-style, autolinks); images; backslash escapes; HTML entities; raw HTML (MD-4).
+| ID | Construct |
+|----|-----------|
+| CM-1 | Headings H1–H6 (ATX and Setext) |
+| CM-2 | Paragraphs |
+| CM-3 | Hard and soft line breaks |
+| CM-4 | **Bold**, *italic*, bold+italic |
+| CM-5 | `Inline code` |
+| CM-6 | Fenced and indented code blocks with a language tag and syntax highlighting |
+| CM-7 | Blockquotes, including nested ones |
+| CM-8 | Ordered, unordered and nested lists |
+| CM-9 | Horizontal rules |
+| CM-10 | Links (inline, reference-style, autolinks). A link whose target is changed becomes an inline link; the definition it shared stays. When a link definition is deleted, the links that used it are rewritten as inline links with its URL and title. |
+| CM-11 | Images |
+| CM-12 | Backslash escapes |
+| CM-13 | HTML entities |
+| CM-14 | Raw HTML (MD-4) |
 
 ### 4.2 GitHub Flavored Markdown extensions
-Tables, with column alignment; task lists with checkboxes you can click; ~~strikethrough~~; extended autolinks; footnotes (`[^1]`).
+| ID | Construct |
+|----|-----------|
+| GFM-1 | Tables, with column alignment |
+| GFM-2 | Task lists with checkboxes you can click |
+| GFM-3 | ~~Strikethrough~~ |
+| GFM-4 | Extended autolinks |
+| GFM-5 | Footnotes (`[^1]`) |
 
 ### 4.3 Additional extensions
 These are not part of the CommonMark or GFM specifications. They are included because they were explicitly selected in the first question round.
@@ -67,9 +89,9 @@ These are not part of the CommonMark or GFM specifications. They are included be
 |----|---------|
 | MD-1 | **Math:** inline `$…$` and block `$$…$$`, rendered with KaTeX. In WYSIWYG view, clicking a formula opens an inline LaTeX editor with a live preview. |
 | MD-2 | **Mermaid diagrams:** ` ```mermaid ` blocks are rendered as diagrams. Clicking one opens its source for editing, with a live preview. |
-| MD-3 | **YAML front matter:** shown as a collapsible, distinct metadata block at the top of the document. It is preserved exactly. |
+| MD-3 | **YAML front matter:** shown as a collapsible, distinct metadata block at the top of the document. It is preserved exactly. It starts on the first line of the text (a BOM before it is not text); its delimiter lines are exactly `---` (no trailing spaces) and the closing one may also be `...`; empty front matter counts. |
 | MD-6 | **GitHub math variants:** a ` ```math ` fenced block is rendered as block math, and GitHub's alternative inline form (a dollar sign around a backtick code span) as inline math. New formulas are written as `$…$` and `$$…$$`. |
-| MD-7 | **GitHub alerts:** a blockquote starting with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]` is rendered as a coloured callout, as on GitHub. Insert > Alert creates one, and its type can be changed from its context menu. |
+| MD-7 | **GitHub alerts:** a blockquote starting with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]` is rendered as a coloured callout, as on GitHub. Insert > Alert creates one, and its type can be changed from its context menu. As on GitHub, the type is case-insensitive, the marker stands alone on its line (text after it makes an ordinary quote), and the space after `>` is optional. |
 | MD-4 | **Raw HTML already in a file** is preserved exactly and rendered after sanitization (no scripts, event handlers or iframes). In WYSIWYG view an HTML block can be edited as source. The editor itself generates only the four tags named in guiding rule 1 (§1). There is no general "insert HTML" command; other HTML can be typed in raw view. |
 
 ### 4.4 Not rendered in v1
@@ -82,22 +104,35 @@ Other extension syntaxes — definition lists, emoji shortcodes (`:smile:`), wik
 ## 5. Editing features
 
 ### 5.1 Word-processor features and their Markdown mapping
-| Feature | MDEdit behaviour |
-|---|---|
-| Bold / Italic / Strikethrough | `**`, `*`, `~~` |
-| Underline | `<ins>…</ins>` (Ctrl+U). This is the tag GitHub documents for underline. Existing `<u>` in a file is shown as underline and preserved. |
-| Subscript / superscript | `<sub>…</sub>` / `<sup>…</sup>`. Format menu only, no shortcut. |
-| Font family / size / colour, highlight | **Dropped.** Markdown can't express them, and GitHub strips the HTML that could. Heading levels and the theme control appearance. |
-| Paragraph styles | Normal, Heading 1–6, Quote, Code block. Chosen from the toolbar's heading dropdown or the Format menu. |
-| Bullets / numbering | Bullet list, numbered list, task list; indent and outdent (Tab / Shift+Tab). |
-| Alignment, line spacing | Dropped for paragraphs. Table **column** alignment is supported. |
-| Insert picture | Insert image dialog (§6). |
-| Find / Replace | Ctrl+F / Ctrl+H in both views, with match case and whole word. Regex search in raw view only. |
-| Cut / Copy / Paste / Select All, Undo / Redo | Standard. Pasting rich content (from a browser or Word) converts it to Markdown; underline, subscript and superscript are kept as their HTML tags, and all other formatting that Markdown can't express is discarded. Ctrl+Shift+V pastes plain text. |
-| Print / Print preview / Page setup | Supported (§7.2). |
+| ID | Feature | MDEdit behaviour |
+|---|---|---|
+| CMD-1 | Bold / Italic / Strikethrough | `**`, `*`, `~~` |
+| CMD-2 | Underline | `<ins>…</ins>` (Ctrl+U). This is the tag GitHub documents for underline. Existing `<u>` in a file is shown as underline and preserved. |
+| CMD-3 | Subscript / superscript | `<sub>…</sub>` / `<sup>…</sup>`. Format menu only, no shortcut. |
+| CMD-4 | Font family / size / colour, highlight | **Dropped.** Markdown can't express them, and GitHub strips the HTML that could. Heading levels and the theme control appearance. |
+| CMD-5 | Paragraph styles | Normal, Heading 1–6, Quote, Code block. Chosen from the toolbar's heading dropdown or the Format menu. |
+| CMD-6 | Bullets / numbering | Bullet list, numbered list, task list; indent and outdent (Tab / Shift+Tab). |
+| CMD-7 | Alignment, line spacing | Dropped for paragraphs. Table **column** alignment is supported. |
+| CMD-8 | Insert picture | Insert image dialog (§6). |
+| CMD-9 | Find / Replace | Ctrl+F / Ctrl+H in both views, with match case and whole word. Regex search in raw view only. |
+| CMD-10 | Cut / Copy / Paste / Select All, Undo / Redo | Standard. Pasting rich content (from a browser or Word) converts it to Markdown; underline, subscript and superscript are kept as their HTML tags, and all other formatting that Markdown can't express is discarded. Ctrl+Shift+V pastes plain text. |
+| CMD-11 | Print / Print preview / Page setup | Supported (§7.2). |
+| CMD-12 | Clear Formatting | Format menu (UI-1). Removes bold, italic, strikethrough, underline, subscript, superscript and inline code from the selection. The text, links, images, math and footnote references stay, and so does the paragraph style. |
 
 ### 5.2 Added for Markdown
-Insert link (Ctrl+K), insert table (grid picker, add/remove row and column, column alignment), inline code (Ctrl+E), code block with a language picker, horizontal rule, footnote, math (inline and block), Mermaid diagram (from a template), alert, task item, front matter.
+| ID | Command |
+|---|---|
+| CMD-13 | Insert link (Ctrl+K) |
+| CMD-14 | Insert table (grid picker, add/remove row and column, column alignment) |
+| CMD-15 | Inline code (Ctrl+E) |
+| CMD-16 | Code block with a language picker |
+| CMD-17 | Horizontal rule |
+| CMD-18 | Footnote. The new reference gets the highest numeric footnote label in use (in references and definitions) plus one; named labels such as `[^note]` are ignored. |
+| CMD-19 | Math (inline and block) |
+| CMD-20 | Mermaid diagram (from a template) |
+| CMD-21 | Alert |
+| CMD-22 | Task item |
+| CMD-23 | Front matter |
 
 ### 5.3 Markdown-aware typing (in WYSIWYG view)
 Typed syntax is converted as you type: `# ` makes a heading, `- ` a bullet, `1. ` a numbered item, `> ` a quote, `` ``` `` a code block, `**text**` bold, and so on. This can be turned off in settings.
@@ -129,8 +164,8 @@ Where GitHub's comment editor has a shortcut, MDEdit uses it; view and heading s
 | IMG-1 | Render images referenced by relative path, absolute path, or http(s) URL. A missing image shows a placeholder with its alt text. |
 | IMG-2 | **Paste and drag-drop:** pasting a bitmap (e.g. a screenshot) saves it as PNG to a folder relative to the document (default `./images/`, changeable in settings) under a unique name, and inserts `![alt](images/xxx.png)`. Dropping an image file offers two choices: link it in place, or copy it into the images folder. |
 | IMG-3 | In an untitled document, pasting an image first asks you to save the document, so that the image folder has a location. |
-| IMG-4 | **Insert image dialog:** file picker or URL, alt text, title, and an optional width. Without a width the image is written as `![alt](path "title")`. With a width it is written as `<img src="…" alt="…" width="…">`, because Markdown has no image-size syntax. |
-| IMG-5 | Alt text, title, path and width can be edited from the image's context menu. Clearing the width turns the image back into Markdown syntax. |
+| IMG-4 | **Insert image dialog:** file picker or URL, alt text, title, and an optional width. Without a width the image is written as `![alt](path "title")`. With a width it is written as `<img src="…" alt="…" width="…">`, because Markdown has no image-size syntax; a title is written as `title="…"` after the width. A paragraph that holds only such an `<img>` tag is still recognised as an image when the file is reopened (CommonMark would read it as an HTML block). |
+| IMG-5 | Alt text, title, path and width can be edited from the image's context menu. Clearing the width turns the image back into Markdown syntax. Editing an existing `<img>` keeps the attributes MDEdit does not manage (e.g. `class`). |
 | IMG-6 | **Remote images are blocked by default.** A document that references them shows placeholders and a bar offering "Load remote images". The permission lasts until that document is closed. A setting "Always load remote images" (off by default) removes the block for all documents. |
 
 ## 7. Files, encoding and export
@@ -140,9 +175,9 @@ Where GitHub's comment editor has a shortcut, MDEdit uses it; view and heading s
 |----|-------------|
 | F-1 | Open and save `.md`, `.markdown` and `.txt`. A `.txt` file is **treated as Markdown** (parsed and rendered). |
 | F-2 | Single-document window, like WordPad. Opening a second file starts a new window. |
-| F-3 | **Encoding detection and preservation:** UTF-8, UTF-8 with BOM, UTF-16 LE/BE, and the system ANSI code page. A file is saved in its original encoding by default; Save As offers an encoding choice; the status bar shows the encoding. New files are UTF-8 without BOM. If the text contains characters the original encoding can't represent, saving asks to switch to UTF-8 instead of losing them. |
-| F-4 | **Line endings:** an existing file keeps its line endings (CRLF or LF), and lines added to it follow the file's style. **New files use Windows line endings (CRLF).** The status bar shows the style, and a command converts the whole file to the other style. In a file that already has mixed endings, untouched lines keep theirs and new lines use the dominant style. *(Confirmed in Interview 2; this is how VS Code, Notepad and Notepad++ behave.)* |
-| F-5 | **Round-trip fidelity:** saving without edits produces a byte-identical file. After edits, only the Markdown blocks that changed are re-serialized; every untouched block keeps its exact original source text (emphasis characters, bullet characters, wrapping, spacing, line endings). |
+| F-3 | **Encoding detection and preservation:** UTF-8, UTF-8 with BOM, UTF-16 LE/BE, and the system ANSI code page. A file is saved in its original encoding by default; Save As offers an encoding choice; the status bar shows the encoding. New files are UTF-8 without BOM. If the text contains characters the original encoding can't represent, saving asks to switch to UTF-8 instead of losing them; the switch writes UTF-8 without BOM. Save As UTF-16 LE or BE writes a BOM. |
+| F-4 | **Line endings:** an existing file keeps its line endings (CRLF or LF), and lines added to it follow the file's style. **New files use Windows line endings (CRLF)** and end with a line ending; a file that has no line ending at all also gets CRLF for the lines added to it. An existing file without a final line ending keeps none. The status bar shows the style, and a command converts the whole file to the other style. In a file that already has mixed endings, untouched lines keep theirs and new lines use the dominant style; a line whose text is unchanged counts as untouched, also inside an edited block. *(Confirmed in Interview 2; this is how VS Code, Notepad and Notepad++ behave.)* |
+| F-5 | **Round-trip fidelity:** saving without edits produces a byte-identical file; so does saving a document whose content is back to the original (edits undone, or reverted by hand). After edits, only the Markdown blocks that changed are re-serialized; every untouched block keeps its exact original source text (emphasis characters, bullet characters, wrapping, spacing, line endings). Exception: where keeping an untouched neighbour's bytes would change its meaning (e.g. deleting the paragraph between two lists would merge them), meaning wins: MDEdit makes the smallest change to that neighbour (e.g. switches the second list's marker, closes an unclosed fence), and warns if no change can keep the meaning. |
 | F-6 | Changed blocks are re-serialized in a consistent default style. Where possible the style is inferred from the rest of the document (e.g. if the document uses `_` for italics, new italics also use `_`). |
 | F-7 | Unsaved changes show `*` in the title bar, and closing asks to save. |
 | F-8 | **External change detection:** if another program changes the open file, the app offers to reload it. If the document also has unsaved local edits, the warning flags the conflict. Deletion or rename of the file is also detected. |

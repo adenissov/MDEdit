@@ -6,7 +6,8 @@
       "C-LINK-001"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-13"
     ],
     "behaviours": [
       "B12"
@@ -52,7 +53,8 @@
     ],
     "requirements": [
       "F-5",
-      "F-6"
+      "F-6",
+      "CMD-13"
     ],
     "behaviours": [
       "B12",
@@ -247,7 +249,8 @@
     ],
     "requirements": [
       "F-5",
-      "F-6"
+      "F-6",
+      "CMD-1"
     ],
     "behaviours": [
       "B5",
@@ -300,7 +303,8 @@
       "C-LINK-005"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-13"
     ],
     "behaviours": [
       "B12"
@@ -346,13 +350,14 @@
     ],
     "requirements": [
       "F-5",
-      "F-6"
+      "F-6",
+      "CMD-13"
     ],
     "behaviours": [
       "B12",
       "B2"
     ],
-    "rationale": "Editing the shared definition would silently retarget the second link. The edited link becomes an inline link; the definition and the other link stay.",
+    "rationale": "B12 (v1.2, Q14): the edited link becomes an inline link; the shared definition and the other link stay as they are. Editing the shared definition would silently retarget the second link.",
     "input": {
       "text": "[one][x] and [two][x].\n\n[x]: /old\n"
     },
@@ -380,12 +385,12 @@
       {
         "check": "contains",
         "text": "[one](/new)",
-        "strength": "should"
+        "strength": "must"
       },
       {
         "check": "contains",
         "text": "[two][x]",
-        "strength": "should"
+        "strength": "must"
       },
       {
         "check": "unchanged_except",
@@ -405,7 +410,8 @@
     ],
     "requirements": [
       "F-5",
-      "MD-5"
+      "MD-5",
+      "CMD-1"
     ],
     "behaviours": [
       "B5",
@@ -448,7 +454,8 @@
       "C-LINK-007"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-13"
     ],
     "behaviours": [
       "B2"
@@ -486,7 +493,8 @@
       "C-LINK-008"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-13"
     ],
     "behaviours": [
       "B12",
@@ -535,7 +543,8 @@
     ],
     "requirements": [
       "F-5",
-      "F-6"
+      "F-6",
+      "CMD-1"
     ],
     "behaviours": [
       "B12",
@@ -590,7 +599,8 @@
     ],
     "requirements": [
       "F-5",
-      "MD-5"
+      "MD-5",
+      "CMD-13"
     ],
     "behaviours": [
       "B13"
@@ -629,7 +639,8 @@
     ],
     "requirements": [
       "F-5",
-      "MD-5"
+      "MD-5",
+      "CMD-13"
     ],
     "behaviours": [
       "B13"
@@ -668,7 +679,8 @@
     ],
     "requirements": [
       "F-5",
-      "F-6"
+      "F-6",
+      "CMD-13"
     ],
     "behaviours": [
       "B12",
@@ -760,7 +772,8 @@
     ],
     "requirements": [
       "F-5",
-      "F-6"
+      "F-6",
+      "CMD-18"
     ],
     "behaviours": [
       "B17"
@@ -825,7 +838,8 @@
     ],
     "requirements": [
       "F-5",
-      "F-6"
+      "F-6",
+      "CMD-18"
     ],
     "behaviours": [
       "B17",
@@ -875,7 +889,8 @@
       "C-LINK-014"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-18"
     ],
     "behaviours": [
       "B17"
@@ -1181,7 +1196,8 @@
     ],
     "requirements": [
       "F-5",
-      "MD-5"
+      "MD-5",
+      "CMD-1"
     ],
     "behaviours": [
       "B5",
@@ -1210,6 +1226,180 @@
       {
         "check": "not_contains",
         "text": "\\_",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-LINK-026",
+    "title": "A new footnote takes the highest numeric label plus one, not the smallest gap",
+    "provenance": [
+      "v1.2"
+    ],
+    "requirements": [
+      "F-6",
+      "GFM-5",
+      "CMD-18"
+    ],
+    "behaviours": [
+      "B17",
+      "B2"
+    ],
+    "rationale": "B17 (v1.2, Q11): labels 1 and 3 are numeric, \"x\" and \"y\" are named and ignored, so the next number is 4. A smallest-unused rule gives 2; a count of all footnotes plus one gives 5.",
+    "input": {
+      "text": "Start here. One[^1] and three[^3] and named[^x] and [^y].\n\n[^1]: a\n\n[^3]: c\n\n[^x]: x\n\n[^y]: y\n"
+    },
+    "steps": [
+      {
+        "op": "insert_inline",
+        "at": {
+          "after": "here"
+        },
+        "inline": {
+          "kind": "footnote",
+          "text": "New"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "here[^4].",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "\\[\\^4\\]: New\\n?$",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "[^2]",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          [
+            1,
+            2
+          ],
+          [
+            9,
+            9
+          ]
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-LINK-027",
+    "title": "Deleting a link definition rewrites every link that used it as an inline link",
+    "provenance": [
+      "v1.2"
+    ],
+    "requirements": [
+      "CM-10",
+      "F-5"
+    ],
+    "behaviours": [
+      "B12",
+      "B18"
+    ],
+    "rationale": "B12 (v1.2, Q14): links whose definition is deleted are rewritten inline with its URL and title, also in a paragraph that was not otherwise edited; left alone they would be literal text on reopen. The label is matched case-insensitively ([D]). A link to another definition stays a reference link.",
+    "input": {
+      "text": "First [alpha][d] here.\n\nSecond [beta][D] and [gamma][e].\n\n[d]: https://example.com \"T\"\n[e]: /e\n"
+    },
+    "steps": [
+      {
+        "op": "source_replace",
+        "block": {
+          "source": 1,
+          "kind": "link_definitions"
+        },
+        "find": "[d]: https://example.com \"T\"\n",
+        "with": ""
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "First [alpha](https://example.com \"T\") here.\n\nSecond [beta](https://example.com \"T\") and [gamma](/e).\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "[alpha](",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "[beta](",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "[gamma][e]",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "[d]:",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "[e]: /e\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-LINK-028",
+    "title": "Editing the text of an autolink changes its destination too",
+    "provenance": [
+      "v1.2"
+    ],
+    "requirements": [
+      "CM-10",
+      "F-5"
+    ],
+    "behaviours": [],
+    "rationale": "Contract §5.2 (v1.2, Q24/Q25): an autolink's text is its destination, and the autolink keeps its <...> form. Catches a writer that turns it into [new text](old URL).",
+    "input": {
+      "text": "Go to <https://example.com/old> now.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "old",
+        "with": "new"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "<https://example.com/new>",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Go to <https://example.com/new> now.\n",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "old",
         "strength": "must"
       }
     ]

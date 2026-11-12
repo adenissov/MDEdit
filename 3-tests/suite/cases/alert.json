@@ -79,7 +79,7 @@
   },
   {
     "id": "T-ALERT-003",
-    "title": "Word replaced in a quote whose first line is a lower-case alert marker written without a space after \">\"",
+    "title": "Word replaced in an alert whose lower-case marker has no space after \">\"",
     "provenance": [
       "A-ALERT-002"
     ],
@@ -92,7 +92,7 @@
       "B4",
       "B15"
     ],
-    "rationale": "A text edit in the body must not normalize the marker line or the prefixes.",
+    "rationale": "B15 (v1.2, Q6): \">[!note]\" is an alert (case-insensitive, space after \">\" optional). A text edit in the body must not normalize the marker line or the prefixes.",
     "input": {
       "text": ">[!note]\n>text here\n\nafter\n"
     },
@@ -124,6 +124,14 @@
         "check": "contains",
         "text": "text there",
         "strength": "must"
+      },
+      {
+        "check": "blocks",
+        "outline": [
+          "alert:note",
+          "paragraph"
+        ],
+        "strength": "must"
       }
     ]
   },
@@ -136,7 +144,8 @@
     ],
     "requirements": [
       "MD-7",
-      "F-5"
+      "F-5",
+      "CMD-21"
     ],
     "behaviours": [
       "B2",
@@ -201,7 +210,8 @@
       "C-ALERT-004"
     ],
     "requirements": [
-      "MD-7"
+      "MD-7",
+      "CMD-21"
     ],
     "behaviours": [
       "B15"
@@ -254,7 +264,8 @@
     ],
     "requirements": [
       "MD-7",
-      "F-5"
+      "F-5",
+      "CMD-21"
     ],
     "behaviours": [
       "B15",
@@ -453,7 +464,8 @@
     "requirements": [
       "MD-7",
       "MD-5",
-      "F-5"
+      "F-5",
+      "CMD-5"
     ],
     "behaviours": [
       "B13",
@@ -529,7 +541,8 @@
     "requirements": [
       "MD-7",
       "MD-5",
-      "F-5"
+      "F-5",
+      "CMD-1"
     ],
     "behaviours": [
       "B13",

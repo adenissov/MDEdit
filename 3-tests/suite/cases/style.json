@@ -7,7 +7,8 @@
       "C-STYLE-001"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-1"
     ],
     "behaviours": [
       "B10"
@@ -64,7 +65,8 @@
       "C-STYLE-002"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-1"
     ],
     "behaviours": [
       "B10"
@@ -103,7 +105,8 @@
       "C-STYLE-004"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-1"
     ],
     "behaviours": [
       "B5",
@@ -241,7 +244,8 @@
     ],
     "requirements": [
       "F-5",
-      "F-6"
+      "F-6",
+      "CMD-1"
     ],
     "behaviours": [
       "B5",
@@ -276,7 +280,8 @@
       "C-STYLE-007"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-5"
     ],
     "behaviours": [
       "B10"
@@ -326,7 +331,8 @@
       "A-STYLE-003"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-5"
     ],
     "behaviours": [
       "B10"
@@ -390,12 +396,13 @@
       "C-STYLE-008"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-5"
     ],
     "behaviours": [
       "B10"
     ],
-    "rationale": "Closing hashes are part of the inferred heading style.",
+    "rationale": "Closing hashes are part of the inferred heading style; B10 (v1.2, Q23): as many as the level.",
     "input": {
       "text": "# A #\n\n## B ##\n\npara\n"
     },
@@ -416,7 +423,7 @@
       {
         "check": "contains",
         "text": "## para ##",
-        "strength": "should"
+        "strength": "must"
       },
       {
         "check": "bytes",
@@ -433,7 +440,7 @@
       },
       {
         "check": "matches",
-        "regex": "\\n## para #+\\n$",
+        "regex": "\\n## para ##\\n$",
         "strength": "must"
       }
     ]
@@ -447,7 +454,8 @@
     ],
     "requirements": [
       "F-6",
-      "MD-3"
+      "MD-3",
+      "CMD-17"
     ],
     "behaviours": [
       "B10",
@@ -496,12 +504,13 @@
       "C-STYLE-010"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-16"
     ],
     "behaviours": [
       "B10"
     ],
-    "rationale": "Two fences of four tildes against one of three backticks.",
+    "rationale": "Two fences of four tildes against one of three backticks; B10 (v1.2, Q23) writes no space before the info string.",
     "input": {
       "text": "~~~~\na\n~~~~\n\n~~~~js\nb\n~~~~\n\n```\nc\n```\n\nend\n"
     },
@@ -526,7 +535,7 @@
       {
         "check": "contains",
         "text": "~~~~py\nx\n~~~~",
-        "strength": "should"
+        "strength": "must"
       },
       {
         "check": "unchanged_except",
@@ -538,7 +547,7 @@
       },
       {
         "check": "matches",
-        "regex": "\\n~~~~ ?py\\nx\\n~~~~\\n$",
+        "regex": "\\n~~~~py\\nx\\n~~~~\\n$",
         "strength": "must"
       }
     ]
@@ -550,7 +559,8 @@
       "C-STYLE-011"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-6"
     ],
     "behaviours": [
       "B10"
@@ -587,7 +597,8 @@
       "A-STYLE-002"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-6"
     ],
     "behaviours": [
       "B10"
@@ -644,7 +655,8 @@
       "C-STYLE-016"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-6"
     ],
     "behaviours": [
       "B10"
@@ -694,7 +706,8 @@
       "C-STYLE-017"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-6"
     ],
     "behaviours": [
       "B10"
@@ -732,7 +745,8 @@
       "C-LINK-011"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-13"
     ],
     "behaviours": [
       "B12",

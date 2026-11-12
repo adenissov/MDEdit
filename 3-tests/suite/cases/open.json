@@ -342,7 +342,7 @@
     "behaviours": [
       "B14"
     ],
-    "rationale": "B14 says the first line must be exactly \"---\". With a trailing space the file is a thematic break and a Setext heading. Strength is \"should\" because the word \"exactly\" is open to interpretation (see specification questions).",
+    "rationale": "B14 (v1.2, Q5): the first line must be exactly \"---\", with no trailing spaces. With a trailing space the file is a thematic break and a Setext heading.",
     "input": {
       "text": "--- \ntitle: x\n---\n"
     },
@@ -354,7 +354,7 @@
           "hr",
           "heading:2"
         ],
-        "strength": "should"
+        "strength": "must"
       }
     ]
   },
@@ -401,7 +401,7 @@
       "B9",
       "B14"
     ],
-    "rationale": "The BOM is an encoding signature, not text. A detector that compares raw bytes at offset 0 with \"---\" misses the front matter of every BOM file. Classification is \"should\" because B14 says \"byte 0\" (see specification questions).",
+    "rationale": "B14 (v1.2, Q5): the BOM is an encoding signature, not text, so front matter after a BOM counts. A detector that compares raw bytes at offset 0 with \"---\" misses the front matter of every BOM file.",
     "input": {
       "file": "fixtures/adv-utf8-bom-front-matter.md"
     },
@@ -421,7 +421,7 @@
           "front_matter",
           "heading:1"
         ],
-        "strength": "should"
+        "strength": "must"
       }
     ]
   },
@@ -527,7 +527,7 @@
     "behaviours": [
       "B15"
     ],
-    "rationale": "GitHub matches the alert type without regard to case. A case-sensitive matcher shows a plain quote with the literal text \"[!note]\". \"should\": the contract does not state the case rule.",
+    "rationale": "B15 (v1.2, Q6): as on GitHub, the alert type is matched without regard to case. A case-sensitive matcher shows a plain quote with the literal text \"[!note]\".",
     "input": {
       "text": "> [!note]\n> text\n"
     },
@@ -538,7 +538,7 @@
         "outline": [
           "alert:note"
         ],
-        "strength": "should"
+        "strength": "must"
       }
     ]
   },
@@ -790,7 +790,7 @@
   },
   {
     "id": "T-OPEN-027",
-    "title": "An <img> tag alone on a line is an HTML block; after text it is inline",
+    "title": "An <img> tag with a width alone on a line is read as an image paragraph, like one after text",
     "provenance": [
       "A-OPEN-013"
     ],
@@ -801,7 +801,7 @@
     "behaviours": [
       "B16"
     ],
-    "rationale": "CommonMark reads a complete tag alone on a line as an HTML block (start condition 7). This is the form MDEdit itself writes for an image with a width that stands alone in a paragraph. \"should\": see specification questions.",
+    "rationale": "CommonMark reads a complete tag alone on a line as an HTML block (start condition 7), and that is the form MDEdit writes for an image with a width alone in a paragraph. B16 (v1.2, Q9): MDEdit reads such a block as a paragraph holding the image, so it stays editable as an image.",
     "input": {
       "text": "<img src=\"a.png\" alt=\"A\" width=\"100\">\n\nText <img src=\"a.png\" alt=\"A\" width=\"100\">\n"
     },
@@ -810,10 +810,10 @@
       {
         "check": "blocks",
         "outline": [
-          "html",
+          "paragraph",
           "paragraph"
         ],
-        "strength": "should"
+        "strength": "must"
       }
     ]
   },
@@ -892,6 +892,35 @@
       },
       {
         "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-030",
+    "title": "Text after the alert marker on the same line makes an ordinary quote",
+    "provenance": [
+      "v1.2"
+    ],
+    "requirements": [
+      "MD-7",
+      "CM-7"
+    ],
+    "behaviours": [
+      "B15"
+    ],
+    "rationale": "B15 (v1.2, Q6): as on GitHub, the marker must stand alone on its line. A matcher that only looks at the start of the line shows an alert and hides the literal \"[!NOTE]\" (comrak even reads the rest of the line as an alert title).",
+    "input": {
+      "text": "> [!NOTE] Read this first.\n> Body text.\n\nAfter.\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "quote",
+          "paragraph"
+        ],
         "strength": "must"
       }
     ]

@@ -666,7 +666,12 @@
         "check": "output_encoding",
         "encoding": "utf-8",
         "bom": false,
-        "strength": "should"
+        "strength": "must"
+      },
+      {
+        "check": "file_unchanged",
+        "after_step": 1,
+        "strength": "must"
       }
     ]
   },
@@ -729,6 +734,11 @@
       {
         "check": "bytes",
         "base64": "IyBDYWbpDQoNCk5h73ZlIGZh52FkZSAtPiBjb3N0cyA1IKMuDQo=",
+        "strength": "must"
+      },
+      {
+        "check": "file_unchanged",
+        "after_step": 3,
         "strength": "must"
       }
     ]
@@ -1044,6 +1054,11 @@
         "check": "contains",
         "text": "byte and less.",
         "strength": "must"
+      },
+      {
+        "check": "file_unchanged",
+        "after_step": 1,
+        "strength": "must"
       }
     ]
   },
@@ -1055,7 +1070,8 @@
     ],
     "requirements": [
       "F-3",
-      "F-5"
+      "F-5",
+      "CMD-10"
     ],
     "behaviours": [
       "B9",
@@ -1099,6 +1115,11 @@
       },
       {
         "check": "bytes_equal_input",
+        "strength": "must"
+      },
+      {
+        "check": "file_unchanged",
+        "after_step": 2,
         "strength": "must"
       }
     ]
@@ -1197,7 +1218,7 @@
       "B9",
       "B6"
     ],
-    "rationale": "No character fits, so nothing may be written as \"?\". Choosing UTF-8 saves the unedited text as it was.",
+    "rationale": "No character fits, so nothing may be written as \"?\", and nothing is written before the answer. Choosing UTF-8 writes UTF-8 without BOM (B9 v1.2, Q7): for this unedited text, the original bytes.",
     "input": {
       "text": "Привет, мир\n"
     },
@@ -1226,7 +1247,7 @@
       {
         "check": "bytes",
         "base64": "0J/RgNC40LLQtdGCLCDQvNC40YAK",
-        "strength": "should"
+        "strength": "must"
       },
       {
         "check": "contains",
@@ -1237,7 +1258,12 @@
         "check": "output_encoding",
         "encoding": "utf-8",
         "bom": false,
-        "strength": "should"
+        "strength": "must"
+      },
+      {
+        "check": "file_unchanged",
+        "after_step": 0,
+        "strength": "must"
       }
     ]
   },
@@ -1292,7 +1318,7 @@
     "behaviours": [
       "B9"
     ],
-    "rationale": "F-3: Save As offers an encoding choice; no case saved as UTF-16. Whether a BOM is written is open (Q7), so the BOM is checked at \"should\".",
+    "rationale": "F-3: Save As offers an encoding choice. B9 (v1.2, Q7): Save As UTF-16 LE writes a BOM, so the exact bytes are fixed.",
     "input": {
       "text": "Grüße\n"
     },
@@ -1317,12 +1343,102 @@
         "check": "output_encoding",
         "encoding": "utf-16le",
         "bom": true,
-        "strength": "should"
+        "strength": "must"
       },
       {
         "check": "bytes",
         "base64": "//5HAHIA/ADfAGUACgA=",
-        "strength": "should"
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ENC-028",
+    "title": "An even-length windows-1251 file without zero bytes is not UTF-16",
+    "provenance": [
+      "v1.2"
+    ],
+    "requirements": [
+      "F-3"
+    ],
+    "behaviours": [
+      "B9"
+    ],
+    "rationale": "The 24 bytes decode strictly as UTF-16 LE and have no zero byte, so the v1.1 wording (\"the zero bytes sit almost only at odd offsets\") was vacuously true. B9 (v1.2, Q2) needs at least one zero byte per 64 bytes. Catches a detector that never counts the zero bytes.",
+    "input": {
+      "base64": "IyDP8Oji5fINCg0KzOjwIPLl6vHyLg0K",
+      "file_name": "ru.md"
+    },
+    "open": {
+      "system_ansi": "windows-1251"
+    },
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "текст",
+        "with": "новый текст"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "windows-1251",
+        "bom": false,
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "IyDP8Oji5fINCg0KzOjwIO3u4vvpIPLl6vHyLg0K",
+        "strength": "must"
+      },
+      {
+        "check": "output_encoding",
+        "encoding": "windows-1251",
+        "bom": false,
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ENC-029",
+    "title": "A UTF-8 file with one NUL character at an odd offset is not UTF-16 LE",
+    "provenance": [
+      "v1.2"
+    ],
+    "requirements": [
+      "F-3"
+    ],
+    "behaviours": [
+      "B9",
+      "B1"
+    ],
+    "rationale": "Even length, all zero bytes at odd offsets and a strict UTF-16 LE decode that succeeds: only the density rule of B9 (v1.2, Q2), one zero byte per 64 bytes, keeps this 128-byte file UTF-8. Catches a detector without the density threshold.",
+    "input": {
+      "base64": "IyBOb3RlcwoKQSBsaW5lIHdpdGggb25lIE5VTCBieXRlIGhlcmU6ACBhbmQgdGhlbiBwbGFpbiBBU0NJSSB0ZXh0Li4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLi4uLgo=",
+      "file_name": "nul.md"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": false,
+        "lossy": false,
+        "strength": "must"
+      },
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
       }
     ]
   }

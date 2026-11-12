@@ -141,7 +141,8 @@
       "C-VIEW-003"
     ],
     "requirements": [
-      "V-5"
+      "V-5",
+      "CMD-10"
     ],
     "behaviours": [
       "B20"
@@ -210,7 +211,8 @@
     ],
     "requirements": [
       "V-5",
-      "F-5"
+      "F-5",
+      "CMD-10"
     ],
     "behaviours": [
       "B20",
@@ -264,7 +266,8 @@
       "A-VIEW-005"
     ],
     "requirements": [
-      "V-5"
+      "V-5",
+      "CMD-10"
     ],
     "behaviours": [
       "B20"
@@ -335,7 +338,9 @@
       "A-VIEW-006"
     ],
     "requirements": [
-      "V-5"
+      "V-5",
+      "CMD-1",
+      "CMD-10"
     ],
     "behaviours": [
       "B20"
@@ -392,7 +397,8 @@
       "C-VIEW-004"
     ],
     "requirements": [
-      "V-5"
+      "V-5",
+      "CMD-10"
     ],
     "behaviours": [
       "B20"
@@ -440,7 +446,9 @@
     ],
     "requirements": [
       "V-5",
-      "F-5"
+      "F-5",
+      "CMD-1",
+      "CMD-10"
     ],
     "behaviours": [
       "B20",
@@ -529,7 +537,8 @@
       "C-VIEW-009"
     ],
     "requirements": [
-      "V-5"
+      "V-5",
+      "CMD-10"
     ],
     "behaviours": [
       "B20"

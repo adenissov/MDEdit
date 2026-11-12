@@ -666,7 +666,8 @@
       "C-INL-012"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-1"
     ],
     "behaviours": [
       "B10",
@@ -714,7 +715,8 @@
       "C-INL-013"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-1"
     ],
     "behaviours": [
       "B10"
@@ -758,7 +760,8 @@
       "C-INL-014"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-1"
     ],
     "behaviours": [
       "B2",
@@ -806,7 +809,8 @@
       "C-INL-015"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-1"
     ],
     "behaviours": [
       "B5"
@@ -845,7 +849,8 @@
       "C-INL-016"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-15"
     ],
     "behaviours": [
       "B5"
@@ -920,7 +925,8 @@
     ],
     "requirements": [
       "F-5",
-      "MD-5"
+      "MD-5",
+      "CMD-15"
     ],
     "behaviours": [
       "B5",
@@ -961,7 +967,8 @@
       "C-STYLE-003"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-1"
     ],
     "behaviours": [
       "B10",
@@ -1006,7 +1013,8 @@
       "A-INL-011"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-1"
     ],
     "behaviours": [
       "B5"
@@ -1050,7 +1058,8 @@
       "A-INL-012"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-1"
     ],
     "behaviours": [
       "B5"
@@ -1084,7 +1093,8 @@
       "A-INL-013"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-1"
     ],
     "behaviours": [
       "B5"
@@ -1123,7 +1133,8 @@
       "C-INL-017"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-1"
     ],
     "behaviours": [
       "B5",
@@ -1160,7 +1171,8 @@
     ],
     "requirements": [
       "F-5",
-      "F-6"
+      "F-6",
+      "CMD-1"
     ],
     "behaviours": [
       "B5"
@@ -1209,7 +1221,8 @@
       "C-ESC-012"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-1"
     ],
     "behaviours": [
       "B5"
@@ -1389,7 +1402,8 @@
     "requirements": [
       "F-5",
       "MD-1",
-      "MD-5"
+      "MD-5",
+      "CMD-1"
     ],
     "behaviours": [
       "B5",
@@ -1617,6 +1631,207 @@
       {
         "check": "equivalent_to",
         "markdown": "Visit www.example.com or https://example.org/path tomorrow.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-INL-039",
+    "title": "A no-break space in new text is written \"&nbsp;\"",
+    "provenance": [
+      "v1.2"
+    ],
+    "requirements": [
+      "F-6",
+      "CM-13"
+    ],
+    "behaviours": [
+      "B5"
+    ],
+    "rationale": "B5 (v1.2, Q17): MDEdit writes U+00A0 as \"&nbsp;\" in rewritten and new blocks; as a character it is invisible and easily lost in later editing. A new block is always written by the serializer, so this is observable.",
+    "input": {
+      "text": "Trip.\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Trip.",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "Walk 10 km today"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "Walk 10&nbsp;km today",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": " ",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Trip.\n\nWalk 10&nbsp;km today\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-INL-040",
+    "title": "Replace All with match case and whole word, across a paragraph and a quote",
+    "provenance": [
+      "v1.2"
+    ],
+    "requirements": [
+      "CMD-9",
+      "F-5"
+    ],
+    "behaviours": [
+      "B4"
+    ],
+    "rationale": "Contract §5.4 (v1.2, Q24): find_replace in formatted view. \"Cat\" (case) and \"category\" (whole word) stay; the emphasis around one match and the quote prefix stay.",
+    "input": {
+      "text": "A cat, a Cat and a category.\n\n> The cat sat on *cat* mats.\n"
+    },
+    "steps": [
+      {
+        "op": "find_replace",
+        "find": "cat",
+        "with": "dog",
+        "match_case": true,
+        "whole_word": true,
+        "all": true
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "A dog, a Cat and a category.\n\n> The dog sat on *dog* mats.\n",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "A dog, a Cat and a category.\n\n> The dog sat on *dog* mats.\n",
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "T-INL-041",
+    "title": "Clear Formatting removes the marks and keeps the link",
+    "provenance": [
+      "v1.2"
+    ],
+    "requirements": [
+      "CMD-12",
+      "F-5"
+    ],
+    "behaviours": [
+      "B5"
+    ],
+    "rationale": "Contract §5.2 (v1.2, Q24): clear_formatting removes bold, italic, code and underline from the range; the link stays. Catches a link that is cleared as well, or an <ins> tag left behind.",
+    "input": {
+      "text": "Some **bold** and *it* with `code`, <ins>u</ins> and a [link](/x).\n"
+    },
+    "steps": [
+      {
+        "op": "clear_formatting",
+        "select": "bold and it with code, u and a link"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Some bold and it with code, u and a [link](/x).\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "[link](/x)",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "**",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "`",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "<ins>",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-INL-042",
+    "title": "Editing two inline formulas keeps their forms",
+    "provenance": [
+      "v1.2"
+    ],
+    "requirements": [
+      "MD-1",
+      "MD-6",
+      "CMD-19"
+    ],
+    "behaviours": [],
+    "rationale": "Contract §5.2 (v1.2, Q24): set_math changes the TeX and keeps the form, \"$...$\" or \"$`...`$\". Catches a writer that turns the GitHub code form into \"$...$\" or loses the underscore.",
+    "input": {
+      "text": "Let $x_1 = a$ and $`y`$ hold.\n"
+    },
+    "steps": [
+      {
+        "op": "set_math",
+        "math": {
+          "tex": "x_1 = a"
+        },
+        "tex": "x_2 + b"
+      },
+      {
+        "op": "set_math",
+        "math": {
+          "tex": "y"
+        },
+        "tex": "z^2"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "$x_2 + b$",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "$`z^2`$",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Let $x_2 + b$ and $`z^2`$ hold.\n",
         "strength": "must"
       }
     ]

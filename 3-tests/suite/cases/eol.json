@@ -57,7 +57,8 @@
       "C-EOL-002"
     ],
     "requirements": [
-      "F-4"
+      "F-4",
+      "CMD-5"
     ],
     "behaviours": [
       "B7"
@@ -329,7 +330,7 @@
       "B7",
       "B4"
     ],
-    "rationale": "B7: untouched lines keep their own endings, even inside the edited paragraph.",
+    "rationale": "B7 (v1.2, Q4): every line whose content is unchanged keeps its own ending, also inside the edited paragraph. The changed line keeps LF or takes the dominant LF, so the sequence is fixed.",
     "input": {
       "text": "Alpha one\r\nalpha two\nalpha three\n"
     },
@@ -356,7 +357,7 @@
           "LF",
           "LF"
         ],
-        "strength": "should"
+        "strength": "must"
       }
     ]
   },
@@ -374,7 +375,7 @@
       "B7",
       "B4"
     ],
-    "rationale": "Untouched lines keep their own endings. A writer that joins the block's lines with one ending flattens the mix.",
+    "rationale": "Lines whose content is unchanged keep their own endings, also inside the edited paragraph (B7 v1.2, Q4). A writer that joins the block's lines with one ending flattens the mix. Whether the changed line keeps its LF is B4 (should).",
     "input": {
       "text": "one\r\ntwo\nthree\rfour\r\n\r\nlast word\n"
     },
@@ -413,6 +414,11 @@
           "LF"
         ],
         "strength": "should"
+      },
+      {
+        "check": "matches",
+        "regex": "^one\\r\\n2\\r?\\nthree\\rfour\\r\\n\\r\\nlast word\\n$",
+        "strength": "must"
       }
     ]
   },
@@ -905,13 +911,15 @@
     ],
     "requirements": [
       "F-4",
-      "F-3"
+      "F-3",
+      "CMD-5"
     ],
     "behaviours": [
       "B7",
-      "B9"
+      "B9",
+      "B8"
     ],
-    "rationale": "F-3, F-4, B7, B9: new documents use CRLF and UTF-8 without BOM. v1.1 can address the empty first paragraph and the caret, so the text is entered in formatted view.",
+    "rationale": "F-3, F-4, B7, B9: new documents use CRLF, end with a final CRLF (v1.2, Q1) and are UTF-8 without BOM. v1.1 can address the empty first paragraph and the caret, so the text is entered in formatted view.",
     "input": {
       "new": true
     },
@@ -950,7 +958,7 @@
     "expect": [
       {
         "check": "matches",
-        "regex": "^# Título\\r\\n\\r\\nText(\\r\\n)?$",
+        "regex": "^# Título\\r\\n\\r\\nText\\r\\n$",
         "strength": "must"
       },
       {
@@ -1114,7 +1122,7 @@
       "B7",
       "B8"
     ],
-    "rationale": "With no line endings, LF, CRLF and CR tie at zero, and a tie resolves to CRLF. The file still ends without a line ending. \"should\" for CRLF: the tie rule was probably not written with this case in mind.",
+    "rationale": "B7 (v1.2, Q1): a file with no line ending at all is a 0-0-0 tie, so the new endings are CRLF. B8: the file still ends without a line ending. A trailing space after \"one\" is accepted (Q25).",
     "input": {
       "text": "one two"
     },
@@ -1138,11 +1146,66 @@
       {
         "check": "matches",
         "regex": "^one ?\\r\\n\\r\\ntwo$",
-        "strength": "should"
+        "strength": "must"
       },
       {
         "check": "matches",
         "regex": "two$",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-EOL-023",
+    "title": "Enter splits a line whose ending is not the dominant one",
+    "provenance": [
+      "v1.2"
+    ],
+    "requirements": [
+      "F-4"
+    ],
+    "behaviours": [
+      "B7",
+      "B2"
+    ],
+    "rationale": "B7 (v1.2, Q18): the first part keeps the old LF and the new endings are the dominant CRLF. Catches a split that hands the old ending to the second part, and one that flattens the paragraph to CRLF.",
+    "input": {
+      "text": "alpha beta\n\r\nnext\r\n"
+    },
+    "steps": [
+      {
+        "op": "enter",
+        "at": {
+          "before": "beta"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "line_endings",
+        "sequence": [
+          "LF",
+          "CRLF",
+          "CRLF",
+          "CRLF",
+          "CRLF"
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "alpha\n\nbeta\n\nnext\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          2
+        ],
         "strength": "must"
       }
     ]

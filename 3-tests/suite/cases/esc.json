@@ -9,7 +9,8 @@
     ],
     "requirements": [
       "MD-5",
-      "F-5"
+      "F-5",
+      "CMD-1"
     ],
     "behaviours": [
       "B5",
@@ -56,7 +57,8 @@
     ],
     "requirements": [
       "MD-5",
-      "F-5"
+      "F-5",
+      "CMD-1"
     ],
     "behaviours": [
       "B5",
@@ -270,7 +272,8 @@
     ],
     "requirements": [
       "MD-5",
-      "F-5"
+      "F-5",
+      "CMD-1"
     ],
     "behaviours": [
       "B5",
@@ -905,7 +908,8 @@
     ],
     "requirements": [
       "MD-5",
-      "F-5"
+      "F-5",
+      "CMD-1"
     ],
     "behaviours": [
       "B5",
@@ -941,7 +945,8 @@
     ],
     "requirements": [
       "MD-5",
-      "F-5"
+      "F-5",
+      "CMD-1"
     ],
     "behaviours": [
       "B5",
@@ -1069,7 +1074,8 @@
       "C-ESC-013"
     ],
     "requirements": [
-      "MD-5"
+      "MD-5",
+      "CMD-1"
     ],
     "behaviours": [
       "B13",
@@ -1103,6 +1109,93 @@
       {
         "check": "equivalent_to",
         "markdown": "**Term**\n: Definition text\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ESC-023",
+    "title": "Typed \"$x$\" stays literal text, escaped with a backslash",
+    "provenance": [
+      "v1.2"
+    ],
+    "requirements": [
+      "MD-5",
+      "MD-1"
+    ],
+    "behaviours": [
+      "B13"
+    ],
+    "rationale": "Unescaped, \"$x$\" is inline math on GitHub. B13 (v1.2, Q16): a dollar that would open or close math is written \"\\$\". Either dollar may carry the escape; an entity is not the decided form.",
+    "input": {
+      "text": "Total: here\n"
+    },
+    "steps": [
+      {
+        "op": "type",
+        "at": {
+          "before": "here"
+        },
+        "text": "$x$ and "
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Total: \\$x\\$ and here\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "\\\\\\$",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "&#36;",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ESC-024",
+    "title": "An e-mail address whose autolink is removed is broken before the \"@\"",
+    "provenance": [
+      "v1.2"
+    ],
+    "requirements": [
+      "MD-5",
+      "GFM-4",
+      "CMD-13"
+    ],
+    "behaviours": [
+      "B13"
+    ],
+    "rationale": "Written as plain text, \"bob@example.com\" becomes an extended autolink again on reopen. B13 (v1.2, Q16): the backslash goes before the \"@\".",
+    "input": {
+      "text": "Write to <bob@example.com> today.\n"
+    },
+    "steps": [
+      {
+        "op": "remove_link",
+        "select": "bob@example.com"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Write to bob\\@example.com today.\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "bob\\@example.com",
         "strength": "must"
       }
     ]

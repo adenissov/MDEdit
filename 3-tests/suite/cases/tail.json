@@ -66,7 +66,7 @@
       "B8",
       "B7"
     ],
-    "rationale": "B8: the missing final ending moves to the new last block. A one-line file has no line endings, so the LF/CRLF count is a 0-0 tie and B7 picks CRLF.",
+    "rationale": "B8: the missing final ending moves to the new last block. A one-line file has no line endings at all; B7 (v1.2, Q1) counts that as a tie, so the endings MDEdit adds are CRLF.",
     "input": {
       "text": "Only paragraph"
     },
@@ -90,11 +90,11 @@
       {
         "check": "bytes",
         "text": "Only paragraph\r\n\r\nAdded.",
-        "strength": "should"
+        "strength": "must"
       },
       {
         "check": "matches",
-        "regex": "^Only paragraph\\r?\\n\\r?\\nAdded\\.$",
+        "regex": "^Only paragraph\\r\\n\\r\\nAdded\\.$",
         "strength": "must"
       },
       {
@@ -104,7 +104,7 @@
           "CRLF",
           "none"
         ],
-        "strength": "should"
+        "strength": "must"
       }
     ]
   },
@@ -379,7 +379,7 @@
     "behaviours": [
       "B8"
     ],
-    "rationale": "An empty file has no final line ending; B8 keeps it that way (see specification questions).",
+    "rationale": "B8 (v1.2, Q1): an empty file is an existing file without a final line ending, and keeps none. Catches a writer that always ends the file with a line ending.",
     "input": {
       "text": "",
       "file_name": "empty.md"
@@ -403,7 +403,7 @@
     "expect": [
       {
         "check": "matches",
-        "regex": "^Hello(\\r?\\n)?$",
+        "regex": "^Hello$",
         "strength": "must"
       },
       {
@@ -411,7 +411,7 @@
         "sequence": [
           "none"
         ],
-        "strength": "should"
+        "strength": "must"
       }
     ]
   },
@@ -468,7 +468,8 @@
       "A-TAIL-006"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-18"
     ],
     "behaviours": [
       "B17",
@@ -554,7 +555,8 @@
     ],
     "requirements": [
       "F-5",
-      "F-4"
+      "F-4",
+      "CMD-18"
     ],
     "behaviours": [
       "B17",
@@ -600,7 +602,8 @@
     ],
     "requirements": [
       "F-5",
-      "F-4"
+      "F-4",
+      "CMD-1"
     ],
     "behaviours": [
       "B8",

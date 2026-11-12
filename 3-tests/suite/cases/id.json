@@ -807,7 +807,8 @@
       "C-ID-012"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-10"
     ],
     "behaviours": [
       "B1"
@@ -844,7 +845,9 @@
       "C-ID-013"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-1",
+      "CMD-10"
     ],
     "behaviours": [
       "B1"
@@ -881,7 +884,8 @@
       "C-ID-014"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-10"
     ],
     "behaviours": [
       "B1"
@@ -920,7 +924,9 @@
     ],
     "requirements": [
       "F-5",
-      "V-5"
+      "V-5",
+      "CMD-1",
+      "CMD-10"
     ],
     "behaviours": [
       "B1",
@@ -966,7 +972,8 @@
     ],
     "requirements": [
       "F-5",
-      "V-5"
+      "V-5",
+      "CMD-10"
     ],
     "behaviours": [
       "B1"
@@ -1006,7 +1013,8 @@
     ],
     "requirements": [
       "F-5",
-      "F-4"
+      "F-4",
+      "CMD-10"
     ],
     "behaviours": [
       "B1",
@@ -1042,7 +1050,9 @@
       "A-ID-028"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-14",
+      "CMD-10"
     ],
     "behaviours": [
       "B1"
@@ -1085,7 +1095,7 @@
       "B1",
       "B4"
     ],
-    "rationale": "The content is back to the original without an undo. B4 keeps everything except the changed characters, so the result should again be the original bytes; locality and meaning are required. \"should\" for bytes: B1 names only undo.",
+    "rationale": "The content is back to the original without an undo. B1 (v1.2, Q19): MDEdit compares the content with the original and writes the original bytes.",
     "input": {
       "text": "> The quick\nbrown fox\n> jumps\n"
     },
@@ -1110,11 +1120,51 @@
     "expect": [
       {
         "check": "bytes_equal_input",
-        "strength": "should"
+        "strength": "must"
       },
       {
         "check": "equivalent_to",
         "markdown": "> The quick\n> brown fox\n> jumps\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-036",
+    "title": "Replace All, one undo, save: the original bytes",
+    "provenance": [
+      "v1.2"
+    ],
+    "requirements": [
+      "F-5",
+      "CMD-9",
+      "CMD-10"
+    ],
+    "behaviours": [
+      "B1",
+      "B20"
+    ],
+    "rationale": "Each step is one undo entry (contract §5.4, v1.2, Q21), so one undo reverts every replacement of a Replace All (Q24). Catches one history entry per match.",
+    "input": {
+      "text": "Cat and cat and *cat*.\n\nThe cat sat.\n"
+    },
+    "steps": [
+      {
+        "op": "find_replace",
+        "find": "cat",
+        "with": "dog",
+        "all": true
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
         "strength": "must"
       }
     ]

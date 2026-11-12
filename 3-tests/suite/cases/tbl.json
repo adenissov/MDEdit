@@ -365,7 +365,8 @@
       "A-TBL-005"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-14"
     ],
     "behaviours": [
       "B5"
@@ -400,7 +401,8 @@
       "C-TBL-004"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-14"
     ],
     "behaviours": [
       "B2",
@@ -444,7 +446,8 @@
       "C-TBL-005"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-14"
     ],
     "behaviours": [
       "B2"
@@ -491,7 +494,8 @@
       "C-TBL-006"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-14"
     ],
     "behaviours": [
       "B2"
@@ -527,7 +531,8 @@
       "C-TBL-008"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-14"
     ],
     "behaviours": [
       "B3",
@@ -577,7 +582,8 @@
       "C-TBL-007"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-14"
     ],
     "behaviours": [
       "B5",
@@ -612,7 +618,8 @@
       "C-TBL-009"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-14"
     ],
     "behaviours": [
       "B2"
@@ -648,7 +655,8 @@
     ],
     "requirements": [
       "F-5",
-      "F-6"
+      "F-6",
+      "CMD-14"
     ],
     "behaviours": [
       "B5",
@@ -684,7 +692,8 @@
     ],
     "requirements": [
       "F-5",
-      "F-4"
+      "F-4",
+      "CMD-14"
     ],
     "behaviours": [
       "B7",
@@ -747,7 +756,8 @@
       "A-TBL-010"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-14"
     ],
     "behaviours": [
       "B3",
@@ -917,7 +927,8 @@
       "C-TBL-013"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-14"
     ],
     "behaviours": [
       "B2"
@@ -967,7 +978,7 @@
     "behaviours": [
       "B13"
     ],
-    "rationale": "Written as \"|C:\\|2|\" the backslash escapes the pipe and the row loses a cell. The backslash must be escaped or followed by a space. The \"equivalent_to\" check is \"should\" because reference parsers disagree on \"\\\\|\" (see specification questions).",
+    "rationale": "Written as \"|C:\\|2|\" the backslash escapes the pipe and the row loses a cell; \"|C:\\\\|2|\" is read differently by comrak and GitHub. B13 (v1.2, Q20): the cell is written with a space before the next pipe, which every GFM parser reads the same way.",
     "input": {
       "text": "|a|b|\n|-|-|\n|1|2|\n"
     },
@@ -999,7 +1010,12 @@
       {
         "check": "equivalent_to",
         "markdown": "| a | b |\n|---|---|\n| C:\\ | 2 |\n",
-        "strength": "should"
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "\\n\\|? *C:\\\\{1,2} +\\|",
+        "strength": "must"
       }
     ]
   },
@@ -1010,7 +1026,8 @@
       "C-TBL-010"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-14"
     ],
     "behaviours": [
       "B10"
@@ -1083,7 +1100,8 @@
     ],
     "requirements": [
       "F-6",
-      "F-5"
+      "F-5",
+      "CMD-14"
     ],
     "behaviours": [
       "B10",
@@ -1204,7 +1222,8 @@
       "C-TBL-011"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-14"
     ],
     "behaviours": [
       "B10"
@@ -1268,7 +1287,8 @@
     ],
     "requirements": [
       "F-6",
-      "F-5"
+      "F-5",
+      "CMD-14"
     ],
     "behaviours": [
       "B10",

@@ -9,7 +9,8 @@
     "requirements": [
       "F-5",
       "F-6",
-      "MD-4"
+      "MD-4",
+      "CMD-2"
     ],
     "behaviours": [
       "B16"
@@ -53,7 +54,8 @@
       "C-HTML-002"
     ],
     "requirements": [
-      "F-6"
+      "F-6",
+      "CMD-2"
     ],
     "behaviours": [
       "B16"
@@ -100,7 +102,8 @@
     ],
     "requirements": [
       "F-5",
-      "MD-4"
+      "MD-4",
+      "CMD-1"
     ],
     "behaviours": [
       "B16",
@@ -154,7 +157,8 @@
     ],
     "requirements": [
       "F-5",
-      "F-6"
+      "F-6",
+      "CMD-3"
     ],
     "behaviours": [
       "B16"
@@ -204,7 +208,9 @@
       "A-HTML-004"
     ],
     "requirements": [
-      "F-5"
+      "F-5",
+      "CMD-1",
+      "CMD-2"
     ],
     "behaviours": [
       "B16",
@@ -250,7 +256,8 @@
       "C-HTML-008"
     ],
     "requirements": [
-      "IMG-4"
+      "IMG-4",
+      "CMD-8"
     ],
     "behaviours": [
       "B16"
@@ -291,7 +298,8 @@
       "C-HTML-007"
     ],
     "requirements": [
-      "IMG-4"
+      "IMG-4",
+      "CMD-8"
     ],
     "behaviours": [
       "B16"
@@ -337,7 +345,8 @@
       "A-HTML-006"
     ],
     "requirements": [
-      "IMG-4"
+      "IMG-4",
+      "CMD-8"
     ],
     "behaviours": [
       "B16",
@@ -389,7 +398,8 @@
       "A-HTML-007"
     ],
     "requirements": [
-      "IMG-4"
+      "IMG-4",
+      "CMD-8"
     ],
     "behaviours": [
       "B16"
@@ -442,7 +452,8 @@
     ],
     "requirements": [
       "IMG-5",
-      "IMG-4"
+      "IMG-4",
+      "CMD-8"
     ],
     "behaviours": [
       "B16"
@@ -489,7 +500,8 @@
       "C-HTML-010"
     ],
     "requirements": [
-      "IMG-5"
+      "IMG-5",
+      "CMD-8"
     ],
     "behaviours": [
       "B16"
@@ -537,7 +549,8 @@
     ],
     "requirements": [
       "IMG-5",
-      "F-5"
+      "F-5",
+      "CMD-8"
     ],
     "behaviours": [
       "B2",
@@ -580,7 +593,8 @@
       "C-HTML-012"
     ],
     "requirements": [
-      "IMG-5"
+      "IMG-5",
+      "CMD-8"
     ],
     "behaviours": [
       "B6"
@@ -616,7 +630,8 @@
       "C-HTML-013"
     ],
     "requirements": [
-      "IMG-5"
+      "IMG-5",
+      "CMD-8"
     ],
     "behaviours": [
       "B16"
@@ -662,18 +677,19 @@
   },
   {
     "id": "T-HTML-015",
-    "title": "Width set on a titled Markdown image yields an <img> with src, alt and width",
+    "title": "Width set on a titled Markdown image yields an <img> with src, alt, width and title",
     "provenance": [
       "C-HTML-014"
     ],
     "requirements": [
       "IMG-4",
-      "IMG-5"
+      "IMG-5",
+      "CMD-8"
     ],
     "behaviours": [
       "B16"
     ],
-    "rationale": "B16 lists no title attribute for <img>; at least src, alt and width must be present in that order (see specification questions).",
+    "rationale": "B16 (v1.2, Q8): the title is kept and written as title=\"...\" after width (GitHub renders it). Catches a dropped title or a different attribute order.",
     "input": {
       "text": "![Flow](d.png \"The flow\")\n"
     },
@@ -691,8 +707,8 @@
     ],
     "expect": [
       {
-        "check": "matches",
-        "regex": "<img src=\"d\\.png\" alt=\"Flow\"[^>]*width=\"300\"",
+        "check": "contains",
+        "text": "<img src=\"d.png\" alt=\"Flow\" width=\"300\" title=\"The flow\">",
         "strength": "must"
       },
       {
@@ -710,7 +726,8 @@
     ],
     "requirements": [
       "IMG-5",
-      "F-5"
+      "F-5",
+      "CMD-8"
     ],
     "behaviours": [
       "B2"
@@ -754,6 +771,130 @@
         "check": "bytes",
         "text": "See ![Chart](c.png \"New title\") here.\n\nNext.\n",
         "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "T-HTML-017",
+    "title": "Width changed on an <img> that has other attributes: they are kept",
+    "provenance": [
+      "v1.2"
+    ],
+    "requirements": [
+      "IMG-5",
+      "CMD-8"
+    ],
+    "behaviours": [
+      "B16"
+    ],
+    "rationale": "B16 (v1.2, Q8): when MDEdit changes an existing <img>, the attributes it does not manage stay. Catches a writer that regenerates the tag from src, alt and width only.",
+    "input": {
+      "text": "Size: <img src=\"p.png\" alt=\"P\" width=\"100\" class=\"hero\" loading=\"lazy\"> here\n"
+    },
+    "steps": [
+      {
+        "op": "set_image",
+        "image": {
+          "alt": "P"
+        },
+        "width": 250
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "width=\"250\"",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "width=\"100\"",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "class=\"hero\"",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "loading=\"lazy\"",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "src=\"p.png\"",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "alt=\"P\"",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "Size: <img src=\"p.png\" alt=\"P\" width=\"250\" class=\"hero\" loading=\"lazy\"> here\n",
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "T-HTML-018",
+    "title": "Clearing the width of an <img> that stands alone between two paragraphs",
+    "provenance": [
+      "v1.2"
+    ],
+    "requirements": [
+      "IMG-5",
+      "IMG-4",
+      "CMD-8"
+    ],
+    "behaviours": [
+      "B16",
+      "B2"
+    ],
+    "rationale": "B16 (v1.2, Q9): a lone <img> of the form MDEdit writes is an image paragraph, not an HTML block, so the image command reaches it. Clearing the width gives the Markdown image as its own paragraph.",
+    "input": {
+      "text": "Intro.\n\n<img src=\"p.png\" alt=\"P\" width=\"100\">\n\nEnd.\n"
+    },
+    "steps": [
+      {
+        "op": "set_image",
+        "image": {
+          "alt": "P"
+        },
+        "width": null
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Intro.\n\n![P](p.png)\n\nEnd.\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "\n![P](p.png)\n",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "<img",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          4
+        ],
+        "strength": "must"
       }
     ]
   }
