@@ -136,9 +136,6 @@ pub fn prep_inline(nodes: &[DocNode], cur: &Current, breaks_as_space: bool) -> V
         if n.ty == "footnote_ref" && !cur.footnotes.iter().any(|l| l == n.str("label")) {
             n = DocNode::text(format!("[^{}]", n.str("label")), n.marks.clone());
         }
-        if is_break(&n) && breaks_as_space {
-            n = DocNode::text(" ", n.marks.clone());
-        }
         if n.is_text() {
             let clean = n.txt().replace(['\n', '\r'], " ");
             n.text = Some(clean);
@@ -162,6 +159,11 @@ pub fn prep_inline(nodes: &[DocNode], cur: &Current, breaks_as_space: bool) -> V
         let t = if at_start { t.trim_start_matches([' ', '\t']) } else { t };
         let t = if at_end { t.trim_end_matches([' ', '\t']) } else { t };
         out[i].text = Some(t.to_string());
+    }
+    if breaks_as_space {
+        for n in out.iter_mut().filter(|n| is_break(n)) {
+            *n = DocNode::text(" ", n.marks.clone());
+        }
     }
     merge(out)
 }

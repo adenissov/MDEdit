@@ -35,7 +35,7 @@ pub fn emit(arena: &SliceArena, delta: &Delta, expected: &DocNode, cur: &Current
     let base = root.sid().and_then(|s| arena.get(s.generation()).cloned());
     let profile = base.as_ref().map(|g| g.style.clone()).unwrap_or_default();
     let out = base.as_ref().map_or_else(Out::default, |g| Out::over(&g.text));
-    let mut w = Walker { arena, base: base.clone(), expected, cur, plan, profile, out, warnings: Vec::new(), claimed: HashSet::new(), lists: Vec::new() };
+    let mut w = Walker { arena, base: base.clone(), expected, cur, plan, profile, out, warnings: Vec::new(), claimed: HashSet::new(), lists: Vec::new(), next_list: None, pristine_item: false };
     let ctx = Ctx { level: plan.level(&[]), ..Default::default() };
     // The document's leading blank lines stay when its first block is still the first.
     if let (Some(g), Some(first)) = (&base, root.content.iter().find(|k| !w.is_blank(k))) {
@@ -67,6 +67,10 @@ struct Walker<'a> {
     /// Sids already used by a home block (§3.4: a sid is a hint; only its first use is in place).
     claimed: HashSet<Sid>,
     lists: Vec<ListCtx>,
+    /// (ordered, marker) of the list that follows the block being written, when it is in place.
+    next_list: Option<(bool, char)>,
+    /// The list item being written is pristine (a `$keep`), though not in place.
+    pristine_item: bool,
 }
 
 /// The list whose items are being written.
@@ -83,6 +87,8 @@ struct ListCtx {
     start: u64,
     all_ones: bool,
     tight: bool,
+    /// The sid of the list node (a list split by an edit keeps its sid in both parts).
+    sid: Option<Sid>,
 }
 
 /// What the next sibling needs to know about the block written before it.
@@ -185,6 +191,10 @@ impl<'a> Walker<'a> {
                 }
             }
             let before = prev.take().unwrap_or_default();
+            self.next_list = kids[i + 1..].iter().find(|k| !self.is_blank(k)).and_then(|next| {
+                let e = &g.as_ref()?.entries[self.home_entry(next, parent, level)?];
+                self.list_marker(g.as_ref()?, e)
+            });
             prev = Some(self.block(kid, home, &kid_ctx, path, &before));
             path.pop();
         }
@@ -228,7 +238,10 @@ impl<'a> Walker<'a> {
                         Prev::default()
                     }
                     _ => match self.expand(*sid) {
-                        Some(n) => self.node(&n, home, ctx, path, before),
+                        Some(n) => {
+                            self.pristine_item = node.ty == "list_item";
+                            self.node(&n, home, ctx, path, before)
+                        }
                         None => Prev::default(),
                     },
                 }
@@ -299,6 +312,13 @@ impl<'a> Walker<'a> {
         let (inner, tight) = match n.ty.as_str() {
             "list_item" => {
                 let checked = checked_of(&n.attrs);
+                // B3: an untouched item of a list that an edit split in two keeps its number.
+                let pristine = std::mem::take(&mut self.pristine_item);
+                let own_number = n.sid().filter(|_| pristine && home.is_none()).and_then(|sid| {
+                    let (g, e) = self.arena.entry(sid)?;
+                    let list_sid = self.lists.last()?.sid?;
+                    (e.parent.map(|p| g.sid(p)) == Some(list_sid)).then(|| frame::item_number(&g.text, &e.frame)).flatten()
+                });
                 let lc = self.lists.last_mut().expect("a list item is written inside its list");
                 let tight = lc.tight;
                 match (home, &opening) {
@@ -311,10 +331,11 @@ impl<'a> Walker<'a> {
                     }
                     _ => {
                         // A new item is numbered from the item before it (B10); untouched items keep theirs (B3).
-                        let number = match lc.last {
-                            Some(last) if lc.all_ones => last,
-                            Some(last) => last + 1,
-                            None => lc.start,
+                        let number = match (own_number, lc.last) {
+                            (Some(own), _) => own,
+                            (None, Some(last)) if lc.all_ones => last,
+                            (None, Some(last)) => last + 1,
+                            (None, None) => lc.start,
                         };
                         lc.last = Some(number);
                         let marker = if lc.ordered { format!("{number}{}", lc.marker) } else { lc.marker.to_string() };
@@ -362,6 +383,7 @@ impl<'a> Walker<'a> {
             start: n.attrs.get("start").and_then(Value::as_u64).unwrap_or(1),
             all_ones: self.profile.all_ones,
             tight,
+            sid: n.sid(),
         };
         if let (Some(e), Some(g)) = (home, &g) {
             // New items take the shape of their siblings (B10): marker, spacing and numbering.
@@ -377,8 +399,11 @@ impl<'a> Walker<'a> {
             self.out.verbatim(&g.text[items.first().map_or(e.body.start..e.body.start, |i| i.lead())]);
         }
         // B11: two lists of the same type directly after one another are kept apart by the marker.
-        if before.list == Some((ordered, lc.marker)) {
-            lc.marker = frame::alternate_marker(lc.marker);
+        // A new list avoids the marker of the list after it too, so that list keeps its bytes.
+        let taken = |m: char| before.list == Some((ordered, m)) || (home.is_none() && self.next_list == Some((ordered, m)));
+        if taken(lc.marker) {
+            let others: &[char] = if ordered { &['.', ')'] } else { &['-', '*', '+'] };
+            lc.marker = others.iter().copied().find(|m| !taken(*m)).unwrap_or(frame::alternate_marker(lc.marker));
             lc.switch = home.map(|_| lc.marker);
         }
         let marker = lc.marker;
@@ -623,7 +648,7 @@ impl<'a> Walker<'a> {
             return false; // a fenced block can hold it
         }
         if !holds {
-            self.warn(path, format!("the content does not fit in this {} block", new.ty.replace('_', " ")));
+            self.warn(path, format!("the content does not fit in this {}", new.ty.replace('_', " ")));
         }
         self.out.append(out);
         true
@@ -666,7 +691,7 @@ impl<'a> Walker<'a> {
             if node.ty == "code_block" {
                 text = regen_block::source_block(node, &st, false);
             } else {
-                self.warn(path, format!("the content does not fit in this {} block", node.ty.replace('_', " ")));
+                self.warn(path, format!("the content does not fit in this {}", node.ty.replace('_', " ")));
             }
         }
         self.out.generated(&text);

@@ -28,6 +28,7 @@ export class CliCore implements Core {
   }
 
   private async call<T>(request: object): Promise<T> {
+    if (process.env.MDEDIT_DRIVER_TRACE) process.stderr.write(`core <- ${JSON.stringify(request)}\n`);
     const reply = await new Promise<Reply>((resolve) => {
       this.waiting.push(resolve);
       this.child.stdin.write(JSON.stringify(request) + "\n");

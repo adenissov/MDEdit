@@ -23,6 +23,17 @@ fn main() {
     match args.first().map(String::as_str) {
         Some("emit-server") => server::run(),
         Some("roundtrip") => roundtrip(&args[1..]),
+        Some("emit-delta") => {
+            // emit-delta <file> <delta.json>: what a delta of the editor writes (for debugging).
+            let mut arena = SliceArena::new();
+            let g = mdedit_core::parse(&mut arena, Arc::from(file(1)));
+            let json: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&args[2]).unwrap_or_else(|e| fail(&e.to_string()))).unwrap_or_else(|e| fail(&e.to_string()));
+            let delta = Delta::from_json(&json).unwrap_or_else(|e| fail(&e));
+            let opts = EmitOptions { eol: EolPolicy::Preserve, probes: Vec::new(), dominant: g.eol.dominant(), new_document: false };
+            let e = mdedit_core::emit(&mut arena, &delta, &opts);
+            print!("{}", e.text);
+            eprintln!("passes {} warnings {:?}", e.passes, e.warnings);
+        }
         Some("emit") => {
             // emit <file> <keep|open|regen>: what one emission mode writes (for debugging).
             let mut arena = SliceArena::new();

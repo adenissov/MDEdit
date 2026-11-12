@@ -101,10 +101,24 @@ pub fn restore_line_endings(out: &Out, original: &str, dominant: Eol) -> String 
             _ => {}
         }
     }
+    // A split line (B7): its old ending is still in the output, behind the last part. The first
+    // part takes it, and the last part takes the dominant ending like every new line.
+    let mut handed_on: Vec<bool> = vec![false; new.len()];
+    for k in 1..new.len() {
+        let (start, end, ending) = new[k];
+        let Ending::Source(own) = ending else { continue };
+        let changed = origin(end).is_some_and(|i| original[old[i].start..old[i].end] != out.s[start..end]);
+        let first = (0..k).rev().take_while(|j| new[*j].2 == Ending::Generated && chosen[*j].is_none()).last();
+        if let (true, Some(first)) = (changed, first) {
+            chosen[first] = Some(own);
+            handed_on[k] = true;
+        }
+    }
     let mut text = String::with_capacity(out.s.len() + out.generated_eols.len());
     for (k, (start, end, ending)) in new.iter().enumerate() {
         text.push_str(&out.s[*start..*end]);
         match ending {
+            Ending::Source(_) if handed_on[k] => text.push_str(dominant.as_str()),
             Ending::Source(e) => text.push_str(e.as_str()),
             Ending::Generated => text.push_str(chosen[k].unwrap_or(dominant).as_str()),
             Ending::None => {}

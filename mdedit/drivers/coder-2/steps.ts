@@ -139,8 +139,8 @@ export async function runStep(c: DocController, step: Json): Promise<StepOutcome
       c.run(cmd.wrap(step.in === "quote" ? "quote" : step.in));
       return {};
     case "lift":
-      inside(step.block);
-      c.run(cmd.liftOut);
+      // A list item is lifted out of its list; any other block out of its quote or item.
+      c.run(inside(step.block).node.type.name === "list_item" ? cmd.outdent : cmd.liftOut);
       return {};
     case "indent":
     case "outdent":
