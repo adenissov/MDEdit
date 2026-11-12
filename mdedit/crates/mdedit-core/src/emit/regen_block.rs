@@ -22,8 +22,9 @@ impl LeafStyle<'_> {
     }
 }
 
+/// The content spans lines: a line break, or an inline atom whose source does (raw HTML, a formula).
 fn has_break(nodes: &[DocNode]) -> bool {
-    nodes.iter().any(|n| n.ty == "softbreak" || n.ty == "hard_break")
+    nodes.iter().any(|n| n.ty == "softbreak" || n.ty == "hard_break" || n.str("src").contains('\n') || n.str("tex").contains('\n'))
 }
 
 /// A paragraph or heading as pieces. `warning` is set when the block cannot hold its content (B6 (a)).

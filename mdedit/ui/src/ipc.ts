@@ -18,7 +18,7 @@ export type Snapshot = { kind: "delta"; delta: Delta } | { kind: "text"; text: s
 export type SaveOptions = { saveAs?: string; utf8?: boolean; overwrite?: boolean };
 
 export type SaveResult =
-  | { status: "saved"; encoding: string; bom: boolean; eol: Eol; warnings: FidelityWarning[]; rebase: [number, string][] | null }
+  | { status: "saved"; encoding: string; bom: boolean; eol: Eol; warnings: FidelityWarning[]; rebase: [number, string][] | null; passes?: number }
   | { status: "needs-encoding-choice"; chars: string[] }
   | { status: "needs-lossy-confirm" };
 

@@ -1,7 +1,7 @@
 // Editor plugins that need no DOM (ARCHITECTURE §6.2: no plugin changes the document without a
 // user action).
 
-import { history } from "prosemirror-history";
+import { history, isHistoryTransaction } from "prosemirror-history";
 import { Plugin } from "prosemirror-state";
 import type { Node as PMNode } from "prosemirror-model";
 import { schema } from "../schema.ts";
@@ -21,15 +21,18 @@ function autolinkHref(text: string, form: string): string {
  */
 const autolinkSync = new Plugin({
   appendTransaction(transactions, _old, state) {
-    if (!transactions.some((tr) => tr.docChanged)) return null;
+    // Undo and redo restore a document; they never trigger the rule again.
+    if (!transactions.some((tr) => tr.docChanged) || transactions.some(isHistoryTransaction)) return null;
     // The changed ranges, in the new document.
     const changed: [number, number][] = [];
     transactions.forEach((tr, t) => {
       tr.mapping.maps.forEach((map, i) => {
-        map.forEach((_a, _b, from, to) => {
-          const later = (pos: number, side: number) => transactions.slice(t + 1).reduce((p, next) => next.mapping.map(p, side), tr.mapping.slice(i + 1).map(pos, side));
-          changed.push([Math.min(later(from, -1), state.doc.content.size), Math.min(later(to, 1), state.doc.content.size)]);
-        });
+        const later = (pos: number, side: number) => transactions.slice(t + 1).reduce((p, next) => next.mapping.map(p, side), tr.mapping.slice(i + 1).map(pos, side));
+        const add = (from: number, to: number) => changed.push([Math.min(later(from, -1), state.doc.content.size), Math.min(later(to, 1), state.doc.content.size)]);
+        map.forEach((_a, _b, from, to) => add(from, to));
+        // A mark step moves nothing, but it can cut an autolink's text short.
+        const step = tr.steps[i] as { from?: unknown; to?: unknown; mark?: unknown };
+        if (step.mark !== undefined && typeof step.from === "number" && typeof step.to === "number") add(step.from, step.to);
       });
     });
     const blocks = new Set(changed.flatMap(([from, to]) => [state.doc.resolve(from).start(), state.doc.resolve(to).start()]));

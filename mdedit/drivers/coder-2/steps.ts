@@ -16,6 +16,8 @@ export type StepOutcome = { save?: SaveResult | null; warnings?: FidelityWarning
 export function outline(doc: PMNode): string[] {
   const out: string[] = [];
   doc.forEach((n) => {
+    // The empty paragraph of an empty document is not a block of the file.
+    if (n.type.name === "paragraph" && n.childCount === 0) return;
     const task = () => {
       let any = false;
       n.forEach((item) => (any ||= item.attrs.checked !== null));

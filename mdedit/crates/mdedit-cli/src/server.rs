@@ -140,10 +140,10 @@ impl Server {
         match session.save(&snapshot, &opts) {
             SaveOutcome::NeedsEncodingChoice { chars } => Ok(json!({"ok": true, "status": "needs-encoding-choice", "chars": chars.iter().map(char::to_string).collect::<Vec<_>>()})),
             SaveOutcome::NeedsLossyConfirm => Ok(json!({"ok": true, "status": "needs-lossy-confirm"})),
-            SaveOutcome::Saved { bytes, warnings, rebase } => {
+            SaveOutcome::Saved { bytes, warnings, rebase, passes } => {
                 write_atomically(&path, &bytes)?;
                 Ok(json!({"ok": true, "status": "saved", "encoding": session.encoding.label(), "bom": session.encoding.has_bom(),
-                    "eol": session.dominant.name(), "warnings": warnings_json(&warnings),
+                    "eol": session.dominant.name(), "warnings": warnings_json(&warnings), "passes": passes,
                     "rebase": rebase.map(|blocks| blocks.iter().map(|(sid, ty)| json!([sid.0, ty])).collect::<Vec<_>>())}))
             }
         }

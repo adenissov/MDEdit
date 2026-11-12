@@ -218,7 +218,7 @@ export function setImage(pos: number, attrs: { src?: string; alt?: string; title
 export function toggleTask(pos: number): Command {
   return (state, dispatch) => {
     const node = state.doc.nodeAt(pos);
-    if (node?.type !== nodes.list_item) return false;
+    if (node?.type !== nodes.list_item || node.firstChild?.type !== nodes.paragraph) return false;
     return setNodeAttrs(pos, { checked: node.attrs.checked !== true })(state, dispatch);
   };
 }
@@ -273,8 +273,9 @@ export function wrap(kind: "quote" | "bullet_list" | "ordered_list" | "task_list
     wrapInList(nodes.bullet_list)(state, dispatch && ((tr) => {
       const $pos = tr.selection.$from;
       for (let d = $pos.depth; d > 0; d--) {
+        // Only an item that starts with text can be a task (GFM).
         if ($pos.node(d).type === nodes.list_item) {
-          tr.setNodeAttribute($pos.before(d), "checked", false);
+          if ($pos.node(d).firstChild?.type === nodes.paragraph) tr.setNodeAttribute($pos.before(d), "checked", false);
           break;
         }
       }

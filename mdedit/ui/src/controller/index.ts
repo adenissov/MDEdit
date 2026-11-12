@@ -8,7 +8,7 @@
 import { redo as cmRedo, undo as cmUndo } from "@codemirror/commands";
 import { Text } from "@codemirror/state";
 import type { EditorState as RawState } from "@codemirror/state";
-import { closeHistory, redo, undo } from "prosemirror-history";
+import { closeHistory, redo, undo, undoDepth } from "prosemirror-history";
 import { Fragment, Mark, Node as PMNode, Slice } from "prosemirror-model";
 import { EditorState } from "prosemirror-state";
 import type { Command } from "prosemirror-state";
@@ -63,6 +63,8 @@ export class DocController {
    *  the other view's edits since then as one step (B20). */
   private readonly loaded: Opened;
   private readonly core: Core;
+  /** The last change of the formatted view was a command (not an undo, a redo or a handover). */
+  private afterCommand = false;
 
   constructor(core: Core, opened: Opened) {
     this.core = core;
@@ -92,6 +94,7 @@ export class DocController {
     if (this.active !== "pm" || !this.pm) return false;
     return command(this.pm, (tr) => {
       this.pm = this.pm!.apply(continued ? tr : closeHistory(tr));
+      this.afterCommand ||= tr.docChanged;
     });
   }
 
@@ -108,11 +111,13 @@ export class DocController {
 
   /** Undo in the active view (B20). False when its history is empty. */
   undo(): boolean {
+    this.afterCommand &&= this.active !== "pm";
     if (this.active === "pm") return undo(this.pm!, (tr) => (this.pm = this.pm!.apply(tr)));
     return cmUndo({ state: this.cm!, dispatch: (tr) => (this.cm = tr.state) });
   }
 
   redo(): boolean {
+    this.afterCommand &&= this.active !== "pm";
     if (this.active === "pm") return redo(this.pm!, (tr) => (this.pm = this.pm!.apply(tr)));
     return cmRedo({ state: this.cm!, dispatch: (tr) => (this.cm = tr.state) });
   }
@@ -209,6 +214,7 @@ export class DocController {
     if (from !== to || middle.length > 0) tr.replace(from, to, new Slice(Fragment.from(middle), 0, 0));
     if (old.attrs.eol !== eol) tr.setDocAttribute("eol", eol);
     this.pm = this.pm!.apply(closeHistory(tr));
+    this.afterCommand = false;
     this.baseline.register(this.pm.doc);
   }
 
@@ -236,14 +242,22 @@ export class DocController {
 
   /**
    * Rebase (§4.4 step 4): after a save every block takes its sid in the new generation, with a
-   * map-neutral transaction that is not an undo entry. Skipped when the blocks do not pair up;
-   * nothing depends on it for correctness.
+   * map-neutral transaction. Skipped when the blocks do not pair up; nothing depends on it for
+   * correctness.
+   *
+   * The rebase is never an undo entry of its own. When the save follows an edit, it joins that
+   * edit's history event: undoing the edit then also brings the old sids back, so the document is
+   * pristine against the generation it was loaded from and "edit, save, undo, save" writes the
+   * original bytes (B1). Otherwise it stays outside the history.
    */
   private rebase(blocks: [number, string][]): void {
     const mine = sidNodes(this.pm!.doc);
     if (mine.length !== blocks.length || mine.some((m, i) => m.node.type.name !== blocks[i][1])) return;
+    if (mine.every((m, i) => m.node.attrs.sid === blocks[i][0])) return;
     const tr = this.pm!.tr.step(new BatchAttrStep(mine.map((m, i) => ({ pos: m.pos, sid: blocks[i][0] }))));
-    this.pm = this.pm!.apply(tr.setMeta("addToHistory", false));
+    if (this.afterCommand && undoDepth(this.pm!) > 0) tr.setMeta("appendedTransaction", tr);
+    else tr.setMeta("addToHistory", false);
+    this.pm = this.pm!.apply(tr);
     this.baseline.register(this.pm.doc);
   }
 }

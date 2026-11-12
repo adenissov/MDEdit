@@ -38,7 +38,7 @@ pub fn write_inline(nodes: &[DocNode], st: &InlineStyle<'_>, p: &mut Pieces) {
         let mut consumed = false;
         for m in to_open {
             let len = run_len(m);
-            if m.ty == "link" {
+            if m.ty == "link" && !st.defensive {
                 if let Some(literal) = autolink_literal(m, &nodes[i..i + len]) {
                     p.raw(&literal);
                     i += len;
@@ -110,8 +110,14 @@ fn autolink_literal(m: &Mark, run: &[DocNode]) -> Option<String> {
             return Some(text.to_string());
         }
     }
-    let plain = !text.contains([' ', '<', '>']) && !text.is_empty();
-    (plain && (href == text || href.strip_prefix("mailto:") == Some(text) && text.contains('@'))).then(|| format!("<{text}>"))
+    // `<…>` is an autolink only for an absolute URI (a scheme of 2–32 characters) or an e-mail address.
+    let scheme = text.split_once(':').is_some_and(|(s, _)| {
+        (2..=32).contains(&s.len()) && s.starts_with(|c: char| c.is_ascii_alphabetic()) && s.chars().all(|c| c.is_ascii_alphanumeric() || "+.-".contains(c))
+    });
+    let plain = !text.contains(|c: char| c.is_whitespace() || c.is_control() || c == '<' || c == '>') && !text.is_empty();
+    let uri = scheme && href == text;
+    let mail = !scheme && href.strip_prefix("mailto:") == Some(text) && matches!(&autolink::find(text)[..], [l] if l.start == 0 && l.end == text.len());
+    (plain && (uri || mail)).then(|| format!("<{text}>"))
 }
 
 fn link_close(m: &Mark, st: &InlineStyle<'_>, run: &[DocNode]) -> String {

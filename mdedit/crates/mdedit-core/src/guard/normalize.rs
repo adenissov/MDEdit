@@ -126,7 +126,8 @@ fn is_delimited(ty: &str) -> bool {
 /// - a footnote reference without a definition is its literal text;
 /// - in a heading of level 3–6 a line break is a space (B6 (a));
 /// - whitespace at the edges of an emphasis, strong or strikethrough run is outside the run;
-/// - spaces around line breaks and at the block's edges are dropped;
+/// - spaces around line breaks and at the block's edges are dropped, and so is a line break at the
+///   start or the end of the block (Markdown cannot write one there);
 /// - adjacent text with equal marks is merged.
 pub fn prep_inline(nodes: &[DocNode], cur: &Current, breaks_as_space: bool) -> Vec<DocNode> {
     let mut out: Vec<DocNode> = Vec::with_capacity(nodes.len());
@@ -160,6 +161,16 @@ pub fn prep_inline(nodes: &[DocNode], cur: &Current, breaks_as_space: bool) -> V
         let t = if at_end { t.trim_end_matches([' ', '\t']) } else { t };
         out[i].text = Some(t.to_string());
     }
+    // A line break at an edge of the block has nothing to break.
+    let mut out = merge(out);
+    while out.last().is_some_and(is_break) {
+        out.pop();
+        if let Some(t) = out.last_mut().filter(|n| n.is_text() && !n.has_mark("code")) {
+            t.text = Some(t.txt().trim_end_matches([' ', '\t']).to_string());
+        }
+    }
+    let leading = out.iter().take_while(|n| is_break(n) || (n.is_text() && n.txt().is_empty())).count();
+    out.drain(..leading);
     if breaks_as_space {
         for n in out.iter_mut().filter(|n| is_break(n)) {
             *n = DocNode::text(" ", n.marks.clone());
@@ -214,6 +225,15 @@ fn unmark_edges(nodes: Vec<DocNode>, ty: &str) -> Vec<DocNode> {
         }
         let mut run: Vec<DocNode> = nodes[i..j].to_vec();
         let mut tail: Vec<DocNode> = Vec::new();
+        // A line break at an edge of the run is outside it, like whitespace.
+        while run.first().is_some_and(is_break) {
+            let b = run.remove(0);
+            out.push(DocNode { marks: b.marks.iter().filter(|m| m.ty != ty).cloned().collect(), ..b });
+        }
+        while run.last().is_some_and(is_break) {
+            let b = run.pop().expect("run");
+            tail.insert(0, DocNode { marks: b.marks.iter().filter(|m| m.ty != ty).cloned().collect(), ..b });
+        }
         // Leading whitespace.
         while let Some(first) = run.first().filter(|n| n.is_text() && !n.has_mark("code")).cloned() {
             let rest = first.txt().trim_start();
@@ -253,7 +273,7 @@ fn unmark_edges(nodes: Vec<DocNode>, ty: &str) -> Vec<DocNode> {
 
 /// A paragraph that writes nothing: no content, or only spaces (§6.2).
 pub fn is_blank_paragraph(n: &DocNode) -> bool {
-    n.ty == "paragraph" && n.content.iter().all(|c| c.is_text() && !c.has_mark("code") && c.txt().trim_matches([' ', '\t']).is_empty())
+    n.ty == "paragraph" && n.content.iter().all(|c| is_break(c) || (c.is_text() && !c.has_mark("code") && c.txt().trim_matches([' ', '\t']).is_empty()))
 }
 
 /// A list can only be written tight when no item needs a blank line inside it (§4.7).

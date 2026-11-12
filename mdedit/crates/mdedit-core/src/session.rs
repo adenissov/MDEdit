@@ -50,7 +50,8 @@ pub struct SaveOptions {
 pub enum SaveOutcome {
     /// The complete bytes to write.
     /// `rebase`: the new sid and the type of every block, in document order, the document first.
-    Saved { bytes: Vec<u8>, warnings: Vec<FidelityWarning>, rebase: Option<Vec<(Sid, String)>> },
+    /// `passes`: emission passes the guard needed (1 = accepted at level 0; 0 = nothing was emitted).
+    Saved { bytes: Vec<u8>, warnings: Vec<FidelityWarning>, rebase: Option<Vec<(Sid, String)>>, passes: u8 },
     NeedsEncodingChoice { chars: Vec<char> },
     NeedsLossyConfirm,
 }
@@ -177,6 +178,7 @@ impl Session {
         let stats = EolStats::of(&text);
         self.dominant = if stats == EolStats::default() { self.dominant } else { stats.dominant() };
         self.mixed_eol = stats.mixed();
+        let passes = emitted.as_ref().map_or(0, |e| e.passes);
         // Rebase (§4.4 step 4): the guard's parse becomes the next generation.
         let rebase = emitted.filter(|e| e.warnings.is_empty()).map(|e| {
             if self.arena.get(e.generation.id).is_none() {
@@ -186,6 +188,6 @@ impl Session {
             sid_types(&e.generation.doc, &mut blocks);
             blocks
         });
-        SaveOutcome::Saved { bytes, warnings, rebase }
+        SaveOutcome::Saved { bytes, warnings, rebase, passes }
     }
 }

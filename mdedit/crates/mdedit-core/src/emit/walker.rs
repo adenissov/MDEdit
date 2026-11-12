@@ -120,7 +120,10 @@ impl<'a> Walker<'a> {
     /// An empty paragraph is not written (§6.2).
     fn is_blank(&self, kid: &Delta) -> bool {
         match kid {
-            Delta::Node(n) => n.ty == "paragraph" && n.content.is_empty(),
+            Delta::Node(n) => {
+                let blank = |c: &Delta| matches!(c, Delta::Node(c) if c.ty == "softbreak" || c.ty == "hard_break" || (c.ty == "text" && c.marks.iter().all(|m| m.ty != "code") && c.text.as_deref().unwrap_or("").trim_matches([' ', '\t']).is_empty()));
+                n.ty == "paragraph" && n.content.iter().all(blank)
+            }
             Delta::Keep { sid } => self.arena.entry(*sid).is_some_and(|(g, e)| e.body.is_empty() && g.node(e).is_empty_paragraph()),
         }
     }
@@ -656,12 +659,18 @@ impl<'a> Walker<'a> {
         let top = g.entries[e.top].body.clone();
         let rel: Vec<usize> = std::iter::once(0).chain(e.node[1..].iter().copied()).collect();
         let check = Check { before: &g.text[top.start..e.body.start], after: &g.text[e.body.end..top.end], path: &rel, cell: false };
+        // A fence that was never closed runs to the end of the document: nothing can follow it, so
+        // it is not checked in a context (a fence-like line in the new content has closed it above).
+        let stays_open = matches!(e.frame, Frame::Fence { close: None, .. }) && close_line.is_none();
         let holds = match new.ty.as_str() {
             "front_matter" => frontmatter::detect(&format!("{}\n", out.s)).is_some_and(|f| f.end == out.s.len() && f.src == new_src),
-            _ => escape::reads_back(&out.s, &new, &check, self.cur),
+            _ => stays_open || escape::reads_back(&out.s, &new, &check, self.cur),
         };
-        if !holds && indented {
-            return false; // a fenced block can hold it
+        // A fence can hold any content: such a block is regenerated. The others are written as
+        // they stand, with a warning (B18).
+        let fenced = matches!(e.frame, Frame::Fence { ref open, .. } if !g.text[open.clone()].starts_with('$'));
+        if !holds && (indented || fenced) {
+            return false;
         }
         if !holds {
             self.warn(path, format!("the content does not fit in this {}", new.ty.replace('_', " ")));
@@ -697,8 +706,12 @@ impl<'a> Walker<'a> {
         }
         let first_in_item = matches!(ctx.chain.last(), Some(ChainEl::Item(_))) && path.last() == Some(&0);
         let mut text = regen_block::source_block(node, &st, !after_list && !first_in_item);
+        // Directly after a bullet, `---` or `***` would turn the whole line into the rule (`- ---`).
+        if node.ty == "horizontal_rule" && first_in_item && self.lists.last().is_some_and(|l| text.starts_with(l.marker)) {
+            text = "___".to_string();
+        }
         // B18: content the block cannot hold is written as it stands, with a warning.
-        let checked = matches!(node.ty.as_str(), "html_block" | "front_matter" | "math_block" | "code_block");
+        let checked = matches!(node.ty.as_str(), "html_block" | "front_matter" | "code_block") || (node.ty == "math_block" && node.str("form") != "fence");
         let holds = |text: &str| match node.ty.as_str() {
             "front_matter" => frontmatter::detect(&format!("{text}\n")).is_some_and(|f| f.end == text.len() && f.src == node.str("src")),
             _ => escape::reads_back(text, node, &check, cur),
