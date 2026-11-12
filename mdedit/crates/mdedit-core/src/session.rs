@@ -49,7 +49,8 @@ pub struct SaveOptions {
 
 pub enum SaveOutcome {
     /// The complete bytes to write.
-    Saved { bytes: Vec<u8>, warnings: Vec<FidelityWarning>, rebase: Option<Vec<Sid>> },
+    /// `rebase`: the new sid and the type of every block, in document order, the document first.
+    Saved { bytes: Vec<u8>, warnings: Vec<FidelityWarning>, rebase: Option<Vec<(Sid, String)>> },
     NeedsEncodingChoice { chars: Vec<char> },
     NeedsLossyConfirm,
 }
@@ -60,6 +61,13 @@ pub struct TextOut {
     pub dominant: Eol,
     pub exceptions: Vec<(u32, Eol)>,
     pub warnings: Vec<FidelityWarning>,
+}
+
+fn sid_types(node: &DocNode, out: &mut Vec<(Sid, String)>) {
+    if let Some(sid) = node.sid() {
+        out.push((sid, node.ty.clone()));
+    }
+    node.content.iter().for_each(|c| sid_types(c, out));
 }
 
 impl Session {
@@ -174,7 +182,9 @@ impl Session {
             if self.arena.get(e.generation.id).is_none() {
                 self.arena.adopt(e.generation.clone());
             }
-            e.sids
+            let mut blocks = Vec::new();
+            sid_types(&e.generation.doc, &mut blocks);
+            blocks
         });
         SaveOutcome::Saved { bytes, warnings, rebase }
     }

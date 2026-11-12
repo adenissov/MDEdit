@@ -143,7 +143,8 @@ impl Server {
             SaveOutcome::Saved { bytes, warnings, rebase } => {
                 write_atomically(&path, &bytes)?;
                 Ok(json!({"ok": true, "status": "saved", "encoding": session.encoding.label(), "bom": session.encoding.has_bom(),
-                    "warnings": warnings_json(&warnings), "rebase": rebase.map(|sids| sids.iter().map(|s| s.0).collect::<Vec<_>>())}))
+                    "eol": session.dominant.name(), "warnings": warnings_json(&warnings),
+                    "rebase": rebase.map(|blocks| blocks.iter().map(|(sid, ty)| json!([sid.0, ty])).collect::<Vec<_>>())}))
             }
         }
     }
