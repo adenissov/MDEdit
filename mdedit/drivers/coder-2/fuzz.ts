@@ -56,7 +56,15 @@ function randomEdit(c: DocController): string {
   const doc = c.pm!.doc;
   const word = randomWord(doc);
   const at = (from: number, to = from) => (c.pm = c.pm!.apply(cmd.select(c.pm!, from, to)));
-  const kind = pick(["type", "type", "replace", "mark", "mark", "enter", "break", "backspace", "link", "unlink", "heading", "paragraph", "wrap", "lift", "indent", "outdent", "insert", "delete", "move", "clear"]);
+  const kind = pick(["type", "type", "replace", "mark", "mark", "enter", "break", "backspace", "link", "unlink", "heading", "paragraph", "wrap", "lift", "indent", "outdent", "insert", "delete", "move", "clear", "table", "table", "task", "source"]);
+  /** Positions of the nodes of some types. */
+  const nodesOf = (...types: string[]) => {
+    const found: number[] = [];
+    doc.descendants((node, pos) => {
+      if (types.includes(node.type.name)) found.push(pos);
+    });
+    return found;
+  };
   if (word) at(word[0], kind === "type" || kind === "enter" || kind === "break" || kind === "backspace" ? word[0] : word[1]);
   switch (kind) {
     case "type":
@@ -111,6 +119,27 @@ function randomEdit(c: DocController): string {
     case "delete":
       if (doc.childCount > 1) c.run(cmd.deleteBlock(randomBlock(doc)));
       break;
+    case "table": {
+      const tables = nodesOf("table");
+      if (tables.length === 0) break;
+      const [pos, n] = [pick(tables), 1 + Math.floor(random() * 2)];
+      c.run(pick([cmd.tableInsertRow(pos, n, pick(["above", "below"] as const)), cmd.tableDeleteRow(pos, n + 1), cmd.tableInsertColumn(pos, n, pick(["left", "right"] as const)), cmd.tableDeleteColumn(pos, n), cmd.tableSetAlign(pos, n, pick(["left", "center", "right", "none"] as const))]));
+      break;
+    }
+    case "task": {
+      const items = nodesOf("list_item");
+      if (items.length > 0) c.run(cmd.toggleTask(pick(items)));
+      break;
+    }
+    case "source": {
+      // Code blocks and diagrams hold any text; the other source blocks may rightly warn (B18).
+      const blocks = nodesOf("code_block", "diagram");
+      if (blocks.length === 0) break;
+      const pos = pick(blocks);
+      const line = pick(["new line", "```", "~~~~", "  indented", "> q", ""]);
+      c.run(cmd.setSource(pos, `${cmd.sourceOf(doc.nodeAt(pos)!)}\n${line}`));
+      break;
+    }
     case "move":
       c.run(cmd.moveBlock(randomBlock(doc), randomBlock(doc)));
       break;

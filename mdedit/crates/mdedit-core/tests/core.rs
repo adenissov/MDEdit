@@ -75,8 +75,8 @@ fn p1_p3_p4_on_the_corpus() {
     files.extend(corpus("c5/docs"));
     files.extend(corpus("c6"));
     assert!(files.len() > 700, "the corpus is missing");
-    // Not expressible as the same tree: an escape inside an e-mail autolink literal (example 606).
-    let inexpressible = ["0606.md"];
+    // Inputs that regeneration cannot write as the same tree (none at present).
+    let inexpressible: [&str; 0] = [];
     for path in files {
         let name = path.file_name().unwrap().to_string_lossy().to_string();
         let bytes = std::fs::read(&path).unwrap();

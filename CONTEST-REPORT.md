@@ -46,9 +46,20 @@ forced Tier B regeneration (P1, P3, P4 of ARCHITECTURE §13.2) over the 652 Comm
 the 28 real documents and the encoding matrix; edit locality at level 0 on the real documents (P5);
 the escaping golden list (P7); style (P8); line endings and B9 (P10); the neighbour repairs; and the
 three worked examples of §4.10, byte for byte. `mdedit-cli roundtrip <files>` runs P1/P3/P4 on any
-files: 760 files (with the C7 documents), 1 failure (§4). `npm test` in `ui/` (14 tests):
+files: 760 files (with the C7 documents), 0 failures, Tier B accepted at level 0 for 759 (CommonMark
+example 606 needs an escalation). `npm test` in `ui/` (14 tests):
 baseline and delta, `BatchAttrStep` with history, commands, raw-view line endings under undo/redo.
 `npx tsc --noEmit` is clean.
+
+**Editor-driven fuzz** (ARCHITECTURE §13.3; `node drivers/coder-2/fuzz.ts <seed>`): 1–4 random
+commands (typing hazardous text, marks, links, Enter, Shift+Enter, Backspace, block types, wrap,
+lift, indent, outdent, insert, delete and move blocks, table commands, task toggles, source edits)
+on the 28 real documents and every 7th CommonMark example, then save, then undo everything and save
+again. It fails on an exception, on an unexpected fidelity warning, and when the undo does not give
+back the original bytes. Seeds 1–6: 488 saves each, 98.0–99.6 % accepted at level 0, 0–9 failures
+per seed; every remaining failure is a fidelity warning for a state Markdown cannot express (§4).
+The fuzz found and I fixed: the rebase after a save breaking "undo to the original bytes", line
+breaks at the edges of a block, the autolink rule firing on undo, `- ---`, unclosed fences.
 
 ## 2. Design summary
 
@@ -92,6 +103,8 @@ Differences from the architecture are listed in §3. In short: source maps on de
 | 7.1 | `parse/hints.rs` and `parse/coverage.rs` are folded into `tree.rs`/`inline.rs` and `extents.rs`. `session.rs` is added to `mdedit-core`: the pure part of `DocSession`. | The CLI emit server and the application then share one save path; the core still makes no OS call. |
 | 7.2 | `EmitOptions` has two more fields: `dominant` (the file's dominant ending, kept by the session) and `new_document`. `Emitted.probes` is empty. The rebase list carries each block's type. | The dominant ending is the *file's* (B7), not a generation's; the type lets the webview refuse a rebase that does not pair up. |
 | 5.2 | `posmap` maps at block granularity only. | V-4 is outside the contract; it is the first thing to finish in milestone 4. |
+| 4.4 step 4 | The rebase after a save is not always outside the history: when the save follows an edit, the rebase step joins that edit's history event (it is never an entry of its own). | Undoing the edit then also restores the old sids, so "edit, save, undo, save" writes the original bytes (B1) instead of a re-serialized equivalent. Found by the fuzz. |
+| 4.7 | Normalization also drops a line break at the start or end of a text block, and takes a line break at the edge of an emphasis run out of the run. | Markdown cannot write either; Shift+Enter at the end of a paragraph is an everyday state and must not raise a warning. |
 | 3.3 | `Baseline.dropGenerations` exists but eviction is not reported to the webview yet (the arena evicts above 32 MB). An evicted `$keep` would be written as an empty block. | Needs the `evictedGens` reply of §7.3; not reachable in the suite. To be wired with the application commands. |
 
 ## 4. Known failures
@@ -100,7 +113,10 @@ Differences from the architecture are listed in §3. In short: source maps on de
 
 | What | Cause | To fix |
 |---|---|---|
-| CommonMark example 606 (`<foo\+@bar.example.com>`) fails forced regeneration (P4), ending in a fidelity warning. | My autolink pass runs on source-contiguous text, so `+@bar.example.com` after the escape is read as an e-mail autolink; rewritten, the text forms a `<…>` autolink. | Run the autolink pass over text merged across escapes, as cmark-gfm does (about 30 lines). Only matters when such a paragraph is rewritten. |
+| Emphasis that ends directly before a letter after punctuation, or two emphasis runs that touch (`*(*` + `foo`), is saved as the closest text with a fidelity warning. | CommonMark's flanking rules cannot close such a run, and B16 allows no `<em>`. Reached only by formatting part of a word next to punctuation. | Not expressible; the warning is B6 (d). |
+| A task item whose first block is not a paragraph (a heading, code, HTML) raises a fidelity warning. | GFM: a task marker belongs to a paragraph. The commands refuse to create the state directly; it can still arise (task item, then its paragraph made a heading). | Make `setTextBlock` clear the task state, or refuse. |
+| A group of link definitions as the *first* block of a list item or quote (after wrapping it) is not recognised on re-parse; fidelity warning. | `extents.rs` looks for uncovered source only after a container's first child. | Scan from the container's marker instead (about 10 lines). |
+| CommonMark example 606 (`<foo\+@bar.example.com>`) needs one escalation when regenerated. | My autolink pass runs on source-contiguous text, cmark-gfm on merged text. | Run the pass over text merged across escapes (about 30 lines). |
 | A tight nested ordered list that would start at a number other than 1 directly after its item's text (after an outdent) is renumbered from 1. | CommonMark: only a list starting at 1 can interrupt a paragraph. The guard catches the first attempt and regenerates. | Not fixable without a blank line, which would make the list loose. |
 | pulldown-cmark reads CommonMark example 317 (a definition inside a tight list item) as a loose list. | Parser difference; bytes are kept while the list is untouched. | Would need a parser patch. |
 | A pristine block moved out of an evicted generation is lost (see §3, last row). | Eviction not wired. | Wire `evictedGens`. |
@@ -113,10 +129,12 @@ JSON + `Node.fromJSON` + `EditorState`, without layout or paint; times include t
 
 | Document (C7) | Open | One-word edit + save | To raw view (with an unsaved edit) | Back (unchanged) | Raw edit, then to formatted |
 |---|---|---|---|---|---|
-| prose-500k.md | 170 ms | 70–90 ms | 82 ms | 0 ms | 220–230 ms |
-| tables-lists-500k.md | 390–480 ms | 200–310 ms | 160–260 ms | 0 ms | 570–730 ms |
+| prose-500k.md | 170–240 ms | 70–105 ms | 80–100 ms | 0 ms | 220–300 ms |
+| tables-lists-500k.md | 390–540 ms | 200–310 ms | 160–260 ms | 0 ms | 570–740 ms |
 | one-paragraph-500k.md | 110–160 ms | 430–630 ms | 415–650 ms | 0 ms | 110–180 ms |
-| prose-2m.md (2 MB, opens formatted: under 2 MiB) | 710–780 ms | 400–420 ms | 390–430 ms | 0 ms | 1.4 s |
+| prose-2m.md (2 MB, opens formatted: under 2 MiB) | 710–1,000 ms | 400–460 ms | 390–490 ms | 0 ms | 1.1–1.5 s |
+
+The ranges are several runs on a PC that was busy with other work.
 
 Rust alone (`mdedit-cli bench`, 500 KB prose): pulldown-cmark 12 ms, parse to a generation 80 ms,
 JSON 7 ms, emit + guard 64 ms. The one-paragraph document is the worst case for Tier A (the whole
@@ -130,16 +148,17 @@ Lines, comments included, tests and generated files excluded:
 |---|---|
 | `mdedit-core/src/text` (decode, encode, line endings) | 373 |
 | `mdedit-core/src/model` | 184 |
-| `mdedit-core/src/parse` | 1,359 |
+| `mdedit-core/src/parse` | 1,360 |
 | `mdedit-core/src/arena` | 282 |
-| `mdedit-core/src/emit` | 1,943 |
-| `mdedit-core/src/guard` | 488 |
-| `mdedit-core/src` top level (`lib.rs`, `session.rs`, `posmap.rs`, module roots) | 712 |
-| **`mdedit-core` total** | **5,347** |
+| `mdedit-core/src/emit` | 1,963 |
+| `mdedit-core/src/guard` | 508 |
+| `mdedit-core/src` top level (`lib.rs`, `session.rs`, `posmap.rs`, module roots) | 720 |
+| **`mdedit-core` total** | **5,390** |
 | `mdedit-cli` (emit server, roundtrip, dumps, bench) | 312 |
-| `ui/src` editor model (`pm/`, `cm/`, `controller/`, `commands.ts`, `ipc.ts`) | 1,326 |
-| `drivers/coder-2` (driver, references, steps, CLI client, timings) | 634 |
-| Tests: `mdedit-core/tests/core.rs` 254, `ui/src/model.test.ts` 147 | 401 |
+| `ui/src` editor model (`pm/`, `cm/`, `controller/`, `commands.ts`, `ipc.ts`) | 1,344 |
+| `drivers/coder-2` driver (`driver.ts`, `refs.ts`, `steps.ts`, `cli-core.ts`) | 568 |
+| `drivers/coder-2` tools (`timings.ts`, `fuzz.ts`) | 251 |
+| Tests: `mdedit-core/tests/core.rs` 248, `ui/src/model.test.ts` 147 | 395 |
 
 ## 7. Suite concerns
 

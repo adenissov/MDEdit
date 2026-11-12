@@ -207,7 +207,8 @@ impl<'a> Conv<'a> {
             Event::Start(Tag::HtmlBlock) => {
                 let html: String = self.events[self.pos + 1..end].iter().filter_map(|(e, _)| if let Event::Html(t) | Event::Text(t) = e { Some(&**t) } else { None }).collect();
                 let html = norm_eol(&html);
-                let html = html.trim_end_matches('\n').to_string();
+                // The block's own indentation (up to three spaces) is not part of its source.
+                let html = html.trim_start_matches(' ').trim_end_matches('\n').to_string();
                 self.pos = end + 1;
                 let node = match html_pair::lone_img(&html) {
                     Some(img) => DocNode::new("paragraph").with_content(vec![img]),

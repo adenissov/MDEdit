@@ -52,8 +52,9 @@ export class BatchAttrStep extends Step {
   }
 
   invert(doc: PMNode): BatchAttrStep {
-    const now = (pos: number) => (pos === DOC ? doc : doc.nodeAt(pos))?.attrs.sid ?? null;
-    return new BatchAttrStep(this.entries.map((e) => ({ pos: e.pos, sid: now(e.pos) })));
+    // One walk over the document (looking every position up on its own is quadratic in the block count).
+    const now = new Map(sidNodes(doc).map((n) => [n.pos, n.node.attrs.sid as number | null]));
+    return new BatchAttrStep(this.entries.map((e) => ({ pos: e.pos, sid: now.get(e.pos) ?? null })));
   }
 
   map(mapping: Mappable): BatchAttrStep {
