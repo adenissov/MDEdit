@@ -34,7 +34,8 @@ pub fn emit(arena: &SliceArena, delta: &Delta, expected: &DocNode, cur: &Current
     };
     let base = root.sid().and_then(|s| arena.get(s.generation()).cloned());
     let profile = base.as_ref().map(|g| g.style.clone()).unwrap_or_default();
-    let mut w = Walker { arena, base: base.clone(), expected, cur, plan, profile, out: Out::default(), warnings: Vec::new(), claimed: HashSet::new(), lists: Vec::new() };
+    let out = base.as_ref().map_or_else(Out::default, |g| Out::over(&g.text));
+    let mut w = Walker { arena, base: base.clone(), expected, cur, plan, profile, out, warnings: Vec::new(), claimed: HashSet::new(), lists: Vec::new() };
     let ctx = Ctx { level: plan.level(&[]), ..Default::default() };
     // The document's leading blank lines stay when its first block is still the first.
     if let (Some(g), Some(first)) = (&base, root.content.iter().find(|k| !w.is_blank(k))) {
@@ -590,7 +591,7 @@ impl<'a> Walker<'a> {
             lines.push(OutLine::New(l.clone()));
         }
         // Assemble: kept lines keep their bytes and endings; everything else is generated.
-        let mut out = Out::default();
+        let mut out = self.out.sibling();
         let mut last: Option<usize> = None;
         for (k, line) in lines.iter().enumerate() {
             if k > 0 {
@@ -624,9 +625,7 @@ impl<'a> Walker<'a> {
         if !holds {
             self.warn(path, format!("the content does not fit in this {} block", new.ty.replace('_', " ")));
         }
-        let base = self.out.s.len();
-        self.out.generated_eols.extend(out.generated_eols.iter().map(|i| base + i));
-        self.out.s.push_str(&out.s);
+        self.out.append(out);
         true
     }
 

@@ -4,6 +4,7 @@ use crate::emit::{Ctx, Out};
 use crate::text::eol::{lines, Line};
 use crate::Eol;
 use similar::{capture_diff_slices, Algorithm, DiffTag};
+use std::collections::HashMap;
 
 /// Line ending(s) between two sibling blocks: a blank line, or a single ending inside a tight list.
 /// The continuation prefix of the next line is not included.
@@ -23,7 +24,7 @@ enum Ending {
     None,
 }
 
-/// Splits the output into lines, telling source endings from generated ones.
+/// Splits the output into lines, telling source endings from generated ones: (start, end, ending).
 fn out_lines(out: &Out) -> Vec<(usize, usize, Ending)> {
     let b = out.s.as_bytes();
     let generated = |i: usize| out.generated_eols.binary_search(&i).is_ok();
@@ -52,36 +53,52 @@ fn out_lines(out: &Out) -> Vec<(usize, usize, Ending)> {
 
 /// The line-ending pass: every generated ending on a line whose content is unchanged takes that
 /// line's original ending; in a changed run the first output line takes the ending of the first
-/// original line of the run; every other generated ending is the dominant one. Source bytes and
-/// line content are never changed, so the parse cannot change. A missing ending (last line of a
-/// file without a final ending) is never moved onto another line.
+/// original line of the run; every other generated ending is the dominant one.
+///
+/// An original line whose ending is still in the output (copied with its line) cannot give that
+/// ending to another line: such lines are matched only with themselves, so no ending is counted
+/// twice. Source bytes and line content are never changed, so the parse cannot change, and a
+/// missing ending (the last line of a file without one) is never moved onto another line.
 pub fn restore_line_endings(out: &Out, original: &str, dominant: Eol) -> String {
     if out.generated_eols.is_empty() {
         return out.s.clone();
     }
     let new = out_lines(out);
     let old: Vec<Line> = lines(original);
-    let new_text = |k: usize| &out.s[new[k].0..new[k].1];
-    let old_text = |k: usize| &original[old[k].start..old[k].end];
+    // Which original line each copied ending belongs to.
+    let old_by_end: HashMap<usize, usize> = old.iter().enumerate().map(|(i, l)| (l.end, i)).collect();
+    let origin = |end_in_out: usize| -> Option<usize> {
+        let k = out.copied.partition_point(|c| c.0 <= end_in_out).checked_sub(1)?;
+        let (at, src, len) = out.copied[k];
+        (end_in_out < at + len).then(|| old_by_end.get(&(src + end_in_out - at)).copied()).flatten()
+    };
+    // Keys for the alignment: a line that is still in place is its own key; the others their content.
+    let mut ids: HashMap<&str, u32> = HashMap::new();
+    let mut content_key = |text| {
+        let next = ids.len() as u32;
+        *ids.entry(text).or_insert(next) * 2
+    };
+    let mut old_keys: Vec<u32> = old.iter().map(|l| content_key(&original[l.start..l.end])).collect();
+    let mut new_keys: Vec<u32> = new.iter().map(|(s, e, _)| content_key(&out.s[*s..*e])).collect();
+    for (k, (_, end, ending)) in new.iter().enumerate() {
+        if let (Ending::Source(_), Some(i)) = (ending, origin(*end)) {
+            old_keys[i] = i as u32 * 2 + 1;
+            new_keys[k] = i as u32 * 2 + 1;
+        }
+    }
     let mut chosen: Vec<Option<Eol>> = vec![None; new.len()];
-    let prefix = (0..new.len().min(old.len())).take_while(|k| new_text(*k) == old_text(*k)).count();
-    let rest = new.len().min(old.len()) - prefix;
-    let suffix = (0..rest).take_while(|k| new_text(new.len() - 1 - k) == old_text(old.len() - 1 - k)).count();
-    for k in 0..prefix {
-        chosen[k] = old[k].eol;
-    }
-    for k in 0..suffix {
-        chosen[new.len() - 1 - k] = old[old.len() - 1 - k].eol;
-    }
-    let (new_mid, old_mid) = (prefix..new.len() - suffix, prefix..old.len() - suffix);
-    let a: Vec<&str> = old_mid.clone().map(old_text).collect();
-    let b: Vec<&str> = new_mid.clone().map(new_text).collect();
-    for op in capture_diff_slices(Algorithm::Myers, &a, &b) {
+    let prefix = old_keys.iter().zip(&new_keys).take_while(|(a, b)| a == b).count();
+    let rest = old_keys.len().min(new_keys.len()) - prefix;
+    let suffix = (0..rest).take_while(|k| old_keys[old_keys.len() - 1 - k] == new_keys[new_keys.len() - 1 - k]).count();
+    (0..prefix).for_each(|k| chosen[k] = old[k].eol);
+    (0..suffix).for_each(|k| chosen[new.len() - 1 - k] = old[old.len() - 1 - k].eol);
+    for op in capture_diff_slices(Algorithm::Myers, &old_keys[prefix..old.len() - suffix], &new_keys[prefix..new.len() - suffix]) {
         let (tag, o, n) = op.as_tag_tuple();
         match tag {
             DiffTag::Equal => o.zip(n).for_each(|(i, j)| chosen[prefix + j] = old[prefix + i].eol),
-            DiffTag::Replace => chosen[prefix + n.start] = old[prefix + o.start].eol,
-            DiffTag::Insert | DiffTag::Delete => {}
+            // The first line of a changed run keeps the old line's ending, unless that line is still in place.
+            DiffTag::Replace if old_keys[prefix + o.start] % 2 == 0 => chosen[prefix + n.start] = old[prefix + o.start].eol,
+            _ => {}
         }
     }
     let mut text = String::with_capacity(out.s.len() + out.generated_eols.len());

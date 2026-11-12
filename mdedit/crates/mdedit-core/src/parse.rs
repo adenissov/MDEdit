@@ -26,6 +26,22 @@ pub struct Converted {
 /// Converts a text into blocks. `whole_document` applies the front-matter rule (B14); a region of
 /// a document is converted without it. `want_maps` also builds the inline source maps.
 pub fn convert(text: &str, whole_document: bool, want_maps: bool) -> Converted {
+    // CommonMark ends a line at LF, CRLF or a lone CR; the parser misses some lone CRs (inside
+    // fenced code, for one). It parses a copy in which every lone CR is an LF: the same length,
+    // so every range is also a range of the original text.
+    let normalized;
+    let text = if text.contains('\r') {
+        let mut bytes = text.as_bytes().to_vec();
+        for i in 0..bytes.len() {
+            if bytes[i] == b'\r' && bytes.get(i + 1) != Some(&b'\n') {
+                bytes[i] = b'\n';
+            }
+        }
+        normalized = String::from_utf8(bytes).expect("replacing an ASCII byte by an ASCII byte keeps UTF-8 valid");
+        normalized.as_str()
+    } else {
+        text
+    };
     let fm = if whole_document { frontmatter::detect(text) } else { None };
     let base = fm.as_ref().map_or(0, |f| f.next);
     let parsed = events::parse(&text[base..], base);

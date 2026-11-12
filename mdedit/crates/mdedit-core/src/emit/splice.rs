@@ -179,7 +179,8 @@ pub fn source_lines(body: &str, ty: &str, frame: &Frame, source: &str) -> Option
     if content.start > content.end {
         return None;
     }
-    let expected: Vec<&str> = if source.is_empty() && content.is_empty() { Vec::new() } else { source.split('\n').collect() };
+    // An empty source is a block without content lines.
+    let expected: Vec<&str> = if source.is_empty() { Vec::new() } else { source.split('\n').collect() };
     let fits = expected.len() == content.len()
         && content.clone().zip(&expected).all(|(i, want)| {
             let line = &body[all[i].start..all[i].end];
@@ -199,7 +200,7 @@ pub enum OutLine {
 /// Line-wise splice of a source block's content (§4.5): unchanged lines keep their bytes; a changed
 /// or new line gets the prefix of the line it replaces (or of its neighbour).
 pub fn splice_lines(body: &str, map: &SourceLines, old: &str, new: &str, fallback_prefix: &str) -> Vec<OutLine> {
-    let split = |s: &'_ str| -> Vec<String> { if s.is_empty() && map.content.is_empty() { Vec::new() } else { s.split('\n').map(str::to_string).collect() } };
+    let split = |s: &'_ str| -> Vec<String> { if s.is_empty() { Vec::new() } else { s.split('\n').map(str::to_string).collect() } };
     let (a, b) = (split(old), split(new));
     let prefix_of = |k: usize| -> Option<&str> {
         let i = map.content.start + k;

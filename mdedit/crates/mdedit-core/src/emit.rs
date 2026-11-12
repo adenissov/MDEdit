@@ -19,12 +19,39 @@ use crate::FidelityWarning;
 pub struct Out {
     pub s: String,
     pub generated_eols: Vec<usize>,
+    /// Address range of the base generation's text: a copied slice of it knows where it came from.
+    base: (usize, usize),
+    /// (offset in `s`, offset in the base text, length) of every slice copied from the base text.
+    pub copied: Vec<(usize, usize, usize)>,
 }
 
 impl Out {
-    /// Source bytes, unchanged.
+    /// An output whose source bytes come from `base`.
+    pub fn over(base: &str) -> Out {
+        Out { base: (base.as_ptr() as usize, base.len()), ..Default::default() }
+    }
+
+    /// An empty output over the same base text.
+    pub fn sibling(&self) -> Out {
+        Out { base: self.base, ..Default::default() }
+    }
+
+    /// Source bytes, unchanged. A slice of the base text is remembered with its origin, so that
+    /// the line-ending pass knows which original lines are still in the output.
     pub fn verbatim(&mut self, text: &str) {
+        let at = text.as_ptr() as usize;
+        if at >= self.base.0 && at + text.len() <= self.base.0 + self.base.1 && !text.is_empty() {
+            self.copied.push((self.s.len(), at - self.base.0, text.len()));
+        }
         self.s.push_str(text);
+    }
+
+    /// Appends another output over the same base.
+    pub fn append(&mut self, other: Out) {
+        let shift = self.s.len();
+        self.generated_eols.extend(other.generated_eols.iter().map(|i| shift + i));
+        self.copied.extend(other.copied.iter().map(|(o, s, l)| (shift + o, *s, *l)));
+        self.s.push_str(&other.s);
     }
     /// Text the emitter wrote; its line breaks are `\n`.
     pub fn generated(&mut self, text: &str) {
