@@ -1,0 +1,839 @@
+[
+  {
+    "id": "A-TBL-001",
+    "title": "Cell replaced in a table without outer pipes and without alignment padding",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B2",
+      "B4"
+    ],
+    "rationale": "Only the cell text changes. A table rebuilt from the model gains outer pipes and padding on every row.",
+    "input": {
+      "text": "a | b\n--|--\n1 | 2\n"
+    },
+    "steps": [
+      {
+        "op": "cell_replace",
+        "cell": {
+          "table": 1,
+          "row": 2,
+          "col": 1
+        },
+        "with": "x"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "a | b\n--|--\nx | 2\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          3
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          3
+        ],
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "| a | b |\n|---|---|\n| x | 2 |\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-TBL-002",
+    "title": "A pipe typed into a cell is escaped",
+    "requirements": [
+      "F-5",
+      "MD-5"
+    ],
+    "behaviours": [
+      "B13"
+    ],
+    "rationale": "Inside a table a literal \"|\" must be written \"\\|\", or the row gains a cell and the text is split.",
+    "input": {
+      "text": "| a | b |\n|---|---|\n| 1 | 2 |\n"
+    },
+    "steps": [
+      {
+        "op": "cell_replace",
+        "cell": {
+          "table": 1,
+          "row": 2,
+          "col": 2
+        },
+        "with": "x|y"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "x\\|y",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "| a | b |\n|---|---|\n| 1 | x\\|y |\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          3
+        ],
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "A-TBL-003",
+    "title": "Text replaced inside a code span that holds an escaped pipe",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B4"
+    ],
+    "rationale": "The visible code is \"foo|bar\". After the edit the pipe must still be escaped: an unescaped pipe splits the code span across two cells.",
+    "input": {
+      "text": "| `foo\\|bar` | x |\n|---|---|\n| 1 | 2 |\n"
+    },
+    "steps": [
+      {
+        "op": "cell_replace",
+        "cell": {
+          "table": 1,
+          "row": 1,
+          "col": 1
+        },
+        "select": "foo",
+        "with": "baz"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "| `baz\\|bar` | x |\n|---|---|\n| 1 | 2 |\n",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "| `baz\\|bar` | x |\n|---|---|\n| 1 | 2 |\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          1
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-TBL-004",
+    "title": "Filling a cell that a short row does not have",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B3",
+      "B5"
+    ],
+    "rationale": "The row has one cell where the table has three. Writing the third cell requires writing the missing second one; otherwise the text lands in column 2.",
+    "input": {
+      "text": "| a | b | c |\n|---|---|---|\n| 1 |\n| 4 | 5 | 6 |\n"
+    },
+    "steps": [
+      {
+        "op": "cell_replace",
+        "cell": {
+          "table": 1,
+          "row": 2,
+          "col": 3
+        },
+        "with": "z"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "| a | b | c |\n|---|---|---|\n| 1 |  | z |\n| 4 | 5 | 6 |\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          3
+        ],
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "A-TBL-005",
+    "title": "Inserting a column in a table where one row has an extra, invisible cell",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B5"
+    ],
+    "rationale": "GitHub ignores cells beyond the header width, so \"hidden\" is not shown. A naive column insert appends an empty cell to each source row, and \"hidden\" slides into the new column.",
+    "input": {
+      "text": "| a | b |\n|---|---|\n| 1 | 2 | hidden |\n| 3 | 4 |\n"
+    },
+    "steps": [
+      {
+        "op": "table_insert_column",
+        "table": 1,
+        "col": 2,
+        "where": "right"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "| a | b |  |\n|---|---|---|\n| 1 | 2 |  |\n| 3 | 4 |  |\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-TBL-006",
+    "title": "Centre alignment set on the middle column",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B3"
+    ],
+    "rationale": "Only the delimiter cell of that column changes; the left and right alignment of the other columns stay.",
+    "input": {
+      "text": "| a | b | c |\n|:--|---|--:|\n| 1 | 2 | 3 |\n"
+    },
+    "steps": [
+      {
+        "op": "table_set_align",
+        "table": 1,
+        "col": 2,
+        "align": "center"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "| a | b | c |\n|:--|:-:|--:|\n| 1 | 2 | 3 |\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          2
+        ],
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          3
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-TBL-007",
+    "title": "Deleting the first column shifts the alignments with their columns",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B5"
+    ],
+    "rationale": "The alignment row is a separate array in most models. Deleting the cells but not the alignment entry leaves \"b\" left-aligned and \"c\" centred.",
+    "input": {
+      "text": "| a | b | c |\n|:--|:-:|--:|\n| 1 | 2 | 3 |\n"
+    },
+    "steps": [
+      {
+        "op": "table_delete_column",
+        "table": 1,
+        "col": 1
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "| b | c |\n|:-:|--:|\n| 2 | 3 |\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-TBL-008",
+    "title": "Deleting a column from a two-column table without outer pipes",
+    "requirements": [
+      "F-5",
+      "F-6"
+    ],
+    "behaviours": [
+      "B5",
+      "B10"
+    ],
+    "rationale": "The table style is \"no outer pipes\". Applied to one column it gives \"a\" over \"--\": a Setext heading, not a table. The pipes are needed here.",
+    "input": {
+      "text": "a | b\n--|--\n1 | 2\n"
+    },
+    "steps": [
+      {
+        "op": "table_delete_column",
+        "table": 1,
+        "col": 2
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "| a |\n|---|\n| 1 |\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-TBL-009",
+    "title": "Row added below the last row of a CRLF table at the end of a file with no final line ending",
+    "requirements": [
+      "F-5",
+      "F-4"
+    ],
+    "behaviours": [
+      "B7",
+      "B8"
+    ],
+    "rationale": "The old last line gains a line ending (CRLF, the file's style) and the new last line has none.",
+    "input": {
+      "text": "| a | b |\r\n|---|---|\r\n| 1 | 2 |"
+    },
+    "steps": [
+      {
+        "op": "table_insert_row",
+        "table": 1,
+        "row": 2,
+        "where": "below"
+      },
+      {
+        "op": "cell_replace",
+        "cell": {
+          "table": 1,
+          "row": 3,
+          "col": 1
+        },
+        "with": "x"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "| a | b |\n|---|---|\n| 1 | 2 |\n| x |  |\n",
+        "strength": "must"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "CRLF",
+          "CRLF",
+          "CRLF",
+          "none"
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          3
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-TBL-010",
+    "title": "Row added to a table inside a quote",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B3",
+      "B5"
+    ],
+    "rationale": "The new row needs the \">\" prefix. Without it the row ends the quote and becomes a paragraph of pipes.",
+    "input": {
+      "text": "> | a | b |\n> |---|---|\n> | 1 | 2 |\n\nafter\n"
+    },
+    "steps": [
+      {
+        "op": "table_insert_row",
+        "table": 1,
+        "row": 2,
+        "where": "below"
+      },
+      {
+        "op": "cell_replace",
+        "cell": {
+          "table": 1,
+          "row": 3,
+          "col": 2
+        },
+        "with": "y"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "> | a | b |\n> |---|---|\n> | 1 | 2 |\n> |  | y |\n\nafter\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          3
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-TBL-011",
+    "title": "A hard line break inside a cell is written \"<br>\"",
+    "requirements": [
+      "F-5",
+      "F-6"
+    ],
+    "behaviours": [
+      "B11"
+    ],
+    "rationale": "A real line break ends the table row. The row must stay on one source line.",
+    "input": {
+      "text": "| a | b |\n|---|---|\n| one two | 2 |\n"
+    },
+    "steps": [
+      {
+        "op": "shift_enter",
+        "at": {
+          "before": "two"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "<br>",
+        "strength": "must"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "LF",
+          "LF",
+          "LF"
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "| a | b |\n|---|---|\n| one<br>two | 2 |\n",
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "A-TBL-012",
+    "title": "A paragraph inserted after a table needs a blank line",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B2"
+    ],
+    "rationale": "A text line directly under a table row is read as one more row.",
+    "input": {
+      "text": "| a | b |\n|---|---|\n| 1 | 2 |\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "a",
+          "kind": "table"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "new text"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "| a | b |\n|---|---|\n| 1 | 2 |\n\nnew text\n",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "| a | b |\n|---|---|\n| 1 | 2 |\n\nnew text\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          3
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-TBL-013",
+    "title": "A cell that ends in a backslash, in a table written without cell padding",
+    "requirements": [
+      "F-5",
+      "MD-5"
+    ],
+    "behaviours": [
+      "B13"
+    ],
+    "rationale": "Written as \"|C:\\|2|\" the backslash escapes the pipe and the row loses a cell. The backslash must be escaped or followed by a space. The \"equivalent_to\" check is \"should\" because reference parsers disagree on \"\\\\|\" (see specification questions).",
+    "input": {
+      "text": "|a|b|\n|-|-|\n|1|2|\n"
+    },
+    "steps": [
+      {
+        "op": "cell_replace",
+        "cell": {
+          "table": 1,
+          "row": 2,
+          "col": 1
+        },
+        "with": "C:\\"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "not_contains",
+        "text": "C:\\|",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "C:\\",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "| a | b |\n|---|---|\n| C:\\ | 2 |\n",
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "A-TBL-014",
+    "title": "A new table with a pipe in a cell, an empty cell and a right-aligned column",
+    "requirements": [
+      "F-6",
+      "F-5"
+    ],
+    "behaviours": [
+      "B10",
+      "B13"
+    ],
+    "rationale": "The written form of Insert > Table: outer pipes, the pipe escaped, the alignment in the delimiter row, a blank line before it.",
+    "input": {
+      "text": "Intro\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Intro",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "table",
+          "rows": [
+            [
+              "Name",
+              "a|b"
+            ],
+            [
+              "x",
+              ""
+            ]
+          ],
+          "align": [
+            "none",
+            "right"
+          ]
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Intro\n\n| Name | a\\|b |\n|---|--:|\n| x |  |\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "a\\|b",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "\\n\\| Name +\\| +a\\\\\\|b +\\|\\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          1
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-TBL-015",
+    "title": "Text replaced in a padded, aligned table: the padding is not redone",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B4"
+    ],
+    "rationale": "B4: only the changed characters change, even though the column is then no longer aligned. The other rows keep their bytes.",
+    "input": {
+      "text": "| Name  | Qty |\n| ----- | --: |\n| Apple |   1 |\n"
+    },
+    "steps": [
+      {
+        "op": "cell_replace",
+        "cell": {
+          "table": 1,
+          "row": 2,
+          "col": 1
+        },
+        "select": "Apple",
+        "with": "Watermelon"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "| Name  | Qty |\n| ----- | --: |\n| Watermelon |   1 |\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          3
+        ],
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          3
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "| Name | Qty |\n|---|--:|\n| Watermelon | 1 |\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-TBL-016",
+    "title": "A new row follows the style of its own table: no outer pipes, no padding",
+    "requirements": [
+      "F-6",
+      "F-5"
+    ],
+    "behaviours": [
+      "B10",
+      "B3"
+    ],
+    "rationale": "Table style is inferred per table. The existing rows keep their bytes.",
+    "input": {
+      "text": "a|b\n-|-\n1|2\n"
+    },
+    "steps": [
+      {
+        "op": "table_insert_row",
+        "table": 1,
+        "row": 2,
+        "where": "below"
+      },
+      {
+        "op": "cell_replace",
+        "cell": {
+          "table": 1,
+          "row": 3,
+          "col": 1
+        },
+        "with": "x"
+      },
+      {
+        "op": "cell_replace",
+        "cell": {
+          "table": 1,
+          "row": 3,
+          "col": 2
+        },
+        "with": "y"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "| a | b |\n|---|---|\n| 1 | 2 |\n| x | y |\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "\\nx\\|y\\n$",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          3
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-TBL-017",
+    "title": "Cell replaced in the second of two identical tables",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B2"
+    ],
+    "rationale": "Both tables have the same source text. A writer that locates the edited block by searching for its text changes the first table.",
+    "input": {
+      "text": "| a |\n|---|\n| 1 |\n\n| a |\n|---|\n| 1 |\n"
+    },
+    "steps": [
+      {
+        "op": "cell_replace",
+        "cell": {
+          "table": 2,
+          "row": 2,
+          "col": 1
+        },
+        "with": "z"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "| a |\n|---|\n| 1 |\n\n| a |\n|---|\n| z |\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          5,
+          7
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "| a |\n|---|\n| 1 |\n\n| a |\n|---|\n| z |\n",
+        "strength": "must"
+      }
+    ]
+  }
+]

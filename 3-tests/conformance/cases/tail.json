@@ -1,0 +1,375 @@
+[
+  {
+    "id": "C-TAIL-001",
+    "title": "Last paragraph edited in a file without a final line ending: still none",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B8",
+      "B4"
+    ],
+    "rationale": "B8. Catches a serializer that always ends the edited block with a newline.",
+    "input": {
+      "text": "# T\n\nLast line"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "Last",
+        "with": "Final"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "# T\n\nFinal line",
+        "strength": "should"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "LF",
+          "LF",
+          "none"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-TAIL-002",
+    "title": "Block appended to a file without a final line ending: the file still ends without one",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B8",
+      "B7"
+    ],
+    "rationale": "B8: the missing final ending moves to the new last block. A one-line file has no line endings, so the LF/CRLF count is a 0-0 tie and B7 picks CRLF.",
+    "input": {
+      "text": "Only paragraph"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Only paragraph",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "Added."
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "Only paragraph\r\n\r\nAdded.",
+        "strength": "should"
+      },
+      {
+        "check": "matches",
+        "regex": "^Only paragraph\\r?\\n\\r?\\nAdded\\.$",
+        "strength": "must"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "CRLF",
+          "CRLF",
+          "none"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-TAIL-003",
+    "title": "Block appended to an LF file without a final line ending: new endings LF, still no final one",
+    "requirements": [
+      "F-5",
+      "F-4"
+    ],
+    "behaviours": [
+      "B8",
+      "B7"
+    ],
+    "rationale": "B8 with a clear dominant style. Catches adding the final newline to the old last line only.",
+    "input": {
+      "text": "# Head\n\nLast para"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Last para",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "Added."
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "# Head\n\nLast para\n\nAdded.",
+        "strength": "should"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "LF",
+          "LF",
+          "LF",
+          "LF",
+          "none"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-TAIL-004",
+    "title": "Trailing blank lines survive an edit of the last paragraph",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B8",
+      "B4"
+    ],
+    "rationale": "B8. Catches trimming of trailing blank lines on save.",
+    "input": {
+      "text": "Text here.\n\n\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "here",
+        "with": "there"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "Text there.\n\n\n",
+        "strength": "should"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "LF",
+          "LF",
+          "LF"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-TAIL-005",
+    "title": "Trailing blank lines survive an appended block",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B8"
+    ],
+    "rationale": "B8 names appended blocks explicitly.",
+    "input": {
+      "text": "Text.\n\n\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Text.",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "More."
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "^Text\\.\\n\\nMore\\.\\n\\n\\n$",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-TAIL-006",
+    "title": "Empty file saved unedited stays empty",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1",
+      "B8"
+    ],
+    "rationale": "Catches a save that writes a newline or a BOM into an empty file.",
+    "input": {
+      "text": "",
+      "file_name": "empty.md"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-TAIL-007",
+    "title": "Last block deleted in a file without a final line ending: the new last line has none",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B8"
+    ],
+    "rationale": "B8: a file without a final line ending stays without one.",
+    "input": {
+      "text": "First.\n\nSecond."
+    },
+    "steps": [
+      {
+        "op": "delete_block",
+        "block": {
+          "containing": "Second",
+          "kind": "paragraph"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "^First\\.$",
+        "strength": "must"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "none"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-TAIL-008",
+    "title": "File ending in an unclosed fence: the paragraph above is edited, the fence is not closed",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B2",
+      "B8"
+    ],
+    "rationale": "Catches a serializer that \"repairs\" the unclosed fence or adds a final newline.",
+    "input": {
+      "text": "Intro.\n\n```\ncode"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "Intro",
+        "with": "Start"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "Start.\n\n```\ncode",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          2
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-TAIL-009",
+    "title": "Text typed into an empty file is saved without adding a line ending",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B8"
+    ],
+    "rationale": "An empty file has no final line ending; B8 keeps it that way (see specification questions).",
+    "input": {
+      "text": "",
+      "file_name": "empty.md"
+    },
+    "steps": [
+      {
+        "op": "type",
+        "at": {
+          "block": {
+            "containing": "",
+            "kind": "paragraph"
+          },
+          "edge": "start"
+        },
+        "text": "Hello"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "^Hello(\\r?\\n)?$",
+        "strength": "must"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "none"
+        ],
+        "strength": "should"
+      }
+    ]
+  }
+]

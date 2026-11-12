@@ -1,0 +1,586 @@
+[
+  {
+    "id": "A-EOL-001",
+    "title": "Word replaced in a paragraph whose four lines end in CRLF, LF, CR and CRLF",
+    "requirements": [
+      "F-4",
+      "F-5"
+    ],
+    "behaviours": [
+      "B7",
+      "B4"
+    ],
+    "rationale": "Untouched lines keep their own endings. A writer that joins the block's lines with one ending flattens the mix.",
+    "input": {
+      "text": "one\r\ntwo\nthree\rfour\r\n\r\nlast word\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "two",
+        "with": "2"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "one\r\n2\nthree\rfour\r\n\r\nlast word\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          4
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "CRLF",
+          "LF",
+          "CR",
+          "CRLF",
+          "CRLF",
+          "LF"
+        ],
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "A-EOL-002",
+    "title": "A block appended to a CRLF-dominant file whose last line ends in LF",
+    "requirements": [
+      "F-4"
+    ],
+    "behaviours": [
+      "B7"
+    ],
+    "rationale": "The old last line keeps its LF; the two new line endings are CRLF, the dominant style.",
+    "input": {
+      "text": "a\r\n\r\nb\r\n\r\nc\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "c",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "X"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "line_endings",
+        "sequence": [
+          "CRLF",
+          "CRLF",
+          "CRLF",
+          "CRLF",
+          "LF",
+          "CRLF",
+          "CRLF"
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "a\r\n\r\nb\r\n\r\nc\n\r\nX\r\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          5,
+          5
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-EOL-003",
+    "title": "A block appended to a file with two CRLF and two LF and no final line ending",
+    "requirements": [
+      "F-4"
+    ],
+    "behaviours": [
+      "B7",
+      "B8"
+    ],
+    "rationale": "A tie resolves to CRLF. The file still ends without a line ending.",
+    "input": {
+      "text": "a\r\n\r\nb\n\nc"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "c",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "X"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "line_endings",
+        "sequence": [
+          "CRLF",
+          "CRLF",
+          "LF",
+          "LF",
+          "CRLF",
+          "CRLF",
+          "none"
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "a\r\n\r\nb\n\nc\r\n\r\nX",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          5,
+          5
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-EOL-004",
+    "title": "A block appended to a file whose dominant ending is lone CR",
+    "requirements": [
+      "F-4"
+    ],
+    "behaviours": [
+      "B7"
+    ],
+    "rationale": "New lines use CR. A writer that knows only LF and CRLF puts the first LF-family ending into a classic-Mac file.",
+    "input": {
+      "text": "a\r\rb\r\rc\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "c",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "X"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "line_endings",
+        "sequence": [
+          "CR",
+          "CR",
+          "CR",
+          "CR",
+          "LF",
+          "CR",
+          "CR"
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "a\r\rb\r\rc\n\rX\r",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          5,
+          5
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-EOL-005",
+    "title": "Convert to LF where the file holds \"\\r\\r\\n\"",
+    "requirements": [
+      "F-4"
+    ],
+    "behaviours": [
+      "B7"
+    ],
+    "rationale": "\"\\r\\r\\n\" is a lone CR and a CRLF: two line endings. Replacing \"\\r\\n\" by \"\\n\" and stopping there leaves a CR behind.",
+    "input": {
+      "text": "a\r\r\nb\nc\rd"
+    },
+    "steps": [
+      {
+        "op": "convert_eol",
+        "to": "LF"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "a\n\nb\nc\nd",
+        "strength": "must"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "LF",
+          "LF",
+          "LF",
+          "LF",
+          "none"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-EOL-006",
+    "title": "Convert to CRLF where the file holds lone CR, LF, CRLF and \"\\n\\r\"",
+    "requirements": [
+      "F-4"
+    ],
+    "behaviours": [
+      "B7",
+      "B8"
+    ],
+    "rationale": "Each ending becomes exactly one CRLF. Replacing \"\\n\" by \"\\r\\n\" on a file that already has CRLF gives \"\\r\\r\\n\". The file keeps its missing final line ending.",
+    "input": {
+      "text": "a\rb\nc\r\nd\n\re"
+    },
+    "steps": [
+      {
+        "op": "convert_eol",
+        "to": "CRLF"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "a\r\nb\r\nc\r\nd\r\n\r\ne",
+        "strength": "must"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "CRLF",
+          "CRLF",
+          "CRLF",
+          "CRLF",
+          "CRLF",
+          "none"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-EOL-007",
+    "title": "After converting a CRLF file to LF, new lines use LF",
+    "requirements": [
+      "F-4"
+    ],
+    "behaviours": [
+      "B7"
+    ],
+    "rationale": "The dominant ending must be recomputed after the conversion, not remembered from the time the file was opened.",
+    "input": {
+      "text": "a\r\n\r\nb\r\n"
+    },
+    "steps": [
+      {
+        "op": "convert_eol",
+        "to": "LF"
+      },
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "b",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "X"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "^[^\\r]*$",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "a\n\nb\n\nX\n",
+        "strength": "should"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "LF",
+          "LF",
+          "LF",
+          "LF",
+          "LF"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-EOL-008",
+    "title": "A new document is saved with CRLF, as UTF-8 without a BOM",
+    "requirements": [
+      "F-4",
+      "F-3"
+    ],
+    "behaviours": [
+      "B7",
+      "B9"
+    ],
+    "rationale": "New documents use CRLF and UTF-8 without BOM. The text is entered in raw view because the contract has no way to address an empty document in formatted view (see specification questions).",
+    "input": {
+      "new": true
+    },
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "",
+        "with": "# Título\n\nText"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "^# Título\\r\\n\\r\\nText(\\r\\n)?$",
+        "strength": "must"
+      },
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "IyBUw610dWxvDQoNClRleHQ=",
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "A-EOL-009",
+    "title": "Word replaced in a file with lone CR line endings only",
+    "requirements": [
+      "F-4",
+      "F-5"
+    ],
+    "behaviours": [
+      "B7",
+      "B4"
+    ],
+    "rationale": "No LF may appear anywhere in the output.",
+    "input": {
+      "text": "# Title\r\rPara one\rcontinues.\r"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "one",
+        "with": "1"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "not_contains",
+        "text": "\n",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "# Title\r\rPara 1\rcontinues.\r",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          4
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-EOL-010",
+    "title": "Enter pressed in raw view in an LF-dominant file with one CRLF",
+    "requirements": [
+      "F-4",
+      "V-5"
+    ],
+    "behaviours": [
+      "B7"
+    ],
+    "rationale": "The raw editor component has its own idea of the line separator. The typed line break is LF (dominant) and the existing CRLF stays.",
+    "input": {
+      "text": "a\nb\nc\r\n"
+    },
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "b",
+        "with": "b1\nb2"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "a\nb1\nb2\nc\r\n",
+        "strength": "must"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "LF",
+          "LF",
+          "LF",
+          "CRLF"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-EOL-011",
+    "title": "Joining two lines in raw view in a CRLF file",
+    "requirements": [
+      "F-4",
+      "V-5"
+    ],
+    "behaviours": [
+      "B7"
+    ],
+    "rationale": "\"\\n\" in the search text matches the CRLF. The whole two-byte ending must go, not only its LF.",
+    "input": {
+      "text": "one\r\ntwo\r\nthree\r\n"
+    },
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "one\ntwo",
+        "with": "one two"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "one two\r\nthree\r\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-EOL-012",
+    "title": "Enter inside the only line of a file that has no line ending at all",
+    "requirements": [
+      "F-4"
+    ],
+    "behaviours": [
+      "B7",
+      "B8"
+    ],
+    "rationale": "With no line endings, LF, CRLF and CR tie at zero, and a tie resolves to CRLF. The file still ends without a line ending. \"should\" for CRLF: the tie rule was probably not written with this case in mind.",
+    "input": {
+      "text": "one two"
+    },
+    "steps": [
+      {
+        "op": "enter",
+        "at": {
+          "before": "two"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "one\n\ntwo\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "^one ?\\r\\n\\r\\ntwo$",
+        "strength": "should"
+      },
+      {
+        "check": "matches",
+        "regex": "two$",
+        "strength": "must"
+      }
+    ]
+  }
+]

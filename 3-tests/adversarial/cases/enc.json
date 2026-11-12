@@ -1,0 +1,876 @@
+[
+  {
+    "id": "A-ENC-001",
+    "title": "UTF-8 with BOM: a formatted-view edit keeps the BOM and the CRLF endings",
+    "requirements": [
+      "F-3",
+      "F-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B4"
+    ],
+    "rationale": "Save uses the original encoding and BOM. A writer that emits plain UTF-8 drops the three bytes; one that treats the BOM as text may move or double it.",
+    "input": {
+      "file": "../fixtures/utf8-bom.md"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "Texto",
+        "with": "Párrafo"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": true,
+        "eol": "CRLF",
+        "lossy": false,
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "77u/IyBUw610dWxvDQoNClDDoXJyYWZvIGNvbiBlw7FlLg0K",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "Párrafo con eñe.",
+        "strength": "must"
+      },
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-ENC-002",
+    "title": "UTF-8 with BOM: text inserted at the very start of the file in raw view",
+    "requirements": [
+      "F-3",
+      "V-5"
+    ],
+    "behaviours": [
+      "B9"
+    ],
+    "rationale": "The BOM must stay at byte 0, before the inserted text. If the raw view holds the BOM as a U+FEFF character, text typed at the start lands in front of it.",
+    "input": {
+      "file": "../fixtures/utf8-bom.md"
+    },
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "# Título",
+        "with": "Intro\n\n# Título"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "base64": "77u/SW50cm8NCg0KIyBUw610dWxvDQoNClRleHRvIGNvbiBlw7FlLg0K",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-ENC-003",
+    "title": "UTF-16 LE with BOM: a word replaced by text with an emoji",
+    "requirements": [
+      "F-3",
+      "F-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B4"
+    ],
+    "rationale": "The emoji needs a surrogate pair in UTF-16. The file must stay UTF-16 LE with its BOM and two-byte CRLF.",
+    "input": {
+      "file": "../fixtures/utf16le-bom.md"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "café",
+        "with": "thé 😀"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-16le",
+        "bom": true,
+        "eol": "CRLF",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "//4jACAAVABpAHQAbABlAA0ACgANAAoATgBhAO8AdgBlACAAdABoAOkAIAA92ADeIAB0AGUAeAB0AC4ADQAKAA==",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "Naïve thé 😀 text.",
+        "strength": "must"
+      },
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-ENC-004",
+    "title": "UTF-16 BE with BOM: a line added in raw view",
+    "requirements": [
+      "F-3",
+      "F-4"
+    ],
+    "behaviours": [
+      "B9",
+      "B7"
+    ],
+    "rationale": "Big-endian code units and LF line endings written as 00 0A. A writer that assumes little-endian for \"UTF-16\" swaps every byte pair.",
+    "input": {
+      "file": "../fixtures/utf16be-bom.md"
+    },
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "text.",
+        "with": "text.\nMore — here."
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-16be",
+        "bom": true,
+        "eol": "LF",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "/v8AIwAgAFQAaQB0AGwAZQAKAAoATgBhAO8AdgBlACAAYwBhAGYA6QAgAHQAZQB4AHQALgAKAE0AbwByAGUAICAUACAAaABlAHIAZQAuAAo=",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-ENC-005",
+    "title": "UTF-16 LE without BOM is detected and saved without a BOM",
+    "requirements": [
+      "F-3"
+    ],
+    "behaviours": [
+      "B9"
+    ],
+    "rationale": "The bytes are not valid UTF-8 (E9 00), the zero bytes sit at odd offsets, and a strict UTF-16 LE decode succeeds. The save must not add a BOM.",
+    "input": {
+      "file": "../fixtures/utf16le-nobom.md"
+    },
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "lait",
+        "with": "lait frais"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-16le",
+        "bom": false,
+        "lossy": false,
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "IwAgAFIA6QBzAHUAbQDpAA0ACgANAAoAQwBhAGYA6QAgAGEAdQAgAGwAYQBpAHQAIABmAHIAYQBpAHMALgANAAoA",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-ENC-006",
+    "title": "UTF-16 BE without BOM is detected; an unedited save is identical",
+    "requirements": [
+      "F-3",
+      "F-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B1"
+    ],
+    "rationale": "Zero bytes only at even offsets select big-endian. Falling through to the ANSI code page shows a NUL before every letter.",
+    "input": {
+      "file": "../fixtures/utf16be-nobom.md"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-16be",
+        "bom": false,
+        "lossy": false,
+        "strength": "must"
+      },
+      {
+        "check": "blocks",
+        "outline": [
+          "heading:1",
+          "paragraph"
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-ENC-007",
+    "title": "Windows-1252 file: a euro sign typed in raw view is saved as byte 0x80",
+    "requirements": [
+      "F-3"
+    ],
+    "behaviours": [
+      "B9"
+    ],
+    "rationale": "The euro sign is in windows-1252 but not in ISO 8859-1. An encoder that uses Latin-1 reports it as unrepresentable or writes \"?\".",
+    "input": {
+      "file": "../fixtures/cp1252.md"
+    },
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "5 £",
+        "with": "5 £ or 6 €"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "windows-1252",
+        "bom": false,
+        "lossy": false,
+        "strength": "must"
+      },
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "IyBDYWbpDQoNCk5h73ZlIGZh52FkZSBjb3N0cyA1IKMgb3IgNiCALg0K",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-ENC-008",
+    "title": "Windows-1252 file: unrepresentable characters stop the save until the user chooses UTF-8",
+    "requirements": [
+      "F-3"
+    ],
+    "behaviours": [
+      "B9",
+      "B6"
+    ],
+    "rationale": "The first save must write nothing and report exactly the two characters that do not fit. After the answer the whole file is UTF-8: the existing \"é\", \"ï\", \"ç\" and \"£\" are re-encoded too.",
+    "input": {
+      "file": "../fixtures/cp1252.md"
+    },
+    "steps": [
+      {
+        "op": "type",
+        "at": {
+          "after": "costs"
+        },
+        "text": " →Ω"
+      },
+      {
+        "op": "save"
+      },
+      {
+        "op": "answer",
+        "choice": "utf8"
+      }
+    ],
+    "expect": [
+      {
+        "check": "status",
+        "value": "needs-encoding-choice",
+        "chars": [
+          "→",
+          "Ω"
+        ],
+        "strength": "must",
+        "after_step": 1
+      },
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "façade costs →Ω 5 £.",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "IyBDYWbDqQ0KDQpOYcOvdmUgZmHDp2FkZSBjb3N0cyDihpLOqSA1IMKjLg0K",
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "A-ENC-009",
+    "title": "Windows-1252 file: the encoding question is cancelled, the character is removed, and the save succeeds in windows-1252",
+    "requirements": [
+      "F-3"
+    ],
+    "behaviours": [
+      "B9"
+    ],
+    "rationale": "Cancel must leave the document and its encoding as they were. The second save has nothing unrepresentable and must not ask again or switch to UTF-8.",
+    "input": {
+      "file": "../fixtures/cp1252.md"
+    },
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "costs",
+        "with": "→ costs"
+      },
+      {
+        "op": "save"
+      },
+      {
+        "op": "answer",
+        "choice": "cancel"
+      },
+      {
+        "op": "raw_replace",
+        "find": "→ costs",
+        "with": "-> costs"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "status",
+        "value": "needs-encoding-choice",
+        "chars": [
+          "→"
+        ],
+        "strength": "must",
+        "after_step": 2
+      },
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "IyBDYWbpDQoNCk5h73ZlIGZh52FkZSAtPiBjb3N0cyA1IKMuDQo=",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-ENC-010",
+    "title": "A windows-1251 file on a system whose ANSI code page is windows-1251",
+    "requirements": [
+      "F-3"
+    ],
+    "behaviours": [
+      "B9"
+    ],
+    "rationale": "The fallback is the system code page, not a hard-coded windows-1252. Cyrillic typed in raw view is saved in the same code page.",
+    "input": {
+      "file": "../fixtures/cp1251.md"
+    },
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "текст",
+        "with": "новый текст"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "windows-1251",
+        "bom": false,
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "IyDP8Oji5fINCg0K3fLuIO3u4vvpIPLl6vHyLg0K",
+        "strength": "must"
+      }
+    ],
+    "open": {
+      "system_ansi": "windows-1251"
+    }
+  },
+  {
+    "id": "A-ENC-011",
+    "title": "A windows-1251 file opened as windows-1252, then reopened with the right encoding and saved unedited",
+    "requirements": [
+      "F-3",
+      "F-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B1"
+    ],
+    "rationale": "Reopening with a forced encoding re-decodes the same bytes. Nothing was edited, so the save writes the original bytes, not a transcoding of the wrong first decode.",
+    "input": {
+      "file": "../fixtures/cp1251.md"
+    },
+    "steps": [
+      {
+        "op": "reopen_with_encoding",
+        "encoding": "windows-1251"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "windows-1252",
+        "strength": "must"
+      },
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-ENC-012",
+    "title": "Bytes that are invalid UTF-8 and have no BOM survive an edit elsewhere",
+    "requirements": [
+      "F-3",
+      "F-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B2"
+    ],
+    "rationale": "FF FE in the middle of the file is not a BOM, and C3 28 is a broken UTF-8 pair. The file is windows-1252 by B9, every byte maps to a character, and the save writes each one back.",
+    "input": {
+      "file": "../fixtures/utf8-invalid.md"
+    },
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "end",
+        "with": "the end"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "windows-1252",
+        "bom": false,
+        "lossy": false,
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "b2sg//4gYmFkIMMoIHRoZSBlbmQK",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-ENC-013",
+    "title": "A windows-1252 file with the unassigned byte 0x81 survives an edit",
+    "requirements": [
+      "F-3",
+      "F-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B2"
+    ],
+    "rationale": "The WHATWG windows-1252 table maps 0x81 to U+0081 and back. A decoder that replaces it with U+FFFD, or an encoder that refuses U+0081, loses the byte.",
+    "input": {
+      "file": "../fixtures/cp1252-c1.md"
+    },
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "end",
+        "with": "the end"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "windows-1252",
+        "lossy": false,
+        "strength": "must"
+      },
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "Y2Fm6SCBIHRoZSBlbmQK",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-ENC-014",
+    "title": "UTF-8 BOM followed by an invalid byte: lossy open, identical unedited save",
+    "requirements": [
+      "F-3",
+      "F-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B1"
+    ],
+    "rationale": "The BOM fixes the encoding, so the FF byte decodes to a replacement character. An unedited save must write the original bytes, not EF BF BD.",
+    "input": {
+      "file": "../fixtures/utf8-bom-invalid.md"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": true,
+        "lossy": true,
+        "strength": "must"
+      },
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-ENC-015",
+    "title": "Lossy file: an edited save asks for confirmation, and \"overwrite\" saves",
+    "requirements": [
+      "F-3"
+    ],
+    "behaviours": [
+      "B9",
+      "B6"
+    ],
+    "rationale": "A plain save of an edited lossy document must not silently replace the undecodable byte.",
+    "input": {
+      "file": "../fixtures/utf8-bom-invalid.md"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "more",
+        "with": "less"
+      },
+      {
+        "op": "save"
+      },
+      {
+        "op": "answer",
+        "choice": "overwrite"
+      }
+    ],
+    "expect": [
+      {
+        "check": "status",
+        "value": "needs-lossy-confirm",
+        "strength": "must",
+        "after_step": 1
+      },
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "byte and less.",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-ENC-016",
+    "title": "Lossy file: edit, cancelled confirmation, undo, save writes the original bytes",
+    "requirements": [
+      "F-3",
+      "F-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B1"
+    ],
+    "rationale": "After the undo the content is unchanged, so B1 applies: the original bytes, with the invalid byte, and no second question.",
+    "input": {
+      "file": "../fixtures/utf8-bom-invalid.md"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "more",
+        "with": "less"
+      },
+      {
+        "op": "save"
+      },
+      {
+        "op": "answer",
+        "choice": "cancel"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "status",
+        "value": "needs-lossy-confirm",
+        "strength": "must",
+        "after_step": 1
+      },
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-ENC-017",
+    "title": "UTF-16 LE with BOM and an odd number of bytes: lossy open, identical unedited save",
+    "requirements": [
+      "F-3",
+      "F-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B1"
+    ],
+    "rationale": "The last byte has no partner. A decoder that drops it silently makes the unedited save one byte shorter.",
+    "input": {
+      "file": "../fixtures/utf16le-bom-odd.md"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-16le",
+        "bom": true,
+        "lossy": true,
+        "strength": "must"
+      },
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-ENC-018",
+    "title": "Save As windows-1251 for Cyrillic text",
+    "requirements": [
+      "F-3"
+    ],
+    "behaviours": [
+      "B9"
+    ],
+    "rationale": "Every character is representable in the chosen code page; the bytes are the single-byte encoding, with no BOM.",
+    "input": {
+      "text": "Привет, мир\n"
+    },
+    "steps": [
+      {
+        "op": "save_as",
+        "encoding": "windows-1251"
+      }
+    ],
+    "expect": [
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "z/Do4uXyLCDs6PAK",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-ENC-019",
+    "title": "Save As windows-1252 for Cyrillic text asks, and the UTF-8 answer writes the original bytes",
+    "requirements": [
+      "F-3",
+      "F-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B6"
+    ],
+    "rationale": "No character fits, so nothing may be written as \"?\". Choosing UTF-8 saves the unedited text as it was.",
+    "input": {
+      "text": "Привет, мир\n"
+    },
+    "steps": [
+      {
+        "op": "save_as",
+        "encoding": "windows-1252"
+      },
+      {
+        "op": "answer",
+        "choice": "utf8"
+      }
+    ],
+    "expect": [
+      {
+        "check": "status",
+        "value": "needs-encoding-choice",
+        "strength": "must",
+        "after_step": 0
+      },
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "0J/RgNC40LLQtdGCLCDQvNC40YAK",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-ENC-020",
+    "title": "Save As \"utf-8-bom\" adds only the BOM to a file with mixed line endings",
+    "requirements": [
+      "F-3",
+      "F-4",
+      "F-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B7"
+    ],
+    "rationale": "Changing the encoding is not a reason to re-serialize: every line ending and every byte of text stays, three bytes are added in front.",
+    "input": {
+      "text": "a\r\nb\nc\rñ  \n"
+    },
+    "steps": [
+      {
+        "op": "save_as",
+        "encoding": "utf-8-bom"
+      }
+    ],
+    "expect": [
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "77u/YQ0KYgpjDcOxICAK",
+        "strength": "must"
+      }
+    ]
+  }
+]

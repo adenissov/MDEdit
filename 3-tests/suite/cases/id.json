@@ -1,0 +1,1122 @@
+[
+  {
+    "id": "T-ID-001",
+    "title": "Unedited README with badges, lists, aligned table, code, autolink and reference link is saved byte-identical",
+    "provenance": [
+      "C-ID-001"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "A realistic GitHub README touching most CommonMark and GFM constructs (strikethrough, bold italic, www autolink and a footnote included). Any normalisation on save (bullet style, table padding, link form) breaks F-5.",
+    "input": {
+      "text": "# mdtool\n\n[![Build](https://img.shields.io/badge/build-passing-green.svg)](https://ci.example.com/mdtool)\n\nA *small* command-line tool for **Markdown** files.  \nIt works offline.[^off]\n\nStatus: ~~beta~~ stable, ***fast***, mirrored at www.example.org.\n\n## Install\n\n```sh\ncargo install mdtool\n```\n\n## Usage\n\n1. Run `mdtool check README.md`.\n2. Read the report:\n   - errors first\n   - then warnings\n\n| Flag | Meaning | Default |\n|:-----|:-------:|--------:|\n| `-q` | quiet   | off     |\n| `-v` | verbose | off     |\n\nSee the [manual][man] or <https://example.com/faq>.\n\n---\n\n[man]: https://example.com/manual \"Manual\"\n\n[^off]: No network access is needed.\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-002",
+    "title": "Unedited CRLF notes with Setext headings, _ and __ emphasis, + bullets, 1) list and backslash hard break",
+    "provenance": [
+      "C-ID-002"
+    ],
+    "requirements": [
+      "F-5",
+      "F-4"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "Non-default but valid styles everywhere. Catches a save path that re-serializes unedited blocks into the default style or converts CRLF.",
+    "input": {
+      "text": "Meeting notes\r\n=============\r\n\r\n_Date:_ 2026-11-10\r\n\r\nAttendees\r\n---------\r\n\r\n+ Anna\r\n+ Ben\r\n+ Chloé\r\n\r\nDecisions:\r\n\r\n1) Ship on __Friday__\r\n2) Review the *draft*\r\n\r\nNext steps are\\\r\nbelow.\r\n\r\n- [ ] Book the room\r\n- [x] Send the agenda\r\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-003",
+    "title": "Unedited save of an empty file",
+    "provenance": [
+      "A-ID-001",
+      "C-TAIL-006"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1",
+      "B8"
+    ],
+    "rationale": "A serializer that always ends the document with a line ending turns a 0-byte file into a 1- or 2-byte file.",
+    "input": {
+      "text": ""
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-004",
+    "title": "Unedited save with every line-ending kind mixed, including \"\\r\\r\\n\", and no final line ending",
+    "provenance": [
+      "A-ID-002",
+      "C-ID-011"
+    ],
+    "requirements": [
+      "F-5",
+      "F-4"
+    ],
+    "behaviours": [
+      "B1",
+      "B7",
+      "B8"
+    ],
+    "rationale": "Lone CR, CRLF and LF in one file. A reader that normalizes line endings on open cannot restore them.",
+    "input": {
+      "text": "a\r\nb\nc\rd\r\r\n\n\re"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-005",
+    "title": "Unedited save of a quote with lazy continuation lines and irregular prefixes",
+    "provenance": [
+      "A-ID-003"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "Lazy lines, \">\" without a space and \">\" with two spaces are all legal; a re-serializer would normalize each one.",
+    "input": {
+      "text": "> a\nb\n>c\n>  d\n>\n>\te\nf\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-006",
+    "title": "Unedited file with trailing spaces, tabs and whitespace-only lines",
+    "provenance": [
+      "C-ID-003"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "Whitespace that renders as nothing is still content (F-5). Catches trimming of trailing spaces, tab expansion or collapsing of whitespace-only lines.",
+    "input": {
+      "text": "Line with two trailing spaces  \nnext line\n\nTabs\there\tand there.\t\n   \n\t\nThree spaces above were a blank line.   \n\n  Indented paragraph start.\n\n> quote line\nlazy continuation\n>> nested\n> back\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-007",
+    "title": "Unedited save of lists with a tab after the marker, wide content indentation, mixed markers and mixed tight/loose items",
+    "provenance": [
+      "A-ID-004"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "Every item uses a different but legal layout.",
+    "input": {
+      "text": "-\ta\n\n-   b\n     c\n+ d\n+ e\n\n+ f\n1. x\n10. y\n    z\n7) q\n   - nested\n\n     para\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-008",
+    "title": "Unedited save keeps escapes, entities and numeric references as written, including a backslash hard break and a Windows path",
+    "provenance": [
+      "A-ID-005",
+      "C-ID-008"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "Needed and unneeded escapes, named, decimal and hex entities, and an escaped backslash.",
+    "input": {
+      "text": "\\*not\\* &amp; &#35; &#x23; &copy; &nbsp; \\\\ \\# 1\\. x \\! \\a &unknown; &amp;amp;\n\n&copy; 2026 &mdash; &#35;1 &#x22;quoted&#x22; &nbsp;space &amp;amp;\n\n\\*not emphasis\\* \\_ \\\\ \\# \\[not link\\]\n\nBackslash at end\\\n\nC:\\Users\\name\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-009",
+    "title": "Unedited save keeps trailing spaces, trailing tabs, hard breaks and closing hashes",
+    "provenance": [
+      "A-ID-006"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "Two-space and five-space hard breaks, a backslash break, a trailing tab, an ATX closing sequence with trailing spaces and a long Setext underline with trailing spaces.",
+    "input": {
+      "text": "one  \ntwo     \nthree\\\nfour\t\nfive \n\n## H ##   \n\nTitle  \n==========   \n\n#\n\n###### \n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-010",
+    "title": "Unedited save of tables with no outer pipes, escaped pipes, short rows, long rows and odd delimiter spacing, plus a padded table with alignment and an escaped pipe in code",
+    "provenance": [
+      "A-ID-007",
+      "C-ID-004"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "A table rewritten from its cell model would pad short rows, drop the extra cell and realign.",
+    "input": {
+      "text": "a | b\\|c | d\n:-- | :-: |--:\n1\n1 | 2 | 3 | 4\n\n|x|y|\n|-|-|\n||`a\\|b`|\n\n| Left | Center | Right |\n|:-----|:------:|------:|\n| a    |   b    |     c |\n| `x\\|y` | **bold** | 1 |\n\nName|Value\n-|-\none|1\ntwo|2\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-011",
+    "title": "Unedited save of text with NUL, form feed, vertical tab, U+2028, U+2029, U+0085 and a BOM character in the middle",
+    "provenance": [
+      "A-ID-008",
+      "C-ID-015"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "None of these is a Markdown line ending. A webview-based editor may treat U+2028/U+2029/U+0085 as line breaks or drop NUL and U+FEFF.",
+    "input": {
+      "text": "a\u0000b\fc\u000bd e fg﻿h\n\nnext line\n\nNull\u0000byte, bell\u0007, DEL and a stray ﻿ here.\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-012",
+    "title": "Unedited save of front matter with CRLF, trailing spaces, tabs and a \"...\" closing line",
+    "provenance": [
+      "A-ID-009",
+      "C-ID-007"
+    ],
+    "requirements": [
+      "F-5",
+      "MD-3"
+    ],
+    "behaviours": [
+      "B1",
+      "B14"
+    ],
+    "rationale": "MD-3: front matter is preserved exactly, including whitespace YAML does not care about.",
+    "input": {
+      "text": "---\r\ntitle:   \"x\"  \r\n\tlist: [a,\tb]\r\n\r\n# c\r\n...\r\n\r\ntext\r\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-013",
+    "title": "Unedited save of HTML blocks: <pre> with blank lines, a comment with \"--\", CDATA, a processing instruction and an unclosed <div>",
+    "provenance": [
+      "A-ID-010"
+    ],
+    "requirements": [
+      "F-5",
+      "MD-4"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "MD-4: raw HTML is preserved exactly. Sanitizing or re-serializing the HTML on the way through the webview changes it.",
+    "input": {
+      "text": "<pre>\n\n  a  \n\n</pre>\n\n<!-- a -- b\n\n-->\n\n<![CDATA[\n*x*\n]]>\n\n<?php echo 1; ?>\n\n<DIV CLASS=x onclick=\"y()\">\n*not closed*\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-014",
+    "title": "Unedited raw HTML: block with attributes, comment, inline tags and <details>",
+    "provenance": [
+      "C-ID-005"
+    ],
+    "requirements": [
+      "F-5",
+      "MD-4"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "MD-4: HTML already in a file is preserved exactly. Catches sanitisation leaking into the saved file.",
+    "input": {
+      "text": "<p align=\"center\">\n  <img src=\"logo.png\" alt=\"Logo\" width=\"120\">\n</p>\n\n<!-- TODO: update screenshots -->\n\nPress <kbd>Ctrl</kbd>+<kbd>S</kbd> to save. H<sub>2</sub>O, x<sup>2</sup>, <u>under</u>, <ins>ins</ins>.\n\n<details>\n<summary>Spoiler</summary>\n\nIt was **him**.\n\n</details>\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-015",
+    "title": "Unedited save of code fences: unclosed at end of file, longer fences, tildes with backticks in the info string, indented fence, and no final line ending",
+    "provenance": [
+      "A-ID-011",
+      "C-ID-010"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1",
+      "B8"
+    ],
+    "rationale": "An unclosed fence must not gain a closing fence; fence lengths and indentation must stay.",
+    "input": {
+      "text": "`````md\n```\ninner\n```\n`````\n\n~~~ text `x`\n~~~~\n~~~\n\n   ```\n  a\n     b\n   ```\n\n```\nnever closed"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-016",
+    "title": "Unedited save of link definitions in unusual forms",
+    "provenance": [
+      "A-ID-012"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "A multi-line title, angle brackets, an upper-case label, duplicates and unused definitions. A writer that regenerates definitions from its link table loses the duplicates and the layout.",
+    "input": {
+      "text": "Use [a], [B][], [text][c].\n\n[a]: <http://x y>\n  \"multi\nline title\"\n[A]: http://dup\n[b]:\n   http://y   't'\n[C]: http://z (paren title)\n[unused]: #\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-017",
+    "title": "Unedited save of footnotes: multi-paragraph definition, definition in the middle, unused and duplicate definitions",
+    "provenance": [
+      "A-ID-013"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "Footnote definitions are rendered at the end but live where the author put them.",
+    "input": {
+      "text": "A[^1] B[^long-name].\n\n[^1]: First.\n\n    Second paragraph.\n\n        code\n\nMiddle paragraph.\n\n[^long-name]: x\n[^unused]: y\n[^1]: duplicate\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-018",
+    "title": "Unedited save of unsupported syntax: wiki-links, highlight, emoji shortcodes, definition lists, heading IDs",
+    "provenance": [
+      "A-ID-014",
+      "C-ID-009"
+    ],
+    "requirements": [
+      "F-5",
+      "MD-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "MD-5: text in unsupported syntax survives unchanged. Nothing may be escaped on an unedited save.",
+    "input": {
+      "text": "[[wiki link|label]] ==highlight== :smile: H~2~O x^2^\n\nTerm\n: Definition\n\n## Heading {#custom-id}\n\n[TOC]\n\n*[HTML]: Hyper Text\n\nSee [[Other Page]] and [[Page|alias]].\n\n==highlighted== text :smile: :+1:\n\nTerm\n: Definition of the term\n\n## Heading {#custom-id}\n\nFootnote-like ^[inline note]\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-019",
+    "title": "Unedited save keeps tabs: tab-indented code, tab inside a list item, tab after \">\" and inside a table",
+    "provenance": [
+      "A-ID-015"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "Tab expansion to spaces on open cannot be reversed.",
+    "input": {
+      "text": "\tcode\twith\ttabs\n\n-\titem\n\n\tcontinued\n\n>\tquote\n\n|\ta\t|\tb\t|\n|\t-\t|\t-\t|\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-020",
+    "title": "Unedited save keeps several trailing blank lines and a last line of spaces without a line ending",
+    "provenance": [
+      "A-ID-016"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "The end of the file is where block-based writers normalize.",
+    "input": {
+      "text": "text\n\n\n \n\t\n   "
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-021",
+    "title": "Unedited save of math in all four forms, dollar amounts and a Mermaid diagram",
+    "provenance": [
+      "A-ID-017",
+      "C-ID-006"
+    ],
+    "requirements": [
+      "F-5",
+      "MD-1",
+      "MD-6",
+      "MD-2"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "Math content must not be escaped or have its backslashes halved.",
+    "input": {
+      "text": "Inline $a_1 + b_2$ and $`x_i^2`$, but $5 and $6 are prices.\n\n$$\n\\begin{aligned}\na &= b \\\\\nc_1 &< d_2\n\\end{aligned}\n$$\n\n```math\n\\frac{1}{2}\n```\n\nEuler: $e^{i\\pi} + 1 = 0$ and $`\\sqrt{2}`$.\n\n$$\n\\int_0^1 x^2\\,dx = \\frac{1}{3}\n$$\n\n```math\n\\mathbf{A}\\mathbf{x} = \\mathbf{b}\n```\n\n```mermaid\nsequenceDiagram\n    Alice->>Bob: Hello\n    Bob-->>Alice: Hi\n```\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-022",
+    "title": "Unedited save of a .txt file whose plain text happens to be Markdown",
+    "provenance": [
+      "A-ID-018"
+    ],
+    "requirements": [
+      "F-5",
+      "F-1"
+    ],
+    "behaviours": [
+      "B1",
+      "B21"
+    ],
+    "rationale": "B21: a .txt file is saved exactly like a .md file, so the unedited save is byte-identical even though \"1986.\" and \"* * *\" parse as a list and a rule.",
+    "input": {
+      "text": "1986. A great year.\r\n* * *\r\n+1\r\n    indented    text\r\n\r\n===\r\n",
+      "file_name": "notes.txt"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-023",
+    "title": "Unedited save of empty constructs: empty list items, empty quote, empty heading, empty fence, empty table cells",
+    "provenance": [
+      "A-ID-019"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "Empty nodes have no text to anchor their source to.",
+    "input": {
+      "text": "-\n- \n-   \n\n>\n\n#\n\n```\n```\n\n| | |\n|-|-|\n| | |\n\n1.\n2.\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-024",
+    "title": "UTF-16 LE without a BOM, pure ASCII text: detected as UTF-16 LE and saved byte-identical",
+    "provenance": [
+      "A-ID-020"
+    ],
+    "requirements": [
+      "F-5",
+      "F-3"
+    ],
+    "behaviours": [
+      "B1",
+      "B9"
+    ],
+    "rationale": "v1.1 B9 tests UTF-16 without a BOM before UTF-8, so these bytes (zero bytes only at odd offsets, strict decode succeeds) are UTF-16 LE although they are also valid UTF-8. The unedited save must write the same bytes whatever is detected.",
+    "input": {
+      "file": "fixtures/adv-utf16le-nobom-ascii.md"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      },
+      {
+        "check": "detected",
+        "encoding": "utf-16le",
+        "bom": false,
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-025",
+    "title": "Unedited CommonMark spec examples with tabs, odd link definitions and Setext trailing spaces",
+    "provenance": [
+      "C-ID-016"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "Inputs taken from the CommonMark 0.31.2 tabs, link reference definition and Setext sections.",
+    "input": {
+      "text": "\tfoo\tbaz\t\tbim\n\n- foo\n\n\tbar\n\n*\t*\t*\t\n\n   [foo]: \n      /url  \n           'the title'  \n\n[foo]\n\nFoo  \n=   \n\n  - - -\n\n`` foo ` bar ``\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-026",
+    "title": "Unedited Unicode: accents, CJK, emoji with ZWJ, combining marks, RTL, NBSP and zero-width space",
+    "provenance": [
+      "C-ID-017"
+    ],
+    "requirements": [
+      "F-5",
+      "F-3"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "Catches Unicode normalisation (NFC would merge e + U+0301) and NBSP-to-space conversion on save.",
+    "input": {
+      "text": "# Ünïcödé 日本語 🎉\n\nEmoji 👩‍💻 with ZWJ, combining é, RTL שלום.\n\nNon breaking and zero​width.\n\n- 中文列表\n- 😀\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-027",
+    "title": "Switching to raw view and back without an edit, then saving",
+    "provenance": [
+      "A-ID-021",
+      "C-VIEW-006"
+    ],
+    "requirements": [
+      "F-5",
+      "V-5"
+    ],
+    "behaviours": [
+      "B1",
+      "B19"
+    ],
+    "rationale": "A view switch re-serializes the document in a naive design. The input mixes line endings, lazy lines and irregular lists.",
+    "input": {
+      "text": "> The quick\nbrown fox\r\n>jumps\r\n\r\n-   one\n     two\r* * *\nlast  \nline"
+    },
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-028",
+    "title": "Typing in a lazy continuation line, then undo, then save",
+    "provenance": [
+      "A-ID-022",
+      "C-ID-012"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "After an edit and its undo the block is content-equal to the original but may still be flagged as changed, and gets re-serialized without the lazy line.",
+    "input": {
+      "text": "> The quick\nbrown fox\r\n>jumps\r\n\r\n-   one\n     two\r* * *\nlast  \nline"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "brown",
+        "with": "red"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-029",
+    "title": "Toggling bold, then undo, then save",
+    "provenance": [
+      "A-ID-023",
+      "C-ID-013"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "A formatting change forces a full rewrite of the block; undoing it must restore the original bytes (escapes, entity, trailing spaces, wrapping).",
+    "input": {
+      "text": "A \\*star\\* &amp; more  \nwrapped _text_ here\nand   here.\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "wrapped",
+        "mark": "bold"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-030",
+    "title": "Deleting an indented block with trailing spaces, then undo, then save",
+    "provenance": [
+      "A-ID-024",
+      "C-ID-014"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "The restored block and the blank lines around it (three before, one with spaces after) must come back byte-identical.",
+    "input": {
+      "text": "one\n\n\n\n  two  \n   \nthree\n"
+    },
+    "steps": [
+      {
+        "op": "delete_block",
+        "block": {
+          "containing": "two",
+          "kind": "paragraph"
+        }
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-031",
+    "title": "Edit in formatted view, switch to raw view, undo there, save",
+    "provenance": [
+      "A-ID-025"
+    ],
+    "requirements": [
+      "F-5",
+      "V-5"
+    ],
+    "behaviours": [
+      "B1",
+      "B20"
+    ],
+    "rationale": "In raw view the edits of the formatted visit are undone as one step; the result must be the original bytes, not a re-serialized document.",
+    "input": {
+      "text": "> The quick\nbrown fox\r\n>jumps\r\n\r\n-   one\n     two\r* * *\nlast  \nline"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "brown",
+        "with": "red"
+      },
+      {
+        "op": "toggle_mark",
+        "select": "jumps",
+        "mark": "italic"
+      },
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-032",
+    "title": "Raw-view edit, then undo, then save",
+    "provenance": [
+      "A-ID-026"
+    ],
+    "requirements": [
+      "F-5",
+      "V-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "The raw editor must give back the original text with its mixed line endings after an undo.",
+    "input": {
+      "text": "> The quick\nbrown fox\r\n>jumps\r\n\r\n-   one\n     two\r* * *\nlast  \nline"
+    },
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "jumps",
+        "with": "leaps\nand bounds"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-033",
+    "title": "Convert line endings, then undo, then save",
+    "provenance": [
+      "A-ID-027"
+    ],
+    "requirements": [
+      "F-5",
+      "F-4"
+    ],
+    "behaviours": [
+      "B1",
+      "B7"
+    ],
+    "rationale": "Conversion rewrites every line ending; undo must restore the mixed endings exactly.",
+    "input": {
+      "text": "> The quick\nbrown fox\r\n>jumps\r\n\r\n-   one\n     two\r* * *\nlast  \nline"
+    },
+    "steps": [
+      {
+        "op": "convert_eol",
+        "to": "LF"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-034",
+    "title": "Table command, then undo, then save",
+    "provenance": [
+      "A-ID-028"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "Inserting a column rewrites the whole table; undo must restore the irregular original (no outer pipes, short row, escaped pipe).",
+    "input": {
+      "text": "a | b\\|c\n--|:-:\n1\n1 | 2 | 3\n"
+    },
+    "steps": [
+      {
+        "op": "table_insert_column",
+        "table": 1,
+        "col": 1,
+        "where": "right"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ID-035",
+    "title": "Typing a character and deleting it again with Backspace (not undo)",
+    "provenance": [
+      "A-ID-029"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1",
+      "B4"
+    ],
+    "rationale": "The content is back to the original without an undo. B4 keeps everything except the changed characters, so the result should again be the original bytes; locality and meaning are required. \"should\" for bytes: B1 names only undo.",
+    "input": {
+      "text": "> The quick\nbrown fox\n> jumps\n"
+    },
+    "steps": [
+      {
+        "op": "type",
+        "at": {
+          "after": "brown"
+        },
+        "text": "x"
+      },
+      {
+        "op": "backspace",
+        "at": {
+          "after": "brownx"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "> The quick\n> brown fox\n> jumps\n",
+        "strength": "must"
+      }
+    ]
+  }
+]

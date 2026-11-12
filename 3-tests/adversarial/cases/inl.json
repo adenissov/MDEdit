@@ -1,0 +1,846 @@
+[
+  {
+    "id": "A-INL-001",
+    "title": "Word replaced on a lazy continuation line of a quote",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B2",
+      "B4"
+    ],
+    "rationale": "The edited line has no \">\" prefix. An in-place edit must leave it lazy; a writer that re-prefixes or re-serializes the quote changes lines the user did not touch.",
+    "input": {
+      "text": "> The quick\nbrown fox\n> jumps\n\nafter\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "brown",
+        "with": "red"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "> The quick\nred fox\n> jumps\n\nafter\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          3
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "> The quick\n> red fox\n> jumps\n\nafter\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-INL-002",
+    "title": "Text typed at the start of a lazy continuation line would start a list outside the quote",
+    "requirements": [
+      "F-5",
+      "MD-5"
+    ],
+    "behaviours": [
+      "B4",
+      "B13"
+    ],
+    "rationale": "After the edit the lazy line reads \"- fox\". Written as is, it ends the quote and starts a bullet list. It needs a \">\" prefix and an escape, or an escape alone.",
+    "input": {
+      "text": "> The quick\nbrown fox\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "brown",
+        "with": "-"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "> The quick\n> \\- fox\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          2
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-INL-003",
+    "title": "Second line of a paragraph replaced by \"===\" must not turn the paragraph into a Setext heading",
+    "requirements": [
+      "F-5",
+      "MD-5"
+    ],
+    "behaviours": [
+      "B4",
+      "B13"
+    ],
+    "rationale": "The user typed three equals signs as text. Unescaped, the first line becomes a level-1 heading and the typed text vanishes into syntax.",
+    "input": {
+      "text": "Title line\nsecond\n\nafter\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "second",
+        "with": "==="
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Title line\n\\===\n\nafter\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          2
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-INL-004",
+    "title": "Word replaced on a line that ends in three trailing spaces (a hard break)",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B4"
+    ],
+    "rationale": "Two-space, three-space and one-space line ends: two are hard breaks, one is not. All trailing spaces stay; trimming changes a hard break into a soft one.",
+    "input": {
+      "text": "line one  \nline two   \nline three \nend\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "two",
+        "with": "2"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "line one  \nline 2   \nline three \nend\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          4
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "line one\\\nline 2\\\nline three\nend\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-INL-005",
+    "title": "Typing at the end of a line that ends in a two-space hard break",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B4"
+    ],
+    "rationale": "The typed text belongs before the two spaces. Appended after them (\"line one  !\") it removes the hard break.",
+    "input": {
+      "text": "line one  \nline two\n"
+    },
+    "steps": [
+      {
+        "op": "type",
+        "at": {
+          "after": "line one"
+        },
+        "text": "!"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "line one!  \nline two\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          2
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "line one!\\\nline two\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-INL-006",
+    "title": "Text replaced in an ATX heading with a closing sequence",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B4"
+    ],
+    "rationale": "The closing hashes stay. A writer that rebuilds the heading drops them.",
+    "input": {
+      "text": "## Title ##\n\ntext\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "Title",
+        "with": "New title"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "## New title ##\n\ntext\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          1
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "## New title\n\ntext\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-INL-007",
+    "title": "Setext heading text grows longer than its underline",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B4"
+    ],
+    "rationale": "The two-character underline stays as it is: only the changed characters change. The heading must still be a level-1 heading.",
+    "input": {
+      "text": "Short\n==\n\ntext\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "Short",
+        "with": "A much longer title"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "A much longer title\n==\n\ntext\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          2
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "# A much longer title\n\ntext\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-INL-008",
+    "title": "A backtick typed inside a code span",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B4",
+      "B13"
+    ],
+    "rationale": "The span content becomes \"a`b bar\". The delimiters must grow to two backticks; with one, the span ends at the typed backtick.",
+    "input": {
+      "text": "Run `foo bar` now.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "foo",
+        "with": "a`b"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Run ``a`b bar`` now.\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          1
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "a`b bar",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-INL-009",
+    "title": "Making escaped text a code span drops the escape",
+    "requirements": [
+      "F-5",
+      "MD-5"
+    ],
+    "behaviours": [
+      "B5",
+      "B13"
+    ],
+    "rationale": "The visible text \"a*b\" was written \"a\\*b\". Inside a code span a backslash is literal, so keeping the escape shows a backslash that was never in the text.",
+    "input": {
+      "text": "x a\\*b y\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "a*b",
+        "mark": "code"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "x `a*b` y\n",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "a\\*b",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-INL-010",
+    "title": "Italic inside a word, in a document that uses \"_\" for emphasis",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10",
+      "B11"
+    ],
+    "rationale": "The document style is \"_\", but \"un_believ_able\" is not emphasis in CommonMark. Intraword emphasis must use \"*\".",
+    "input": {
+      "text": "Some _emphatic_ and _other_ words: unbelievable.\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "believ",
+        "mark": "italic"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "un*believ*able",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Some *emphatic* and *other* words: un*believ*able.\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "_emphatic_ and _other_",
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "A-INL-011",
+    "title": "Italic toggled on a selection that ends with a space",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B5"
+    ],
+    "rationale": "A closing delimiter cannot follow a space: \"*bar *baz\" is not emphasis. The space has to move outside the delimiters.",
+    "input": {
+      "text": "foo bar baz\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "bar ",
+        "mark": "italic"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "not_contains",
+        "text": "*bar *",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "_bar _",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "foo *bar* baz\n",
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "A-INL-012",
+    "title": "Bold removed from the middle word of a bold phrase",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B5"
+    ],
+    "rationale": "The result is two bold words around a plain one. The spaces must end up outside the delimiters, or neither part is bold.",
+    "input": {
+      "text": "**one two three**\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "two",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "**one** two **three**\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-INL-013",
+    "title": "Bold toggled on a range that starts inside italic text and ends outside it",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B5"
+    ],
+    "rationale": "Overlapping marks cannot be written as overlapping delimiters. The output must nest correctly; \"should\" for the exact nesting because the space between the two words may fall on either side.",
+    "input": {
+      "text": "*one two* three\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "two three",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "*one **two*** **three**\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          1
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "**two three**",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-INL-014",
+    "title": "A formatting change in a wrapped paragraph keeps the soft line breaks",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B5"
+    ],
+    "rationale": "The block is rewritten, but B5 forbids re-wrapping: three lines stay three lines, broken at the same words.",
+    "input": {
+      "text": "The quick brown\nfox jumps over\nthe lazy dog.\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "jumps",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "The quick brown\nfox **jumps** over\nthe lazy dog.\n",
+        "strength": "should"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "LF",
+          "LF",
+          "LF"
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "The quick brown\nfox **jumps** over\nthe lazy dog.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-INL-015",
+    "title": "A rewritten paragraph keeps \"&nbsp;\" as an entity",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B5"
+    ],
+    "rationale": "B5 lets the writer turn entities into characters, except the no-break space, which is invisible as a character and is easily lost.",
+    "input": {
+      "text": "10&nbsp;km is far and wide\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "far",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "10&nbsp;km",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "10&nbsp;km is **far** and wide\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-INL-016",
+    "title": "Word replaced after emoji joined with ZWJ, an astral letter and accented letters",
+    "requirements": [
+      "F-5",
+      "F-3"
+    ],
+    "behaviours": [
+      "B4"
+    ],
+    "rationale": "The webview counts UTF-16 code units, the core counts UTF-8 bytes, the user counts characters. An offset conversion error cuts a character in half or edits the wrong place.",
+    "input": {
+      "text": "👩‍👩‍👧 family 𝒳 naïve café word here\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "word",
+        "with": "term"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "👩‍👩‍👧 family 𝒳 naïve café term here\n",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "naïve café term here",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "👩‍👩‍👧 family 𝒳 ",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          1
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-INL-017",
+    "title": "Text replaced inside an inline HTML element, next to an HTML comment",
+    "requirements": [
+      "F-5",
+      "MD-4"
+    ],
+    "behaviours": [
+      "B4"
+    ],
+    "rationale": "The tags are not visible text, but they are source that must stay exactly as written, attributes included.",
+    "input": {
+      "text": "A <span style=\"color:red\">red text</span> and <!-- note --> more.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "red",
+        "with": "blue"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "A <span style=\"color:red\">blue text</span> and <!-- note --> more.\n",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "<span style=\"color:red\">",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "<!-- note -->",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          1
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-INL-018",
+    "title": "A rewritten paragraph keeps inline math and unescaped underscores and asterisks",
+    "requirements": [
+      "F-5",
+      "MD-1",
+      "MD-5"
+    ],
+    "behaviours": [
+      "B5",
+      "B13"
+    ],
+    "rationale": "Math content is source, not text: escaping \"_\" or \"*\" inside \"$...$\" breaks the formula. Outside math, \"x_1 * y_1\" needs no escape either.",
+    "input": {
+      "text": "Given $a_1 * b_1$ and x_1 * y_1 here\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "Given",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "$a_1 * b_1$",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "x_1 * y_1",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "**Given** $a_1 * b_1$ and x_1 * y_1 here\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-INL-019",
+    "title": "Enter inside a paragraph in a quote keeps both halves in the same quote",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B5"
+    ],
+    "rationale": "The new blank line between the halves needs a \">\" prefix. A bare blank line splits the quote into two quotes.",
+    "input": {
+      "text": "> one two\n> three four\n"
+    },
+    "steps": [
+      {
+        "op": "enter",
+        "at": {
+          "before": "four"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "> one two\n> three\n>\n> four\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "one two",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-INL-020",
+    "title": "Deleting all the text of a bold span leaves no empty delimiters",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B5"
+    ],
+    "rationale": "An empty strong node serialized as \"****\" shows four literal asterisks.",
+    "input": {
+      "text": "one **two** three\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "two",
+        "with": ""
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "not_contains",
+        "text": "**",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "one  three\n",
+        "strength": "must"
+      }
+    ]
+  }
+]

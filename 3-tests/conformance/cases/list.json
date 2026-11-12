@@ -1,0 +1,715 @@
+[
+  {
+    "id": "C-LIST-001",
+    "title": "Text edited in one item of a \"*   \" list: marker and three-space content indent stay on every item",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B3",
+      "B4"
+    ],
+    "rationale": "Catches a list rewrite to \"- \" or \"* \" when one item changes.",
+    "input": {
+      "text": "*   Apples\n*   Pears\n*   Plums\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "Pears",
+        "with": "Quinces"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "*   Apples\n*   Quinces\n*   Plums\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          2
+        ],
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "* Apples\n* Quinces\n* Plums\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LIST-002",
+    "title": "Enter in the middle of an item of a \"+\" list creates a new \"+\" item, list stays tight",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "B10: bullet character from sibling items. Catches \"-\" for the new item (which would also start a second list).",
+    "input": {
+      "text": "+ milk eggs\n+ bread\n"
+    },
+    "steps": [
+      {
+        "op": "enter",
+        "at": {
+          "before": "eggs"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "+ milk\n+ eggs\n+ bread\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "^\\+ milk ?\\n\\+ eggs\\n\\+ bread\\n$",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LIST-003",
+    "title": "Enter in an incrementing \"1.\" list numbers the new item 2",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "B10: numbering inferred as incrementing. Catches \"1.\" for the new item.",
+    "input": {
+      "text": "1. one two\n2. three\n"
+    },
+    "steps": [
+      {
+        "op": "enter",
+        "at": {
+          "before": "two"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "1. one\n2. two\n3. three\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "^1\\. one ?\\n2\\. two\\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LIST-004",
+    "title": "Enter in an all-ones ordered list numbers the new item 1",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "B10: all-ones numbering is inferred from the siblings. Catches renumbering to 1, 2, 3.",
+    "input": {
+      "text": "1. one two\n1. three\n"
+    },
+    "steps": [
+      {
+        "op": "enter",
+        "at": {
+          "before": "two"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "1. one\n1. two\n1. three\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "^1\\. one ?\\n1\\. two\\n1\\. three\\n$",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LIST-005",
+    "title": "Indenting the second bullet nests it under the first, at the parent content column",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "Tab on a list item. Catches indentation smaller than the content column (no nesting) or a blank line that makes the list loose.",
+    "input": {
+      "text": "- parent\n- child\n- sibling\n"
+    },
+    "steps": [
+      {
+        "op": "indent",
+        "block": {
+          "containing": "child",
+          "kind": "list_item"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "- parent\n  - child\n- sibling\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "^- parent\\n {2,3}- child\\n- sibling\\n$",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LIST-006",
+    "title": "Indenting in a \"-   \" list uses the wider content column",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "With four-column markers, two spaces of indentation do not nest. Catches a fixed two-space indent.",
+    "input": {
+      "text": "-   parent\n-   child\n"
+    },
+    "steps": [
+      {
+        "op": "indent",
+        "block": {
+          "containing": "child",
+          "kind": "list_item"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "- parent\n  - child\n",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "-   parent\n    -   child\n",
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "C-LIST-007",
+    "title": "Outdenting a nested item makes it a top-level item in place",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B5"
+    ],
+    "rationale": "Shift+Tab. Catches the item moving to the end of the list or leaving stray indentation.",
+    "input": {
+      "text": "- top\n  - nested\n- other\n"
+    },
+    "steps": [
+      {
+        "op": "outdent",
+        "block": {
+          "containing": "nested",
+          "kind": "list_item"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "- top\n- nested\n- other\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LIST-008",
+    "title": "Checking a task item writes \"[x]\" and touches nothing else",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B3"
+    ],
+    "rationale": "Clicking a checkbox is the most frequent task-list edit; only one character should change.",
+    "input": {
+      "text": "- [ ] Buy milk\n- [x] Pay rent\n- [ ] Call Bob\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_task",
+        "block": {
+          "containing": "Buy milk",
+          "kind": "list_item"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "- [x] Buy milk\n- [x] Pay rent\n- [ ] Call Bob\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          1
+        ],
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "- [x] Buy milk\n- [x] Pay rent\n- [ ] Call Bob\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LIST-009",
+    "title": "Paragraph wrapped in a task list becomes \"- [ ] text\"",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "Section 5.1 task list command; default bullet \"-\".",
+    "input": {
+      "text": "Remember the keys.\n"
+    },
+    "steps": [
+      {
+        "op": "wrap",
+        "block": {
+          "containing": "Remember",
+          "kind": "paragraph"
+        },
+        "in": "task_list"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "- [ ] Remember the keys.\n",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "- [ ] Remember the keys.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LIST-010",
+    "title": "Paragraph wrapped in a numbered list becomes \"1. text\"",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "Default ordered delimiter \".\" and start 1.",
+    "input": {
+      "text": "First step.\n"
+    },
+    "steps": [
+      {
+        "op": "wrap",
+        "block": {
+          "containing": "First step",
+          "kind": "paragraph"
+        },
+        "in": "ordered_list"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "1. First step.\n",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "1. First step.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LIST-011",
+    "title": "Paragraph wrapped in a bullet list with no list evidence becomes \"- text\"",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "Default bullet \"-\" and marker plus one space.",
+    "input": {
+      "text": "# Points\n\nPoint.\n"
+    },
+    "steps": [
+      {
+        "op": "wrap",
+        "block": {
+          "containing": "Point.",
+          "kind": "paragraph"
+        },
+        "in": "bullet_list"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "# Points\n\n- Point.\n",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "# Points\n\n- Point.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LIST-012",
+    "title": "Lifting the middle item out of a list splits it around a paragraph",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B5"
+    ],
+    "rationale": "Catches lifting the whole list or attaching the paragraph lazily to the previous item.",
+    "input": {
+      "text": "- keep\n- lift me\n- keep too\n"
+    },
+    "steps": [
+      {
+        "op": "lift",
+        "block": {
+          "containing": "lift me",
+          "kind": "list_item"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "- keep\n\nlift me\n\n- keep too\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LIST-013",
+    "title": "Middle item of an ordered list deleted",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B2"
+    ],
+    "rationale": "Catches deletion of the wrong item or a leftover empty item.",
+    "input": {
+      "text": "1. a\n2. b\n3. c\n"
+    },
+    "steps": [
+      {
+        "op": "delete_block",
+        "block": {
+          "containing": "b",
+          "kind": "list_item"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "1. a\n2. c\n",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "b",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LIST-014",
+    "title": "Text edited in a loose list keeps the blank lines between items",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B3",
+      "B4"
+    ],
+    "rationale": "Catches a rewrite that tightens the list (and changes its HTML from <li><p> to <li>).",
+    "input": {
+      "text": "- Item one.\n\n- Item two.\n\n- Item three.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "two",
+        "with": "2"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "- Item one.\n\n- Item 2.\n\n- Item three.\n",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "- Item one.\n\n- Item 2.\n\n- Item three.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LIST-015",
+    "title": "Text edited in an ordered list nested in a bullet list",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B3",
+      "B4"
+    ],
+    "rationale": "Nested containers of different types. Catches re-indentation of the inner list.",
+    "input": {
+      "text": "- Fruit\n  1. Apple\n  2. Banana\n- Veg\n  1. Carrot\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "Banana",
+        "with": "Cherry"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "- Fruit\n  1. Apple\n  2. Cherry\n- Veg\n  1. Carrot\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          3
+        ],
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "- Fruit\n  1. Apple\n  2. Cherry\n- Veg\n  1. Carrot\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LIST-016",
+    "title": "Text edited in the item after a list item that contains a fenced code block",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B3",
+      "B4"
+    ],
+    "rationale": "B3: the sibling item with its indented fence keeps its bytes.",
+    "input": {
+      "text": "1. Run:\n\n   ```sh\n   make all\n   ```\n\n2. Check output.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "Check",
+        "with": "Inspect"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "1. Run:\n\n   ```sh\n   make all\n   ```\n\n2. Inspect output.\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          7,
+          7
+        ],
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "1. Run:\n\n   ```sh\n   make all\n   ```\n\n2. Inspect output.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LIST-017",
+    "title": "Task list inserted as a block uses \"- [ ] \" items",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "Section 5.2 task item. Catches \"* [ ]\" or \"-[ ]\".",
+    "input": {
+      "text": "Todo:\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Todo:",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "list",
+          "style": "task",
+          "items": [
+            "Write tests",
+            "Fix bugs"
+          ]
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "Todo:\n\n- [ ] Write tests\n- [ ] Fix bugs\n",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Todo:\n\n- [ ] Write tests\n- [ ] Fix bugs\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LIST-018",
+    "title": "Whole list deleted: the paragraphs around it keep their bytes",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B2"
+    ],
+    "rationale": "Catches a deletion that leaves an empty list item or removes a neighbour.",
+    "input": {
+      "text": "Intro.\n\n- a\n- b\n\nOutro.\n"
+    },
+    "steps": [
+      {
+        "op": "delete_block",
+        "block": {
+          "containing": "a",
+          "kind": "list"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Intro.\n\nOutro.\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          5
+        ],
+        "strength": "must"
+      }
+    ]
+  }
+]

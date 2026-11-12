@@ -1,0 +1,416 @@
+[
+  {
+    "id": "A-TAIL-001",
+    "title": "Word replaced in the last paragraph of a file with no final line ending",
+    "requirements": [
+      "F-5",
+      "F-4"
+    ],
+    "behaviours": [
+      "B8",
+      "B4"
+    ],
+    "rationale": "The file must still end without a line ending. Serializers that end every block with a newline add one.",
+    "input": {
+      "text": "first\n\nlast line"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "last",
+        "with": "final"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "line_endings",
+        "sequence": [
+          "LF",
+          "LF",
+          "none"
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "first\n\nfinal line",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          3
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-TAIL-002",
+    "title": "A block appended to a file with no final line ending",
+    "requirements": [
+      "F-5",
+      "F-4"
+    ],
+    "behaviours": [
+      "B8",
+      "B7"
+    ],
+    "rationale": "The old last line gains a line ending because a block follows it; the new last line has none.",
+    "input": {
+      "text": "first\n\nlast"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "last",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "X"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "line_endings",
+        "sequence": [
+          "LF",
+          "LF",
+          "LF",
+          "LF",
+          "none"
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "first\n\nlast\n\nX",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          3
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-TAIL-003",
+    "title": "A block appended to a file that ends in three blank lines",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B8"
+    ],
+    "rationale": "Trailing blank lines survive appended blocks: they stay at the end of the file, after the new block.",
+    "input": {
+      "text": "text\n\n\n\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "text",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "X"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "X\\n\\n\\n\\n$",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "text\n\nX\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          4
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-TAIL-004",
+    "title": "Deleting the last block of a file with no final line ending",
+    "requirements": [
+      "F-5",
+      "F-4"
+    ],
+    "behaviours": [
+      "B8",
+      "B2"
+    ],
+    "rationale": "What remains must still end without a line ending: the separator before the deleted block goes with it.",
+    "input": {
+      "text": "a\n\nb"
+    },
+    "steps": [
+      {
+        "op": "delete_block",
+        "block": {
+          "containing": "b",
+          "kind": "paragraph"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "[^\\r\\n]$",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "a",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "a\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-TAIL-005",
+    "title": "A paragraph inserted after a fenced code block that was never closed",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B2",
+      "B18"
+    ],
+    "rationale": "An unclosed fence runs to the end of the file, so anything appended lands inside the code block. The fence has to be closed for the new paragraph to be a paragraph.",
+    "input": {
+      "text": "text\n\n```\ncode\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "source": 1,
+          "kind": "code"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "After"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "text\n\n```\ncode\n```\n\nAfter\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "text\n\n```\ncode\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-TAIL-006",
+    "title": "A footnote inserted in a document that ends in an unclosed fenced code block",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B17",
+      "B18"
+    ],
+    "rationale": "B17 appends the definition at the end of the document, which here is inside the open code block. The definition would be code and the reference would not resolve.",
+    "input": {
+      "text": "Claim here.\n\n```\ncode\n"
+    },
+    "steps": [
+      {
+        "op": "insert_inline",
+        "at": {
+          "after": "Claim"
+        },
+        "inline": {
+          "kind": "footnote",
+          "text": "Note"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Claim[^1] here.\n\n```\ncode\n```\n\n[^1]: Note\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "Claim[^1] here.",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-TAIL-007",
+    "title": "Word replaced above a last line that holds only spaces and has no line ending",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B8",
+      "B2"
+    ],
+    "rationale": "The three trailing spaces are outside every block. They must still be the last bytes of the file.",
+    "input": {
+      "text": "some text\n   "
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "some",
+        "with": "any"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "\\n   $",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "any text\n   ",
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "A-TAIL-008",
+    "title": "A footnote inserted in a file that ends in a link definition with no final line ending",
+    "requirements": [
+      "F-5",
+      "F-4"
+    ],
+    "behaviours": [
+      "B17",
+      "B8"
+    ],
+    "rationale": "The footnote definition goes before the trailing link definitions, and the file still ends without a line ending.",
+    "input": {
+      "text": "Claim here.\n\n[l]: /u"
+    },
+    "steps": [
+      {
+        "op": "insert_inline",
+        "at": {
+          "after": "Claim"
+        },
+        "inline": {
+          "kind": "footnote",
+          "text": "Note"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "\\[\\^1\\]: Note\\s+\\[l\\]: /u$",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "Claim[^1] here.",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-TAIL-009",
+    "title": "A formatting change in the last block of a CRLF file that ends in two blank lines",
+    "requirements": [
+      "F-5",
+      "F-4"
+    ],
+    "behaviours": [
+      "B8",
+      "B7"
+    ],
+    "rationale": "The block is rewritten; the blank lines after it are not part of it and stay, with their CRLF endings.",
+    "input": {
+      "text": "text one\r\n\r\n\r\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "one",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "\\*\\*one\\*\\*\\r\\n\\r\\n\\r\\n$",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "text **one**\r\n\r\n\r\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          1
+        ],
+        "strength": "must"
+      }
+    ]
+  }
+]

@@ -1,0 +1,557 @@
+[
+  {
+    "id": "C-ESC-001",
+    "title": "Rewritten paragraph keeps [[wiki links]] unescaped",
+    "requirements": [
+      "MD-5"
+    ],
+    "behaviours": [
+      "B13",
+      "B5"
+    ],
+    "rationale": "MD-5 names exactly this: [[link]] must not become \\[\\[link\\]\\].",
+    "input": {
+      "text": "See [[Main Page]] for the plan.\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "plan",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "[[Main Page]]",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "\\[",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "See [[Main Page]] for the **plan**.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ESC-002",
+    "title": "Rewritten paragraph keeps ==highlight==, :smile: and snake_case unescaped",
+    "requirements": [
+      "MD-5"
+    ],
+    "behaviours": [
+      "B13",
+      "B5"
+    ],
+    "rationale": "B13 lists these as never escaped. Catches \\=\\=, \\:smile\\: or snake\\_case.",
+    "input": {
+      "text": "Mark ==this== :smile: in my_var_name today.\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "today",
+        "mark": "italic"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "==this== :smile: in my_var_name",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "\\",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Mark ==this== :smile: in my_var_name *today*.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ESC-003",
+    "title": "Rewritten paragraph keeps 2 * 3, C:\\dir, a|b, 1.5, <3 and +1 unescaped",
+    "requirements": [
+      "MD-5"
+    ],
+    "behaviours": [
+      "B13",
+      "B5"
+    ],
+    "rationale": "B13 lists each of these. A lone * between spaces, a backslash before a letter, a pipe outside a table and <3 are not syntax.",
+    "input": {
+      "text": "Compute 2 * 3 in C:\\dir with a|b, 1.5 and <3 +1 now.\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "now",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "Compute 2 * 3 in C:\\dir with a|b, 1.5 and <3 +1 **now**.",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "\\*",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "\\\\",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "\\|",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "\\<",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ESC-004",
+    "title": "Text typed at the start of paragraphs that only looks like syntax is not escaped: #tag, +1, 1.5",
+    "requirements": [
+      "MD-5"
+    ],
+    "behaviours": [
+      "B13"
+    ],
+    "rationale": "None of these is a heading or list marker (no space after # or +, no space after \"1.\"). Catches an over-eager line-start escaper.",
+    "input": {
+      "text": "Topic list.\n\nAgreed.\n\nlitres.\n"
+    },
+    "steps": [
+      {
+        "op": "type",
+        "at": {
+          "block": {
+            "containing": "Topic list",
+            "kind": "paragraph"
+          },
+          "edge": "start"
+        },
+        "text": "#tag "
+      },
+      {
+        "op": "type",
+        "at": {
+          "block": {
+            "containing": "Agreed",
+            "kind": "paragraph"
+          },
+          "edge": "start"
+        },
+        "text": "+1 "
+      },
+      {
+        "op": "type",
+        "at": {
+          "block": {
+            "containing": "litres",
+            "kind": "paragraph"
+          },
+          "edge": "start"
+        },
+        "text": "1.5 "
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "#tag Topic list.",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "+1 Agreed.",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "1.5 litres.",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "\\",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ESC-005",
+    "title": "Literal asterisks typed as text are escaped so they do not become emphasis",
+    "requirements": [
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B13"
+    ],
+    "rationale": "The other half of B13: what would be read as syntax is escaped. Without it the text turns italic.",
+    "input": {
+      "text": "Write here.\n"
+    },
+    "steps": [
+      {
+        "op": "type",
+        "at": {
+          "after": "Write "
+        },
+        "text": "*stars* "
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Write \\*stars\\* here.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ESC-006",
+    "title": "\"# \" typed at the start of a paragraph is escaped so it does not become a heading",
+    "requirements": [
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B13"
+    ],
+    "rationale": "A heading marker typed as text must stay text.",
+    "input": {
+      "text": "Heading-like.\n"
+    },
+    "steps": [
+      {
+        "op": "type",
+        "at": {
+          "block": {
+            "containing": "Heading-like",
+            "kind": "paragraph"
+          },
+          "edge": "start"
+        },
+        "text": "# "
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "\\# Heading-like.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ESC-007",
+    "title": "\"1. \" typed at the start of a paragraph is escaped so it does not become a list",
+    "requirements": [
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B13"
+    ],
+    "rationale": "An ordered-list marker typed as text must stay text.",
+    "input": {
+      "text": "Item-like.\n"
+    },
+    "steps": [
+      {
+        "op": "type",
+        "at": {
+          "block": {
+            "containing": "Item-like",
+            "kind": "paragraph"
+          },
+          "edge": "start"
+        },
+        "text": "1. "
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "1\\. Item-like.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ESC-008",
+    "title": "A typed www address that was not a link is broken as www\\.example.com",
+    "requirements": [
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B13"
+    ],
+    "rationale": "B13 gives this exact form. Without it GitHub autolinks the text on reopen.",
+    "input": {
+      "text": "Site: .\n"
+    },
+    "steps": [
+      {
+        "op": "type",
+        "at": {
+          "after": "Site: "
+        },
+        "text": "www.example.com"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "www\\.example.com",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Site: www\\.example.com.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ESC-009",
+    "title": "Literal tildes and an HTML-like tag typed as text are escaped",
+    "requirements": [
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B13"
+    ],
+    "rationale": "\"~~no~~\" would become strikethrough and \"<b>\" raw HTML.",
+    "input": {
+      "text": "Say and tag .\n"
+    },
+    "steps": [
+      {
+        "op": "type",
+        "at": {
+          "after": "Say "
+        },
+        "text": "~~no~~ "
+      },
+      {
+        "op": "type",
+        "at": {
+          "after": "tag "
+        },
+        "text": "<b>"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Say \\~\\~no\\~\\~ and tag \\<b>.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ESC-010",
+    "title": "Text edit in a paragraph with backslash escapes keeps every escape",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B4"
+    ],
+    "rationale": "B4 names escapes. Dropping \\* here would turn the text bold.",
+    "input": {
+      "text": "Price \\*not bold\\* and \\_raw\\_ text.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "text",
+        "with": "string"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "Price \\*not bold\\* and \\_raw\\_ string.\n",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Price \\*not bold\\* and \\_raw\\_ string.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ESC-011",
+    "title": "Text edit in a paragraph with entities keeps the entities as written",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B4"
+    ],
+    "rationale": "B4 names entities. Catches decoding &eacute; or &amp; on a text edit.",
+    "input": {
+      "text": "Caf&eacute; &copy; 2026&nbsp;Ltd and fish &amp; chips.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "fish",
+        "with": "bread"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "Caf&eacute; &copy; 2026&nbsp;Ltd and bread &amp; chips.\n",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Café © 2026&nbsp;Ltd and bread &amp; chips.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ESC-012",
+    "title": "Rewritten paragraph keeps &nbsp; as an entity",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B5"
+    ],
+    "rationale": "B5 may turn entities into characters but U+00A0 stays &nbsp; (an invisible character in the file is a trap).",
+    "input": {
+      "text": "Caf&eacute; &copy; 2026&nbsp;Ltd and fish &amp; chips.\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "chips",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "2026&nbsp;Ltd",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": " ",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Café © 2026&nbsp;Ltd and fish &amp; **chips**.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ESC-013",
+    "title": "Rewritten definition-list lines keep the \": \" line unescaped",
+    "requirements": [
+      "MD-5"
+    ],
+    "behaviours": [
+      "B13",
+      "B5"
+    ],
+    "rationale": "Section 4.4: definition lists stay as plain text; \": \" at line start is not GFM syntax and needs no escape.",
+    "input": {
+      "text": "Term\n: Definition text\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "Term",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "\n: Definition text\n",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "\\:",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "**Term**\n: Definition text\n",
+        "strength": "must"
+      }
+    ]
+  }
+]

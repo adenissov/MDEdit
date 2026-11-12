@@ -1,0 +1,640 @@
+[
+  {
+    "id": "T-VIEW-001",
+    "title": "Raw-view edit saved from raw view is written exactly as typed",
+    "provenance": [
+      "C-VIEW-001"
+    ],
+    "requirements": [
+      "V-2",
+      "V-3",
+      "F-5"
+    ],
+    "behaviours": [
+      "B19"
+    ],
+    "rationale": "Raw view shows the exact source; what is typed there is the file. Catches a save that re-serializes the raw text through the model.",
+    "input": {
+      "text": "# Title\n\nSome *text*.\n\n+ odd   bullet\n"
+    },
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "*text*",
+        "with": "__text__"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "# Title\n\nSome __text__.\n\n+ odd   bullet\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-VIEW-002",
+    "title": "A raw-view edit saved from formatted view leaves irregular source alone",
+    "provenance": [
+      "A-VIEW-001"
+    ],
+    "requirements": [
+      "V-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B19",
+      "B2"
+    ],
+    "rationale": "The raw edit touches one list item. Going back to formatted view must not normalize the odd bullet spacing or the multiple spaces in the paragraph.",
+    "input": {
+      "text": "*  item one\n*  item two\n\nPara  with   spaces.\n"
+    },
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "item two",
+        "with": "item 2"
+      },
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "*  item one\n*  item 2\n\nPara  with   spaces.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-VIEW-003",
+    "title": "Unusual source typed in raw view survives a later formatted-view edit in another block",
+    "provenance": [
+      "A-VIEW-002",
+      "C-VIEW-002"
+    ],
+    "requirements": [
+      "V-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B19",
+      "B2"
+    ],
+    "rationale": "After the switch, the text typed in raw view is the original source of its block: \"+\" bullets, wide spacing, \"__\" and an entity must not be rewritten when a different paragraph is edited.",
+    "input": {
+      "text": "first para\n\nsecond para\n"
+    },
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "first para",
+        "with": "+   __odd__ item\n+   &copy; next"
+      },
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "replace",
+        "select": "second",
+        "with": "2nd"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "+   __odd__ item\n+   &copy; next\n",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "+   __odd__ item\n+   &copy; next\n\n2nd para\n",
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "T-VIEW-004",
+    "title": "Back in formatted view, one undo removes all edits of the raw-view visit",
+    "provenance": [
+      "A-VIEW-003",
+      "C-VIEW-003"
+    ],
+    "requirements": [
+      "V-5"
+    ],
+    "behaviours": [
+      "B20"
+    ],
+    "rationale": "Two raw edits were made during the visit; in formatted view they are one undo step. The earlier formatted edit stays.",
+    "input": {
+      "text": "one\n\ntwo\n\nthree\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "one",
+        "with": "ONE"
+      },
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "two",
+        "with": "TWO"
+      },
+      {
+        "op": "raw_replace",
+        "find": "three",
+        "with": "THREE"
+      },
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "ONE",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "TWO",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "THREE",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "ONE\n\ntwo\n\nthree\n",
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "T-VIEW-005",
+    "title": "Two undos in formatted view: the raw-view visit, then the earlier formatted edit",
+    "provenance": [
+      "A-VIEW-004"
+    ],
+    "requirements": [
+      "V-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B20",
+      "B1"
+    ],
+    "rationale": "The second undo reaches the formatted view's own earlier step. The document is back to its original content and saves byte-identical.",
+    "input": {
+      "text": "one\n\ntwo\n\nthree\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "one",
+        "with": "ONE"
+      },
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "two",
+        "with": "TWO"
+      },
+      {
+        "op": "raw_replace",
+        "find": "three",
+        "with": "THREE"
+      },
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "undo",
+        "count": 2
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-VIEW-006",
+    "title": "Redo restores the whole raw-view visit as one step",
+    "provenance": [
+      "A-VIEW-005"
+    ],
+    "requirements": [
+      "V-5"
+    ],
+    "behaviours": [
+      "B20"
+    ],
+    "rationale": "Undo then redo in formatted view: all three edits are present again.",
+    "input": {
+      "text": "one\n\ntwo\n\nthree\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "one",
+        "with": "ONE"
+      },
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "two",
+        "with": "TWO"
+      },
+      {
+        "op": "raw_replace",
+        "find": "three",
+        "with": "THREE"
+      },
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "redo"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "ONE\n\nTWO\n\nTHREE\n",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "ONE",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "TWO",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "THREE",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-VIEW-007",
+    "title": "Back in raw view, one undo removes all edits of the formatted-view visit",
+    "provenance": [
+      "A-VIEW-006"
+    ],
+    "requirements": [
+      "V-5"
+    ],
+    "behaviours": [
+      "B20"
+    ],
+    "rationale": "The mirror case: a text edit and a formatting change made in formatted view are one undo step in raw view, and the raw text returns exactly to its earlier state.",
+    "input": {
+      "text": "one\n\ntwo\n\nthree\n"
+    },
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "one",
+        "with": "ONE"
+      },
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "replace",
+        "select": "two",
+        "with": "TWO"
+      },
+      {
+        "op": "toggle_mark",
+        "select": "three",
+        "mark": "bold"
+      },
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "ONE\n\ntwo\n\nthree\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-VIEW-008",
+    "title": "Within raw view, undo removes one raw edit at a time",
+    "provenance": [
+      "A-VIEW-007",
+      "C-VIEW-004"
+    ],
+    "requirements": [
+      "V-5"
+    ],
+    "behaviours": [
+      "B20"
+    ],
+    "rationale": "Only the edits of a visit to the other view are grouped. Two edits made in the current view are two steps.",
+    "input": {
+      "text": "one\n\ntwo\n\nthree\n"
+    },
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "one",
+        "with": "ONE"
+      },
+      {
+        "op": "raw_replace",
+        "find": "two",
+        "with": "TWO"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "ONE\n\ntwo\n\nthree\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-VIEW-009",
+    "title": "In raw view: undo the raw edit, then undo the formatted-view visit",
+    "provenance": [
+      "A-VIEW-008",
+      "C-VIEW-005",
+      "C-VIEW-010"
+    ],
+    "requirements": [
+      "V-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B20",
+      "B1"
+    ],
+    "rationale": "The raw view's history holds its own edit and, before it, the formatted visit as one step. Two undos return the original bytes.",
+    "input": {
+      "text": "> The quick\nbrown fox\r\n\r\n-   one\n     two\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "brown",
+        "with": "red"
+      },
+      {
+        "op": "toggle_mark",
+        "select": "one",
+        "mark": "bold"
+      },
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "two",
+        "with": "2"
+      },
+      {
+        "op": "undo",
+        "count": 2
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-VIEW-010",
+    "title": "Enter typed in raw view of a CRLF file writes CRLF",
+    "provenance": [
+      "C-VIEW-007"
+    ],
+    "requirements": [
+      "F-4",
+      "V-2"
+    ],
+    "behaviours": [
+      "B7"
+    ],
+    "rationale": "B7: every line ending MDEdit writes uses the dominant style, also from the raw editor.",
+    "input": {
+      "text": "Line one.\r\n"
+    },
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "one.",
+        "with": "one.\nLine two."
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "Line one.\r\nLine two.\r\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-VIEW-011",
+    "title": "Raw edits followed by a formatted edit: formatted undo reverts only the formatted edit",
+    "provenance": [
+      "C-VIEW-009"
+    ],
+    "requirements": [
+      "V-5"
+    ],
+    "behaviours": [
+      "B20"
+    ],
+    "rationale": "The formatted edit is the last step in formatted view; the raw visit before it is a separate step.",
+    "input": {
+      "text": "One.\n\nTwo.\n\nThree.\n"
+    },
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "One",
+        "with": "Uno"
+      },
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "replace",
+        "select": "Two",
+        "with": "Dos"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "Uno.\n\nTwo.\n\nThree.\n",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "Uno.",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "Dos",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-VIEW-012",
+    "title": "A raw-view edit in a file over 2 MiB changes one line",
+    "provenance": [
+      "A-VIEW-009",
+      "C-VIEW-008"
+    ],
+    "requirements": [
+      "V-5",
+      "F-5",
+      "F-10",
+      "V-2"
+    ],
+    "behaviours": [
+      "B19",
+      "B2"
+    ],
+    "rationale": "The 2,097,153-byte file opens in raw view (B19). One line in the middle is edited; every other byte stays.",
+    "input": {
+      "file": "fixtures/large-2mib-plus1.md"
+    },
+    "steps": [
+      {
+        "op": "raw_replace",
+        "find": "MARKER-LINE in the middle",
+        "with": "EDITED LINE in the middle"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "view": "raw",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "EDITED LINE in the middle of the file.",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "MARKER-LINE",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          45591,
+          45591
+        ],
+        "strength": "must"
+      }
+    ]
+  }
+]

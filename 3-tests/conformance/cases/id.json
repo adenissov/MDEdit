@@ -1,0 +1,466 @@
+[
+  {
+    "id": "C-ID-001",
+    "title": "Unedited README with badges, lists, aligned table, code, autolink and reference link is saved byte-identical",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "A realistic GitHub README touching most CommonMark and GFM constructs (strikethrough, bold italic, www autolink and a footnote included). Any normalisation on save (bullet style, table padding, link form) breaks F-5.",
+    "input": {
+      "text": "# mdtool\n\n[![Build](https://img.shields.io/badge/build-passing-green.svg)](https://ci.example.com/mdtool)\n\nA *small* command-line tool for **Markdown** files.  \nIt works offline.[^off]\n\nStatus: ~~beta~~ stable, ***fast***, mirrored at www.example.org.\n\n## Install\n\n```sh\ncargo install mdtool\n```\n\n## Usage\n\n1. Run `mdtool check README.md`.\n2. Read the report:\n   - errors first\n   - then warnings\n\n| Flag | Meaning | Default |\n|:-----|:-------:|--------:|\n| `-q` | quiet   | off     |\n| `-v` | verbose | off     |\n\nSee the [manual][man] or <https://example.com/faq>.\n\n---\n\n[man]: https://example.com/manual \"Manual\"\n\n[^off]: No network access is needed.\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ID-002",
+    "title": "Unedited CRLF notes with Setext headings, _ and __ emphasis, + bullets, 1) list and backslash hard break",
+    "requirements": [
+      "F-5",
+      "F-4"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "Non-default but valid styles everywhere. Catches a save path that re-serializes unedited blocks into the default style or converts CRLF.",
+    "input": {
+      "text": "Meeting notes\r\n=============\r\n\r\n_Date:_ 2026-11-10\r\n\r\nAttendees\r\n---------\r\n\r\n+ Anna\r\n+ Ben\r\n+ Chloé\r\n\r\nDecisions:\r\n\r\n1) Ship on __Friday__\r\n2) Review the *draft*\r\n\r\nNext steps are\\\r\nbelow.\r\n\r\n- [ ] Book the room\r\n- [x] Send the agenda\r\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ID-003",
+    "title": "Unedited file with trailing spaces, tabs and whitespace-only lines",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "Whitespace that renders as nothing is still content (F-5). Catches trimming of trailing spaces, tab expansion or collapsing of whitespace-only lines.",
+    "input": {
+      "text": "Line with two trailing spaces  \nnext line\n\nTabs\there\tand there.\t\n   \n\t\nThree spaces above were a blank line.   \n\n  Indented paragraph start.\n\n> quote line\nlazy continuation\n>> nested\n> back\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ID-004",
+    "title": "Unedited tables: aligned with alignment row and escaped pipe in code, and a minimal table without outer pipes",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "Tables are where serializers most often re-pad. Both styles must survive untouched.",
+    "input": {
+      "text": "| Left | Center | Right |\n|:-----|:------:|------:|\n| a    |   b    |     c |\n| `x\\|y` | **bold** | 1 |\n\nName|Value\n-|-\none|1\ntwo|2\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ID-005",
+    "title": "Unedited raw HTML: block with attributes, comment, inline tags and <details>",
+    "requirements": [
+      "F-5",
+      "MD-4"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "MD-4: HTML already in a file is preserved exactly. Catches sanitisation leaking into the saved file.",
+    "input": {
+      "text": "<p align=\"center\">\n  <img src=\"logo.png\" alt=\"Logo\" width=\"120\">\n</p>\n\n<!-- TODO: update screenshots -->\n\nPress <kbd>Ctrl</kbd>+<kbd>S</kbd> to save. H<sub>2</sub>O, x<sup>2</sup>, <u>under</u>, <ins>ins</ins>.\n\n<details>\n<summary>Spoiler</summary>\n\nIt was **him**.\n\n</details>\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ID-006",
+    "title": "Unedited math in all four forms and a Mermaid diagram",
+    "requirements": [
+      "F-5",
+      "MD-1",
+      "MD-2",
+      "MD-6"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "Math source contains _, *, \\ and braces that a serializer must never touch.",
+    "input": {
+      "text": "Euler: $e^{i\\pi} + 1 = 0$ and $`\\sqrt{2}`$.\n\n$$\n\\int_0^1 x^2\\,dx = \\frac{1}{3}\n$$\n\n```math\n\\mathbf{A}\\mathbf{x} = \\mathbf{b}\n```\n\n```mermaid\nsequenceDiagram\n    Alice->>Bob: Hello\n    Bob-->>Alice: Hi\n```\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ID-007",
+    "title": "Unedited front matter with comment, trailing spaces, list, blank line and \"...\" closer",
+    "requirements": [
+      "MD-3",
+      "F-5"
+    ],
+    "behaviours": [
+      "B1",
+      "B14"
+    ],
+    "rationale": "MD-3: front matter is preserved exactly. Catches YAML re-serialisation.",
+    "input": {
+      "text": "---\n# comment\ntitle:  \"Doc\"   \ntags:\n  - a\n  - b\n\nempty_line_above: true\n...\n\nBody.\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ID-008",
+    "title": "Unedited entities and backslash escapes",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "Entities and escapes must not be decoded on an unedited save.",
+    "input": {
+      "text": "&copy; 2026 &mdash; &#35;1 &#x22;quoted&#x22; &nbsp;space &amp;amp;\n\n\\*not emphasis\\* \\_ \\\\ \\# \\[not link\\]\n\nBackslash at end\\\n\nC:\\Users\\name\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ID-009",
+    "title": "Unedited unsupported syntaxes: wiki-links, highlight, emoji shortcodes, definition list, heading attributes",
+    "requirements": [
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "Section 4.4: these stay in the file as plain text.",
+    "input": {
+      "text": "See [[Other Page]] and [[Page|alias]].\n\n==highlighted== text :smile: :+1:\n\nTerm\n: Definition of the term\n\n## Heading {#custom-id}\n\nFootnote-like ^[inline note]\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ID-010",
+    "title": "Unedited file ending inside an unclosed code fence, without a final line ending",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1",
+      "B8"
+    ],
+    "rationale": "An unclosed fence runs to the end of the file. Catches a serializer that adds the missing fence or a final newline.",
+    "input": {
+      "text": "Intro\n\n```js\nconst a = 1;\n// no closing fence"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ID-011",
+    "title": "Unedited file with lone CR, LF and CRLF mixed and no final line ending",
+    "requirements": [
+      "F-4",
+      "F-5"
+    ],
+    "behaviours": [
+      "B1",
+      "B7",
+      "B8"
+    ],
+    "rationale": "B1: whatever the bytes, an unedited save writes them back. Catches line-ending normalisation on load.",
+    "input": {
+      "text": "Title\r=====\r\rOld Mac line.\nUnix line.\r\nWindows line.\rCR again."
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ID-012",
+    "title": "Text edit followed by undo saves the original bytes",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "B1: an edit plus its undo is unchanged content. Catches a dirty flag that forces re-serialisation of the touched block.",
+    "input": {
+      "text": "# Notes\n\nThe _quick_ brown fox\njumps over [the dog][d].\n\n[d]: https://example.com\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "brown",
+        "with": "red"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ID-013",
+    "title": "Toggle bold followed by undo saves the original bytes (non-default emphasis kept)",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "A formatting edit rewrites the block; after undo the original source text (with * and __) must come back, not a re-serialisation.",
+    "input": {
+      "text": "Para with *stars* and __under__.\n\nSecond.\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "Para",
+        "mark": "bold"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ID-014",
+    "title": "Delete block followed by undo restores the exact original bytes, including odd indentation",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "Undo of a deletion must restore source text, not a re-serialised block (the two-space indent would be lost).",
+    "input": {
+      "text": "First.\n\n  Second, indented.\n\nThird.\n"
+    },
+    "steps": [
+      {
+        "op": "delete_block",
+        "block": {
+          "containing": "Second",
+          "kind": "paragraph"
+        }
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ID-015",
+    "title": "Unedited file with NUL, control characters and an interior U+FEFF",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "CommonMark replaces NUL by U+FFFD when parsing; the saved file must still hold the NUL. Catches saving from the parsed text instead of the source.",
+    "input": {
+      "text": "Null\u0000byte, bell\u0007, DEL and a stray ﻿ here.\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ID-016",
+    "title": "Unedited CommonMark spec examples with tabs, odd link definitions and Setext trailing spaces",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "Inputs taken from the CommonMark 0.31.2 tabs, link reference definition and Setext sections.",
+    "input": {
+      "text": "\tfoo\tbaz\t\tbim\n\n- foo\n\n\tbar\n\n*\t*\t*\t\n\n   [foo]: \n      /url  \n           'the title'  \n\n[foo]\n\nFoo  \n=   \n\n  - - -\n\n`` foo ` bar ``\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ID-017",
+    "title": "Unedited Unicode: accents, CJK, emoji with ZWJ, combining marks, RTL, NBSP and zero-width space",
+    "requirements": [
+      "F-5",
+      "F-3"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "Catches Unicode normalisation (NFC would merge e + U+0301) and NBSP-to-space conversion on save.",
+    "input": {
+      "text": "# Ünïcödé 日本語 🎉\n\nEmoji 👩‍💻 with ZWJ, combining é, RTL שלום.\n\nNon breaking and zero​width.\n\n- 中文列表\n- 😀\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  }
+]

@@ -1,0 +1,773 @@
+[
+  {
+    "id": "C-BLK-001",
+    "title": "Paragraph after an unaligned table edited: the table keeps its exact bytes",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B2",
+      "B4"
+    ],
+    "rationale": "Catches a save that re-pads or re-pipes a neighbouring table.",
+    "input": {
+      "text": "Prices below.\n\n|Item|Cost|\n|:--|--:|\n|Tea| 2|\n|Coffee |3 |\n\nUpdated weekly.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "weekly",
+        "with": "daily"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "Prices below.\n\n|Item|Cost|\n|:--|--:|\n|Tea| 2|\n|Coffee |3 |\n\nUpdated daily.\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          7,
+          8
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Prices below.\n\n|Item|Cost|\n|:--|--:|\n|Tea| 2|\n|Coffee |3 |\n\nUpdated daily.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-BLK-002",
+    "title": "Paragraph before a fenced code block edited: trailing spaces and tabs inside the code stay",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B2",
+      "B4"
+    ],
+    "rationale": "Code whitespace is significant. Catches trimming or tab expansion in a neighbouring block.",
+    "input": {
+      "text": "Example:\n\n```python\ndef f():  \n\treturn 1\n```\n\nDone.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "Example",
+        "with": "Sample"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "Sample:\n\n```python\ndef f():  \n\treturn 1\n```\n\nDone.\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          2
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-BLK-003",
+    "title": "Paragraph turned into heading 2 with no heading evidence uses ATX \"## \"",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10",
+      "B2"
+    ],
+    "rationale": "B10 default heading style is ATX without closing hashes.",
+    "input": {
+      "text": "Intro\n\nSome text.\n"
+    },
+    "steps": [
+      {
+        "op": "set_block",
+        "block": {
+          "containing": "Intro",
+          "kind": "paragraph"
+        },
+        "to": "heading2"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "## Intro\n\nSome text.\n",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "## Intro\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          2
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "## Intro\n\nSome text.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-BLK-004",
+    "title": "Heading turned into a normal paragraph loses its hashes",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B5"
+    ],
+    "rationale": "Ctrl+0 / Normal. Catches leftover \"#\" or an escaped \"\\#\".",
+    "input": {
+      "text": "### Not a heading\n\nBody.\n"
+    },
+    "steps": [
+      {
+        "op": "set_block",
+        "block": {
+          "containing": "Not a heading",
+          "kind": "heading"
+        },
+        "to": "paragraph"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Not a heading\n\nBody.\n",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "#",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          2
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-BLK-005",
+    "title": "Two-line paragraph wrapped in a quote keeps its soft line break",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B5"
+    ],
+    "rationale": "B5: soft line breaks stay where they were. Catches joining the lines into one when the block is rewritten.",
+    "input": {
+      "text": "First line\nsecond line\n\nOther.\n"
+    },
+    "steps": [
+      {
+        "op": "wrap",
+        "block": {
+          "containing": "First line",
+          "kind": "paragraph"
+        },
+        "in": "quote"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "> First line\n> second line\n\nOther.\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "First line\\r?\\n(> ?)?second line",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          3
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-BLK-006",
+    "title": "Lifting the first paragraph out of a two-paragraph quote leaves the second quoted",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B5"
+    ],
+    "rationale": "Catches lifting the whole quote, or leaving the remaining \"> Two.\" merged with the lifted text.",
+    "input": {
+      "text": "> One.\n>\n> Two.\n"
+    },
+    "steps": [
+      {
+        "op": "lift",
+        "block": {
+          "containing": "One.",
+          "kind": "paragraph"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "One.\n\n> Two.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-BLK-007",
+    "title": "Paragraph inserted after a heading: neighbours unchanged, separated by blank lines",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B2"
+    ],
+    "rationale": "Catches an insertion that touches the heading or the following paragraph.",
+    "input": {
+      "text": "# Title\n\nExisting paragraph.\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Title",
+          "kind": "heading"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "New paragraph."
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "# Title\n\nNew paragraph.\n\nExisting paragraph.\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          2
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "# Title\n\nNew paragraph.\n\nExisting paragraph.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-BLK-008",
+    "title": "Horizontal rule inserted after a paragraph is separated by a blank line and stays a rule",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10",
+      "B2"
+    ],
+    "rationale": "\"---\" directly under a paragraph line turns the paragraph into a Setext heading: a silent meaning change.",
+    "input": {
+      "text": "Some paragraph text.\n\nNext paragraph.\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Some paragraph",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "hr"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "Some paragraph text.\n\n---\n\nNext paragraph.\n",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Some paragraph text.\n\n***\n\nNext paragraph.\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          2
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-BLK-009",
+    "title": "Code block with language inserted into a CRLF document uses CRLF on every new line",
+    "requirements": [
+      "F-4",
+      "F-6"
+    ],
+    "behaviours": [
+      "B7",
+      "B10"
+    ],
+    "rationale": "New lines follow the dominant style (CRLF), including the fence lines and the code lines given with \\n.",
+    "input": {
+      "text": "Steps:\r\n\r\nDone.\r\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Steps:",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "code",
+          "language": "powershell",
+          "code": "Get-ChildItem\nSet-Location C:\\"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "Steps:\r\n\r\n```powershell\r\nGet-ChildItem\r\nSet-Location C:\\\r\n```\r\n\r\nDone.\r\n",
+        "strength": "should"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "CRLF",
+          "CRLF",
+          "CRLF",
+          "CRLF",
+          "CRLF",
+          "CRLF",
+          "CRLF",
+          "CRLF"
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Steps:\n\n```powershell\nGet-ChildItem\nSet-Location C:\\\n```\n\nDone.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-BLK-010",
+    "title": "Middle paragraph deleted: the others keep their bytes and stay separate",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B2"
+    ],
+    "rationale": "Catches a deletion that leaves a double blank line inconsistently or joins the neighbours.",
+    "input": {
+      "text": "One.\n\nTwo.\n\nThree.\n"
+    },
+    "steps": [
+      {
+        "op": "delete_block",
+        "block": {
+          "containing": "Two.",
+          "kind": "paragraph"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "One.\n\nThree.\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          4
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "One.\n\nThree.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-BLK-011",
+    "title": "Heading between two paragraphs deleted: the paragraphs do not merge",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B2"
+    ],
+    "rationale": "Removing the heading together with both blank lines would merge \"Para A.\" and \"Para B.\" into one paragraph.",
+    "input": {
+      "text": "Para A.\n\n## Heading\n\nPara B.\n"
+    },
+    "steps": [
+      {
+        "op": "delete_block",
+        "block": {
+          "containing": "Heading",
+          "kind": "heading"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Para A.\n\nPara B.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-BLK-012",
+    "title": "Paragraph moved below its sibling: the untouched sibling keeps its _ emphasis bytes",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B2",
+      "B3"
+    ],
+    "rationale": "move_block is cut and paste. The block that did not move is untouched (F-5) and must keep \"_two_\".",
+    "input": {
+      "text": "# Doc\n\nAlpha *one*.\n\nBeta _two_.\n"
+    },
+    "steps": [
+      {
+        "op": "move_block",
+        "block": {
+          "containing": "Alpha",
+          "kind": "paragraph"
+        },
+        "after": {
+          "containing": "Beta",
+          "kind": "paragraph"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "# Doc\n\nBeta _two_.\n\nAlpha *one*.\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "Beta _two_.",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "Alpha *one*.",
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "C-BLK-013",
+    "title": "Second paragraph of a quote edited: the first, with odd indentation, keeps its bytes",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B3",
+      "B4"
+    ],
+    "rationale": "B3: inside a container, sibling blocks keep their exact bytes, including irregular indentation.",
+    "input": {
+      "text": "> First paragraph\n>  with odd indent.\n>\n> Second paragraph.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "Second",
+        "with": "Last"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "> First paragraph\n>  with odd indent.\n>\n> Last paragraph.\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          4,
+          4
+        ],
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "> First paragraph\n> with odd indent.\n>\n> Last paragraph.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-BLK-014",
+    "title": "Paragraph inserted between an HTML block and a paragraph is not swallowed by the HTML block",
+    "requirements": [
+      "F-5",
+      "MD-4"
+    ],
+    "behaviours": [
+      "B2",
+      "B18"
+    ],
+    "rationale": "An HTML block runs until a blank line. Writing the new paragraph directly after \"</div>\" would make it raw HTML.",
+    "input": {
+      "text": "<div class=\"note\">\nRaw HTML\n</div>\n\nLast.\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "before": {
+          "containing": "Last.",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "New."
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "<div class=\"note\">\nRaw HTML\n</div>\n\nNew.\n\nLast.\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          4,
+          4
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-BLK-015",
+    "title": "Paragraph after front matter edited: the front matter keeps its exact bytes",
+    "requirements": [
+      "MD-3",
+      "F-5"
+    ],
+    "behaviours": [
+      "B2",
+      "B4"
+    ],
+    "rationale": "MD-3: front matter is preserved exactly, including quotes and trailing spaces.",
+    "input": {
+      "text": "---\ntitle: \"A\"  \ndate: 2026-11-11\n---\n\nBody text here.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "here",
+        "with": "there"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "---\ntitle: \"A\"  \ndate: 2026-11-11\n---\n\nBody text there.\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          5,
+          6
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-BLK-016",
+    "title": "Paragraph inserted after the last list item is not a lazy continuation of the item",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B2"
+    ],
+    "rationale": "Writing \"After list.\" directly under \"- b\" would make it part of item b.",
+    "input": {
+      "text": "- a\n- b\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "b",
+          "kind": "list"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "After list."
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "- a\n- b\n\nAfter list.\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "^- a\\n- b\\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-BLK-017",
+    "title": "Paragraph inserted before an indented code block keeps the code a code block",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B2"
+    ],
+    "rationale": "Indented code cannot interrupt a paragraph. Without a blank line, \"    code line\" becomes paragraph text.",
+    "input": {
+      "text": "Intro.\n\n    code line\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Intro.",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "New."
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Intro.\n\nNew.\n\n    code line\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          2
+        ],
+        "strength": "must"
+      }
+    ]
+  }
+]

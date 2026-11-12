@@ -926,8 +926,10 @@ Files above 2 MB open in raw view; an info bar offers the switch to formatted vi
 `text::decode`, in this order:
 
 1. Byte-order mark: `EF BB BF` → UTF-8 with BOM; `FF FE` → UTF-16 LE; `FE FF` → UTF-16 BE.
-2. No BOM and the bytes are valid UTF-8 → UTF-8 without BOM (pure ASCII included).
-3. No BOM, even length, and in the first 64 KB the zero bytes sit almost only at odd offsets (or only at even offsets) → UTF-16 LE (or BE) without BOM, confirmed by a strict decode.
+2. No BOM, even length, and in the first 64 KB the zero bytes sit almost only at odd offsets (or only at even offsets) → UTF-16 LE (or BE) without BOM, confirmed by a strict decode.
+3. No BOM and the bytes are valid UTF-8 → UTF-8 without BOM (pure ASCII included).
+
+*Correction (2026-11-11, from the test round):* the UTF-16 test must come before the UTF-8 test. ASCII-only UTF-16 is also valid UTF-8 (zero bytes are legal UTF-8), so with the order reversed the UTF-16 rule would almost never fire.
 4. Otherwise the system ANSI code page: `GetACP()` mapped through `codepage::to_encoding`. If the code page is 65001 (the UTF-8 system-locale option makes `GetACP` return it — Verified) or has no mapping, windows-1252 is used.
 
 Rules:

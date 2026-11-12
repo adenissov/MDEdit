@@ -1,0 +1,893 @@
+[
+  {
+    "id": "A-LIST-001",
+    "title": "Word replaced in an item of a list with four-column content indentation and a continuation line",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B2",
+      "B3",
+      "B4"
+    ],
+    "rationale": "Only the word changes. The wide marker spacing and the five-space continuation line stay, and the following \"+\" list is a different block.",
+    "input": {
+      "text": "-   a one\n-   b two\n     continuation\n+ other\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "two",
+        "with": "2"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "-   a one\n-   b 2\n     continuation\n+ other\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          3
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          2
+        ],
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "- a one\n- b 2\n  continuation\n\n+ other\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-LIST-002",
+    "title": "Enter inside an item of a tight \"*\" list with two spaces after the marker",
+    "requirements": [
+      "F-5",
+      "F-6"
+    ],
+    "behaviours": [
+      "B3",
+      "B10"
+    ],
+    "rationale": "The new item takes the bullet and the indentation of its siblings, and the list stays tight: a blank line between the items would make every item a paragraph.",
+    "input": {
+      "text": "*  alpha beta\n*  gamma\n"
+    },
+    "steps": [
+      {
+        "op": "enter",
+        "at": {
+          "before": "beta"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "- alpha\n- beta\n- gamma\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "(^|\\n)\\*  beta\\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          1
+        ],
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "A-LIST-003",
+    "title": "A new item uses the marker of its own list, not the majority marker of the document",
+    "requirements": [
+      "F-5",
+      "F-6"
+    ],
+    "behaviours": [
+      "B10",
+      "B11"
+    ],
+    "rationale": "Most lists use \"*\", but this list uses \"-\". A new item written with \"*\" would not join this list, and it would run into the \"*\" list below.",
+    "input": {
+      "text": "- a x\n\n* b\n* c\n* d\n"
+    },
+    "steps": [
+      {
+        "op": "enter",
+        "at": {
+          "before": "x"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "- a\n- x\n\n* b\n* c\n* d\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          1
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-LIST-004",
+    "title": "Enter inside an item of an ordered list that starts at 5 and uses \")\"",
+    "requirements": [
+      "F-5",
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "The list must still start at 5 and the new item must use \")\". An item written \"6.\" starts a second list.",
+    "input": {
+      "text": "5) alpha beta\n6) gamma\n"
+    },
+    "steps": [
+      {
+        "op": "enter",
+        "at": {
+          "before": "beta"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "5) alpha\n6) beta\n7) gamma\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "\\n\\d+\\) beta\\n",
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "A-LIST-005",
+    "title": "Indenting an item in a list whose content starts five columns in",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B3",
+      "B5"
+    ],
+    "rationale": "A nested item must be indented at least to the content column of its parent (five here). With the usual two spaces it stays a sibling.",
+    "input": {
+      "text": "-    a\n-    b\n"
+    },
+    "steps": [
+      {
+        "op": "indent",
+        "block": {
+          "containing": "b",
+          "kind": "list_item"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "- a\n  - b\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          2
+        ],
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "A-LIST-006",
+    "title": "Indenting a bullet item nested under a two-digit ordered item",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B3",
+      "B5"
+    ],
+    "rationale": "The parent content column is four (\"10. \"), so the sub-sub-item needs six spaces. Indentation computed as \"depth times two\" gives four and the item does not nest.",
+    "input": {
+      "text": "10. a\n    - b\n    - c\n"
+    },
+    "steps": [
+      {
+        "op": "indent",
+        "block": {
+          "containing": "c",
+          "kind": "list_item"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "10. a\n    - b\n      - c\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          3
+        ],
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "A-LIST-007",
+    "title": "Indenting an item in a nested list that is indented with a tab",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B3",
+      "B5"
+    ],
+    "rationale": "The sibling is indented with a tab (it counts as columns up to the next tab stop). The new level must nest under it whatever mix of tabs and spaces is written.",
+    "input": {
+      "text": "- a\n\t- b\n\t- c\n"
+    },
+    "steps": [
+      {
+        "op": "indent",
+        "block": {
+          "containing": "c",
+          "kind": "list_item"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "- a\n  - b\n    - c\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          3
+        ],
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "A-LIST-008",
+    "title": "Outdenting a nested item that has a following sibling",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B5"
+    ],
+    "rationale": "The item moves to the top level; the sibling after it can only stay nested by becoming its child. Order and text of all four items stay.",
+    "input": {
+      "text": "- a\n  - b\n  - c\n- d\n"
+    },
+    "steps": [
+      {
+        "op": "outdent",
+        "block": {
+          "containing": "b",
+          "kind": "list_item"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "- a\n- b\n  - c\n- d\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-LIST-009",
+    "title": "Lifting an item whose text starts with \"#\" out of a list",
+    "requirements": [
+      "F-5",
+      "MD-5"
+    ],
+    "behaviours": [
+      "B5",
+      "B13"
+    ],
+    "rationale": "The escape in \"\\# hash\" is still needed at the top level. A rewrite that drops \"unneeded\" escapes without re-checking the new context produces a heading.",
+    "input": {
+      "text": "- a\n- \\# hash\n- c\n"
+    },
+    "steps": [
+      {
+        "op": "lift",
+        "block": {
+          "containing": "# hash",
+          "kind": "list_item"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "- a\n\n\\# hash\n\n- c\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-LIST-010",
+    "title": "Unchecking a task written with a capital \"X\" in a \"*\" list",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B3"
+    ],
+    "rationale": "Only the checkbox character changes; the bullet, the other item and its lower-case \"x\" stay.",
+    "input": {
+      "text": "* [X] done\n* [x] other\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_task",
+        "block": {
+          "containing": "done",
+          "kind": "list_item"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "* [ ] done\n* [x] other\n",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "- [ ] done\n- [x] other\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          1
+        ],
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "A-LIST-011",
+    "title": "Checking a task with three spaces after the marker, inside a quote",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B2",
+      "B3"
+    ],
+    "rationale": "The item has three spaces after the marker and sits behind a \">\" prefix. A rewrite of the item loses the spacing or the prefix.",
+    "input": {
+      "text": "> -   [ ] spaced out\n> -   [x] other\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_task",
+        "block": {
+          "containing": "spaced out",
+          "kind": "list_item"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "> -   [x] spaced out\n> -   [x] other\n",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "> - [x] spaced out\n> - [x] other\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          1
+        ],
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "A-LIST-012",
+    "title": "Wrapping the paragraph \"[ ] todo\" in a bullet list must not create a task item",
+    "requirements": [
+      "F-5",
+      "MD-5"
+    ],
+    "behaviours": [
+      "B5",
+      "B13"
+    ],
+    "rationale": "In a paragraph \"[ ] todo\" is plain text. As the start of a list item it is a checkbox unless the bracket is escaped.",
+    "input": {
+      "text": "[ ] todo\n"
+    },
+    "steps": [
+      {
+        "op": "wrap",
+        "block": {
+          "containing": "[ ] todo",
+          "kind": "paragraph"
+        },
+        "in": "bullet_list"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "- \\[ ] todo\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-LIST-013",
+    "title": "Word replaced in the second paragraph of an item that also holds indented and fenced code",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B2",
+      "B3",
+      "B4"
+    ],
+    "rationale": "The item uses a four-column content indent; the indented code needs eight spaces and the fence four. Rewriting the item with a three-column indent turns the indented code into a paragraph.",
+    "input": {
+      "text": "1.  First para.\n\n    Second para here.\n\n        indented code\n\n    ```\n    fenced\n    ```\n2.  Next\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "here",
+        "with": "there"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "1.  First para.\n\n    Second para there.\n\n        indented code\n\n    ```\n    fenced\n    ```\n2.  Next\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          3
+        ],
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "1.  First para.\n\n    Second para there.\n\n        indented code\n\n    ```\n    fenced\n    ```\n2.  Next\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-LIST-014",
+    "title": "Word replaced in an item while a sibling item has a lazy continuation line",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B3",
+      "B4"
+    ],
+    "rationale": "The lazy line belongs to the first item and was not touched.",
+    "input": {
+      "text": "- a\nlazy\n- b c\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "c",
+        "with": "d"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "- a\nlazy\n- b d\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          3
+        ],
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "- a\n  lazy\n- b d\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-LIST-015",
+    "title": "A bullet list inserted directly after a \"-\" list uses \"*\"",
+    "requirements": [
+      "F-5",
+      "F-6"
+    ],
+    "behaviours": [
+      "B11"
+    ],
+    "rationale": "With the same marker the new items would join the existing list. B11 switches the marker.",
+    "input": {
+      "text": "- a\n- b\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "a",
+          "kind": "list"
+        },
+        "block": {
+          "kind": "list",
+          "style": "bullet",
+          "items": [
+            "x",
+            "y"
+          ]
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "- a\n- b\n\n* x\n* y\n",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "- a\n- b\n\n* x\n* y\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          2
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-LIST-016",
+    "title": "An ordered list inserted directly after a \"1.\" list uses \"1)\"",
+    "requirements": [
+      "F-5",
+      "F-6"
+    ],
+    "behaviours": [
+      "B11"
+    ],
+    "rationale": "Same hazard for ordered lists: the delimiter must change, or the new items continue the old list as items 3 and 4.",
+    "input": {
+      "text": "1. a\n2. b\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "a",
+          "kind": "list"
+        },
+        "block": {
+          "kind": "list",
+          "style": "ordered",
+          "items": [
+            "x",
+            "y"
+          ]
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "1. a\n2. b\n\n1) x\n2) y\n",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "1. a\n2. b\n\n1) x\n2) y\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          2
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-LIST-017",
+    "title": "A bullet list inserted between a \"-\" list and a \"*\" list needs the third marker",
+    "requirements": [
+      "F-5",
+      "F-6"
+    ],
+    "behaviours": [
+      "B11"
+    ],
+    "rationale": "Both \"-\" and \"*\" are taken by the neighbours. Only \"+\" keeps three lists apart; the simple \"- then *\" rule merges the new list with the one below.",
+    "input": {
+      "text": "- a\n\n* b\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "a",
+          "kind": "list"
+        },
+        "block": {
+          "kind": "list",
+          "style": "bullet",
+          "items": [
+            "x"
+          ]
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "- a\n\n+ x\n\n* b\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          2
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-LIST-018",
+    "title": "Deleting the middle item of a loose list with irregular sibling spacing",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B3"
+    ],
+    "rationale": "The remaining items keep their own marker spacing, and the list stays loose and stays one list.",
+    "input": {
+      "text": "-  a\n\n-  b\n\n\n-   c\n"
+    },
+    "steps": [
+      {
+        "op": "delete_block",
+        "block": {
+          "containing": "b",
+          "kind": "list_item"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "- a\n\n- c\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "-   c\n",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "-  a\n",
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "A-LIST-019",
+    "title": "A formatting change in one item of a partly loose list keeps the blank-line pattern",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B3",
+      "B5"
+    ],
+    "rationale": "One blank line between two of three items makes the whole list loose. Rewriting the list as tight changes every item; the untouched items should keep their bytes.",
+    "input": {
+      "text": "- a\n- b word\n\n- c\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "word",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "- a\n- b **word**\n\n- c\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          2
+        ],
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "A-LIST-020",
+    "title": "An ordered list inserted in a document whose lists are numbered with ones and use \")\"",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "Delimiter and numbering are inferred from the document: every new item is \"1)\".",
+    "input": {
+      "text": "1) a\n1) b\n\ntext\n\n1) c\n1) d\n\nend\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "end",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "list",
+          "style": "ordered",
+          "items": [
+            "x",
+            "y"
+          ]
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "1) a\n1) b\n\ntext\n\n1) c\n1) d\n\nend\n\n1) x\n2) y\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "\\n1\\) x\\n1\\) y\\n$",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          9,
+          9
+        ],
+        "strength": "must"
+      }
+    ]
+  }
+]

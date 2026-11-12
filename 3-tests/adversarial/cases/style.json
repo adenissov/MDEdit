@@ -1,0 +1,438 @@
+[
+  {
+    "id": "A-STYLE-001",
+    "title": "Italic and bold delimiters are inferred separately",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "The document uses \"_\" for italic (two against one) and \"**\" for bold (two against one). A single \"underscore document\" flag writes \"__here__\".",
+    "input": {
+      "text": "_a_ and _b_ and *c* with **d** and **e** and __f__.\n\nplain word here\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "word",
+        "mark": "italic"
+      },
+      {
+        "op": "toggle_mark",
+        "select": "here",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "_word_",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "**here**",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          3
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "*a* and *b* and *c* with **d** and **e** and **f**.\n\nplain *word* **here**\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-STYLE-002",
+    "title": "The bullet for a new list comes from the top-level lists, not from nested ones",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "Both top-level lists use \"-\"; three nested items use \"*\". B10 takes the majority over top-level lists.",
+    "input": {
+      "text": "- a\n  * n1\n  * n2\n  * n3\n\ntext\n\n- b\n\nend\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "end",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "list",
+          "style": "bullet",
+          "items": [
+            "x",
+            "y"
+          ]
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "\\n- x\\n- y\\n$",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "- a\n  * n1\n  * n2\n  * n3\n\ntext\n\n- b\n\nend\n\n- x\n- y\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          10,
+          10
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-STYLE-003",
+    "title": "New headings in a Setext document: level 2 is Setext, level 3 is ATX",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "The heading style is inferred for levels 1 and 2 only. Level 3 has no Setext form.",
+    "input": {
+      "text": "Title\n=====\n\nSection\n-------\n\npara one\n\npara two\n"
+    },
+    "steps": [
+      {
+        "op": "set_block",
+        "block": {
+          "containing": "para one",
+          "kind": "paragraph"
+        },
+        "to": "heading2"
+      },
+      {
+        "op": "set_block",
+        "block": {
+          "containing": "para two",
+          "kind": "paragraph"
+        },
+        "to": "heading3"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "\\npara one\\n-+\\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "### para two",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "# Title\n\n## Section\n\n## para one\n\n### para two\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          [
+            7,
+            7
+          ],
+          [
+            9,
+            9
+          ]
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-STYLE-004",
+    "title": "A new heading in a document that closes its ATX headings",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "Closing hashes are part of the inferred heading style.",
+    "input": {
+      "text": "# A #\n\n## B ##\n\npara\n"
+    },
+    "steps": [
+      {
+        "op": "set_block",
+        "block": {
+          "containing": "para",
+          "kind": "paragraph"
+        },
+        "to": "heading2"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "## para ##",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "# A #\n\n## B ##\n\n## para ##\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          5,
+          5
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-STYLE-005",
+    "title": "A new code block uses the document's fence character and most common length",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "Two fences of four tildes against one of three backticks.",
+    "input": {
+      "text": "~~~~\na\n~~~~\n\n~~~~js\nb\n~~~~\n\n```\nc\n```\n\nend\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "end",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "code",
+          "language": "py",
+          "code": "x"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "~~~~py\nx\n~~~~",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          13,
+          13
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-STYLE-006",
+    "title": "A new thematic break copies the existing rule, not the front matter delimiters or a Setext underline",
+    "requirements": [
+      "F-6",
+      "MD-3"
+    ],
+    "behaviours": [
+      "B10",
+      "B14"
+    ],
+    "rationale": "The file holds three \"---\" lines, none of them a thematic break, and one \"* * *\" rule. Counting lines that look like rules picks \"---\".",
+    "input": {
+      "text": "---\ntitle: x\n---\n\nHead\n---\n\n* * *\n\ntext\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "text",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "hr"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "\\n\\* \\* \\*\\n$",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          10,
+          10
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-STYLE-007",
+    "title": "A hard break in a document that uses two-space hard breaks",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "The existing hard break is written with two trailing spaces, so the new one is too.",
+    "input": {
+      "text": "a  \nb\n\nalpha beta\n"
+    },
+    "steps": [
+      {
+        "op": "shift_enter",
+        "at": {
+          "before": "beta"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "alpha {2,3}\\nbeta\\n$",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "\\",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "a\\\nb\n\nalpha\\\nbeta\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-STYLE-008",
+    "title": "A hard break in a document without hard breaks uses a backslash",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "The default is the backslash form, which survives editors that trim trailing spaces.",
+    "input": {
+      "text": "alpha beta\n"
+    },
+    "steps": [
+      {
+        "op": "shift_enter",
+        "at": {
+          "before": "beta"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "alpha ?\\\\\\nbeta\\n$",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "alpha\\\nbeta\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-STYLE-009",
+    "title": "A new link is written inline in a document that uses reference links",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B12"
+    ],
+    "rationale": "B12: new links are always inline. No definition is added and the existing one is untouched.",
+    "input": {
+      "text": "See [a][x] and [b][x].\n\nplain target\n\n[x]: /u\n"
+    },
+    "steps": [
+      {
+        "op": "set_link",
+        "select": "target",
+        "href": "/t"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "plain [target](/t)",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          3
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "[x]: /u\n",
+        "strength": "must"
+      }
+    ]
+  }
+]

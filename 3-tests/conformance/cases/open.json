@@ -1,0 +1,507 @@
+[
+  {
+    "id": "C-OPEN-001",
+    "title": "Pure ASCII LF file is detected as UTF-8 without BOM, LF, not mixed, not lossy, formatted view",
+    "requirements": [
+      "F-3",
+      "F-4",
+      "V-1"
+    ],
+    "behaviours": [
+      "B9",
+      "B7",
+      "B19"
+    ],
+    "rationale": "The most common file. Catches a detector that reports ASCII as windows-1252, invents a BOM, or opens a small file in raw view.",
+    "input": {
+      "text": "# Title\n\nPlain ASCII text, nothing else.\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": false,
+        "eol": "LF",
+        "mixed_eol": false,
+        "lossy": false,
+        "view": "formatted",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-OPEN-002",
+    "title": "CRLF-only file is detected as CRLF and not mixed",
+    "requirements": [
+      "F-4"
+    ],
+    "behaviours": [
+      "B7"
+    ],
+    "rationale": "Windows files are the default case for this editor; a detector that counts the LF inside CRLF as a separate LF would report the file as mixed.",
+    "input": {
+      "text": "# Notes\r\n\r\nLine one.\r\nLine two.\r\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "detected",
+        "eol": "CRLF",
+        "mixed_eol": false,
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-OPEN-003",
+    "title": "Mixed endings with a tie between LF and CRLF resolve to CRLF",
+    "requirements": [
+      "F-4"
+    ],
+    "behaviours": [
+      "B7"
+    ],
+    "rationale": "B7 fixes the tie-break as CRLF. Catches an implementation that picks LF or the first-seen style on a tie.",
+    "input": {
+      "text": "a\nb\nc\r\nd\r\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "detected",
+        "eol": "CRLF",
+        "mixed_eol": true,
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-OPEN-004",
+    "title": "A .txt file is parsed as Markdown (heading, list, paragraph)",
+    "requirements": [
+      "F-1"
+    ],
+    "behaviours": [
+      "B21"
+    ],
+    "rationale": "F-1 and B21: .txt is Markdown. Catches a plain-text mode that shows the whole file as one paragraph or code block.",
+    "input": {
+      "text": "# Shopping\n\n- milk\n- eggs\n\nCall **Anna** before noon.\n",
+      "file_name": "notes.txt"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "heading:1",
+          "list:bullet",
+          "paragraph"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-OPEN-005",
+    "title": "A .markdown file is opened and parsed as Markdown",
+    "requirements": [
+      "F-1"
+    ],
+    "behaviours": [],
+    "rationale": "The third accepted extension must not fall back to plain text.",
+    "input": {
+      "text": "## Build\n\n```bash\nmake all\n```\n",
+      "file_name": "guide.markdown"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "heading:2",
+          "code:bash"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-OPEN-006",
+    "title": "Kitchen-sink document: every top-level block kind is classified in order",
+    "requirements": [
+      "F-5",
+      "MD-3",
+      "MD-4"
+    ],
+    "behaviours": [
+      "B14"
+    ],
+    "rationale": "One realistic document with front matter, Setext and ATX headings, quote, ordered list, fenced and indented code, thematic break, table, HTML block, link definitions and a footnote definition. Catches misclassification of any of them.",
+    "input": {
+      "text": "---\ntitle: Kitchen sink\ntags: [a, b]\n---\n\nMain title\n==========\n\nIntro paragraph with a footnote.[^1]\n\n## Section\n\n> A quote.\n\n1. one\n2. two\n\n```python\nprint(\"hi\")\n```\n\n    indented code\n\n* * *\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n<div align=\"center\">\n  <b>HTML</b>\n</div>\n\n[home]: https://example.com\n\n[^1]: The note.\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "front_matter",
+          "heading:1",
+          "paragraph",
+          "heading:2",
+          "quote",
+          "list:ordered",
+          "code:python",
+          "code",
+          "hr",
+          "table",
+          "html",
+          "link_definitions",
+          "footnote_definition"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-OPEN-007",
+    "title": "Front matter closed by \"...\" is recognised",
+    "requirements": [
+      "MD-3"
+    ],
+    "behaviours": [
+      "B14"
+    ],
+    "rationale": "B14 accepts \"...\" as the closing line (YAML document end). Catches a parser that only accepts \"---\" and turns the block into a thematic break plus paragraph.",
+    "input": {
+      "text": "---\ntitle: Dots\n...\n\nBody text.\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "front_matter",
+          "paragraph"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-OPEN-008",
+    "title": "A \"---\" pair that does not start at byte 0 is not front matter",
+    "requirements": [
+      "MD-3"
+    ],
+    "behaviours": [
+      "B14"
+    ],
+    "rationale": "With a blank first line, \"---\" is a thematic break and \"title: x\" over \"---\" is a Setext heading. Catches front-matter detection that skips leading blank lines.",
+    "input": {
+      "text": "\n---\ntitle: x\n---\n\nText.\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "hr",
+          "heading:2",
+          "paragraph"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-OPEN-009",
+    "title": "An opening \"---\" with no closing line is a thematic break, not front matter",
+    "requirements": [
+      "MD-3"
+    ],
+    "behaviours": [
+      "B14"
+    ],
+    "rationale": "B14 requires a later closing line. Catches a detector that swallows the rest of the document as metadata.",
+    "input": {
+      "text": "---\ntitle: x\n\nBody.\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "hr",
+          "paragraph",
+          "paragraph"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-OPEN-010",
+    "title": "All five GitHub alert types are classified as alerts",
+    "requirements": [
+      "MD-7"
+    ],
+    "behaviours": [
+      "B15"
+    ],
+    "rationale": "Each of NOTE, TIP, IMPORTANT, WARNING and CAUTION must be recognised; catches a missing or misspelled type table.",
+    "input": {
+      "text": "> [!NOTE]\n> Useful information.\n\n> [!TIP]\n> Helpful advice.\n\n> [!IMPORTANT]\n> Key information.\n\n> [!WARNING]\n> Urgent info.\n\n> [!CAUTION]\n> Risks ahead.\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "alert:note",
+          "alert:tip",
+          "alert:important",
+          "alert:warning",
+          "alert:caution"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-OPEN-011",
+    "title": "Math, diagram and code fences are told apart by their info string; inline math stays in a paragraph",
+    "requirements": [
+      "MD-1",
+      "MD-2",
+      "MD-6"
+    ],
+    "behaviours": [],
+    "rationale": "$$ block and ```math are math, ```mermaid is a diagram, other fences (backtick or tilde, with a space before the language) are code with that language. Catches ```math or ```mermaid being treated as plain code, or a paragraph with inline math being promoted to a math block.",
+    "input": {
+      "text": "$$\nE = mc^2\n$$\n\n```math\na^2 + b^2 = c^2\n```\n\n```mermaid\ngraph TD; A-->B\n```\n\n```rust\nfn main() {}\n```\n\n~~~ python\nprint(1)\n~~~\n\nInline $x$ and $`y`$ only.\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "math",
+          "math",
+          "diagram",
+          "code:rust",
+          "code:python",
+          "paragraph"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-OPEN-012",
+    "title": "HTML blocks end at a blank line as on GitHub: <details> with Markdown inside is html, paragraph, html",
+    "requirements": [
+      "MD-4"
+    ],
+    "behaviours": [],
+    "rationale": "GitHub splits <details>…</details> with blank lines into HTML, Markdown and HTML blocks. Catches a parser that treats the whole region as one opaque HTML block (and would then not render the Markdown inside).",
+    "input": {
+      "text": "<details>\n<summary>More</summary>\n\nHidden *text*.\n\n</details>\n\n<!-- a comment -->\n\nText with <ins>underline</ins>.\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "html",
+          "paragraph",
+          "html",
+          "html",
+          "paragraph"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-OPEN-013",
+    "title": "List kinds: bullet, ordered (start 3), task (one task item suffices), and a new list on a bullet-character change",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [],
+    "rationale": "Covers the list vocabulary of the contract and the CommonMark rule that changing the bullet character starts a new list.",
+    "input": {
+      "text": "- a\n- b\n\n3. c\n4. d\n\n- [ ] e\n- f\n\n+ g\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "list:bullet",
+          "list:ordered",
+          "list:task",
+          "list:bullet"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-OPEN-014",
+    "title": "Thematic breaks versus Setext underline: \"---\" under a paragraph line is a heading",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [],
+    "rationale": "CommonMark: \"***\", \"- - -\" and \"___\" are breaks, but \"---\" directly under text is a level-2 Setext heading. Catches a classifier that sees four breaks.",
+    "input": {
+      "text": "***\n\nPara\n---\n\n- - -\n\n___\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "hr",
+          "heading:2",
+          "hr",
+          "hr"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-OPEN-015",
+    "title": "Only a header row followed by a delimiter row makes a table",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [],
+    "rationale": "GFM: pipes alone do not make a table. Catches a table detector that turns \"a | b\" or a pipe block without a delimiter row into a table.",
+    "input": {
+      "text": "| a | b |\n| - | - |\n| 1 | 2 |\n\na | b\n\n| x |\n| y |\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "table",
+          "paragraph",
+          "paragraph"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-OPEN-016",
+    "title": "A group of link definitions and a footnote definition are their own top-level blocks",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B18"
+    ],
+    "rationale": "Link definitions are a source block (B18) and must be seen as one group, not dropped or merged into the paragraph.",
+    "input": {
+      "text": "Text [a] and [^1].\n\n[a]: https://a.example\n[b]: https://b.example \"B\"\n\n[^1]: Note.\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "paragraph",
+          "link_definitions",
+          "footnote_definition"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-OPEN-017",
+    "title": "An indented line or an inline HTML line directly after a paragraph is a continuation, not a new block",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [],
+    "rationale": "CommonMark: indented code and HTML block type 7 cannot interrupt a paragraph. Catches a classifier that sees code or HTML blocks here.",
+    "input": {
+      "text": "Para\n    not code\n\nText\n<span>x</span>\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "paragraph",
+          "paragraph"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-OPEN-018",
+    "title": "A file over 2 MB opens in raw view and an unedited save is byte-identical",
+    "requirements": [
+      "F-10",
+      "F-5",
+      "V-1"
+    ],
+    "behaviours": [
+      "B19",
+      "B1"
+    ],
+    "rationale": "B19: files over 2 MB open in raw view. The fixture is 2,200,000 bytes, above both 2,000,000 and 2 MiB. The save catches truncation of large files.",
+    "input": {
+      "file": "../fixtures/large-2200k.md"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "view": "raw",
+        "strength": "must"
+      },
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-OPEN-019",
+    "title": "A file just under 2 MB opens in formatted view",
+    "requirements": [
+      "F-10",
+      "V-1"
+    ],
+    "behaviours": [
+      "B19"
+    ],
+    "rationale": "The fixture is 1,900,000 bytes, below both readings of 2 MB. Catches a threshold set too low.",
+    "input": {
+      "file": "../fixtures/large-1900k.md"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "detected",
+        "view": "formatted",
+        "strength": "must"
+      }
+    ]
+  }
+]

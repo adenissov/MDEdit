@@ -1,0 +1,1110 @@
+[
+  {
+    "id": "T-ESC-001",
+    "title": "A rewritten paragraph keeps wiki-links, highlight marks and emoji shortcodes unescaped",
+    "provenance": [
+      "A-ESC-001",
+      "C-ESC-001",
+      "C-ESC-002"
+    ],
+    "requirements": [
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B5",
+      "B13"
+    ],
+    "rationale": "MD-5: only the escapes that are strictly needed. \"\\[\\[link\\]\\]\" or \"\\=\\=\" renders the same but damages the file for every tool that understands the syntax.",
+    "input": {
+      "text": "See [[wiki link|label]] and ==marked text== and :smile: word\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "word",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "See [[wiki link|label]] and ==marked text== and :smile: **word**\n",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "[[wiki link|label]] and ==marked text== and :smile:",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "\\",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ESC-002",
+    "title": "A rewritten paragraph keeps \"#tag\", \"+1\", \"1.5\" and \"<3\" unescaped at the start of its lines",
+    "provenance": [
+      "A-ESC-002",
+      "C-ESC-003"
+    ],
+    "requirements": [
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B5",
+      "B13"
+    ],
+    "rationale": "These look like block starts but are not: no space after \"#\" or \"+\", no space after \"1.\", no tag name after \"<\". An escaper that checks only the first character escapes all four.",
+    "input": {
+      "text": "#tag is first\n+1 second\n1.5 third\n<3 fourth\na|b C:\\dir snake_case 2 * 3 word\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "word",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "#tag is first\n+1 second\n1.5 third\n<3 fourth\na|b C:\\dir snake_case 2 * 3 **word**\n",
+        "strength": "should"
+      },
+      {
+        "check": "not_contains",
+        "text": "\\#",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "\\+",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "1\\.",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "\\<",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "\\|",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "\\_",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "\\*",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "C:\\dir",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "C:\\\\dir",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "#tag is first\n+1 second\n1.5 third\n<3 fourth\na|b C:\\dir snake_case 2 * 3 **word**\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ESC-003",
+    "title": "Text typed at the start of paragraphs that only looks like syntax is not escaped: #tag, +1, 1.5",
+    "provenance": [
+      "C-ESC-004"
+    ],
+    "requirements": [
+      "MD-5"
+    ],
+    "behaviours": [
+      "B13"
+    ],
+    "rationale": "None of these is a heading or list marker (no space after # or +, no space after \"1.\"). Catches an over-eager line-start escaper.",
+    "input": {
+      "text": "Topic list.\n\nAgreed.\n\nlitres.\n"
+    },
+    "steps": [
+      {
+        "op": "type",
+        "at": {
+          "block": {
+            "containing": "Topic list",
+            "kind": "paragraph"
+          },
+          "edge": "start"
+        },
+        "text": "#tag "
+      },
+      {
+        "op": "type",
+        "at": {
+          "block": {
+            "containing": "Agreed",
+            "kind": "paragraph"
+          },
+          "edge": "start"
+        },
+        "text": "+1 "
+      },
+      {
+        "op": "type",
+        "at": {
+          "block": {
+            "containing": "litres",
+            "kind": "paragraph"
+          },
+          "edge": "start"
+        },
+        "text": "1.5 "
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "#tag Topic list.",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "+1 Agreed.",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "1.5 litres.",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "\\",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ESC-004",
+    "title": "The examples of B13 inserted as a new paragraph are written verbatim",
+    "provenance": [
+      "A-ESC-003"
+    ],
+    "requirements": [
+      "MD-5",
+      "F-6"
+    ],
+    "behaviours": [
+      "B13"
+    ],
+    "rationale": "The serializer path for new content, as opposed to rewritten content: nothing in this text is syntax, so nothing is escaped.",
+    "input": {
+      "text": "Intro\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Intro",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "[[link]] ==text== :smile: snake_case 2 * 3 C:\\dir #tag 1.5 <3 +1 a|b"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "[[link]] ==text== :smile: snake_case 2 * 3 C:\\dir #tag 1.5 <3 +1 a|b",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Intro\n\n[[link]] ==text== :smile: snake_case 2 * 3 C:\\dir #tag 1.5 <3 +1 a|b\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "^Intro\\n\\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ESC-005",
+    "title": "A rewritten paragraph keeps the escapes that its continuation lines need",
+    "provenance": [
+      "A-ESC-004"
+    ],
+    "requirements": [
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B5",
+      "B13"
+    ],
+    "rationale": "B5 lets the writer drop unneeded escapes. These five are needed: without them the lines start a list, a heading or a quote that interrupts the paragraph.",
+    "input": {
+      "text": "Total:\n\\+ 5 items\n1\\. one\n\\# hash\n\\> quote\n\\- dash word\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "word",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Total:\n\\+ 5 items\n1\\. one\n\\# hash\n\\> quote\n\\- dash **word**\n",
+        "strength": "must"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "LF",
+          "LF",
+          "LF",
+          "LF",
+          "LF",
+          "LF"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ESC-006",
+    "title": "Literal asterisks typed as text are escaped so they do not become emphasis",
+    "provenance": [
+      "C-ESC-005"
+    ],
+    "requirements": [
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B13"
+    ],
+    "rationale": "The other half of B13: what would be read as syntax is escaped. Without it the text turns italic.",
+    "input": {
+      "text": "Write here.\n"
+    },
+    "steps": [
+      {
+        "op": "type",
+        "at": {
+          "after": "Write "
+        },
+        "text": "*stars* "
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Write \\*stars\\* here.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ESC-007",
+    "title": "\"# \" typed at the start of a paragraph is escaped so it does not become a heading",
+    "provenance": [
+      "C-ESC-006"
+    ],
+    "requirements": [
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B13"
+    ],
+    "rationale": "A heading marker typed as text must stay text.",
+    "input": {
+      "text": "Heading-like.\n"
+    },
+    "steps": [
+      {
+        "op": "type",
+        "at": {
+          "block": {
+            "containing": "Heading-like",
+            "kind": "paragraph"
+          },
+          "edge": "start"
+        },
+        "text": "# "
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "\\# Heading-like.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ESC-008",
+    "title": "\"1. \" typed at the start of a paragraph is escaped so it does not become a list",
+    "provenance": [
+      "C-ESC-007"
+    ],
+    "requirements": [
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B13"
+    ],
+    "rationale": "An ordered-list marker typed as text must stay text.",
+    "input": {
+      "text": "Item-like.\n"
+    },
+    "steps": [
+      {
+        "op": "type",
+        "at": {
+          "block": {
+            "containing": "Item-like",
+            "kind": "paragraph"
+          },
+          "edge": "start"
+        },
+        "text": "1. "
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "1\\. Item-like.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ESC-009",
+    "title": "New paragraphs whose text starts like a heading, a list or a quote",
+    "provenance": [
+      "A-ESC-005"
+    ],
+    "requirements": [
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B13"
+    ],
+    "rationale": "Each text would become another kind of block if written as is. The user inserted paragraphs.",
+    "input": {
+      "text": "Intro\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Intro",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "# not heading"
+        }
+      },
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Intro",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "1. not list"
+        }
+      },
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Intro",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "- not list"
+        }
+      },
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Intro",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "> not quote"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Intro\n\n\\> not quote\n\n\\- not list\n\n1\\. not list\n\n\\# not heading\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "^Intro\\n\\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ESC-010",
+    "title": "New paragraphs whose text would vanish or swallow what follows: a link definition, a fence, an HTML tag, a rule",
+    "provenance": [
+      "A-ESC-006"
+    ],
+    "requirements": [
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B13"
+    ],
+    "rationale": "\"[x]: http://y\" unescaped is a link definition and is not rendered at all; \"```\" opens a code block that runs to the end of the file; \"<div>\" opens an HTML block; \"***\" is a rule.",
+    "input": {
+      "text": "Intro\n\nEnd\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Intro",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "[x]: http://y"
+        }
+      },
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Intro",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "```"
+        }
+      },
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Intro",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "<div>"
+        }
+      },
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Intro",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "***"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Intro\n\n\\*\\*\\*\n\n\\<div>\n\n\\`\\`\\`\n\n\\[x]: http\\://y\n\nEnd\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          2
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ESC-011",
+    "title": "A new paragraph with literal emphasis, code and strikethrough delimiters next to text that needs no escape",
+    "provenance": [
+      "A-ESC-007"
+    ],
+    "requirements": [
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B13"
+    ],
+    "rationale": "\"__init__\", \"2*3*4\", \"*text*\", a backtick pair and \"~~gone~~\" are syntax unless escaped. \"snake_case\" in the same text is not, and must stay as it is.",
+    "input": {
+      "text": "Intro\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Intro",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "__init__.py and 2*3*4 and *text* and `code` and ~~gone~~ and snake_case"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Intro\n\n\\_\\_init\\_\\_.py and 2\\*3\\*4 and \\*text\\* and \\`code\\` and \\~\\~gone\\~\\~ and snake_case\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "and snake_case",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ESC-012",
+    "title": "A new paragraph with a literal HTML tag and a literal entity next to \"AT&T\" and \"x < y > z\"",
+    "provenance": [
+      "A-ESC-008"
+    ],
+    "requirements": [
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B13"
+    ],
+    "rationale": "\"<b>\" would be an HTML tag and \"&amp;\" would show as \"&\". \"AT&T\" and the spaced angle brackets are not syntax.",
+    "input": {
+      "text": "Intro\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Intro",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "a <b> tag, &amp; entity, AT&T, x < y > z"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Intro\n\na \\<b> tag, \\&amp; entity, AT&T, x < y > z\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "AT&T",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "x < y > z",
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "T-ESC-013",
+    "title": "A typed www address that was not a link is broken as www\\.example.com",
+    "provenance": [
+      "C-ESC-008"
+    ],
+    "requirements": [
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B13"
+    ],
+    "rationale": "B13 gives this exact form. Without it GitHub autolinks the text on reopen.",
+    "input": {
+      "text": "Site: .\n"
+    },
+    "steps": [
+      {
+        "op": "type",
+        "at": {
+          "after": "Site: "
+        },
+        "text": "www.example.com"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "www\\.example.com",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Site: www\\.example.com.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ESC-014",
+    "title": "A new paragraph with a \"www.\" address and a URL that are text, not links",
+    "provenance": [
+      "A-ESC-013"
+    ],
+    "requirements": [
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B13"
+    ],
+    "rationale": "Block content is plain text. Written as is, GitHub links both. B13 gives the form for the first; the second must be broken with a backslash as well.",
+    "input": {
+      "text": "Intro\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Intro",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "see www.example.com and https://example.com/x now"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "www\\.example.com",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Intro\n\nsee www\\.example.com and https\\://example.com/x now\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ESC-015",
+    "title": "Literal tildes and an HTML-like tag typed as text are escaped",
+    "provenance": [
+      "C-ESC-009"
+    ],
+    "requirements": [
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B13"
+    ],
+    "rationale": "\"~~no~~\" would become strikethrough and \"<b>\" raw HTML.",
+    "input": {
+      "text": "Say and tag .\n"
+    },
+    "steps": [
+      {
+        "op": "type",
+        "at": {
+          "after": "Say "
+        },
+        "text": "~~no~~ "
+      },
+      {
+        "op": "type",
+        "at": {
+          "after": "tag "
+        },
+        "text": "<b>"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Say \\~\\~no\\~\\~ and tag \\<b>.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ESC-016",
+    "title": "Text edit in a paragraph with backslash escapes keeps every escape",
+    "provenance": [
+      "C-ESC-010"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B4"
+    ],
+    "rationale": "B4 names escapes. Dropping \\* here would turn the text bold.",
+    "input": {
+      "text": "Price \\*not bold\\* and \\_raw\\_ text.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "text",
+        "with": "string"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "Price \\*not bold\\* and \\_raw\\_ string.\n",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Price \\*not bold\\* and \\_raw\\_ string.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ESC-017",
+    "title": "Text edit in a paragraph with entities keeps the entities as written",
+    "provenance": [
+      "C-ESC-011"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B4"
+    ],
+    "rationale": "B4 names entities. Catches decoding &eacute; or &amp; on a text edit.",
+    "input": {
+      "text": "Caf&eacute; &copy; 2026&nbsp;Ltd and fish &amp; chips.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "fish",
+        "with": "bread"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "Caf&eacute; &copy; 2026&nbsp;Ltd and bread &amp; chips.\n",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Café © 2026&nbsp;Ltd and bread &amp; chips.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ESC-018",
+    "title": "A rewritten paragraph whose entities decode to syntax characters",
+    "provenance": [
+      "A-ESC-009"
+    ],
+    "requirements": [
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B5",
+      "B13"
+    ],
+    "rationale": "B5 lets entities be written as characters. \"&lt;ins&gt;\" written as characters is a tag, \"&amp;copy;\" becomes the copyright sign, and \"&#42;x&#42;\" becomes emphasis.",
+    "input": {
+      "text": "Use &lt;ins&gt; for underline, &amp;copy; and &#42;x&#42; here.\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "here",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Use \\<ins> for underline, \\&copy; and \\*x\\* **here**.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ESC-019",
+    "title": "A rewritten paragraph with a literal backslash at the end of a line",
+    "provenance": [
+      "A-ESC-010"
+    ],
+    "requirements": [
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B5",
+      "B13"
+    ],
+    "rationale": "B13 writes \"C:\\dir\" with one backslash, but a single backslash before a line break is a hard break. Here the doubled backslash is needed.",
+    "input": {
+      "text": "Folder C:\\\\\nnext word\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "word",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Folder C:\\\\\nnext **word**\n",
+        "strength": "must"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "LF",
+          "LF"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ESC-020",
+    "title": "The second line of a paragraph replaced by text that reads as a table delimiter row",
+    "provenance": [
+      "A-ESC-011"
+    ],
+    "requirements": [
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B4",
+      "B13"
+    ],
+    "rationale": "The first line holds a pipe. With \"--|--\" under it the two lines become a table and the typed text becomes syntax.",
+    "input": {
+      "text": "a | b\nx\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "x",
+        "with": "--|--"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "a | b\n\\--|--\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ESC-021",
+    "title": "Bracketed text typed in a document that has a matching link definition",
+    "provenance": [
+      "A-ESC-012"
+    ],
+    "requirements": [
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B4",
+      "B13"
+    ],
+    "rationale": "\"[d]\" needs no escape in most documents (B13), but here \"[d]: /dd\" exists and the typed text would become a link.",
+    "input": {
+      "text": "Press KEY to continue, see [docs].\n\n[docs]: /d\n[d]: /dd\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "KEY",
+        "with": "[d]"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Press \\[d] to continue, see [docs](/d).\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          2
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "see [docs].",
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "T-ESC-022",
+    "title": "Rewritten definition-list lines keep the \": \" line unescaped",
+    "provenance": [
+      "C-ESC-013"
+    ],
+    "requirements": [
+      "MD-5"
+    ],
+    "behaviours": [
+      "B13",
+      "B5"
+    ],
+    "rationale": "Section 4.4: definition lists stay as plain text; \": \" at line start is not GFM syntax and needs no escape.",
+    "input": {
+      "text": "Term\n: Definition text\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "Term",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "\n: Definition text\n",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "\\:",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "**Term**\n: Definition text\n",
+        "strength": "must"
+      }
+    ]
+  }
+]

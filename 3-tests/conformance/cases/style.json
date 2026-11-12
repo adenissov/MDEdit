@@ -1,0 +1,769 @@
+[
+  {
+    "id": "C-STYLE-001",
+    "title": "New italics follow the document majority \"_\"",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "F-6 gives this exact example. Two _ runs against one * run.",
+    "input": {
+      "text": "Some _italic_ and _more_ here.\n\nMake this slanted.\n\nOne *star* only.\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "slanted",
+        "mark": "italic"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "_slanted_",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          4
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Some _italic_ and _more_ here.\n\nMake this *slanted*.\n\nOne *star* only.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-STYLE-002",
+    "title": "New bold follows the document majority \"__\"",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "B10: strong delimiter inferred separately from emphasis.",
+    "input": {
+      "text": "__Bold__ and __strong__.\n\nMake loud.\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "loud",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "__loud__",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "__Bold__ and __strong__.\n\nMake **loud**.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-STYLE-003",
+    "title": "Intraword emphasis uses \"*\" even in an \"_\" document",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B11"
+    ],
+    "rationale": "B11: un_believ_able does not parse as emphasis in GFM; only * works inside a word.",
+    "input": {
+      "text": "Uses _underscore_ emphasis.\n\nThe word unbelievable.\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "believ",
+        "mark": "italic"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "un*believ*able",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Uses _underscore_ emphasis.\n\nThe word un*believ*able.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-STYLE-004",
+    "title": "Rewritten paragraph uses inferred \"_\" for existing emphasis and default \"**\" for new strong",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B5",
+      "B10"
+    ],
+    "rationale": "B5: a rewritten block follows B10. Emphasis evidence is _, strong has no evidence.",
+    "input": {
+      "text": "An _old_ word and _another_ one, make bold.\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "bold",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "_old_",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "_another_",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "**bold**",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "An *old* word and *another* one, make **bold**.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-STYLE-005",
+    "title": "Hard break with no evidence is written as a backslash",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "B10 default hard break. Two trailing spaces are invisible and easily lost.",
+    "input": {
+      "text": "Line one and two.\n"
+    },
+    "steps": [
+      {
+        "op": "shift_enter",
+        "at": {
+          "after": "one"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "Line one\\\\\\n ?and two\\.",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Line one\\\nand two.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-STYLE-006",
+    "title": "Hard break follows the document style of two trailing spaces",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "B10: hard break style inferred.",
+    "input": {
+      "text": "Addr line  \nsecond line\n\nName here.\n"
+    },
+    "steps": [
+      {
+        "op": "shift_enter",
+        "at": {
+          "after": "Name"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "Name  \\n ?here",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "Name\\",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          4
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-STYLE-007",
+    "title": "New level-1 heading in a Setext document is a Setext heading",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "B10: ATX vs Setext inferred for levels 1-2.",
+    "input": {
+      "text": "Title\n=====\n\nPart\n----\n\nMake heading.\n"
+    },
+    "steps": [
+      {
+        "op": "set_block",
+        "block": {
+          "containing": "Make heading",
+          "kind": "paragraph"
+        },
+        "to": "heading1"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "unchanged_except",
+        "lines": [
+          6,
+          7
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "\\nMake heading\\.\\n=+\\n$",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Title\n=====\n\nPart\n----\n\n# Make heading.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-STYLE-008",
+    "title": "New heading follows the document use of closing hashes",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "B10: closing hashes inferred.",
+    "input": {
+      "text": "# Title #\n\n## Sub ##\n\nPara.\n"
+    },
+    "steps": [
+      {
+        "op": "set_block",
+        "block": {
+          "containing": "Para.",
+          "kind": "paragraph"
+        },
+        "to": "heading2"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "\\n## Para\\. #+\\n$",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "# Title #\n\n## Sub ##\n\n## Para.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-STYLE-009",
+    "title": "New thematic break copies the most common existing spelling",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "B10: thematic break inferred as the most common exact text.",
+    "input": {
+      "text": "A.\n\n* * *\n\nB.\n\n* * *\n\nC.\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "C.",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "hr"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "C\\.\\n\\n\\* \\* \\*\\n$",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-STYLE-010",
+    "title": "New code block uses tilde fences when the document does",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "B10: fence character inferred.",
+    "input": {
+      "text": "~~~\na\n~~~\n\n~~~sh\nb\n~~~\n\nText.\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Text.",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "code",
+          "language": "js",
+          "code": "x()"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "\\n~~~ ?js\\nx\\(\\)\\n~~~\\n$",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "~~~\na\n~~~\n\n~~~sh\nb\n~~~\n\nText.\n\n```js\nx()\n```\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-STYLE-011",
+    "title": "New bullet list uses the majority bullet of the top-level lists",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "B10: with no siblings, the majority over top-level lists (two \"*\" lists, one \"+\").",
+    "input": {
+      "text": "* a\n* b\n\nText.\n\n* c\n\n## Other\n\n+ d\n\n## Last\n\nWrap me.\n"
+    },
+    "steps": [
+      {
+        "op": "wrap",
+        "block": {
+          "containing": "Wrap me",
+          "kind": "paragraph"
+        },
+        "in": "bullet_list"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "\\n\\* Wrap me\\.\\n$",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-STYLE-012",
+    "title": "A bullet list inserted directly after a \"-\" list switches to \"*\"",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B11"
+    ],
+    "rationale": "B11. With the same marker, the two lists would merge into one on reopen.",
+    "input": {
+      "text": "- one\n- two\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "one",
+          "kind": "list"
+        },
+        "block": {
+          "kind": "list",
+          "style": "bullet",
+          "items": [
+            "three"
+          ]
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "\\n\\* three\\n$",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "- one\n- two\n\n* three\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "^- one\\n- two\\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-STYLE-013",
+    "title": "An ordered list inserted directly after a \"1.\" list switches to \"1)\"",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B11"
+    ],
+    "rationale": "B11 for ordered lists.",
+    "input": {
+      "text": "1. one\n2. two\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "one",
+          "kind": "list"
+        },
+        "block": {
+          "kind": "list",
+          "style": "ordered",
+          "items": [
+            "three"
+          ]
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "\\n1\\) three\\n$",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "1. one\n2. two\n\n1) three\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-STYLE-014",
+    "title": "New ordered list follows the document \")\" delimiter",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "B10: ordered delimiter inferred.",
+    "input": {
+      "text": "1) a\n2) b\n\n## Next\n\nPara.\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Para.",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "list",
+          "style": "ordered",
+          "items": [
+            "x",
+            "y"
+          ]
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "\\n1\\) x\\n2\\) y\\n$",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-STYLE-015",
+    "title": "New ordered list follows the document all-ones numbering",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "B10: all-ones vs incrementing inferred.",
+    "input": {
+      "text": "1. a\n1. b\n1. c\n\n## Next\n\nPara.\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Para.",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "list",
+          "style": "ordered",
+          "items": [
+            "x",
+            "y"
+          ]
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "\\n1\\. x\\n1\\. y\\n$",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-STYLE-016",
+    "title": "New ordered list with no evidence uses \"1.\" and increments",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "B10 defaults.",
+    "input": {
+      "text": "Steps:\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Steps:",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "list",
+          "style": "ordered",
+          "items": [
+            "a",
+            "b",
+            "c"
+          ]
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "Steps:\n\n1. a\n2. b\n3. c\n",
+        "strength": "should"
+      },
+      {
+        "check": "matches",
+        "regex": "\\n1\\. a\\n2\\. b\\n3\\. c\\n$",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-STYLE-017",
+    "title": "New list item content indentation follows the document marker width",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "B10: list content indentation from the most common marker width (\"-\" plus three spaces).",
+    "input": {
+      "text": "-   a\n-   b\n\n## Next\n\nPara.\n"
+    },
+    "steps": [
+      {
+        "op": "wrap",
+        "block": {
+          "containing": "Para.",
+          "kind": "paragraph"
+        },
+        "in": "bullet_list"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "\\n-   Para\\.\\n$",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-STYLE-018",
+    "title": "Rewritten multi-line paragraph keeps its soft line breaks",
+    "requirements": [
+      "F-5",
+      "F-6"
+    ],
+    "behaviours": [
+      "B5"
+    ],
+    "rationale": "B5: MDEdit never re-wraps text. Catches joining lines into one when the block is rewritten.",
+    "input": {
+      "text": "First line of text\nsecond line of text\nthird line.\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "second",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "^First line of text\\n\\*\\*second\\*\\* line of text\\nthird line\\.\\n$",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-STYLE-019",
+    "title": "Rewritten paragraph keeps a two-space hard break",
+    "requirements": [
+      "F-5",
+      "F-6"
+    ],
+    "behaviours": [
+      "B5",
+      "B10"
+    ],
+    "rationale": "B5: trailing spaces may go, except the two of a hard break; B10 says the document style is two spaces.",
+    "input": {
+      "text": "Line A  \nLine B here.\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "here",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "^Line A  \\nLine B \\*\\*here\\*\\*\\.\\n$",
+        "strength": "must"
+      }
+    ]
+  }
+]

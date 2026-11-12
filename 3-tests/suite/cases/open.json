@@ -1,0 +1,899 @@
+[
+  {
+    "id": "T-OPEN-001",
+    "title": "Pure ASCII LF file is detected as UTF-8 without BOM, LF, not mixed, not lossy, formatted view",
+    "provenance": [
+      "C-OPEN-001"
+    ],
+    "requirements": [
+      "F-3",
+      "F-4",
+      "V-1"
+    ],
+    "behaviours": [
+      "B9",
+      "B7",
+      "B19"
+    ],
+    "rationale": "The most common file. Catches a detector that reports ASCII as windows-1252, invents a BOM, or opens a small file in raw view.",
+    "input": {
+      "text": "# Title\n\nPlain ASCII text, nothing else.\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": false,
+        "eol": "LF",
+        "mixed_eol": false,
+        "lossy": false,
+        "view": "formatted",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-002",
+    "title": "CRLF-only file is detected as CRLF and not mixed",
+    "provenance": [
+      "C-OPEN-002"
+    ],
+    "requirements": [
+      "F-4"
+    ],
+    "behaviours": [
+      "B7"
+    ],
+    "rationale": "Windows files are the default case for this editor; a detector that counts the LF inside CRLF as a separate LF would report the file as mixed.",
+    "input": {
+      "text": "# Notes\r\n\r\nLine one.\r\nLine two.\r\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "detected",
+        "eol": "CRLF",
+        "mixed_eol": false,
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-003",
+    "title": "Mixed endings with a tie between LF and CRLF resolve to CRLF",
+    "provenance": [
+      "C-OPEN-003"
+    ],
+    "requirements": [
+      "F-4"
+    ],
+    "behaviours": [
+      "B7"
+    ],
+    "rationale": "B7 fixes the tie-break as CRLF. Catches an implementation that picks LF or the first-seen style on a tie.",
+    "input": {
+      "text": "a\nb\nc\r\nd\r\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "detected",
+        "eol": "CRLF",
+        "mixed_eol": true,
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-004",
+    "title": "Line-ending detection: lone CR is the dominant ending",
+    "provenance": [
+      "A-OPEN-020"
+    ],
+    "requirements": [
+      "F-4"
+    ],
+    "behaviours": [
+      "B7"
+    ],
+    "rationale": "Two lone CR and one LF. A detector that only knows CRLF and LF reports LF and later writes LF into a classic-Mac file.",
+    "input": {
+      "text": "a\rb\rc\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "detected",
+        "eol": "CR",
+        "mixed_eol": true,
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-005",
+    "title": "Line-ending detection: \"\\r\\r\\n\" is a lone CR followed by a CRLF",
+    "provenance": [
+      "A-OPEN-021"
+    ],
+    "requirements": [
+      "F-4"
+    ],
+    "behaviours": [
+      "B7"
+    ],
+    "rationale": "Two CR, two CRLF and one LF: CR and CRLF tie, so the dominant ending is CRLF. A detector that counts \"\\r\" and \"\\n\" separately gets different totals.",
+    "input": {
+      "text": "a\r\r\nb\r\r\nc\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "detected",
+        "eol": "CRLF",
+        "mixed_eol": true,
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-006",
+    "title": "A .txt file is parsed as Markdown",
+    "provenance": [
+      "A-OPEN-018",
+      "C-OPEN-004"
+    ],
+    "requirements": [
+      "F-1"
+    ],
+    "behaviours": [
+      "B21"
+    ],
+    "rationale": "Plain-text habits (\"1986. A great year.\", \"* * *\", \"+1\") parse as Markdown in a .txt file exactly as in a .md file: a list that starts at 1986, a thematic break and a paragraph.",
+    "input": {
+      "text": "# Title\n\n1986. A great year.\n\n* * *\n\n+1 from me\n",
+      "file_name": "notes.txt"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "heading:1",
+          "list:ordered",
+          "hr",
+          "paragraph"
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "detected",
+        "view": "formatted",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-007",
+    "title": "A .markdown file is opened and parsed as Markdown",
+    "provenance": [
+      "C-OPEN-005"
+    ],
+    "requirements": [
+      "F-1"
+    ],
+    "behaviours": [],
+    "rationale": "The third accepted extension must not fall back to plain text.",
+    "input": {
+      "text": "## Build\n\n```bash\nmake all\n```\n",
+      "file_name": "guide.markdown"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "heading:2",
+          "code:bash"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-008",
+    "title": "Kitchen-sink document: every top-level block kind is classified in order",
+    "provenance": [
+      "C-OPEN-006"
+    ],
+    "requirements": [
+      "F-5",
+      "MD-3",
+      "MD-4"
+    ],
+    "behaviours": [
+      "B14"
+    ],
+    "rationale": "One realistic document with front matter, Setext and ATX headings, quote, ordered list, fenced and indented code, thematic break, table, HTML block, link definitions and a footnote definition. Catches misclassification of any of them.",
+    "input": {
+      "text": "---\ntitle: Kitchen sink\ntags: [a, b]\n---\n\nMain title\n==========\n\nIntro paragraph with a footnote.[^1]\n\n## Section\n\n> A quote.\n\n1. one\n2. two\n\n```python\nprint(\"hi\")\n```\n\n    indented code\n\n* * *\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n<div align=\"center\">\n  <b>HTML</b>\n</div>\n\n[home]: https://example.com\n\n[^1]: The note.\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "front_matter",
+          "heading:1",
+          "paragraph",
+          "heading:2",
+          "quote",
+          "list:ordered",
+          "code:python",
+          "code",
+          "hr",
+          "table",
+          "html",
+          "link_definitions",
+          "footnote_definition"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-009",
+    "title": "Front matter closed by \"...\" instead of \"---\"",
+    "provenance": [
+      "A-OPEN-001",
+      "C-OPEN-007"
+    ],
+    "requirements": [
+      "MD-3"
+    ],
+    "behaviours": [
+      "B14"
+    ],
+    "rationale": "B14 allows \"...\" as the closing line. A parser that only accepts \"---\" sees a thematic break and a paragraph, and the metadata block becomes editable text.",
+    "input": {
+      "text": "---\na: 1\n...\n\ntext\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "front_matter",
+          "paragraph"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-010",
+    "title": "A \"---\" pair after a leading blank line is not front matter",
+    "provenance": [
+      "A-OPEN-002",
+      "C-OPEN-008"
+    ],
+    "requirements": [
+      "MD-3"
+    ],
+    "behaviours": [
+      "B14"
+    ],
+    "rationale": "Front matter exists only at byte 0. Here the first line is empty, so the file is a thematic break followed by a Setext heading; treating it as front matter hides a heading from the user.",
+    "input": {
+      "text": "\n---\ntitle: x\n---\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "hr",
+          "heading:2"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-011",
+    "title": "An opening \"---\" at byte 0 with no closing line is a thematic break",
+    "provenance": [
+      "A-OPEN-003",
+      "C-OPEN-009"
+    ],
+    "requirements": [
+      "MD-3"
+    ],
+    "behaviours": [
+      "B14"
+    ],
+    "rationale": "Without a later \"---\" or \"...\" line there is no front matter. A parser that swallows everything to the end of the file as metadata hides the whole document.",
+    "input": {
+      "text": "---\ntitle: x\n\ntext\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "hr",
+          "paragraph",
+          "paragraph"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-012",
+    "title": "An opening line \"--- \" with a trailing space is not exactly \"---\"",
+    "provenance": [
+      "A-OPEN-004"
+    ],
+    "requirements": [
+      "MD-3"
+    ],
+    "behaviours": [
+      "B14"
+    ],
+    "rationale": "B14 says the first line must be exactly \"---\". With a trailing space the file is a thematic break and a Setext heading. Strength is \"should\" because the word \"exactly\" is open to interpretation (see specification questions).",
+    "input": {
+      "text": "--- \ntitle: x\n---\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "hr",
+          "heading:2"
+        ],
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-013",
+    "title": "Empty front matter: two \"---\" lines at byte 0",
+    "provenance": [
+      "A-OPEN-005"
+    ],
+    "requirements": [
+      "MD-3"
+    ],
+    "behaviours": [
+      "B14"
+    ],
+    "rationale": "By B14 a \"---\" at byte 0 followed by a later \"---\" line is front matter even when nothing is between them. Plain CommonMark reads two thematic breaks.",
+    "input": {
+      "text": "---\n---\n\n# H\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "front_matter",
+          "heading:1"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-014",
+    "title": "Front matter after a UTF-8 BOM, with CRLF line endings",
+    "provenance": [
+      "A-OPEN-006"
+    ],
+    "requirements": [
+      "MD-3",
+      "F-3",
+      "F-4"
+    ],
+    "behaviours": [
+      "B9",
+      "B14"
+    ],
+    "rationale": "The BOM is an encoding signature, not text. A detector that compares raw bytes at offset 0 with \"---\" misses the front matter of every BOM file. Classification is \"should\" because B14 says \"byte 0\" (see specification questions).",
+    "input": {
+      "file": "fixtures/adv-utf8-bom-front-matter.md"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": true,
+        "eol": "CRLF",
+        "mixed_eol": false,
+        "strength": "must"
+      },
+      {
+        "check": "blocks",
+        "outline": [
+          "front_matter",
+          "heading:1"
+        ],
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-015",
+    "title": "Front matter ends at the first exact \"---\"; a second \"---\" below is a Setext underline",
+    "provenance": [
+      "A-OPEN-007"
+    ],
+    "requirements": [
+      "MD-3"
+    ],
+    "behaviours": [
+      "B14"
+    ],
+    "rationale": "The front matter holds a blank line and a \"# comment\" line, and must end at the first line that is exactly \"---\". A greedy match to the last \"---\" would swallow the paragraph and its Setext underline.",
+    "input": {
+      "text": "---\na: 1\n\n# not a heading\n---\nText\n---\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "front_matter",
+          "heading:2"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-016",
+    "title": "All five alert types are recognized at top level",
+    "provenance": [
+      "A-OPEN-008",
+      "C-OPEN-010"
+    ],
+    "requirements": [
+      "MD-7"
+    ],
+    "behaviours": [
+      "B15"
+    ],
+    "rationale": "Each of the five GitHub types must be classified as an alert of that type, not as a plain quote.",
+    "input": {
+      "text": "> [!NOTE]\n> a\n\n> [!TIP]\n> b\n\n> [!IMPORTANT]\n> c\n\n> [!WARNING]\n> d\n\n> [!CAUTION]\n> e\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "alert:note",
+          "alert:tip",
+          "alert:important",
+          "alert:warning",
+          "alert:caution"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-017",
+    "title": "Quotes that look like alerts but are not: unknown type, marker not on the first line, nested, inside a list",
+    "provenance": [
+      "A-OPEN-009"
+    ],
+    "requirements": [
+      "MD-7"
+    ],
+    "behaviours": [
+      "B15"
+    ],
+    "rationale": "Alerts are top level only and have five types. A nested \"> > [!NOTE]\" and a \"[!NOTE]\" on the second line are ordinary quotes with literal text; an alert inside a list item leaves the top-level block a list.",
+    "input": {
+      "text": "> [!INFO]\n> a\n\n> text\n> [!NOTE]\n\n> > [!NOTE]\n> > nested\n\n- > [!TIP]\n  > in list\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "quote",
+          "quote",
+          "quote",
+          "list:bullet"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-018",
+    "title": "Lower-case alert marker \"[!note]\"",
+    "provenance": [
+      "A-OPEN-010"
+    ],
+    "requirements": [
+      "MD-7"
+    ],
+    "behaviours": [
+      "B15"
+    ],
+    "rationale": "GitHub matches the alert type without regard to case. A case-sensitive matcher shows a plain quote with the literal text \"[!note]\". \"should\": the contract does not state the case rule.",
+    "input": {
+      "text": "> [!note]\n> text\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "alert:note"
+        ],
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-019",
+    "title": "Math, diagram and code blocks are told apart by their info string, including indented and tilde code without a language; inline math stays in a paragraph",
+    "provenance": [
+      "C-OPEN-011",
+      "A-OPEN-011"
+    ],
+    "requirements": [
+      "MD-1",
+      "MD-2",
+      "MD-6"
+    ],
+    "behaviours": [
+      "B18"
+    ],
+    "rationale": "$$ block and ```math are math, ```mermaid is a diagram, other fences (backtick or tilde, with a space before the language) are code with that language. Catches ```math or ```mermaid being treated as plain code, or a paragraph with inline math being promoted to a math block.",
+    "input": {
+      "text": "$$\nE = mc^2\n$$\n\n```math\na^2 + b^2 = c^2\n```\n\n```mermaid\ngraph TD; A-->B\n```\n\n```rust\nfn main() {}\n```\n\n~~~ python\nprint(1)\n~~~\n\nInline $x$ and $`y`$ only.\n\n    indented\n\n~~~\nplain\n~~~\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "math",
+          "math",
+          "diagram",
+          "code:rust",
+          "code:python",
+          "paragraph",
+          "code",
+          "code"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-020",
+    "title": "HTML blocks end at a blank line as on GitHub: <details> with Markdown inside is html, paragraph, html",
+    "provenance": [
+      "C-OPEN-012"
+    ],
+    "requirements": [
+      "MD-4"
+    ],
+    "behaviours": [],
+    "rationale": "GitHub splits <details>…</details> with blank lines into HTML, Markdown and HTML blocks. Catches a parser that treats the whole region as one opaque HTML block (and would then not render the Markdown inside).",
+    "input": {
+      "text": "<details>\n<summary>More</summary>\n\nHidden *text*.\n\n</details>\n\n<!-- a comment -->\n\nText with <ins>underline</ins>.\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "html",
+          "paragraph",
+          "html",
+          "html",
+          "paragraph"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-021",
+    "title": "An HTML block ends at a blank line; an HTML comment does not",
+    "provenance": [
+      "A-OPEN-012"
+    ],
+    "requirements": [
+      "MD-4"
+    ],
+    "behaviours": [
+      "B18"
+    ],
+    "rationale": "\"<div>\" starts a block that ends at the blank line, so \"</div>\" is a second HTML block. A comment runs across blank lines to \"-->\", and the line after it is a paragraph.",
+    "input": {
+      "text": "<div>\ntext\n\n</div>\n\n<!-- c\n\nwith blank -->\npara\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "html",
+          "html",
+          "html",
+          "paragraph"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-022",
+    "title": "Task lists, and lists split by a change of marker",
+    "provenance": [
+      "A-OPEN-017",
+      "C-OPEN-013"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B11"
+    ],
+    "rationale": "One task item makes the list a task list, also when it is ordered. A change of bullet character or of ordered delimiter starts a new list.",
+    "input": {
+      "text": "- [ ] a\n- b\n\n1. [x] done\n\n- a\n* b\n\n1. a\n1) b\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "list:task",
+          "list:task",
+          "list:bullet",
+          "list:bullet",
+          "list:ordered",
+          "list:ordered"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-023",
+    "title": "Setext headings, thematic breaks and a \"---\" after a list",
+    "provenance": [
+      "A-OPEN-015",
+      "C-OPEN-014"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [],
+    "rationale": "The same \"---\" line is a Setext underline after a paragraph line, a thematic break after a list item or a blank line; \"===\" alone is a paragraph.",
+    "input": {
+      "text": "Title\n===\n\ntext\n---\n\n- item\n---\n\ntext\n\n---\n\n===\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "heading:1",
+          "heading:2",
+          "list:bullet",
+          "hr",
+          "paragraph",
+          "hr",
+          "paragraph"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-024",
+    "title": "Tables: no outer pipes, a delimiter row with the wrong cell count, and a table that interrupts a paragraph",
+    "provenance": [
+      "A-OPEN-014",
+      "C-OPEN-015"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [],
+    "rationale": "A delimiter row whose cell count differs from the header row makes the lines a paragraph. A table can start right after a paragraph line. Misclassifying either corrupts the block on the first edit.",
+    "input": {
+      "text": "a | b\n--|--\n1 | 2\n\na | b\n--|--|--\n1 | 2\n\ntext\n| c | d |\n|---|---|\n| 3 | 4 |\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "table",
+          "paragraph",
+          "paragraph",
+          "table"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-025",
+    "title": "Link definitions, a definition-like line inside a paragraph, and a footnote definition",
+    "provenance": [
+      "A-OPEN-016",
+      "C-OPEN-016"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B18"
+    ],
+    "rationale": "A link definition cannot interrupt a paragraph, so \"[c]: http://z\" is paragraph text. Classifying it as a definition would remove visible text from the formatted view.",
+    "input": {
+      "text": "[a]: http://x\n[b]: <http://y> \"T\"\n\ntext [a][^1]\n[c]: http://z\n\n[^1]: note\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "link_definitions",
+          "paragraph",
+          "footnote_definition"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-026",
+    "title": "An indented line or an inline HTML line directly after a paragraph is a continuation, not a new block",
+    "provenance": [
+      "C-OPEN-017"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [],
+    "rationale": "CommonMark: indented code and HTML block type 7 cannot interrupt a paragraph. Catches a classifier that sees code or HTML blocks here.",
+    "input": {
+      "text": "Para\n    not code\n\nText\n<span>x</span>\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "paragraph",
+          "paragraph"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-027",
+    "title": "An <img> tag alone on a line is an HTML block; after text it is inline",
+    "provenance": [
+      "A-OPEN-013"
+    ],
+    "requirements": [
+      "MD-4",
+      "IMG-4"
+    ],
+    "behaviours": [
+      "B16"
+    ],
+    "rationale": "CommonMark reads a complete tag alone on a line as an HTML block (start condition 7). This is the form MDEdit itself writes for an image with a width that stands alone in a paragraph. \"should\": see specification questions.",
+    "input": {
+      "text": "<img src=\"a.png\" alt=\"A\" width=\"100\">\n\nText <img src=\"a.png\" alt=\"A\" width=\"100\">\n"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "html",
+          "paragraph"
+        ],
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-028",
+    "title": "A file of exactly 2 MiB (2,097,152 bytes) opens in formatted view and saves unchanged",
+    "provenance": [
+      "C-OPEN-019"
+    ],
+    "requirements": [
+      "F-10",
+      "V-1",
+      "F-5"
+    ],
+    "behaviours": [
+      "B19",
+      "B1"
+    ],
+    "rationale": "B19 (v1.1): only files of more than 2,097,152 bytes open in raw view. Catches a decimal 2,000,000 threshold and a \">=\" comparison, which the 1.9 MB fixture of C-OPEN-019 could not catch.",
+    "input": {
+      "file": "fixtures/large-2mib.md"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "view": "formatted",
+        "encoding": "utf-8",
+        "bom": false,
+        "eol": "LF",
+        "strength": "must"
+      },
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-029",
+    "title": "A file of 2,097,153 bytes (one byte over 2 MiB) opens in raw view, and an unedited save is byte-identical",
+    "provenance": [
+      "C-OPEN-018",
+      "A-OPEN-019"
+    ],
+    "requirements": [
+      "F-10",
+      "F-5",
+      "V-1"
+    ],
+    "behaviours": [
+      "B19",
+      "B1"
+    ],
+    "rationale": "B19 (v1.1): more than 2,097,152 bytes opens in raw view. The boundary fixture catches a threshold that is one byte too high; the save catches truncation of large files.",
+    "input": {
+      "file": "fixtures/large-2mib-plus1.md"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "view": "raw",
+        "encoding": "utf-8",
+        "bom": false,
+        "eol": "LF",
+        "strength": "must"
+      },
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  }
+]

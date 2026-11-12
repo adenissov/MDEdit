@@ -1,0 +1,760 @@
+[
+  {
+    "id": "T-HTML-001",
+    "title": "Underline is written with <ins>",
+    "provenance": [
+      "A-HTML-001",
+      "C-HTML-001"
+    ],
+    "requirements": [
+      "F-5",
+      "F-6",
+      "MD-4"
+    ],
+    "behaviours": [
+      "B16"
+    ],
+    "rationale": "Section 5.1 and B16: the editor writes \"<ins>\", never \"<u>\" or a styled span.",
+    "input": {
+      "text": "one two three\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "two",
+        "mark": "underline"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "one <ins>two</ins> three\n",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "<ins>two</ins>",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "<u>",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-HTML-002",
+    "title": "Underline toggled off removes the <ins> tags",
+    "provenance": [
+      "C-HTML-002"
+    ],
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B16"
+    ],
+    "rationale": "Catches leftover empty tags or a second pair.",
+    "input": {
+      "text": "An <ins>underlined</ins> word.\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "underlined",
+        "mark": "underline"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "An underlined word.\n",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "<ins>",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "</ins>",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-HTML-003",
+    "title": "An existing <u> survives a text edit inside it and a rewrite of its paragraph",
+    "provenance": [
+      "A-HTML-002",
+      "C-HTML-003",
+      "C-HTML-004"
+    ],
+    "requirements": [
+      "F-5",
+      "MD-4"
+    ],
+    "behaviours": [
+      "B16",
+      "B5",
+      "B4"
+    ],
+    "rationale": "B16: an existing \"<u>\" is preserved. A model that maps both tags to one underline mark writes \"<ins>\" back.",
+    "input": {
+      "text": "An <u>old underline</u> stays and more.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "old",
+        "with": "former"
+      },
+      {
+        "op": "toggle_mark",
+        "select": "more",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "<u>former underline</u>",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "<ins>",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "An <u>former underline</u> stays and **more**.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-HTML-004",
+    "title": "Subscript and superscript inside words",
+    "provenance": [
+      "A-HTML-003",
+      "C-HTML-005",
+      "C-HTML-006"
+    ],
+    "requirements": [
+      "F-5",
+      "F-6"
+    ],
+    "behaviours": [
+      "B16"
+    ],
+    "rationale": "The tags are written inside a word without added spaces; the second \"2\" is addressed by occurrence.",
+    "input": {
+      "text": "H2O and x2\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "2",
+        "mark": "sub"
+      },
+      {
+        "op": "toggle_mark",
+        "select": "2",
+        "occurrence": 2,
+        "mark": "sup"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "H<sub>2</sub>O and x<sup>2</sup>\n",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "H<sub>2</sub>O",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "x<sup>2</sup>",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-HTML-005",
+    "title": "Bold and underline on the same word",
+    "provenance": [
+      "A-HTML-004"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B16",
+      "B10"
+    ],
+    "rationale": "The two marks nest; Markdown delimiters and the HTML tag must both be complete and properly nested.",
+    "input": {
+      "text": "one two three\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "two",
+        "mark": "bold"
+      },
+      {
+        "op": "toggle_mark",
+        "select": "two",
+        "mark": "underline"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "<ins>\\*\\*two\\*\\*</ins>|\\*\\*<ins>two</ins>\\*\\*",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "<u>",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-HTML-006",
+    "title": "An image inserted with a width",
+    "provenance": [
+      "A-HTML-005",
+      "C-HTML-008"
+    ],
+    "requirements": [
+      "IMG-4"
+    ],
+    "behaviours": [
+      "B16"
+    ],
+    "rationale": "IMG-4 and B16 give the exact tag: src, alt, width, in that order, and nothing else.",
+    "input": {
+      "text": "Logo: here\n"
+    },
+    "steps": [
+      {
+        "op": "insert_inline",
+        "at": {
+          "before": "here"
+        },
+        "inline": {
+          "kind": "image",
+          "src": "img/logo.png",
+          "alt": "Logo",
+          "width": 120
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "<img src=\"img/logo.png\" alt=\"Logo\" width=\"120\">",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-HTML-007",
+    "title": "Image with title and no width is written as ![alt](src \"title\")",
+    "provenance": [
+      "C-HTML-007"
+    ],
+    "requirements": [
+      "IMG-4"
+    ],
+    "behaviours": [
+      "B16"
+    ],
+    "rationale": "IMG-4: without a width the image is Markdown.",
+    "input": {
+      "text": "Logo:\n"
+    },
+    "steps": [
+      {
+        "op": "insert_inline",
+        "at": {
+          "after": "Logo:"
+        },
+        "inline": {
+          "kind": "image",
+          "src": "images/logo.png",
+          "alt": "Company logo",
+          "title": "Our logo"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "![Company logo](images/logo.png \"Our logo\")",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "<img",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-HTML-008",
+    "title": "An image inserted without a width: bracket in the alt text, space in the path, a title",
+    "provenance": [
+      "A-HTML-006"
+    ],
+    "requirements": [
+      "IMG-4"
+    ],
+    "behaviours": [
+      "B16",
+      "B13"
+    ],
+    "rationale": "Without a width the image is Markdown. A \"]\" in the alt text and a space in the path each break the syntax unless escaped or bracketed.",
+    "input": {
+      "text": "Pic: here\n"
+    },
+    "steps": [
+      {
+        "op": "insert_inline",
+        "at": {
+          "before": "here"
+        },
+        "inline": {
+          "kind": "image",
+          "src": "my pics/a.png",
+          "alt": "a]b",
+          "title": "T"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Pic: ![a\\]b](<my pics/a.png> \"T\")here\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "![",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "<img",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-HTML-009",
+    "title": "An image with a width whose alt text holds a quote, an ampersand and angle brackets",
+    "provenance": [
+      "A-HTML-007"
+    ],
+    "requirements": [
+      "IMG-4"
+    ],
+    "behaviours": [
+      "B16"
+    ],
+    "rationale": "In an HTML attribute these characters must be written as character references. A raw quote ends the attribute and the rest of the alt text becomes attributes.",
+    "input": {
+      "text": "Pic: here\n"
+    },
+    "steps": [
+      {
+        "op": "insert_inline",
+        "at": {
+          "before": "here"
+        },
+        "inline": {
+          "kind": "image",
+          "src": "a.png",
+          "alt": "5\" disk & <more>",
+          "width": 100
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Pic: <img src=\"a.png\" alt=\"5&quot; disk &amp; &lt;more&gt;\" width=\"100\">here\n",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "width=\"100\">",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "<img src=\"a\\.png\" alt=\"5(&quot;|&#0*34;|&#[xX]0*22;) disk (&amp;|&#0*38;|&#[xX]0*26;|&) (&lt;|&#0*60;|&#[xX]0*3[cC];|<)more(&gt;|&#0*62;|&#[xX]0*3[eE];|>)\" width=\"100\">here",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-HTML-010",
+    "title": "Setting a width turns a Markdown image into an <img> tag",
+    "provenance": [
+      "A-HTML-009",
+      "C-HTML-009"
+    ],
+    "requirements": [
+      "IMG-5",
+      "IMG-4"
+    ],
+    "behaviours": [
+      "B16"
+    ],
+    "rationale": "Markdown has no size syntax, so the image becomes the tag B16 allows.",
+    "input": {
+      "text": "Before ![A cat](cat.png) after.\n"
+    },
+    "steps": [
+      {
+        "op": "set_image",
+        "image": {
+          "src": "cat.png"
+        },
+        "width": 200
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "<img src=\"cat.png\" alt=\"A cat\" width=\"200\">",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "![",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "Before <img src=\"cat.png\" alt=\"A cat\" width=\"200\"> after.\n",
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "T-HTML-011",
+    "title": "Clearing the width turns an <img> tag back into Markdown",
+    "provenance": [
+      "A-HTML-008",
+      "C-HTML-010"
+    ],
+    "requirements": [
+      "IMG-5"
+    ],
+    "behaviours": [
+      "B16"
+    ],
+    "rationale": "B16 gives the form \"![alt](src)\". The rest of the line keeps its bytes.",
+    "input": {
+      "text": "Before <img src=\"a.png\" alt=\"A cat\" width=\"100\"> after.\n"
+    },
+    "steps": [
+      {
+        "op": "set_image",
+        "image": {
+          "alt": "A cat"
+        },
+        "width": null
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "![A cat](a.png)",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "<img",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "Before ![A cat](a.png) after.\n",
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "T-HTML-012",
+    "title": "Changing the alt text of an image keeps its path, its title and the rest of the paragraph",
+    "provenance": [
+      "A-HTML-010",
+      "C-HTML-011"
+    ],
+    "requirements": [
+      "IMG-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B2",
+      "B13",
+      "B16"
+    ],
+    "rationale": "The new alt text holds brackets. The title, the \"_\" emphasis and the escaped asterisks elsewhere in the paragraph must not be lost.",
+    "input": {
+      "text": "Text _em_ ![old alt](p.png \"Title\") and \\*lit\\*.\n"
+    },
+    "steps": [
+      {
+        "op": "set_image",
+        "image": {
+          "alt": "old alt"
+        },
+        "alt": "new [alt]"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "(p.png \"Title\")",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Text *em* ![new \\[alt\\]](p.png \"Title\") and \\*lit\\*.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-HTML-013",
+    "title": "Image path with a space is written so that it still parses",
+    "provenance": [
+      "C-HTML-012"
+    ],
+    "requirements": [
+      "IMG-5"
+    ],
+    "behaviours": [
+      "B6"
+    ],
+    "rationale": "A bare space ends the destination and the image becomes text. Must be <…> or %20.",
+    "input": {
+      "text": "![x](a.png)\n"
+    },
+    "steps": [
+      {
+        "op": "set_image",
+        "image": {
+          "alt": "x"
+        },
+        "src": "my pics/b.png"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "![x](<my pics/b.png>)\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-HTML-014",
+    "title": "Width changed on an inline <img> image: only the width value changes",
+    "provenance": [
+      "C-HTML-013"
+    ],
+    "requirements": [
+      "IMG-5"
+    ],
+    "behaviours": [
+      "B16"
+    ],
+    "rationale": "Catches a second width attribute or loss of src/alt.",
+    "input": {
+      "text": "Size: <img src=\"p.png\" alt=\"P\" width=\"100\">\n"
+    },
+    "steps": [
+      {
+        "op": "set_image",
+        "image": {
+          "alt": "P"
+        },
+        "width": 250
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "width=\"250\"",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "width=\"100\"",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "src=\"p.png\"",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "alt=\"P\"",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-HTML-015",
+    "title": "Width set on a titled Markdown image yields an <img> with src, alt and width",
+    "provenance": [
+      "C-HTML-014"
+    ],
+    "requirements": [
+      "IMG-4",
+      "IMG-5"
+    ],
+    "behaviours": [
+      "B16"
+    ],
+    "rationale": "B16 lists no title attribute for <img>; at least src, alt and width must be present in that order (see specification questions).",
+    "input": {
+      "text": "![Flow](d.png \"The flow\")\n"
+    },
+    "steps": [
+      {
+        "op": "set_image",
+        "image": {
+          "alt": "Flow"
+        },
+        "width": 300
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "<img src=\"d\\.png\" alt=\"Flow\"[^>]*width=\"300\"",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "![Flow]",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-HTML-016",
+    "title": "Title changed on a Markdown image keeps its alt text, path and the rest of the paragraph",
+    "provenance": [
+      "judge"
+    ],
+    "requirements": [
+      "IMG-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B2"
+    ],
+    "rationale": "IMG-5 lets the title be edited from the context menu; neither set had a case for it. Catches a lost path or alt text, or a title written twice.",
+    "input": {
+      "text": "See ![Chart](c.png \"Old title\") here.\n\nNext.\n"
+    },
+    "steps": [
+      {
+        "op": "set_image",
+        "image": {
+          "alt": "Chart"
+        },
+        "title": "New title"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "![Chart](c.png \"New title\")",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "Old title",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          2
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "See ![Chart](c.png \"New title\") here.\n\nNext.\n",
+        "strength": "should"
+      }
+    ]
+  }
+]

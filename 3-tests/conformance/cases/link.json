@@ -1,0 +1,742 @@
+[
+  {
+    "id": "C-LINK-001",
+    "title": "Link set on plain text is written as an inline link",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B12"
+    ],
+    "rationale": "B12: new links are inline. Ctrl+K on a selection.",
+    "input": {
+      "text": "See the website for details.\n"
+    },
+    "steps": [
+      {
+        "op": "set_link",
+        "select": "the website",
+        "href": "https://example.com"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "See [the website](https://example.com) for details.\n",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "[the website](https://example.com)",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "See [the website](https://example.com) for details.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LINK-002",
+    "title": "Link with a space in the URL and quotes in the title is written so that it still parses",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B12",
+      "B6"
+    ],
+    "rationale": "A bare space ends a link destination and an unescaped quote ends the title. Either mistake silently turns the link into text.",
+    "input": {
+      "text": "Open the manual now.\n"
+    },
+    "steps": [
+      {
+        "op": "set_link",
+        "select": "manual",
+        "href": "https://example.com/my page",
+        "title": "My \"page\""
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Open the [manual](<https://example.com/my page> \"My \\\"page\\\"\") now.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LINK-003",
+    "title": "Text of a full reference link edited: it stays a reference link",
+    "requirements": [
+      "F-5",
+      "F-6"
+    ],
+    "behaviours": [
+      "B12",
+      "B4"
+    ],
+    "rationale": "B12: a reference link stays one while its label resolves. Catches conversion to an inline link on a text edit.",
+    "input": {
+      "text": "Read [the old guide][g] today.\n\n[g]: https://example.com/guide\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "old",
+        "with": "new"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "Read [the new guide][g] today.\n\n[g]: https://example.com/guide\n",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "[the new guide][g]",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          2
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Read [the new guide](https://example.com/guide) today.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LINK-004",
+    "title": "Text of a shortcut reference link edited: the link keeps its target although its text no longer matches the label",
+    "requirements": [
+      "F-5",
+      "F-6"
+    ],
+    "behaviours": [
+      "B12"
+    ],
+    "rationale": "In [Example] the text is the label. Writing [Sample] would no longer resolve and the link would become plain text.",
+    "input": {
+      "text": "Visit [Example] daily.\n\n[Example]: https://example.com\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "Example",
+        "with": "Sample"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Visit [Sample](https://example.com) daily.\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "[Example]: https://example.com",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          2
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LINK-005",
+    "title": "Target of an inline link changed",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B12"
+    ],
+    "rationale": "Edit link from the context menu. Catches a second link being added instead of the target changing.",
+    "input": {
+      "text": "Go [home](https://old.example) now.\n"
+    },
+    "steps": [
+      {
+        "op": "set_link",
+        "select": "home",
+        "href": "https://new.example"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "Go [home](https://new.example) now.\n",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Go [home](https://new.example) now.\n",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "old.example",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LINK-006",
+    "title": "Target of a reference link changed: the link points to the new URL and the definition is left alone",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B12",
+      "B2"
+    ],
+    "rationale": "B12: definitions are never removed automatically; B2: the definition is a separate block and keeps its bytes. Catches editing the shared definition.",
+    "input": {
+      "text": "Read [docs][d].\n\n[d]: https://example.com/docs\n"
+    },
+    "steps": [
+      {
+        "op": "set_link",
+        "select": "docs",
+        "href": "https://example.com/v2"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Read [docs](https://example.com/v2).\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          2
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "[d]: https://example.com/docs",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LINK-007",
+    "title": "Inline link removed: text kept, syntax gone",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B2"
+    ],
+    "rationale": "Remove link from the context menu.",
+    "input": {
+      "text": "Click [here](https://example.com) to start.\n"
+    },
+    "steps": [
+      {
+        "op": "remove_link",
+        "select": "here"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "Click here to start.\n",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Click here to start.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LINK-008",
+    "title": "Reference link removed: its definition stays",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B12",
+      "B2"
+    ],
+    "rationale": "B12: link definitions are never removed automatically.",
+    "input": {
+      "text": "See [the spec][s].\n\n[s]: https://spec.example\n"
+    },
+    "steps": [
+      {
+        "op": "remove_link",
+        "select": "the spec"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "See the spec.\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          2
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "[s]: https://spec.example",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LINK-009",
+    "title": "Definition deleted, then the link is rewritten: it becomes an inline link with its URL",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B12",
+      "B18"
+    ],
+    "rationale": "B12. Without the definition, a rewritten \"[the dog][d]\" would render as plain text: the link would be lost.",
+    "input": {
+      "text": "Read [the dog][d] story.\n\n[d]: https://example.com/dog\n"
+    },
+    "steps": [
+      {
+        "op": "source_replace",
+        "source": 1,
+        "kind": "link_definitions",
+        "with": ""
+      },
+      {
+        "op": "toggle_mark",
+        "select": "the dog",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "\\[(\\*\\*)?the dog(\\*\\*)?\\]\\(https://example\\.com/dog\\)",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "[d]:",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LINK-010",
+    "title": "Paragraph with angle-bracket autolinks edited: the autolinks stay",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B4"
+    ],
+    "rationale": "Autolinks must not be turned into [text](url) or bare URLs when the paragraph is edited.",
+    "input": {
+      "text": "Contact <mailto:team@example.com> or <https://example.com>, any day.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "any",
+        "with": "every"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "Contact <mailto:team@example.com> or <https://example.com>, every day.\n",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Contact <mailto:team@example.com> or <https://example.com>, every day.\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "<https://example.com>",
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "C-LINK-011",
+    "title": "Link inserted in a document that uses reference links is still written inline",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B12",
+      "B2"
+    ],
+    "rationale": "B12 overrides style inference for links: new links are inline even when the document prefers references.",
+    "input": {
+      "text": "Uses [a][1] style.\n\nSee also: .\n\n[1]: https://a.example\n"
+    },
+    "steps": [
+      {
+        "op": "insert_inline",
+        "at": {
+          "after": "See also: "
+        },
+        "inline": {
+          "kind": "link",
+          "text": "B site",
+          "href": "https://b.example"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "[B site](https://b.example)",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          4
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Uses [a](https://a.example) style.\n\nSee also: [B site](https://b.example).\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LINK-012",
+    "title": "Footnote inserted after [^1] and [^2] gets [^3] and its definition goes at the end",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B17"
+    ],
+    "rationale": "B17: next free number, definition appended at the end.",
+    "input": {
+      "text": "Fact one.[^1] Fact two.[^2]\n\nMore text.\n\n[^1]: Source one.\n\n[^2]: Source two.\n"
+    },
+    "steps": [
+      {
+        "op": "insert_inline",
+        "at": {
+          "after": "More text"
+        },
+        "inline": {
+          "kind": "footnote",
+          "text": "Source three."
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "More text\\[\\^3\\]\\.",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "\\[\\^2\\]: Source two\\.\\n(\\n)?\\[\\^3\\]: Source three\\.\\n$",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Fact one.[^1] Fact two.[^2]\n\nMore text[^3].\n\n[^1]: Source one.\n\n[^2]: Source two.\n\n[^3]: Source three.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LINK-013",
+    "title": "Footnote definition is inserted before a trailing block of link definitions",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B17",
+      "B2"
+    ],
+    "rationale": "B17: the definition goes at the end but before trailing link definitions. Catches appending after the link definitions.",
+    "input": {
+      "text": "Claim.[^1] Another claim.\n\n[^1]: First note.\n\n[site]: https://example.com\n"
+    },
+    "steps": [
+      {
+        "op": "insert_inline",
+        "at": {
+          "after": "Another claim"
+        },
+        "inline": {
+          "kind": "footnote",
+          "text": "Second note."
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "Another claim\\[\\^2\\]\\.",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "\\[\\^1\\]: First note\\.[\\s\\S]*\\[\\^2\\]: Second note\\.[\\s\\S]*\\n\\[site\\]: https://example\\.com\\n$",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "[site]: https://example.com",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LINK-014",
+    "title": "First footnote in a document is [^1] with its definition after the last block",
+    "requirements": [
+      "F-6"
+    ],
+    "behaviours": [
+      "B17"
+    ],
+    "rationale": "Insert > Footnote in a document that has none.",
+    "input": {
+      "text": "# Doc\n\nA statement.\n\nLast paragraph.\n"
+    },
+    "steps": [
+      {
+        "op": "insert_inline",
+        "at": {
+          "after": "A statement"
+        },
+        "inline": {
+          "kind": "footnote",
+          "text": "Proof."
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "A statement\\[\\^1\\]\\.",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "Last paragraph\\.\\n\\n\\[\\^1\\]: Proof\\.\\n$",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "# Doc\n\nA statement[^1].\n\nLast paragraph.\n\n[^1]: Proof.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LINK-015",
+    "title": "Paragraph with a footnote reference deleted: the definition stays",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B17",
+      "B2"
+    ],
+    "rationale": "B17: deleting a reference does not delete its definition.",
+    "input": {
+      "text": "Keep this.\n\nRemove this.[^1]\n\n[^1]: The note.\n"
+    },
+    "steps": [
+      {
+        "op": "delete_block",
+        "block": {
+          "containing": "Remove this",
+          "kind": "paragraph"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "[^1]: The note.",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          4
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LINK-016",
+    "title": "Footnote definition deleted: the reference stays in the text",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B17",
+      "B2"
+    ],
+    "rationale": "B17: the reverse of the previous case.",
+    "input": {
+      "text": "Claim.[^n]\n\n[^n]: Evidence.\n"
+    },
+    "steps": [
+      {
+        "op": "delete_block",
+        "block": {
+          "containing": "Evidence",
+          "kind": "footnote_definition"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "Claim.[^n]",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "Evidence",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Claim.[^n]\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-LINK-017",
+    "title": "Text edited in a footnote definition with an indented continuation line",
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B3",
+      "B4"
+    ],
+    "rationale": "Catches loss of the four-space continuation indent, which would end the definition early.",
+    "input": {
+      "text": "Text.[^1]\n\n[^1]: Old note\n    continued line.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "Old",
+        "with": "New"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "Text.[^1]\n\n[^1]: New note\n    continued line.\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          4
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Text.[^1]\n\n[^1]: New note\n    continued line.\n",
+        "strength": "must"
+      }
+    ]
+  }
+]

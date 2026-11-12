@@ -1,0 +1,447 @@
+[
+  {
+    "id": "C-ALERT-001",
+    "title": "Unedited alerts with several paragraphs, a list and a code block inside are saved byte-identical",
+    "requirements": [
+      "MD-7",
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "Alerts are rendered as callouts; the saved text must stay the plain blockquote syntax.",
+    "input": {
+      "text": "> [!NOTE]\n> First paragraph.\n>\n> Second paragraph.\n\n> [!TIP]\n> - one\n> - two\n\n> [!CAUTION]\n> ```sh\n> rm -rf build\n> ```\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ALERT-002",
+    "title": "Text edited inside an alert: marker line and \"> \" prefixes stay",
+    "requirements": [
+      "MD-7",
+      "F-5"
+    ],
+    "behaviours": [
+      "B4",
+      "B2"
+    ],
+    "rationale": "Catches a rewrite that drops the [!IMPORTANT] marker (turning the alert into a quote) or the prefix of the continuation line.",
+    "input": {
+      "text": "> [!IMPORTANT]\n> Back up your files\n> before upgrading.\n\nNext.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "files",
+        "with": "data"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "> [!IMPORTANT]\n> Back up your data\n> before upgrading.\n\nNext.\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          4
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "> [!IMPORTANT]\n> Back up your data\n> before upgrading.\n\nNext.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ALERT-003",
+    "title": "Alert type changed from NOTE to WARNING: only the marker changes",
+    "requirements": [
+      "MD-7"
+    ],
+    "behaviours": [
+      "B3"
+    ],
+    "rationale": "MD-7: type changed from the context menu.",
+    "input": {
+      "text": "> [!NOTE]\n> Check the logs.\n"
+    },
+    "steps": [
+      {
+        "op": "set_alert_type",
+        "block": {
+          "containing": "Check the logs",
+          "kind": "alert"
+        },
+        "type": "warning"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "> [!WARNING]\n> Check the logs.\n",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "[!WARNING]",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "[!NOTE]",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          1
+        ],
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "> [!WARNING]\n> Check the logs.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ALERT-004",
+    "title": "Alert inserted is written as \"> [!TIP]\" followed by \"> text\"",
+    "requirements": [
+      "MD-7"
+    ],
+    "behaviours": [
+      "B15"
+    ],
+    "rationale": "Insert > Alert. The marker must be on its own first line for GitHub to render it.",
+    "input": {
+      "text": "Intro.\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Intro.",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "alert",
+          "type": "tip",
+          "text": "Save often."
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "Intro.\n\n> [!TIP]\n> Save often.\n",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Intro.\n\n> [!TIP]\n> Save often.\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "\\n> \\[!TIP\\]\\n> Save often\\.\\n$",
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "C-ALERT-005",
+    "title": "Alert inserted right after a plain quote stays a separate alert",
+    "requirements": [
+      "MD-7"
+    ],
+    "behaviours": [
+      "B15",
+      "B2"
+    ],
+    "rationale": "Without a blank line, the marker line becomes a line of the existing quote and no alert exists.",
+    "input": {
+      "text": "> Plain quote.\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Plain quote",
+          "kind": "quote"
+        },
+        "block": {
+          "kind": "alert",
+          "type": "note",
+          "text": "An alert."
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "> Plain quote.\n\n> [!NOTE]\n> An alert.\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "^> Plain quote\\.\\n\\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ALERT-006",
+    "title": "Paragraph after an alert edited: the alert keeps its bytes",
+    "requirements": [
+      "MD-7",
+      "F-5"
+    ],
+    "behaviours": [
+      "B2",
+      "B4"
+    ],
+    "rationale": "Locality next to an alert.",
+    "input": {
+      "text": "> [!CAUTION]\n> Hot surface.\n\nHandle with care.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "care",
+        "with": "gloves"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "> [!CAUTION]\n> Hot surface.\n\nHandle with gloves.\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          4
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ALERT-007",
+    "title": "A nested \"> > [!NOTE]\" is an ordinary quote whose marker is visible, editable text",
+    "requirements": [
+      "MD-7"
+    ],
+    "behaviours": [
+      "B15",
+      "B4"
+    ],
+    "rationale": "B15: alerts are top-level only, so \"[!NOTE]\" here is literal text the user can select. An implementation that renders it as an alert cannot resolve the selection.",
+    "input": {
+      "text": "> Outer quote.\n>\n> > [!NOTE]\n> > Inner text.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "[!NOTE]",
+        "with": "[!TIP]"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "> Outer quote.\n>\n> > [!TIP]\n> > Inner text.\n",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "> Outer quote.\n>\n> > [!TIP]\n> > Inner text.\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          3
+        ],
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "C-ALERT-008",
+    "title": "An unknown type \"[!INFO]\" is an ordinary quote and survives a text edit",
+    "requirements": [
+      "MD-7",
+      "MD-5"
+    ],
+    "behaviours": [
+      "B15",
+      "B4"
+    ],
+    "rationale": "Only the five GitHub types are alerts. Catches dropping or escaping the unknown marker.",
+    "input": {
+      "text": "> [!INFO]\n> Not a GitHub alert.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "Not",
+        "with": "Never"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "quote"
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "> [!INFO]\n> Never a GitHub alert.\n",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "> [!INFO]\n> Never a GitHub alert.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ALERT-009",
+    "title": "List item inside an alert edited: the sibling paragraph and item keep their bytes",
+    "requirements": [
+      "MD-7",
+      "F-5"
+    ],
+    "behaviours": [
+      "B3",
+      "B4"
+    ],
+    "rationale": "B3 names alerts as containers whose unedited children keep their bytes.",
+    "input": {
+      "text": "> [!WARNING]\n> First   paragraph.\n>\n> - item one\n> - item two\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "two",
+        "with": "2"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "> [!WARNING]\n> First   paragraph.\n>\n> - item one\n> - item 2\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          5,
+          5
+        ],
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "> [!WARNING]\n> First   paragraph.\n>\n> - item one\n> - item 2\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-ALERT-010",
+    "title": "Whole alert deleted",
+    "requirements": [
+      "MD-7",
+      "F-5"
+    ],
+    "behaviours": [
+      "B2"
+    ],
+    "rationale": "Catches a deletion that leaves the marker line or \"> \" lines behind.",
+    "input": {
+      "text": "Text.\n\n> [!NOTE]\n> Gone.\n\nEnd.\n"
+    },
+    "steps": [
+      {
+        "op": "delete_block",
+        "block": {
+          "containing": "Gone",
+          "kind": "alert"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Text.\n\nEnd.\n",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "[!NOTE]",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          5
+        ],
+        "strength": "must"
+      }
+    ]
+  }
+]

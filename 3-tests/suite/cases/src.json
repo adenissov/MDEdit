@@ -1,0 +1,1144 @@
+[
+  {
+    "id": "T-SRC-001",
+    "title": "A code line changed while other lines hold trailing spaces, tabs and Markdown-like text",
+    "provenance": [
+      "A-SRC-015",
+      "C-SRC-001"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B18"
+    ],
+    "rationale": "Unchanged code lines keep their exact bytes: no trimming, no tab expansion, no escaping of \"*\" or \"#\".",
+    "input": {
+      "text": "```\nkeep  \n\tkeep\t\n# *not* a heading\nchange\n```\n"
+    },
+    "steps": [
+      {
+        "op": "source_replace",
+        "block": {
+          "source": 1,
+          "kind": "code"
+        },
+        "find": "change",
+        "with": "changed"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "```\nkeep  \n\tkeep\t\n# *not* a heading\nchanged\n```\n",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "keep  \n\tkeep\t\n# *not* a heading\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          5,
+          5
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-SRC-002",
+    "title": "A line added to a code block inside a quote that has a bare \">\" line",
+    "provenance": [
+      "A-SRC-002",
+      "C-SRC-002"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B18"
+    ],
+    "rationale": "The new line gets the \"> \" prefix. The existing empty code line, written as \">\" with no space, keeps its bytes.",
+    "input": {
+      "text": "> ```\n> one\n>\n> three\n> ```\n"
+    },
+    "steps": [
+      {
+        "op": "source_replace",
+        "block": {
+          "source": 1,
+          "kind": "code"
+        },
+        "find": "three",
+        "with": "three\nfour"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "> ```\n> one\n>\n> three\n> four\n> ```\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          4,
+          4
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "> ```\n> one\n>\n> three\n> four\n> ```\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-SRC-003",
+    "title": "A line changed and a line added in a fenced code block inside a list item",
+    "provenance": [
+      "A-SRC-001",
+      "C-SRC-003"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B18",
+      "B3"
+    ],
+    "rationale": "New lines get the block's two-space indentation; the unchanged line keeps its own deeper indentation. An unindented new line ends the list item and the code block.",
+    "input": {
+      "text": "- item\n\n  ```js\n  let a = 1;\n    indented();\n  ```\n"
+    },
+    "steps": [
+      {
+        "op": "source_replace",
+        "block": {
+          "source": 1,
+          "kind": "code"
+        },
+        "find": "let a = 1;",
+        "with": "let a = 2;\nlet b;"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "- item\n\n  ```js\n  let a = 2;\n  let b;\n    indented();\n  ```\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          4,
+          4
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "- item\n\n  ```js\n  let a = 2;\n  let b;\n    indented();\n  ```\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-SRC-004",
+    "title": "New code content that holds a line of three backticks lengthens the fence",
+    "provenance": [
+      "A-SRC-003",
+      "C-SRC-004"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B18"
+    ],
+    "rationale": "With the fence left at three backticks, the code block ends at the new line and the rest of the content becomes Markdown.",
+    "input": {
+      "text": "```md\nplain\n```\n\nafter\n"
+    },
+    "steps": [
+      {
+        "op": "source_replace",
+        "block": {
+          "source": 1,
+          "kind": "code"
+        },
+        "with": "Example:\n```\ninner\n```"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "````md\nExample:\n```\ninner\n```\n````\n\nafter\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "^`{4,}md\\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "after\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-SRC-005",
+    "title": "Tilde fence holding ``` lines needs no change to its fence lines",
+    "provenance": [
+      "C-SRC-005"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B18"
+    ],
+    "rationale": "A backtick line cannot close a tilde fence. The unchanged fence lines keep their bytes (B18).",
+    "input": {
+      "text": "~~~\ntext\n~~~\n"
+    },
+    "steps": [
+      {
+        "op": "source_replace",
+        "block": {
+          "source": 1,
+          "kind": "code"
+        },
+        "find": "text",
+        "with": "```\ncode\n```"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "~~~\n```\ncode\n```\n~~~\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          2
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-SRC-006",
+    "title": "A line added to an indented code block",
+    "provenance": [
+      "A-SRC-004",
+      "C-SRC-006"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B18"
+    ],
+    "rationale": "The new line needs the four-space indentation. Without it the line is a paragraph, not code.",
+    "input": {
+      "text": "    a\n    b\n\npara\n"
+    },
+    "steps": [
+      {
+        "op": "source_replace",
+        "block": {
+          "source": 1,
+          "kind": "code"
+        },
+        "find": "b",
+        "with": "b\nc"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "    a\n    b\n    c\n\npara\n",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "    a\n    b\n    c\n\npara\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          2
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-SRC-007",
+    "title": "A line added to a code block that is indented with a tab",
+    "provenance": [
+      "A-SRC-005"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B18"
+    ],
+    "rationale": "The existing lines keep their tab. The new line must be code too, whatever indentation is written for it.",
+    "input": {
+      "text": "\tfirst\n\tsecond\n"
+    },
+    "steps": [
+      {
+        "op": "source_replace",
+        "block": {
+          "source": 1,
+          "kind": "code"
+        },
+        "find": "second",
+        "with": "second\nthird"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "    first\n    second\n    third\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "\tfirst\n\tsecond\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          2
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-SRC-008",
+    "title": "A line added to an unclosed fenced block at the end of a file with no final line ending",
+    "provenance": [
+      "A-SRC-006"
+    ],
+    "requirements": [
+      "F-5",
+      "F-4"
+    ],
+    "behaviours": [
+      "B18",
+      "B8"
+    ],
+    "rationale": "The fence was never closed and the file has no final line ending. The edit must not move text out of the code block; the file should still end without a line ending.",
+    "input": {
+      "text": "```\ncode"
+    },
+    "steps": [
+      {
+        "op": "source_replace",
+        "block": {
+          "source": 1,
+          "kind": "code"
+        },
+        "find": "code",
+        "with": "code\nmore"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "^```\\ncode\\nmore(\\n```)?$",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "```\ncode\nmore",
+        "strength": "should"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "LF",
+          "LF",
+          "none"
+        ],
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "T-SRC-009",
+    "title": "A line added to a code block with mixed line endings",
+    "provenance": [
+      "A-SRC-007",
+      "C-SRC-020"
+    ],
+    "requirements": [
+      "F-5",
+      "F-4"
+    ],
+    "behaviours": [
+      "B7",
+      "B18"
+    ],
+    "rationale": "The new line gets the dominant ending (CRLF). The untouched line that ends in LF keeps LF.",
+    "input": {
+      "text": "```\r\na\r\nb\n```\r\n"
+    },
+    "steps": [
+      {
+        "op": "source_replace",
+        "block": {
+          "source": 1,
+          "kind": "code"
+        },
+        "find": "a",
+        "with": "new\na"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "line_endings",
+        "sequence": [
+          "CRLF",
+          "CRLF",
+          "CRLF",
+          "LF",
+          "CRLF"
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "```\r\nnew\r\na\r\nb\n```\r\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          2
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-SRC-010",
+    "title": "Code block language changed: only the opening fence line changes",
+    "provenance": [
+      "C-SRC-007"
+    ],
+    "requirements": [
+      "F-5"
+    ],
+    "behaviours": [
+      "B18"
+    ],
+    "rationale": "Language picker. Catches a rewrite of the code lines.",
+    "input": {
+      "text": "```js\nlet x = 1;\n```\n"
+    },
+    "steps": [
+      {
+        "op": "set_code_language",
+        "block": {
+          "source": 1,
+          "kind": "code"
+        },
+        "language": "ts"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "```ts\nlet x = 1;\n```\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          1
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "```ts\nlet x = 1;\n```\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-SRC-011",
+    "title": "Setting a language on an indented code block turns it into a fenced block",
+    "provenance": [
+      "A-SRC-008",
+      "C-SRC-008"
+    ],
+    "requirements": [
+      "F-5",
+      "F-6"
+    ],
+    "behaviours": [
+      "B5",
+      "B10",
+      "B6"
+    ],
+    "rationale": "An indented block has no place for a language. The content loses its four-space indent inside the new fence; keeping the indent adds four spaces to every code line.",
+    "input": {
+      "text": "    code here\n      more\n\npara\n"
+    },
+    "steps": [
+      {
+        "op": "set_code_language",
+        "block": {
+          "source": 1,
+          "kind": "code"
+        },
+        "language": "rust"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "```rust\ncode here\n  more\n```\n\npara\n",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "```rust\ncode here\n  more\n```\n\npara\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          3
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-SRC-012",
+    "title": "A line changed in a \"$$\" block that holds TeX line breaks",
+    "provenance": [
+      "A-SRC-009",
+      "C-SRC-009"
+    ],
+    "requirements": [
+      "F-5",
+      "MD-1"
+    ],
+    "behaviours": [
+      "B18"
+    ],
+    "rationale": "The unchanged line ends in two backslashes. Treating math as text halves them or escapes the underscores and asterisks.",
+    "input": {
+      "text": "$$\na_1 = b_2 \\\\\nc\n$$\n"
+    },
+    "steps": [
+      {
+        "op": "source_replace",
+        "block": {
+          "source": 1,
+          "kind": "math"
+        },
+        "find": "c",
+        "with": "c^2*d*e"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "$$\na_1 = b_2 \\\\\nc^2*d*e\n$$\n",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "a_1 = b_2 \\\\\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          3
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-SRC-013",
+    "title": "A ```math block edited stays a ```math block",
+    "provenance": [
+      "C-SRC-010"
+    ],
+    "requirements": [
+      "MD-6",
+      "F-5"
+    ],
+    "behaviours": [
+      "B18"
+    ],
+    "rationale": "MD-6: only new formulas use $$. Catches converting an existing ```math block to $$.",
+    "input": {
+      "text": "```math\nx = 1\n```\n"
+    },
+    "steps": [
+      {
+        "op": "source_replace",
+        "block": {
+          "source": 1,
+          "kind": "math"
+        },
+        "find": "x = 1",
+        "with": "x = 2"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "```math\nx = 2\n```\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          2
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-SRC-014",
+    "title": "A math block inserted after a paragraph",
+    "provenance": [
+      "A-SRC-011",
+      "C-SRC-011"
+    ],
+    "requirements": [
+      "MD-1",
+      "MD-6"
+    ],
+    "behaviours": [],
+    "rationale": "New block math is written with \"$$\" lines, separated from the paragraph by a blank line.",
+    "input": {
+      "text": "Intro\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Intro",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "math",
+          "tex": "x_1 = y_2"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "$$\nx_1 = y_2\n$$",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "x_1 = y_2",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "$$",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Intro\n\n$$\nx_1 = y_2\n$$\n",
+        "strength": "should"
+      },
+      {
+        "check": "matches",
+        "regex": "^Intro\\n\\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "\\$\\$\\n?x_1 = y_2\\n?\\$\\$",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "```",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-SRC-015",
+    "title": "Inline math inserted with underscores and asterisks",
+    "provenance": [
+      "A-SRC-010"
+    ],
+    "requirements": [
+      "MD-1",
+      "MD-6"
+    ],
+    "behaviours": [
+      "B13"
+    ],
+    "rationale": "New inline math is written \"$...$\" with the TeX exactly as given: no escaping inside.",
+    "input": {
+      "text": "The value is here.\n"
+    },
+    "steps": [
+      {
+        "op": "insert_inline",
+        "at": {
+          "before": "here"
+        },
+        "inline": {
+          "kind": "math",
+          "tex": "a_b*c*d"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "$a_b*c*d$",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-SRC-016",
+    "title": "Inline math inserted in a document that uses $`…`$ is written as $…$",
+    "provenance": [
+      "C-SRC-012"
+    ],
+    "requirements": [
+      "MD-1",
+      "MD-6"
+    ],
+    "behaviours": [
+      "B2"
+    ],
+    "rationale": "MD-6: the GitHub $`…`$ form is read but new formulas use $…$.",
+    "input": {
+      "text": "Known: $`a+b`$ holds.\n\nAlso .\n"
+    },
+    "steps": [
+      {
+        "op": "insert_inline",
+        "at": {
+          "after": "Also "
+        },
+        "inline": {
+          "kind": "math",
+          "tex": "c^2"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "$c^2$",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "$`c^2`$",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          3
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-SRC-017",
+    "title": "A diagram inserted after a paragraph",
+    "provenance": [
+      "A-SRC-012",
+      "C-SRC-014"
+    ],
+    "requirements": [
+      "MD-2",
+      "F-6"
+    ],
+    "behaviours": [
+      "B10"
+    ],
+    "rationale": "A diagram is a ```mermaid fence; with no fences in the document the default is three backticks. The source lines keep their indentation.",
+    "input": {
+      "text": "Intro\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Intro",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "diagram",
+          "source": "graph TD;\n  A-->B;"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "```mermaid\ngraph TD;\n  A-->B;\n```",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Intro\n\n```mermaid\ngraph TD;\n  A-->B;\n```\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "^Intro\\n\\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "\\n```mermaid\\ngraph TD;\\n  A-->B;\\n```\\n$",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-SRC-018",
+    "title": "One line of a Mermaid diagram edited keeps the indentation of the others",
+    "provenance": [
+      "C-SRC-013"
+    ],
+    "requirements": [
+      "MD-2",
+      "F-5"
+    ],
+    "behaviours": [
+      "B18"
+    ],
+    "rationale": "Diagram source is edited as text.",
+    "input": {
+      "text": "```mermaid\ngraph TD\n    A --> B\n    B --> C\n```\n"
+    },
+    "steps": [
+      {
+        "op": "source_replace",
+        "block": {
+          "source": 1,
+          "kind": "diagram"
+        },
+        "find": "A --> B",
+        "with": "A --> X"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "```mermaid\ngraph TD\n    A --> X\n    B --> C\n```\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          3
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-SRC-019",
+    "title": "A new code block whose content holds a fence",
+    "provenance": [
+      "A-SRC-013"
+    ],
+    "requirements": [
+      "F-5",
+      "F-6"
+    ],
+    "behaviours": [
+      "B18",
+      "B10"
+    ],
+    "rationale": "The inserted code contains a three-backtick fence of its own. The outer fence must be longer (or use tildes).",
+    "input": {
+      "text": "Intro\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Intro",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "code",
+          "language": "md",
+          "code": "```\nx\n```"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Intro\n\n````md\n```\nx\n```\n````\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "```\nx\n```\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-SRC-020",
+    "title": "One line of an HTML block edited as source",
+    "provenance": [
+      "C-SRC-015"
+    ],
+    "requirements": [
+      "MD-4",
+      "F-5"
+    ],
+    "behaviours": [
+      "B18"
+    ],
+    "rationale": "MD-4: an HTML block can be edited as source; the rest stays exact.",
+    "input": {
+      "text": "<table>\n  <tr><td>Old</td></tr>\n</table>\n\nAfter.\n"
+    },
+    "steps": [
+      {
+        "op": "source_replace",
+        "block": {
+          "source": 1,
+          "kind": "html"
+        },
+        "find": "Old",
+        "with": "New"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "<table>\n  <tr><td>New</td></tr>\n</table>\n\nAfter.\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          2
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-SRC-021",
+    "title": "One value changed in CRLF front matter",
+    "provenance": [
+      "A-SRC-014",
+      "C-SRC-016"
+    ],
+    "requirements": [
+      "MD-3",
+      "F-4",
+      "F-5"
+    ],
+    "behaviours": [
+      "B18",
+      "B7"
+    ],
+    "rationale": "Only the edited characters change. The line with odd spacing and trailing spaces, the delimiters and every CRLF stay.",
+    "input": {
+      "text": "---\r\ntitle: Old\r\ntags: [a,  b]   \r\n---\r\n\r\ntext\r\n"
+    },
+    "steps": [
+      {
+        "op": "source_replace",
+        "block": {
+          "source": 1,
+          "kind": "front_matter"
+        },
+        "find": "Old",
+        "with": "New"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "---\r\ntitle: New\r\ntags: [a,  b]   \r\n---\r\n\r\ntext\r\n",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "tags: [a,  b]   \r\n---\r\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          2
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "^(?:[^\\r\\n]|\\r\\n)*$",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-SRC-022",
+    "title": "Markdown-like text inside a code block is never escaped",
+    "provenance": [
+      "C-SRC-019"
+    ],
+    "requirements": [
+      "F-5",
+      "MD-5"
+    ],
+    "behaviours": [
+      "B18",
+      "B13"
+    ],
+    "rationale": "Code is literal. Catches the inline escaper running over source blocks.",
+    "input": {
+      "text": "```\n[[x]] *y* _z_ $$\n```\n"
+    },
+    "steps": [
+      {
+        "op": "source_replace",
+        "block": {
+          "source": 1,
+          "kind": "code"
+        },
+        "find": "*y*",
+        "with": "*w*"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "contains",
+        "text": "[[x]] *w* _z_ $$\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          2
+        ],
+        "strength": "must"
+      }
+    ]
+  }
+]

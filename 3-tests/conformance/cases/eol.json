@@ -1,0 +1,558 @@
+[
+  {
+    "id": "C-EOL-001",
+    "title": "Paragraph inserted into a CRLF file: every new line ending is CRLF",
+    "requirements": [
+      "F-4"
+    ],
+    "behaviours": [
+      "B7"
+    ],
+    "rationale": "F-4: added lines follow the file style. Catches LF leaking in from the editor model.",
+    "input": {
+      "text": "# A\r\n\r\nText.\r\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Text.",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "More."
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "# A\r\n\r\nText.\r\n\r\nMore.\r\n",
+        "strength": "should"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "CRLF",
+          "CRLF",
+          "CRLF",
+          "CRLF",
+          "CRLF"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-EOL-002",
+    "title": "Heading inserted into an LF file: new line endings are LF",
+    "requirements": [
+      "F-4"
+    ],
+    "behaviours": [
+      "B7"
+    ],
+    "rationale": "Catches the \"new files use CRLF\" rule being applied to an existing LF file.",
+    "input": {
+      "text": "Text.\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "before": {
+          "containing": "Text.",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "heading",
+          "level": 2,
+          "text": "Sub"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "## Sub\n\nText.\n",
+        "strength": "should"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "LF",
+          "LF",
+          "LF"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-EOL-003",
+    "title": "Mixed file, LF dominant: the CRLF line stays CRLF and new lines are LF",
+    "requirements": [
+      "F-4"
+    ],
+    "behaviours": [
+      "B7"
+    ],
+    "rationale": "F-4: in a mixed file untouched lines keep theirs and new lines use the dominant style.",
+    "input": {
+      "text": "A\r\n\nB\n\nC\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "C",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "New."
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "A\r\n\nB\n\nC\n\nNew.\n",
+        "strength": "should"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "CRLF",
+          "LF",
+          "LF",
+          "LF",
+          "LF",
+          "LF",
+          "LF"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-EOL-004",
+    "title": "Mixed file, CRLF dominant: the LF line stays LF and new lines are CRLF",
+    "requirements": [
+      "F-4"
+    ],
+    "behaviours": [
+      "B7"
+    ],
+    "rationale": "The mirror of the previous case. Catches normalising the odd line on save.",
+    "input": {
+      "text": "A\r\n\r\nB\n\r\nC\r\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "A",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "New."
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "A\r\n\r\nNew.\r\n\r\nB\n\r\nC\r\n",
+        "strength": "should"
+      },
+      {
+        "check": "matches",
+        "regex": "\\r\\nB\\n\\r\\nC\\r\\n$",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "New.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-EOL-005",
+    "title": "Mixed file with an LF/CRLF tie: new lines are CRLF",
+    "requirements": [
+      "F-4"
+    ],
+    "behaviours": [
+      "B7"
+    ],
+    "rationale": "B7 tie-break. The untouched LF lines keep LF.",
+    "input": {
+      "text": "One\n\r\nTwo\r\n\nThree"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "before": {
+          "containing": "Two",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "New."
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "One\n\r\nNew.\r\n\r\nTwo\r\n\nThree",
+        "strength": "should"
+      },
+      {
+        "check": "matches",
+        "regex": "^One\\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "New.\r\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "Two\\r\\n\\nThree$",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-EOL-006",
+    "title": "Paragraph inserted into a lone-CR file uses CR",
+    "requirements": [
+      "F-4"
+    ],
+    "behaviours": [
+      "B7"
+    ],
+    "rationale": "B7 treats lone CR as a style. Catches CRLF or LF being written into a CR file.",
+    "input": {
+      "text": "Title\r\rOld text.\r"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Old text",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "Added."
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "eol": "CR",
+        "mixed_eol": false,
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "Title\r\rOld text.\r\rAdded.\r",
+        "strength": "should"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "CR",
+          "CR",
+          "CR",
+          "CR",
+          "CR"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-EOL-007",
+    "title": "Untouched line of a multi-line paragraph keeps its own ending when another line is edited",
+    "requirements": [
+      "F-4",
+      "F-5"
+    ],
+    "behaviours": [
+      "B7",
+      "B4"
+    ],
+    "rationale": "B7: untouched lines keep their own endings, even inside the edited paragraph.",
+    "input": {
+      "text": "Alpha one\r\nalpha two\nalpha three\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "two",
+        "with": "2"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "Alpha one\r\nalpha 2\nalpha three\n",
+        "strength": "should"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "CRLF",
+          "LF",
+          "LF"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-EOL-008",
+    "title": "CRLF front matter in an LF-dominant file keeps CRLF when the body is edited",
+    "requirements": [
+      "F-4",
+      "MD-3"
+    ],
+    "behaviours": [
+      "B7",
+      "B2"
+    ],
+    "rationale": "Front matter is preserved exactly, line endings included.",
+    "input": {
+      "text": "---\r\ntitle: x\r\n---\r\n\nBody one.\nBody two.\nBody three.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "two",
+        "with": "2"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "---\r\ntitle: x\r\n---\r\n\nBody one.\nBody 2.\nBody three.\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          4,
+          7
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "CRLF",
+          "CRLF",
+          "CRLF",
+          "LF",
+          "LF",
+          "LF",
+          "LF"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-EOL-009",
+    "title": "Convert line endings CRLF to LF rewrites every ending and nothing else",
+    "requirements": [
+      "F-4"
+    ],
+    "behaviours": [
+      "B7"
+    ],
+    "rationale": "Including inside code and after a two-space hard break. Exactly one output is correct.",
+    "input": {
+      "text": "# T\r\n\r\n```\r\ncode\r\n```\r\n\r\nText  \r\nmore\r\n"
+    },
+    "steps": [
+      {
+        "op": "convert_eol",
+        "to": "LF"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "# T\n\n```\ncode\n```\n\nText  \nmore\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-EOL-010",
+    "title": "Convert line endings to CRLF on a mixed file with lone CR and no final ending",
+    "requirements": [
+      "F-4"
+    ],
+    "behaviours": [
+      "B7",
+      "B8"
+    ],
+    "rationale": "All three styles become CRLF; the missing final ending stays missing (B8).",
+    "input": {
+      "text": "a\rb\nc\r\nd"
+    },
+    "steps": [
+      {
+        "op": "convert_eol",
+        "to": "CRLF"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "a\r\nb\r\nc\r\nd",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-EOL-011",
+    "title": "After converting LF to CRLF, a newly inserted paragraph uses CRLF",
+    "requirements": [
+      "F-4"
+    ],
+    "behaviours": [
+      "B7"
+    ],
+    "rationale": "The dominant style changes with the conversion. Catches a dominant style cached at open time.",
+    "input": {
+      "text": "One\n\nTwo\n"
+    },
+    "steps": [
+      {
+        "op": "convert_eol",
+        "to": "CRLF"
+      },
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Two",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "Three"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "One\r\n\r\nTwo\r\n\r\nThree\r\n",
+        "strength": "should"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "CRLF",
+          "CRLF",
+          "CRLF",
+          "CRLF",
+          "CRLF"
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "C-EOL-012",
+    "title": "New document is saved with CRLF line endings",
+    "requirements": [
+      "F-4",
+      "F-3"
+    ],
+    "behaviours": [
+      "B7"
+    ],
+    "rationale": "F-4: new files use CRLF. The untitled document starts with one empty paragraph.",
+    "input": {
+      "new": true
+    },
+    "steps": [
+      {
+        "op": "type",
+        "at": {
+          "block": {
+            "containing": "",
+            "kind": "paragraph"
+          },
+          "edge": "start"
+        },
+        "text": "First paragraph."
+      },
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "First paragraph",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "Second paragraph."
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "matches",
+        "regex": "^First paragraph\\.\\r\\n\\r\\nSecond paragraph\\.(\\r\\n)?$",
+        "strength": "must"
+      }
+    ]
+  }
+]

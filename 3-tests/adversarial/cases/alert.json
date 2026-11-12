@@ -1,0 +1,341 @@
+[
+  {
+    "id": "A-ALERT-001",
+    "title": "Changing the type of an alert that has a lazy continuation line",
+    "requirements": [
+      "MD-7",
+      "F-5"
+    ],
+    "behaviours": [
+      "B2",
+      "B3",
+      "B15"
+    ],
+    "rationale": "Only the marker changes. The body, its emphasis and the lazy line stay; the paragraph after the alert is another block.",
+    "input": {
+      "text": "> [!NOTE]\n> Body *text*.\nlazy line\n\nafter\n"
+    },
+    "steps": [
+      {
+        "op": "set_alert_type",
+        "block": {
+          "containing": "Body",
+          "kind": "alert"
+        },
+        "type": "warning"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "> [!WARNING]\n> Body *text*.\nlazy line\n\nafter\n",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "[!WARNING]",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "[!NOTE]",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          3
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          1
+        ],
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "A-ALERT-002",
+    "title": "Word replaced in an alert written with a lower-case marker and no space after \">\"",
+    "requirements": [
+      "MD-7",
+      "F-5"
+    ],
+    "behaviours": [
+      "B2",
+      "B4",
+      "B15"
+    ],
+    "rationale": "A text edit in the body must not normalize the marker line or the prefixes.",
+    "input": {
+      "text": ">[!note]\n>text here\n\nafter\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "here",
+        "with": "there"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": ">[!note]\n>text there\n\nafter\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          2
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "text there",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-ALERT-003",
+    "title": "An alert inserted directly after a quote",
+    "requirements": [
+      "MD-7",
+      "F-5"
+    ],
+    "behaviours": [
+      "B15"
+    ],
+    "rationale": "The alert needs a blank line before it. Written directly under the quote, \"[!TIP]\" becomes a line of the quote's paragraph.",
+    "input": {
+      "text": "> q\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "q",
+          "kind": "quote"
+        },
+        "block": {
+          "kind": "alert",
+          "type": "tip",
+          "text": "Careful now"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "> q\n\n> [!TIP]\n> Careful now\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "> [!TIP]\n> Careful now",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "[!TIP]",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          1
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-ALERT-004",
+    "title": "Lifting a nested quote that starts with the literal text \"[!NOTE]\"",
+    "requirements": [
+      "MD-7",
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B13",
+      "B15"
+    ],
+    "rationale": "Nested, \"[!NOTE]\" is literal text (B15). One level up it is at the top level and would turn the quote into an alert, so the bracket must be escaped.",
+    "input": {
+      "text": "> > [!NOTE]\n> > text\n"
+    },
+    "steps": [
+      {
+        "op": "lift",
+        "block": {
+          "containing": "text",
+          "kind": "quote"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "> \\[!NOTE]\n> text\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-ALERT-005",
+    "title": "The first line of a quote replaced by the text \"[!TIP]\"",
+    "requirements": [
+      "MD-7",
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B13",
+      "B15"
+    ],
+    "rationale": "The user typed characters, not an alert. Unescaped, the quote becomes an alert and the typed text disappears into the title.",
+    "input": {
+      "text": "> Heads up\n> more text\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "Heads up",
+        "with": "[!TIP]"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "> \\[!TIP]\n> more text\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          2
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-ALERT-006",
+    "title": "A formatting change inside a quote in a list item that starts with \"[!NOTE]\"",
+    "requirements": [
+      "MD-7",
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B13",
+      "B15"
+    ],
+    "rationale": "Inside a list the marker is literal text and needs no escape (B13). The rewrite must keep it as it is.",
+    "input": {
+      "text": "- > [!NOTE]\n  > nested word\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "word",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "- > [!NOTE]\n  > nested **word**\n",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "\\[",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "**word**",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "A-ALERT-007",
+    "title": "Word replaced in a list inside an alert that also holds a code block",
+    "requirements": [
+      "MD-7",
+      "F-5"
+    ],
+    "behaviours": [
+      "B2",
+      "B3",
+      "B4"
+    ],
+    "rationale": "Marker line, bare \">\" line and fenced code inside the alert keep their bytes.",
+    "input": {
+      "text": "> [!CAUTION]\n> - one\n> - two\n>\n> ```\n> code\n> ```\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "two",
+        "with": "2"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "> [!CAUTION]\n> - one\n> - 2\n>\n> ```\n> code\n> ```\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          3
+        ],
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          7
+        ],
+        "strength": "must"
+      }
+    ]
+  }
+]

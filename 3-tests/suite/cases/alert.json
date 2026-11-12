@@ -1,0 +1,666 @@
+[
+  {
+    "id": "T-ALERT-001",
+    "title": "Unedited alerts with several paragraphs, a list and a code block inside are saved byte-identical",
+    "provenance": [
+      "C-ALERT-001"
+    ],
+    "requirements": [
+      "MD-7",
+      "F-5"
+    ],
+    "behaviours": [
+      "B1"
+    ],
+    "rationale": "Alerts are rendered as callouts; the saved text must stay the plain blockquote syntax.",
+    "input": {
+      "text": "> [!NOTE]\n> First paragraph.\n>\n> Second paragraph.\n\n> [!TIP]\n> - one\n> - two\n\n> [!CAUTION]\n> ```sh\n> rm -rf build\n> ```\n"
+    },
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ALERT-002",
+    "title": "Text edited inside an alert: marker line and \"> \" prefixes stay",
+    "provenance": [
+      "C-ALERT-002"
+    ],
+    "requirements": [
+      "MD-7",
+      "F-5"
+    ],
+    "behaviours": [
+      "B4",
+      "B2"
+    ],
+    "rationale": "Catches a rewrite that drops the [!IMPORTANT] marker (turning the alert into a quote) or the prefix of the continuation line.",
+    "input": {
+      "text": "> [!IMPORTANT]\n> Back up your files\n> before upgrading.\n\nNext.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "files",
+        "with": "data"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "> [!IMPORTANT]\n> Back up your data\n> before upgrading.\n\nNext.\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          4
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "> [!IMPORTANT]\n> Back up your data\n> before upgrading.\n\nNext.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ALERT-003",
+    "title": "Word replaced in a quote whose first line is a lower-case alert marker written without a space after \">\"",
+    "provenance": [
+      "A-ALERT-002"
+    ],
+    "requirements": [
+      "MD-7",
+      "F-5"
+    ],
+    "behaviours": [
+      "B2",
+      "B4",
+      "B15"
+    ],
+    "rationale": "A text edit in the body must not normalize the marker line or the prefixes.",
+    "input": {
+      "text": ">[!note]\n>text here\n\nafter\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "here",
+        "with": "there"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": ">[!note]\n>text there\n\nafter\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          3
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "text there",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ALERT-004",
+    "title": "Changing the type of an alert that has a lazy continuation line",
+    "provenance": [
+      "A-ALERT-001",
+      "C-ALERT-003"
+    ],
+    "requirements": [
+      "MD-7",
+      "F-5"
+    ],
+    "behaviours": [
+      "B2",
+      "B3",
+      "B15"
+    ],
+    "rationale": "Only the marker changes. The body, its emphasis and the lazy line stay; the paragraph after the alert is another block.",
+    "input": {
+      "text": "> [!NOTE]\n> Body *text*.\nlazy line\n\nafter\n"
+    },
+    "steps": [
+      {
+        "op": "set_alert_type",
+        "block": {
+          "containing": "Body",
+          "kind": "alert"
+        },
+        "type": "warning"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "> [!WARNING]\n> Body *text*.\nlazy line\n\nafter\n",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "[!WARNING]",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "[!NOTE]",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          4
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          1
+        ],
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "T-ALERT-005",
+    "title": "Alert inserted is written as \"> [!TIP]\" followed by \"> text\"",
+    "provenance": [
+      "C-ALERT-004"
+    ],
+    "requirements": [
+      "MD-7"
+    ],
+    "behaviours": [
+      "B15"
+    ],
+    "rationale": "Insert > Alert. The marker must be on its own first line for GitHub to render it.",
+    "input": {
+      "text": "Intro.\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "Intro.",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "alert",
+          "type": "tip",
+          "text": "Save often."
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "Intro.\n\n> [!TIP]\n> Save often.\n",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Intro.\n\n> [!TIP]\n> Save often.\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "\\n> \\[!TIP\\]\\n> Save often\\.\\n$",
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "T-ALERT-006",
+    "title": "An alert inserted directly after a quote",
+    "provenance": [
+      "A-ALERT-003",
+      "C-ALERT-005"
+    ],
+    "requirements": [
+      "MD-7",
+      "F-5"
+    ],
+    "behaviours": [
+      "B15",
+      "B2"
+    ],
+    "rationale": "The alert needs a blank line before it. Written directly under the quote, \"[!TIP]\" becomes a line of the quote's paragraph.",
+    "input": {
+      "text": "> q\n"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "after": {
+          "containing": "q",
+          "kind": "quote"
+        },
+        "block": {
+          "kind": "alert",
+          "type": "tip",
+          "text": "Careful now"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "> q\n\n> [!TIP]\n> Careful now\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "> [!TIP]\n> Careful now",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "[!TIP]",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "^> q\\n\\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ALERT-007",
+    "title": "Paragraph after an alert edited: the alert keeps its bytes",
+    "provenance": [
+      "C-ALERT-006"
+    ],
+    "requirements": [
+      "MD-7",
+      "F-5"
+    ],
+    "behaviours": [
+      "B2",
+      "B4"
+    ],
+    "rationale": "Locality next to an alert.",
+    "input": {
+      "text": "> [!CAUTION]\n> Hot surface.\n\nHandle with care.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "care",
+        "with": "gloves"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "> [!CAUTION]\n> Hot surface.\n\nHandle with gloves.\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          4
+        ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ALERT-008",
+    "title": "A nested \"> > [!NOTE]\" is an ordinary quote whose marker is visible, editable text",
+    "provenance": [
+      "C-ALERT-007"
+    ],
+    "requirements": [
+      "MD-7"
+    ],
+    "behaviours": [
+      "B15",
+      "B4"
+    ],
+    "rationale": "B15: alerts are top-level only, so \"[!NOTE]\" here is literal text the user can select. An implementation that renders it as an alert cannot resolve the selection.",
+    "input": {
+      "text": "> Outer quote.\n>\n> > [!NOTE]\n> > Inner text.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "[!NOTE]",
+        "with": "[!TIP]"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "> Outer quote.\n>\n> > [!TIP]\n> > Inner text.\n",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "> Outer quote.\n>\n> > [!TIP]\n> > Inner text.\n",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          3
+        ],
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "T-ALERT-009",
+    "title": "An unknown type \"[!INFO]\" is an ordinary quote and survives a text edit",
+    "provenance": [
+      "C-ALERT-008"
+    ],
+    "requirements": [
+      "MD-7",
+      "MD-5"
+    ],
+    "behaviours": [
+      "B15",
+      "B4"
+    ],
+    "rationale": "Only the five GitHub types are alerts. Catches dropping or escaping the unknown marker.",
+    "input": {
+      "text": "> [!INFO]\n> Not a GitHub alert.\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "Not",
+        "with": "Never"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "blocks",
+        "outline": [
+          "quote"
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "> [!INFO]\n> Never a GitHub alert.\n",
+        "strength": "should"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "> [!INFO]\n> Never a GitHub alert.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ALERT-010",
+    "title": "Lifting a nested quote that starts with the literal text \"[!NOTE]\"",
+    "provenance": [
+      "A-ALERT-004"
+    ],
+    "requirements": [
+      "MD-7",
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B13",
+      "B15"
+    ],
+    "rationale": "Nested, \"[!NOTE]\" is literal text (B15). One level up it is at the top level and would turn the quote into an alert, so the bracket must be escaped.",
+    "input": {
+      "text": "> > [!NOTE]\n> > text\n"
+    },
+    "steps": [
+      {
+        "op": "lift",
+        "block": {
+          "containing": "text",
+          "kind": "quote"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "> \\[!NOTE]\n> text\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ALERT-011",
+    "title": "The first line of a quote replaced by the text \"[!TIP]\"",
+    "provenance": [
+      "A-ALERT-005"
+    ],
+    "requirements": [
+      "MD-7",
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B13",
+      "B15"
+    ],
+    "rationale": "The user typed characters, not an alert. Unescaped, the quote becomes an alert and the typed text disappears into the title.",
+    "input": {
+      "text": "> Heads up\n> more text\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "Heads up",
+        "with": "[!TIP]"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "> \\[!TIP]\n> more text\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ALERT-012",
+    "title": "A formatting change inside a quote in a list item that starts with \"[!NOTE]\"",
+    "provenance": [
+      "A-ALERT-006"
+    ],
+    "requirements": [
+      "MD-7",
+      "MD-5",
+      "F-5"
+    ],
+    "behaviours": [
+      "B13",
+      "B15"
+    ],
+    "rationale": "Inside a list the marker is literal text and needs no escape (B13). The rewrite must keep it as it is.",
+    "input": {
+      "text": "- > [!NOTE]\n  > nested word\n"
+    },
+    "steps": [
+      {
+        "op": "toggle_mark",
+        "select": "word",
+        "mark": "bold"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "- > [!NOTE]\n  > nested **word**\n",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "\\[",
+        "strength": "should"
+      },
+      {
+        "check": "contains",
+        "text": "**word**",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-ALERT-013",
+    "title": "Word replaced in a list inside an alert that also holds a code block",
+    "provenance": [
+      "A-ALERT-007",
+      "C-ALERT-009"
+    ],
+    "requirements": [
+      "MD-7",
+      "F-5"
+    ],
+    "behaviours": [
+      "B2",
+      "B3",
+      "B4"
+    ],
+    "rationale": "Marker line, bare \">\" line and fenced code inside the alert keep their bytes.",
+    "input": {
+      "text": "> [!CAUTION]\n> - one\n> - two\n>\n> ```\n> code\n> ```\n"
+    },
+    "steps": [
+      {
+        "op": "replace",
+        "select": "two",
+        "with": "2"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "> [!CAUTION]\n> - one\n> - 2\n>\n> ```\n> code\n> ```\n",
+        "strength": "should"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          3
+        ],
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "T-ALERT-014",
+    "title": "Whole alert deleted",
+    "provenance": [
+      "C-ALERT-010"
+    ],
+    "requirements": [
+      "MD-7",
+      "F-5"
+    ],
+    "behaviours": [
+      "B2"
+    ],
+    "rationale": "Catches a deletion that leaves the marker line or \"> \" lines behind.",
+    "input": {
+      "text": "Text.\n\n> [!NOTE]\n> Gone.\n\nEnd.\n"
+    },
+    "steps": [
+      {
+        "op": "delete_block",
+        "block": {
+          "containing": "Gone",
+          "kind": "alert"
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "equivalent_to",
+        "markdown": "Text.\n\nEnd.\n",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "[!NOTE]",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          5
+        ],
+        "strength": "must"
+      }
+    ]
+  }
+]
