@@ -103,6 +103,8 @@ pub struct Em<'a> {
     pub level: u8,
     pub warned: HashSet<usize>,
     pub top: usize,
+    /// Set by Tier B when it leaves a fence open as the source did.
+    pub unclosed: Option<String>,
 }
 
 pub type Ent<'a> = (&'a Generation, usize);
@@ -196,6 +198,7 @@ impl<'a> Em<'a> {
                     let switch = self.adjacent_list(node, prev.as_ref());
                     let fence = prev.as_ref().is_some_and(|p| p.node.is_list());
                     self.block(node, ctx, switch, fence, Some(i));
+                    written.unclosed = self.unclosed.take();
                     let c = list_char(node, self.hint_of(node)).or(node.is_list().then(|| self.default_list_char(node)));
                     written.list_char = c.map(|c| if switch { other_bullet(c) } else { c });
                 }

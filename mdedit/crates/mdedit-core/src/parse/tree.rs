@@ -674,8 +674,17 @@ fn table_style(t: &str, p: &Pb) -> TableStyle {
     let inner = head.trim_start_matches(['>', ' ', '\t']);
     let pipes = inner.starts_with('|');
     let padded = if pipes { inner[1..].starts_with(' ') } else { inner.contains(" |") };
-    let cells: Vec<&str> = delim.trim().trim_matches('|').split('|').collect();
-    let widths: Vec<usize> = cells.iter().map(|c| c.trim().chars().count()).collect();
+    // the width of a column: its widest cell content
+    let mut widths: Vec<usize> = Vec::new();
+    for row in &p.kids {
+        for (i, c) in row.kids.iter().enumerate() {
+            let w = unicode_width::UnicodeWidthStr::width(t[c.raw.0..c.raw.1.max(c.raw.0)].trim());
+            if widths.len() <= i {
+                widths.push(0);
+            }
+            widths[i] = widths[i].max(w);
+        }
+    }
     let pipe_cols = |line: &str| line.char_indices().filter(|(_, c)| *c == '|').map(|(i, _)| line[..i].chars().count()).collect::<Vec<_>>();
     let rows: Vec<&str> = p.kids.iter().map(|r| t[line_start(t, r.start)..r.end].trim_start_matches(['>', ' ', '\t'])).collect();
     let first = pipe_cols(delim);

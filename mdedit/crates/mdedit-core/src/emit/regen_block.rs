@@ -149,6 +149,12 @@ impl<'a> Em<'a> {
             Some(c) if !grown => c.clone(),
             _ => fence.clone(),
         };
+        if h.fence.is_some() && h.close_line.is_none() && !grown {
+            // a fence left open in the source stays open; a block written after it closes it
+            self.out.lines(&format!("{open}\n{src}"), &ctx.prefix);
+            self.unclosed = Some(fence);
+            return;
+        }
         let body = if src.is_empty() && n.ty == "code_block" { format!("{open}\n{close}") } else { format!("{open}\n{src}\n{close}") };
         self.out.lines(&body, &ctx.prefix);
     }

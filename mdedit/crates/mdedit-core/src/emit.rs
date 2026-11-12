@@ -89,6 +89,7 @@ pub fn emit(arena: &Arena, delta: &Node, opts: &EmitOptions) -> Emitted {
             level,
             warned: HashSet::new(),
             top: 0,
+            unclosed: None,
         };
         em.root(delta, opts.new_doc);
         let mut text = restore::finish(&em.out, arena, root_gen.map(|g| g.id), opts.dominant);

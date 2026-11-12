@@ -188,21 +188,26 @@ pub fn finish(out: &Out, arena: &Arena, base: Option<u32>, dominant: Eol) -> Str
     s
 }
 
+/// A line's content without its container prefix and trailing whitespace.
+fn key(s: &str) -> &str {
+    shape(s).2.trim_end_matches([' ', '\t'])
+}
+
+/// May the source line `old` stand for the written line `l`? Same quote depth and
+/// indentation, or `l` is a paragraph continuation (whose prefix may be lazy or
+/// irregular in the source), or the line is blank.
+fn same_shape(old: &str, l: &Line) -> bool {
+    let (oq, ocol, rest) = shape(old);
+    let (nq, ncol, _) = shape(&l.text);
+    (oq == nq && (ocol == ncol || l.cont || rest.trim().is_empty())) || (oq == 0 && l.cont)
+}
+
 fn align(region: &mut [Line], old: &[(&str, Option<Eol>)], dominant: Eol) {
-    let new_keys: Vec<&str> = region.iter().map(|l| shape(&l.text).2).collect();
-    let old_keys: Vec<&str> = old.iter().map(|(c, _)| shape(c).2).collect();
-    let new_keys: Vec<String> = new_keys.into_iter().map(String::from).collect();
+    let old_keys: Vec<&str> = old.iter().map(|(c, _)| key(c)).collect();
+    let new_keys: Vec<String> = region.iter().map(|l| key(&l.text).to_string()).collect();
     let ops = capture_diff_slices(Algorithm::Myers, &old_keys, &new_keys.iter().map(String::as_str).collect::<Vec<_>>());
     let last = region.len() - 1;
-    let set_end = |l: &mut Line, e: Option<Eol>, is_last: bool| {
-        if l.end == End::Gen || (l.end != End::None && l.restore) {
-            l.end = match e {
-                Some(e) => End::Verb(e.as_str().into()),
-                None if is_last && l.end == End::None => End::None,
-                None => End::Verb(dominant.as_str().into()),
-            };
-        }
-    };
+    let dom = || End::Verb(dominant.as_str().into());
     for op in ops {
         match op {
             DiffOp::Equal { old_index, new_index, len } => {
@@ -210,19 +215,30 @@ fn align(region: &mut [Line], old: &[(&str, Option<Eol>)], dominant: Eol) {
                     let (oc, oe) = old[old_index + k];
                     let idx = new_index + k;
                     let l = &mut region[idx];
-                    let (oq, ocol, _) = shape(oc);
-                    let (nq, ncol, _) = shape(&l.text);
-                    let blank = shape(oc).2.is_empty();
-                    let same_shape = (oq == nq && (ocol == ncol || l.cont || blank)) || (oq == 0 && l.cont);
-                    if l.restore && same_shape {
+                    if l.restore && same_shape(oc, l) {
+                        // an unchanged line: its source bytes, ending included
                         l.text = oc.to_string();
-                        set_end(l, oe, idx == last);
+                        if l.end != End::None || idx != last {
+                            l.end = oe.map_or_else(dom, |e| End::Verb(e.as_str().into()));
+                        }
                     } else if l.end == End::Gen {
                         l.end = End::Verb(oe.unwrap_or(dominant).as_str().into());
                     }
                 }
             }
-            DiffOp::Replace { old_index, new_index, new_len, .. } => {
+            DiffOp::Replace { old_index, old_len, new_index, new_len } => {
+                // a changed line keeps the prefix it was written with in the source
+                if old_len == new_len {
+                    for k in 0..new_len {
+                        let (oc, _) = old[old_index + k];
+                        let l = &mut region[new_index + k];
+                        if l.restore && same_shape(oc, l) {
+                            let p = oc.len() - shape(oc).2.len();
+                            let rest = shape(&l.text).2.to_string();
+                            l.text = format!("{}{rest}", &oc[..p]);
+                        }
+                    }
+                }
                 // B7: when a line is split, the first part keeps its ending and every
                 // other ending of the run is the dominant one
                 let first = old[old_index].1.unwrap_or(dominant);
@@ -231,15 +247,14 @@ fn align(region: &mut [Line], old: &[(&str, Option<Eol>)], dominant: Eol) {
                     let l = &mut region[new_index + k];
                     let moved = k > 0 && took && first != dominant && l.end == End::Verb(first.as_str().into());
                     if l.end == End::Gen || moved {
-                        let e = if k == 0 { first } else { dominant };
-                        l.end = End::Verb(e.as_str().into());
+                        l.end = if k == 0 { End::Verb(first.as_str().into()) } else { dom() };
                     }
                 }
             }
             DiffOp::Insert { new_index, new_len, .. } => {
                 for l in &mut region[new_index..new_index + new_len] {
                     if l.end == End::Gen {
-                        l.end = End::Verb(dominant.as_str().into());
+                        l.end = dom();
                     }
                 }
             }
