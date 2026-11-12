@@ -28,35 +28,6 @@
     ]
   },
   {
-    "id": "T-ID-002",
-    "title": "Unedited CRLF notes with Setext headings, _ and __ emphasis, + bullets, 1) list and backslash hard break",
-    "provenance": [
-      "C-ID-002"
-    ],
-    "requirements": [
-      "F-5",
-      "F-4"
-    ],
-    "behaviours": [
-      "B1"
-    ],
-    "rationale": "Non-default but valid styles everywhere. Catches a save path that re-serializes unedited blocks into the default style or converts CRLF.",
-    "input": {
-      "text": "Meeting notes\r\n=============\r\n\r\n_Date:_ 2026-11-10\r\n\r\nAttendees\r\n---------\r\n\r\n+ Anna\r\n+ Ben\r\n+ Chloé\r\n\r\nDecisions:\r\n\r\n1) Ship on __Friday__\r\n2) Review the *draft*\r\n\r\nNext steps are\\\r\nbelow.\r\n\r\n- [ ] Book the room\r\n- [x] Send the agenda\r\n"
-    },
-    "steps": [
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "bytes_equal_input",
-        "strength": "must"
-      }
-    ]
-  },
-  {
     "id": "T-ID-003",
     "title": "Unedited save of an empty file",
     "provenance": [
@@ -73,38 +44,6 @@
     "rationale": "A serializer that always ends the document with a line ending turns a 0-byte file into a 1- or 2-byte file.",
     "input": {
       "text": ""
-    },
-    "steps": [
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "bytes_equal_input",
-        "strength": "must"
-      }
-    ]
-  },
-  {
-    "id": "T-ID-004",
-    "title": "Unedited save with every line-ending kind mixed, including \"\\r\\r\\n\", and no final line ending",
-    "provenance": [
-      "A-ID-002",
-      "C-ID-011"
-    ],
-    "requirements": [
-      "F-5",
-      "F-4"
-    ],
-    "behaviours": [
-      "B1",
-      "B7",
-      "B8"
-    ],
-    "rationale": "Lone CR, CRLF and LF in one file. A reader that normalizes line endings on open cannot restore them.",
-    "input": {
-      "text": "a\r\nb\nc\rd\r\r\n\n\re"
     },
     "steps": [
       {
@@ -318,37 +257,6 @@
     ]
   },
   {
-    "id": "T-ID-012",
-    "title": "Unedited save of front matter with CRLF, trailing spaces, tabs and a \"...\" closing line",
-    "provenance": [
-      "A-ID-009",
-      "C-ID-007"
-    ],
-    "requirements": [
-      "F-5",
-      "MD-3"
-    ],
-    "behaviours": [
-      "B1",
-      "B14"
-    ],
-    "rationale": "MD-3: front matter is preserved exactly, including whitespace YAML does not care about.",
-    "input": {
-      "text": "---\r\ntitle:   \"x\"  \r\n\tlist: [a,\tb]\r\n\r\n# c\r\n...\r\n\r\ntext\r\n"
-    },
-    "steps": [
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "bytes_equal_input",
-        "strength": "must"
-      }
-    ]
-  },
-  {
     "id": "T-ID-013",
     "title": "Unedited save of HTML blocks: <pre> with blank lines, a comment with \"--\", CDATA, a processing instruction and an unclosed <div>",
     "provenance": [
@@ -393,36 +301,6 @@
     "rationale": "MD-4: HTML already in a file is preserved exactly. Catches sanitisation leaking into the saved file.",
     "input": {
       "text": "<p align=\"center\">\n  <img src=\"logo.png\" alt=\"Logo\" width=\"120\">\n</p>\n\n<!-- TODO: update screenshots -->\n\nPress <kbd>Ctrl</kbd>+<kbd>S</kbd> to save. H<sub>2</sub>O, x<sup>2</sup>, <u>under</u>, <ins>ins</ins>.\n\n<details>\n<summary>Spoiler</summary>\n\nIt was **him**.\n\n</details>\n"
-    },
-    "steps": [
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "bytes_equal_input",
-        "strength": "must"
-      }
-    ]
-  },
-  {
-    "id": "T-ID-015",
-    "title": "Unedited save of code fences: unclosed at end of file, longer fences, tildes with backticks in the info string, indented fence, and no final line ending",
-    "provenance": [
-      "A-ID-011",
-      "C-ID-010"
-    ],
-    "requirements": [
-      "F-5"
-    ],
-    "behaviours": [
-      "B1",
-      "B8"
-    ],
-    "rationale": "An unclosed fence must not gain a closing fence; fence lengths and indentation must stay.",
-    "input": {
-      "text": "`````md\n```\ninner\n```\n`````\n\n~~~ text `x`\n~~~~\n~~~\n\n   ```\n  a\n     b\n   ```\n\n```\nnever closed"
     },
     "steps": [
       {
@@ -509,34 +387,6 @@
     "rationale": "MD-5: text in unsupported syntax survives unchanged. Nothing may be escaped on an unedited save.",
     "input": {
       "text": "[[wiki link|label]] ==highlight== :smile: H~2~O x^2^\n\nTerm\n: Definition\n\n## Heading {#custom-id}\n\n[TOC]\n\n*[HTML]: Hyper Text\n\nSee [[Other Page]] and [[Page|alias]].\n\n==highlighted== text :smile: :+1:\n\nTerm\n: Definition of the term\n\n## Heading {#custom-id}\n\nFootnote-like ^[inline note]\n"
-    },
-    "steps": [
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "bytes_equal_input",
-        "strength": "must"
-      }
-    ]
-  },
-  {
-    "id": "T-ID-019",
-    "title": "Unedited save keeps tabs: tab-indented code, tab inside a list item, tab after \">\" and inside a table",
-    "provenance": [
-      "A-ID-015"
-    ],
-    "requirements": [
-      "F-5"
-    ],
-    "behaviours": [
-      "B1"
-    ],
-    "rationale": "Tab expansion to spaces on open cannot be reversed.",
-    "input": {
-      "text": "\tcode\twith\ttabs\n\n-\titem\n\n\tcontinued\n\n>\tquote\n\n|\ta\t|\tb\t|\n|\t-\t|\t-\t|\n"
     },
     "steps": [
       {
@@ -706,34 +556,6 @@
     ]
   },
   {
-    "id": "T-ID-025",
-    "title": "Unedited CommonMark spec examples with tabs, odd link definitions and Setext trailing spaces",
-    "provenance": [
-      "C-ID-016"
-    ],
-    "requirements": [
-      "F-5"
-    ],
-    "behaviours": [
-      "B1"
-    ],
-    "rationale": "Inputs taken from the CommonMark 0.31.2 tabs, link reference definition and Setext sections.",
-    "input": {
-      "text": "\tfoo\tbaz\t\tbim\n\n- foo\n\n\tbar\n\n*\t*\t*\t\n\n   [foo]: \n      /url  \n           'the title'  \n\n[foo]\n\nFoo  \n=   \n\n  - - -\n\n`` foo ` bar ``\n"
-    },
-    "steps": [
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "bytes_equal_input",
-        "strength": "must"
-      }
-    ]
-  },
-  {
     "id": "T-ID-026",
     "title": "Unedited Unicode: accents, CJK, emoji with ZWJ, combining marks, RTL, NBSP and zero-width space",
     "provenance": [
@@ -751,43 +573,6 @@
       "text": "# Ünïcödé 日本語 🎉\n\nEmoji 👩‍💻 with ZWJ, combining é, RTL שלום.\n\nNon breaking and zero​width.\n\n- 中文列表\n- 😀\n"
     },
     "steps": [
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "bytes_equal_input",
-        "strength": "must"
-      }
-    ]
-  },
-  {
-    "id": "T-ID-027",
-    "title": "Switching to raw view and back without an edit, then saving",
-    "provenance": [
-      "A-ID-021",
-      "C-VIEW-006"
-    ],
-    "requirements": [
-      "F-5",
-      "V-5"
-    ],
-    "behaviours": [
-      "B1",
-      "B19"
-    ],
-    "rationale": "A view switch re-serializes the document in a naive design. The input mixes line endings, lazy lines and irregular lists.",
-    "input": {
-      "text": "> The quick\nbrown fox\r\n>jumps\r\n\r\n-   one\n     two\r* * *\nlast  \nline"
-    },
-    "steps": [
-      {
-        "op": "switch_view"
-      },
-      {
-        "op": "switch_view"
-      },
       {
         "op": "save"
       }

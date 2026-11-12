@@ -234,60 +234,6 @@
     ]
   },
   {
-    "id": "T-ENC-006",
-    "title": "UTF-16 BE with BOM is detected; text with a non-BMP emoji is saved as BE with a surrogate pair",
-    "provenance": [
-      "C-ENC-005"
-    ],
-    "requirements": [
-      "F-3"
-    ],
-    "behaviours": [
-      "B9",
-      "B4"
-    ],
-    "rationale": "Catches byte-order mistakes and broken surrogate pairs on save.",
-    "input": {
-      "file": "fixtures/conf-utf16be-bom.md"
-    },
-    "steps": [
-      {
-        "op": "type",
-        "at": {
-          "after": "Grüße"
-        },
-        "text": " 🎉"
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "detected",
-        "encoding": "utf-16be",
-        "bom": true,
-        "strength": "must"
-      },
-      {
-        "check": "bytes",
-        "base64": "/v8AIwAgAE4AbwB0AGkAegBlAG4ADQAKAA0ACgBTAGMAaAD2AG4AZQAgAEcAcgD8AN8AZQAg2DzfiQAuAA0ACg==",
-        "strength": "should"
-      },
-      {
-        "check": "contains",
-        "text": "Grüße 🎉.",
-        "strength": "must"
-      },
-      {
-        "check": "output_encoding",
-        "encoding": "utf-16be",
-        "bom": true,
-        "strength": "must"
-      }
-    ]
-  },
-  {
     "id": "T-ENC-007",
     "title": "UTF-16 BE with BOM: a line added in raw view",
     "provenance": [
@@ -501,59 +447,6 @@
     ]
   },
   {
-    "id": "T-ENC-011",
-    "title": "Invalid UTF-8 falls back to windows-1252; an edit is saved in windows-1252",
-    "provenance": [
-      "C-ENC-008"
-    ],
-    "requirements": [
-      "F-3"
-    ],
-    "behaviours": [
-      "B9",
-      "B4"
-    ],
-    "rationale": "The default simulated ANSI code page is windows-1252. Catches saving the edit as UTF-8 (é would become two bytes).",
-    "input": {
-      "file": "fixtures/conf-cp1252.md"
-    },
-    "steps": [
-      {
-        "op": "replace",
-        "select": "crème",
-        "with": "brûlée"
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "detected",
-        "encoding": "windows-1252",
-        "bom": false,
-        "lossy": false,
-        "strength": "must"
-      },
-      {
-        "check": "bytes",
-        "base64": "IyBNZW78DQoNCkNhZukgYnL7bOllIIAgNS4NCg==",
-        "strength": "should"
-      },
-      {
-        "check": "contains",
-        "text": "Café brûlée € 5.",
-        "strength": "must"
-      },
-      {
-        "check": "output_encoding",
-        "encoding": "windows-1252",
-        "bom": false,
-        "strength": "must"
-      }
-    ]
-  },
-  {
     "id": "T-ENC-012",
     "title": "Windows-1252 file: a euro sign typed in raw view is saved as byte 0x80",
     "provenance": [
@@ -671,74 +564,6 @@
       {
         "check": "file_unchanged",
         "after_step": 1,
-        "strength": "must"
-      }
-    ]
-  },
-  {
-    "id": "T-ENC-014",
-    "title": "Windows-1252 file: the encoding question is cancelled, the character is removed, and the save succeeds in windows-1252",
-    "provenance": [
-      "A-ENC-009"
-    ],
-    "requirements": [
-      "F-3"
-    ],
-    "behaviours": [
-      "B9"
-    ],
-    "rationale": "Cancel must leave the document and its encoding as they were. The second save has nothing unrepresentable and must not ask again or switch to UTF-8.",
-    "input": {
-      "file": "fixtures/adv-cp1252.md"
-    },
-    "steps": [
-      {
-        "op": "switch_view"
-      },
-      {
-        "op": "raw_replace",
-        "find": "costs",
-        "with": "→ costs"
-      },
-      {
-        "op": "save"
-      },
-      {
-        "op": "answer",
-        "choice": "cancel"
-      },
-      {
-        "op": "raw_replace",
-        "find": "→ costs",
-        "with": "-> costs"
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "status",
-        "value": "needs-encoding-choice",
-        "chars": [
-          "→"
-        ],
-        "strength": "must",
-        "after_step": 2
-      },
-      {
-        "check": "status",
-        "value": "saved",
-        "strength": "must"
-      },
-      {
-        "check": "bytes",
-        "base64": "IyBDYWbpDQoNCk5h73ZlIGZh52FkZSAtPiBjb3N0cyA1IKMuDQo=",
-        "strength": "must"
-      },
-      {
-        "check": "file_unchanged",
-        "after_step": 3,
         "strength": "must"
       }
     ]
@@ -1007,62 +832,6 @@
     ]
   },
   {
-    "id": "T-ENC-021",
-    "title": "Lossy file: an edited save asks for confirmation, and \"overwrite\" saves",
-    "provenance": [
-      "A-ENC-015",
-      "C-ENC-017"
-    ],
-    "requirements": [
-      "F-3"
-    ],
-    "behaviours": [
-      "B9",
-      "B6"
-    ],
-    "rationale": "A plain save of an edited lossy document must not silently replace the undecodable byte.",
-    "input": {
-      "file": "fixtures/adv-utf8-bom-invalid.md"
-    },
-    "steps": [
-      {
-        "op": "replace",
-        "select": "more",
-        "with": "less"
-      },
-      {
-        "op": "save"
-      },
-      {
-        "op": "answer",
-        "choice": "overwrite"
-      }
-    ],
-    "expect": [
-      {
-        "check": "status",
-        "value": "needs-lossy-confirm",
-        "strength": "must",
-        "after_step": 1
-      },
-      {
-        "check": "status",
-        "value": "saved",
-        "strength": "must"
-      },
-      {
-        "check": "contains",
-        "text": "byte and less.",
-        "strength": "must"
-      },
-      {
-        "check": "file_unchanged",
-        "after_step": 1,
-        "strength": "must"
-      }
-    ]
-  },
-  {
     "id": "T-ENC-022",
     "title": "Lossy file: edit, cancelled confirmation, undo, save writes the original bytes",
     "provenance": [
@@ -1204,70 +973,6 @@
     ]
   },
   {
-    "id": "T-ENC-025",
-    "title": "Save As windows-1252 for Cyrillic text asks, and the UTF-8 answer writes the original bytes",
-    "provenance": [
-      "A-ENC-019",
-      "C-ENC-013"
-    ],
-    "requirements": [
-      "F-3",
-      "F-5"
-    ],
-    "behaviours": [
-      "B9",
-      "B6"
-    ],
-    "rationale": "No character fits, so nothing may be written as \"?\", and nothing is written before the answer. Choosing UTF-8 writes UTF-8 without BOM (B9 v1.2, Q7): for this unedited text, the original bytes.",
-    "input": {
-      "text": "Привет, мир\n"
-    },
-    "steps": [
-      {
-        "op": "save_as",
-        "encoding": "windows-1252"
-      },
-      {
-        "op": "answer",
-        "choice": "utf8"
-      }
-    ],
-    "expect": [
-      {
-        "check": "status",
-        "value": "needs-encoding-choice",
-        "strength": "must",
-        "after_step": 0
-      },
-      {
-        "check": "status",
-        "value": "saved",
-        "strength": "must"
-      },
-      {
-        "check": "bytes",
-        "base64": "0J/RgNC40LLQtdGCLCDQvNC40YAK",
-        "strength": "must"
-      },
-      {
-        "check": "contains",
-        "text": "Привет, мир",
-        "strength": "must"
-      },
-      {
-        "check": "output_encoding",
-        "encoding": "utf-8",
-        "bom": false,
-        "strength": "must"
-      },
-      {
-        "check": "file_unchanged",
-        "after_step": 0,
-        "strength": "must"
-      }
-    ]
-  },
-  {
     "id": "T-ENC-026",
     "title": "Save As \"utf-8-bom\" adds only the BOM to a file with mixed line endings",
     "provenance": [
@@ -1302,52 +1007,6 @@
       {
         "check": "bytes",
         "base64": "77u/YQ0KYgpjDcOxICAK",
-        "strength": "must"
-      }
-    ]
-  },
-  {
-    "id": "T-ENC-027",
-    "title": "Save As UTF-16 LE writes UTF-16 LE text",
-    "provenance": [
-      "judge"
-    ],
-    "requirements": [
-      "F-3"
-    ],
-    "behaviours": [
-      "B9"
-    ],
-    "rationale": "F-3: Save As offers an encoding choice. B9 (v1.2, Q7): Save As UTF-16 LE writes a BOM, so the exact bytes are fixed.",
-    "input": {
-      "text": "Grüße\n"
-    },
-    "steps": [
-      {
-        "op": "save_as",
-        "encoding": "utf-16le"
-      }
-    ],
-    "expect": [
-      {
-        "check": "status",
-        "value": "saved",
-        "strength": "must"
-      },
-      {
-        "check": "contains",
-        "text": "Grüße\n",
-        "strength": "must"
-      },
-      {
-        "check": "output_encoding",
-        "encoding": "utf-16le",
-        "bom": true,
-        "strength": "must"
-      },
-      {
-        "check": "bytes",
-        "base64": "//5HAHIA/ADfAGUACgA=",
         "strength": "must"
       }
     ]

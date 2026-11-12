@@ -132,50 +132,6 @@
     ]
   },
   {
-    "id": "T-INL-004",
-    "title": "Second line of a paragraph replaced by \"===\" must not turn the paragraph into a Setext heading",
-    "provenance": [
-      "A-INL-003"
-    ],
-    "requirements": [
-      "F-5",
-      "MD-5"
-    ],
-    "behaviours": [
-      "B4",
-      "B13"
-    ],
-    "rationale": "The user typed three equals signs as text. Unescaped, the first line becomes a level-1 heading and the typed text vanishes into syntax.",
-    "input": {
-      "text": "Title line\nsecond\n\nafter\n"
-    },
-    "steps": [
-      {
-        "op": "replace",
-        "select": "second",
-        "with": "==="
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "equivalent_to",
-        "markdown": "Title line\n\\===\n\nafter\n",
-        "strength": "must"
-      },
-      {
-        "check": "unchanged_except",
-        "lines": [
-          1,
-          3
-        ],
-        "strength": "must"
-      }
-    ]
-  },
-  {
     "id": "T-INL-005",
     "title": "Word replaced on a line that ends in three trailing spaces (a hard break)",
     "provenance": [
@@ -522,55 +478,6 @@
     ]
   },
   {
-    "id": "T-INL-013",
-    "title": "ATX heading text edited: the closing sequence stays",
-    "provenance": [
-      "C-INL-008",
-      "A-INL-006"
-    ],
-    "requirements": [
-      "F-5"
-    ],
-    "behaviours": [
-      "B2",
-      "B4"
-    ],
-    "rationale": "B4 names the ATX closing sequence. Catches a heading rewrite that drops \"##\" at the end.",
-    "input": {
-      "text": "## Old title ##\n\nBody.\n"
-    },
-    "steps": [
-      {
-        "op": "replace",
-        "select": "Old",
-        "with": "New"
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "bytes",
-        "text": "## New title ##\n\nBody.\n",
-        "strength": "should"
-      },
-      {
-        "check": "unchanged_except",
-        "lines": [
-          1,
-          2
-        ],
-        "strength": "must"
-      },
-      {
-        "check": "equivalent_to",
-        "markdown": "## New title ##\n\nBody.\n",
-        "strength": "must"
-      }
-    ]
-  },
-  {
     "id": "T-INL-014",
     "title": "Setext heading text grows longer than its underline",
     "provenance": [
@@ -655,149 +562,6 @@
       {
         "check": "equivalent_to",
         "markdown": "Name\\\nMain St 5\\\nCity\n",
-        "strength": "must"
-      }
-    ]
-  },
-  {
-    "id": "T-INL-016",
-    "title": "Toggle bold on a word with no emphasis evidence in the document writes **word**",
-    "provenance": [
-      "C-INL-012"
-    ],
-    "requirements": [
-      "F-6",
-      "CMD-1"
-    ],
-    "behaviours": [
-      "B10",
-      "B2"
-    ],
-    "rationale": "B10 default strong delimiter is **. Catches __ or <b>/<strong> output.",
-    "input": {
-      "text": "# Doc\n\nMake this word bold.\n"
-    },
-    "steps": [
-      {
-        "op": "toggle_mark",
-        "select": "word",
-        "mark": "bold"
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "contains",
-        "text": "**word**",
-        "strength": "must"
-      },
-      {
-        "check": "unchanged_except",
-        "lines": [
-          2,
-          3
-        ],
-        "strength": "must"
-      },
-      {
-        "check": "equivalent_to",
-        "markdown": "# Doc\n\nMake this **word** bold.\n",
-        "strength": "must"
-      }
-    ]
-  },
-  {
-    "id": "T-INL-017",
-    "title": "Toggle italic with no evidence writes *word*",
-    "provenance": [
-      "C-INL-013"
-    ],
-    "requirements": [
-      "F-6",
-      "CMD-1"
-    ],
-    "behaviours": [
-      "B10"
-    ],
-    "rationale": "B10 default emphasis delimiter is *.",
-    "input": {
-      "text": "An important note.\n"
-    },
-    "steps": [
-      {
-        "op": "toggle_mark",
-        "select": "important",
-        "mark": "italic"
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "contains",
-        "text": "*important*",
-        "strength": "must"
-      },
-      {
-        "check": "not_contains",
-        "text": "_important_",
-        "strength": "must"
-      },
-      {
-        "check": "equivalent_to",
-        "markdown": "An *important* note.\n",
-        "strength": "must"
-      }
-    ]
-  },
-  {
-    "id": "T-INL-018",
-    "title": "Toggle bold off removes both delimiters and leaves the other block alone",
-    "provenance": [
-      "C-INL-014"
-    ],
-    "requirements": [
-      "F-5",
-      "CMD-1"
-    ],
-    "behaviours": [
-      "B2",
-      "B5"
-    ],
-    "rationale": "Catches leftover \"**\" or \"****\" after removing the mark.",
-    "input": {
-      "text": "This is **loud** text.\n\nNext *one*.\n"
-    },
-    "steps": [
-      {
-        "op": "toggle_mark",
-        "select": "loud",
-        "mark": "bold"
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "equivalent_to",
-        "markdown": "This is loud text.\n\nNext *one*.\n",
-        "strength": "must"
-      },
-      {
-        "check": "not_contains",
-        "text": "**",
-        "strength": "must"
-      },
-      {
-        "check": "unchanged_except",
-        "lines": [
-          1,
-          2
-        ],
         "strength": "must"
       }
     ]
@@ -913,48 +677,6 @@
       {
         "check": "contains",
         "text": "a`b bar",
-        "strength": "must"
-      }
-    ]
-  },
-  {
-    "id": "T-INL-022",
-    "title": "Making escaped text a code span drops the escape",
-    "provenance": [
-      "A-INL-009"
-    ],
-    "requirements": [
-      "F-5",
-      "MD-5",
-      "CMD-15"
-    ],
-    "behaviours": [
-      "B5",
-      "B13"
-    ],
-    "rationale": "The visible text \"a*b\" was written \"a\\*b\". Inside a code span a backslash is literal, so keeping the escape shows a backslash that was never in the text.",
-    "input": {
-      "text": "x a\\*b y\n"
-    },
-    "steps": [
-      {
-        "op": "toggle_mark",
-        "select": "a*b",
-        "mark": "code"
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "equivalent_to",
-        "markdown": "x `a*b` y\n",
-        "strength": "must"
-      },
-      {
-        "check": "not_contains",
-        "text": "a\\*b",
         "strength": "must"
       }
     ]
@@ -1082,46 +804,6 @@
       {
         "check": "equivalent_to",
         "markdown": "**one** two **three**\n",
-        "strength": "must"
-      }
-    ]
-  },
-  {
-    "id": "T-INL-026",
-    "title": "Bold toggled on a range that starts inside italic text and ends outside it",
-    "provenance": [
-      "A-INL-013"
-    ],
-    "requirements": [
-      "F-5",
-      "CMD-1"
-    ],
-    "behaviours": [
-      "B5"
-    ],
-    "rationale": "Overlapping marks cannot be written as overlapping delimiters. The output must nest correctly; \"should\" for the exact nesting because the space between the two words may fall on either side.",
-    "input": {
-      "text": "*one two* three\n"
-    },
-    "steps": [
-      {
-        "op": "toggle_mark",
-        "select": "two three",
-        "mark": "bold"
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "equivalent_to",
-        "markdown": "*one **two*** **three**\n",
-        "strength": "should"
-      },
-      {
-        "check": "not_contains",
-        "text": "**two three**",
         "strength": "must"
       }
     ]
@@ -1726,60 +1408,6 @@
         "check": "bytes",
         "text": "A dog, a Cat and a category.\n\n> The dog sat on *dog* mats.\n",
         "strength": "should"
-      }
-    ]
-  },
-  {
-    "id": "T-INL-041",
-    "title": "Clear Formatting removes the marks and keeps the link",
-    "provenance": [
-      "v1.2"
-    ],
-    "requirements": [
-      "CMD-12",
-      "F-5"
-    ],
-    "behaviours": [
-      "B5"
-    ],
-    "rationale": "Contract §5.2 (v1.2, Q24): clear_formatting removes bold, italic, code and underline from the range; the link stays. Catches a link that is cleared as well, or an <ins> tag left behind.",
-    "input": {
-      "text": "Some **bold** and *it* with `code`, <ins>u</ins> and a [link](/x).\n"
-    },
-    "steps": [
-      {
-        "op": "clear_formatting",
-        "select": "bold and it with code, u and a link"
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "equivalent_to",
-        "markdown": "Some bold and it with code, u and a [link](/x).\n",
-        "strength": "must"
-      },
-      {
-        "check": "contains",
-        "text": "[link](/x)",
-        "strength": "must"
-      },
-      {
-        "check": "not_contains",
-        "text": "**",
-        "strength": "must"
-      },
-      {
-        "check": "not_contains",
-        "text": "`",
-        "strength": "must"
-      },
-      {
-        "check": "not_contains",
-        "text": "<ins>",
-        "strength": "must"
       }
     ]
   },

@@ -1,64 +1,5 @@
 [
   {
-    "id": "T-STYLE-001",
-    "title": "Italic and bold delimiters are inferred separately",
-    "provenance": [
-      "A-STYLE-001",
-      "C-STYLE-001"
-    ],
-    "requirements": [
-      "F-6",
-      "CMD-1"
-    ],
-    "behaviours": [
-      "B10"
-    ],
-    "rationale": "The document uses \"_\" for italic (two against one) and \"**\" for bold (two against one). A single \"underscore document\" flag writes \"__here__\".",
-    "input": {
-      "text": "_a_ and _b_ and *c* with **d** and **e** and __f__.\n\nplain word here\n"
-    },
-    "steps": [
-      {
-        "op": "toggle_mark",
-        "select": "word",
-        "mark": "italic"
-      },
-      {
-        "op": "toggle_mark",
-        "select": "here",
-        "mark": "bold"
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "contains",
-        "text": "_word_",
-        "strength": "must"
-      },
-      {
-        "check": "contains",
-        "text": "**here**",
-        "strength": "must"
-      },
-      {
-        "check": "unchanged_except",
-        "lines": [
-          2,
-          3
-        ],
-        "strength": "must"
-      },
-      {
-        "check": "equivalent_to",
-        "markdown": "*a* and *b* and *c* with **d** and **e** and **f**.\n\nplain *word* **here**\n",
-        "strength": "must"
-      }
-    ]
-  },
-  {
     "id": "T-STYLE-002",
     "title": "New bold follows the document majority \"__\"",
     "provenance": [
@@ -94,57 +35,6 @@
       {
         "check": "equivalent_to",
         "markdown": "__Bold__ and __strong__.\n\nMake **loud**.\n",
-        "strength": "must"
-      }
-    ]
-  },
-  {
-    "id": "T-STYLE-003",
-    "title": "Rewritten paragraph uses inferred \"_\" for existing emphasis and default \"**\" for new strong",
-    "provenance": [
-      "C-STYLE-004"
-    ],
-    "requirements": [
-      "F-6",
-      "CMD-1"
-    ],
-    "behaviours": [
-      "B5",
-      "B10"
-    ],
-    "rationale": "B5: a rewritten block follows B10. Emphasis evidence is _, strong has no evidence.",
-    "input": {
-      "text": "An _old_ word and _another_ one, make bold.\n"
-    },
-    "steps": [
-      {
-        "op": "toggle_mark",
-        "select": "bold",
-        "mark": "bold"
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "contains",
-        "text": "_old_",
-        "strength": "must"
-      },
-      {
-        "check": "contains",
-        "text": "_another_",
-        "strength": "must"
-      },
-      {
-        "check": "contains",
-        "text": "**bold**",
-        "strength": "must"
-      },
-      {
-        "check": "equivalent_to",
-        "markdown": "An *old* word and *another* one, make **bold**.\n",
         "strength": "must"
       }
     ]
@@ -186,52 +76,6 @@
       {
         "check": "equivalent_to",
         "markdown": "alpha\\\nbeta\n",
-        "strength": "must"
-      }
-    ]
-  },
-  {
-    "id": "T-STYLE-005",
-    "title": "A hard break in a document that uses two-space hard breaks",
-    "provenance": [
-      "A-STYLE-007",
-      "C-STYLE-006"
-    ],
-    "requirements": [
-      "F-6"
-    ],
-    "behaviours": [
-      "B10"
-    ],
-    "rationale": "The existing hard break is written with two trailing spaces, so the new one is too.",
-    "input": {
-      "text": "a  \nb\n\nalpha beta\n"
-    },
-    "steps": [
-      {
-        "op": "shift_enter",
-        "at": {
-          "before": "beta"
-        }
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "matches",
-        "regex": "alpha {2,3}\\nbeta\\n$",
-        "strength": "must"
-      },
-      {
-        "check": "not_contains",
-        "text": "\\",
-        "strength": "must"
-      },
-      {
-        "check": "equivalent_to",
-        "markdown": "a\\\nb\n\nalpha\\\nbeta\n",
         "strength": "must"
       }
     ]

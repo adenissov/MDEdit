@@ -52,60 +52,6 @@
     ]
   },
   {
-    "id": "T-TBL-002",
-    "title": "Cell edit in a compact unaligned table keeps it unaligned",
-    "provenance": [
-      "C-TBL-002"
-    ],
-    "requirements": [
-      "F-5",
-      "F-6"
-    ],
-    "behaviours": [
-      "B4",
-      "B10"
-    ],
-    "rationale": "B10 infers \"aligned or not\" per table. Catches re-padding the whole table to aligned columns.",
-    "input": {
-      "text": "|a|b|\n|-|-|\n|one|two|\n|three|four|\n"
-    },
-    "steps": [
-      {
-        "op": "cell_replace",
-        "cell": {
-          "table": 1,
-          "row": 3,
-          "col": 2
-        },
-        "select": "four",
-        "with": "forty"
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "bytes",
-        "text": "|a|b|\n|-|-|\n|one|two|\n|three|forty|\n",
-        "strength": "should"
-      },
-      {
-        "check": "unchanged_except",
-        "lines": [
-          4,
-          4
-        ],
-        "strength": "should"
-      },
-      {
-        "check": "equivalent_to",
-        "markdown": "| a | b |\n| - | - |\n| one | two |\n| three | forty |\n",
-        "strength": "must"
-      }
-    ]
-  },
-  {
     "id": "T-TBL-003",
     "title": "Cell replaced in a table without outer pipes and without alignment padding",
     "provenance": [
@@ -154,59 +100,6 @@
         "check": "equivalent_to",
         "markdown": "| a | b |\n|---|---|\n| x | 2 |\n",
         "strength": "must"
-      }
-    ]
-  },
-  {
-    "id": "T-TBL-004",
-    "title": "A pipe typed into a cell is escaped",
-    "provenance": [
-      "A-TBL-002",
-      "C-TBL-003"
-    ],
-    "requirements": [
-      "F-5",
-      "MD-5"
-    ],
-    "behaviours": [
-      "B13"
-    ],
-    "rationale": "Inside a table a literal \"|\" must be written \"\\|\", or the row gains a cell and the text is split.",
-    "input": {
-      "text": "| a | b |\n|---|---|\n| 1 | 2 |\n"
-    },
-    "steps": [
-      {
-        "op": "cell_replace",
-        "cell": {
-          "table": 1,
-          "row": 2,
-          "col": 2
-        },
-        "with": "x|y"
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "contains",
-        "text": "x\\|y",
-        "strength": "must"
-      },
-      {
-        "check": "equivalent_to",
-        "markdown": "| a | b |\n|---|---|\n| 1 | x\\|y |\n",
-        "strength": "must"
-      },
-      {
-        "check": "unchanged_except",
-        "lines": [
-          3,
-          3
-        ],
-        "strength": "should"
       }
     ]
   },
@@ -312,53 +205,6 @@
     ]
   },
   {
-    "id": "T-TBL-007",
-    "title": "Filling a cell that a short row does not have",
-    "provenance": [
-      "A-TBL-004"
-    ],
-    "requirements": [
-      "F-5"
-    ],
-    "behaviours": [
-      "B3",
-      "B5"
-    ],
-    "rationale": "The row has one cell where the table has three. Writing the third cell requires writing the missing second one; otherwise the text lands in column 2.",
-    "input": {
-      "text": "| a | b | c |\n|---|---|---|\n| 1 |\n| 4 | 5 | 6 |\n"
-    },
-    "steps": [
-      {
-        "op": "cell_replace",
-        "cell": {
-          "table": 1,
-          "row": 2,
-          "col": 3
-        },
-        "with": "z"
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "equivalent_to",
-        "markdown": "| a | b | c |\n|---|---|---|\n| 1 |  | z |\n| 4 | 5 | 6 |\n",
-        "strength": "must"
-      },
-      {
-        "check": "unchanged_except",
-        "lines": [
-          3,
-          3
-        ],
-        "strength": "should"
-      }
-    ]
-  },
-  {
     "id": "T-TBL-008",
     "title": "Inserting a column in a table where one row has an extra, invisible cell",
     "provenance": [
@@ -436,54 +282,6 @@
           3
         ],
         "strength": "should"
-      }
-    ]
-  },
-  {
-    "id": "T-TBL-010",
-    "title": "Body row deleted from a table",
-    "provenance": [
-      "C-TBL-005"
-    ],
-    "requirements": [
-      "F-5",
-      "CMD-14"
-    ],
-    "behaviours": [
-      "B2"
-    ],
-    "rationale": "Catches deletion of the wrong row (row 1 is the header).",
-    "input": {
-      "text": "| A | B |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n| 5 | 6 |\n"
-    },
-    "steps": [
-      {
-        "op": "table_delete_row",
-        "table": 1,
-        "row": 3
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "equivalent_to",
-        "markdown": "| A | B |\n|---|---|\n| 1 | 2 |\n| 5 | 6 |\n",
-        "strength": "must"
-      },
-      {
-        "check": "unchanged_except",
-        "lines": [
-          4,
-          4
-        ],
-        "strength": "should"
-      },
-      {
-        "check": "not_contains",
-        "text": "| 3 | 4 |",
-        "strength": "must"
       }
     ]
   },
@@ -1275,75 +1073,6 @@
       {
         "check": "matches",
         "regex": "^Key \\| Value\\n--- \\| -----\\na   \\| 1\\n",
-        "strength": "should"
-      }
-    ]
-  },
-  {
-    "id": "T-TBL-026",
-    "title": "A new row follows the style of its own table: no outer pipes, no padding",
-    "provenance": [
-      "A-TBL-016"
-    ],
-    "requirements": [
-      "F-6",
-      "F-5",
-      "CMD-14"
-    ],
-    "behaviours": [
-      "B10",
-      "B3"
-    ],
-    "rationale": "Table style is inferred per table. The existing rows keep their bytes.",
-    "input": {
-      "text": "a|b\n-|-\n1|2\n"
-    },
-    "steps": [
-      {
-        "op": "table_insert_row",
-        "table": 1,
-        "row": 2,
-        "where": "below"
-      },
-      {
-        "op": "cell_replace",
-        "cell": {
-          "table": 1,
-          "row": 3,
-          "col": 1
-        },
-        "with": "x"
-      },
-      {
-        "op": "cell_replace",
-        "cell": {
-          "table": 1,
-          "row": 3,
-          "col": 2
-        },
-        "with": "y"
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "equivalent_to",
-        "markdown": "| a | b |\n|---|---|\n| 1 | 2 |\n| x | y |\n",
-        "strength": "must"
-      },
-      {
-        "check": "matches",
-        "regex": "\\nx\\|y\\n$",
-        "strength": "must"
-      },
-      {
-        "check": "unchanged_except",
-        "lines": [
-          3,
-          3
-        ],
         "strength": "should"
       }
     ]

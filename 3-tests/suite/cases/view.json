@@ -204,62 +204,6 @@
     ]
   },
   {
-    "id": "T-VIEW-005",
-    "title": "Two undos in formatted view: the raw-view visit, then the earlier formatted edit",
-    "provenance": [
-      "A-VIEW-004"
-    ],
-    "requirements": [
-      "V-5",
-      "F-5",
-      "CMD-10"
-    ],
-    "behaviours": [
-      "B20",
-      "B1"
-    ],
-    "rationale": "The second undo reaches the formatted view's own earlier step. The document is back to its original content and saves byte-identical.",
-    "input": {
-      "text": "one\n\ntwo\n\nthree\n"
-    },
-    "steps": [
-      {
-        "op": "replace",
-        "select": "one",
-        "with": "ONE"
-      },
-      {
-        "op": "switch_view"
-      },
-      {
-        "op": "raw_replace",
-        "find": "two",
-        "with": "TWO"
-      },
-      {
-        "op": "raw_replace",
-        "find": "three",
-        "with": "THREE"
-      },
-      {
-        "op": "switch_view"
-      },
-      {
-        "op": "undo",
-        "count": 2
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "bytes_equal_input",
-        "strength": "must"
-      }
-    ]
-  },
-  {
     "id": "T-VIEW-006",
     "title": "Redo restores the whole raw-view visit as one step",
     "provenance": [
@@ -327,64 +271,6 @@
       {
         "check": "contains",
         "text": "THREE",
-        "strength": "must"
-      }
-    ]
-  },
-  {
-    "id": "T-VIEW-007",
-    "title": "Back in raw view, one undo removes all edits of the formatted-view visit",
-    "provenance": [
-      "A-VIEW-006"
-    ],
-    "requirements": [
-      "V-5",
-      "CMD-1",
-      "CMD-10"
-    ],
-    "behaviours": [
-      "B20"
-    ],
-    "rationale": "The mirror case: a text edit and a formatting change made in formatted view are one undo step in raw view, and the raw text returns exactly to its earlier state.",
-    "input": {
-      "text": "one\n\ntwo\n\nthree\n"
-    },
-    "steps": [
-      {
-        "op": "switch_view"
-      },
-      {
-        "op": "raw_replace",
-        "find": "one",
-        "with": "ONE"
-      },
-      {
-        "op": "switch_view"
-      },
-      {
-        "op": "replace",
-        "select": "two",
-        "with": "TWO"
-      },
-      {
-        "op": "toggle_mark",
-        "select": "three",
-        "mark": "bold"
-      },
-      {
-        "op": "switch_view"
-      },
-      {
-        "op": "undo"
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "bytes",
-        "text": "ONE\n\ntwo\n\nthree\n",
         "strength": "must"
       }
     ]

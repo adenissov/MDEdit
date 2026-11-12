@@ -102,59 +102,6 @@
     ]
   },
   {
-    "id": "T-EOL-003",
-    "title": "Mixed file, LF dominant: the CRLF line stays CRLF and new lines are LF",
-    "provenance": [
-      "C-EOL-003"
-    ],
-    "requirements": [
-      "F-4"
-    ],
-    "behaviours": [
-      "B7"
-    ],
-    "rationale": "F-4: in a mixed file untouched lines keep theirs and new lines use the dominant style.",
-    "input": {
-      "text": "A\r\n\nB\n\nC\n"
-    },
-    "steps": [
-      {
-        "op": "insert_block",
-        "after": {
-          "containing": "C",
-          "kind": "paragraph"
-        },
-        "block": {
-          "kind": "paragraph",
-          "text": "New."
-        }
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "bytes",
-        "text": "A\r\n\nB\n\nC\n\nNew.\n",
-        "strength": "should"
-      },
-      {
-        "check": "line_endings",
-        "sequence": [
-          "CRLF",
-          "LF",
-          "LF",
-          "LF",
-          "LF",
-          "LF",
-          "LF"
-        ],
-        "strength": "must"
-      }
-    ]
-  },
-  {
     "id": "T-EOL-004",
     "title": "Mixed file, CRLF dominant: the LF line stays LF and new lines are CRLF",
     "provenance": [
@@ -697,50 +644,6 @@
     ]
   },
   {
-    "id": "T-EOL-014",
-    "title": "Convert to LF where the file holds \"\\r\\r\\n\"",
-    "provenance": [
-      "A-EOL-005"
-    ],
-    "requirements": [
-      "F-4"
-    ],
-    "behaviours": [
-      "B7"
-    ],
-    "rationale": "\"\\r\\r\\n\" is a lone CR and a CRLF: two line endings. Replacing \"\\r\\n\" by \"\\n\" and stopping there leaves a CR behind.",
-    "input": {
-      "text": "a\r\r\nb\nc\rd"
-    },
-    "steps": [
-      {
-        "op": "convert_eol",
-        "to": "LF"
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "bytes",
-        "text": "a\n\nb\nc\nd",
-        "strength": "must"
-      },
-      {
-        "check": "line_endings",
-        "sequence": [
-          "LF",
-          "LF",
-          "LF",
-          "LF",
-          "none"
-        ],
-        "strength": "must"
-      }
-    ]
-  },
-  {
     "id": "T-EOL-015",
     "title": "Convert to CRLF where the file holds lone CR, LF, CRLF and \"\\n\\r\"",
     "provenance": [
@@ -837,66 +740,6 @@
           "CRLF",
           "CRLF",
           "CRLF"
-        ],
-        "strength": "must"
-      }
-    ]
-  },
-  {
-    "id": "T-EOL-017",
-    "title": "After converting a CRLF file to LF, new lines use LF",
-    "provenance": [
-      "A-EOL-007"
-    ],
-    "requirements": [
-      "F-4"
-    ],
-    "behaviours": [
-      "B7"
-    ],
-    "rationale": "The dominant ending must be recomputed after the conversion, not remembered from the time the file was opened.",
-    "input": {
-      "text": "a\r\n\r\nb\r\n"
-    },
-    "steps": [
-      {
-        "op": "convert_eol",
-        "to": "LF"
-      },
-      {
-        "op": "insert_block",
-        "after": {
-          "containing": "b",
-          "kind": "paragraph"
-        },
-        "block": {
-          "kind": "paragraph",
-          "text": "X"
-        }
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "matches",
-        "regex": "^[^\\r]*$",
-        "strength": "must"
-      },
-      {
-        "check": "bytes",
-        "text": "a\n\nb\n\nX\n",
-        "strength": "should"
-      },
-      {
-        "check": "line_endings",
-        "sequence": [
-          "LF",
-          "LF",
-          "LF",
-          "LF",
-          "LF"
         ],
         "strength": "must"
       }
@@ -1024,54 +867,6 @@
     ]
   },
   {
-    "id": "T-EOL-020",
-    "title": "Enter pressed in raw view in an LF-dominant file with one CRLF",
-    "provenance": [
-      "A-EOL-010"
-    ],
-    "requirements": [
-      "F-4",
-      "V-5"
-    ],
-    "behaviours": [
-      "B7"
-    ],
-    "rationale": "The raw editor component has its own idea of the line separator. The typed line break is LF (dominant) and the existing CRLF stays.",
-    "input": {
-      "text": "a\nb\nc\r\n"
-    },
-    "steps": [
-      {
-        "op": "switch_view"
-      },
-      {
-        "op": "raw_replace",
-        "find": "b",
-        "with": "b1\nb2"
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "bytes",
-        "text": "a\nb1\nb2\nc\r\n",
-        "strength": "must"
-      },
-      {
-        "check": "line_endings",
-        "sequence": [
-          "LF",
-          "LF",
-          "LF",
-          "CRLF"
-        ],
-        "strength": "must"
-      }
-    ]
-  },
-  {
     "id": "T-EOL-021",
     "title": "Joining two lines in raw view in a CRLF file",
     "provenance": [
@@ -1105,52 +900,6 @@
       {
         "check": "bytes",
         "text": "one two\r\nthree\r\n",
-        "strength": "must"
-      }
-    ]
-  },
-  {
-    "id": "T-EOL-022",
-    "title": "Enter inside the only line of a file that has no line ending at all",
-    "provenance": [
-      "A-EOL-012"
-    ],
-    "requirements": [
-      "F-4"
-    ],
-    "behaviours": [
-      "B7",
-      "B8"
-    ],
-    "rationale": "B7 (v1.2, Q1): a file with no line ending at all is a 0-0-0 tie, so the new endings are CRLF. B8: the file still ends without a line ending. A trailing space after \"one\" is accepted (Q25).",
-    "input": {
-      "text": "one two"
-    },
-    "steps": [
-      {
-        "op": "enter",
-        "at": {
-          "before": "two"
-        }
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "equivalent_to",
-        "markdown": "one\n\ntwo\n",
-        "strength": "must"
-      },
-      {
-        "check": "matches",
-        "regex": "^one ?\\r\\n\\r\\ntwo$",
-        "strength": "must"
-      },
-      {
-        "check": "matches",
-        "regex": "two$",
         "strength": "must"
       }
     ]

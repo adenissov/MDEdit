@@ -31,8 +31,27 @@ fn suite_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../3-tests/suite")
 }
 
+/// The hidden cases of the core contest (PROCESS.md §2). Git-ignored, so it
+/// exists only in the coordinator's checkout, never in a coder's worktree.
+fn holdout_dir() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../3-tests/holdout")
+}
+
+fn suite_dirs() -> Vec<PathBuf> {
+    let mut v = vec![suite_dir()];
+    if holdout_dir().join("cases").is_dir() {
+        v.push(holdout_dir());
+    }
+    v
+}
+
+/// (cases, must checks, should checks) expected for the sets that are present.
+fn expected_counts() -> (usize, usize, usize) {
+    if holdout_dir().join("cases").is_dir() { (408, 824, 179) } else { (326, 631, 155) }
+}
+
 fn load_suite() -> Vec<Case> {
-    let l = case::load_sets(&[suite_dir()]).expect("suite folder");
+    let l = case::load_sets(&suite_dirs()).expect("suite folder");
     assert!(l.errors.is_empty(), "case load errors: {:?}", l.errors);
     l.cases
 }
@@ -58,10 +77,11 @@ fn must_failures(r: &CaseReport) -> Vec<(usize, String, String)> {
 #[test]
 fn suite_loads_408_cases() {
     let cases = load_suite();
-    assert_eq!(cases.len(), 408);
+    let (n, m, s) = expected_counts();
+    assert_eq!(cases.len(), n);
     let must: usize = cases.iter().map(|c| c.expect.iter().filter(|e| e.strength == Strength::Must).count()).sum();
     let should: usize = cases.iter().map(|c| c.expect.iter().filter(|e| e.strength == Strength::Should).count()).sum();
-    assert_eq!((must, should), (824, 179), "suite README: 824 must, 179 should");
+    assert_eq!((must, should), (m, s), "must and should check counts");
 }
 
 /// The central consistency test: for every case with a `bytes` check, the
@@ -96,7 +116,8 @@ fn replay_expected_bytes_pass_their_own_must_checks() {
     }
     let found: Vec<(&str, usize)> = inconsistent.iter().map(|(a, b, _, _)| (a.as_str(), *b)).collect();
     assert_eq!(found, KNOWN_INCONSISTENT, "cases whose own bytes fail their own must checks");
-    assert!(tested >= 140, "only {tested} cases replayed");
+    let min = if suite_dirs().len() > 1 { 140 } else { 110 };
+    assert!(tested >= min, "only {tested} cases replayed");
 }
 
 /// Cases with only `bytes_equal_input`: the input bytes pass every must check.
@@ -237,7 +258,8 @@ fn parse_ranges(v: &serde_json::Value) -> Vec<(usize, usize)> {
 fn replay_through_the_protocol_matches_in_process() {
     let cases = load_suite();
     let exe = env!("CARGO_BIN_EXE_mdedit-test-runner");
-    let cmd = format!("\"{exe}\" replay-driver --cases \"{}\"", suite_dir().display());
+    let dirs: Vec<String> = suite_dirs().iter().map(|d| format!("--cases \"{}\"", d.display())).collect();
+    let cmd = format!("\"{exe}\" replay-driver {}", dirs.join(" "));
     let mut d = ProcessDriver::new(&cmd, Duration::from_secs(60)).unwrap();
     let reps = report::run_cases(&mut d, &cases, Duration::from_secs(60), |_| {});
     let mut differ = Vec::new();
@@ -275,24 +297,22 @@ fn stub_exe() -> PathBuf {
 fn stub_driver_end_to_end() {
     let exe = PathBuf::from(env!("CARGO_BIN_EXE_mdedit-test-runner"));
     let report_path = std::env::temp_dir().join(format!("mdedit-runner-stub-{}.json", std::process::id()));
-    let out = std::process::Command::new(&exe)
-        .arg("--driver")
-        .arg(format!("\"{}\"", stub_exe().display()))
-        .arg("--cases")
-        .arg(suite_dir())
-        .arg("--report")
-        .arg(&report_path)
-        .output()
-        .unwrap();
+    let mut cmd = std::process::Command::new(&exe);
+    cmd.arg("--driver").arg(format!("\"{}\"", stub_exe().display()));
+    for d in suite_dirs() {
+        cmd.arg("--cases").arg(d);
+    }
+    let out = cmd.arg("--report").arg(&report_path).output().unwrap();
     assert_eq!(out.status.code(), Some(1), "stderr: {}", String::from_utf8_lossy(&out.stderr));
     let rep: serde_json::Value = serde_json::from_slice(&std::fs::read(&report_path).unwrap()).unwrap();
     let _ = std::fs::remove_file(&report_path);
     let cases = rep["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 408);
+    let (n, m, _) = expected_counts();
+    assert_eq!(cases.len(), n);
     assert!(cases.iter().all(|c| c["passed"] == false && c["error"].as_str().unwrap().contains("not implemented")));
-    assert_eq!(rep["summary"]["total"]["cases"], 408);
-    assert_eq!(rep["summary"]["total"]["failed"], 408);
-    assert_eq!(rep["summary"]["total"]["must_failures"], 824);
+    assert_eq!(rep["summary"]["total"]["cases"], n);
+    assert_eq!(rep["summary"]["total"]["failed"], n);
+    assert_eq!(rep["summary"]["total"]["must_failures"], m);
     assert_eq!(rep["driver"]["process_starts"], 1);
     assert_eq!(rep["driver"]["name"], "stub");
 }

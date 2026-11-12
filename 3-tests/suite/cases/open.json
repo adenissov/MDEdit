@@ -34,32 +34,6 @@
     ]
   },
   {
-    "id": "T-OPEN-002",
-    "title": "CRLF-only file is detected as CRLF and not mixed",
-    "provenance": [
-      "C-OPEN-002"
-    ],
-    "requirements": [
-      "F-4"
-    ],
-    "behaviours": [
-      "B7"
-    ],
-    "rationale": "Windows files are the default case for this editor; a detector that counts the LF inside CRLF as a separate LF would report the file as mixed.",
-    "input": {
-      "text": "# Notes\r\n\r\nLine one.\r\nLine two.\r\n"
-    },
-    "steps": [],
-    "expect": [
-      {
-        "check": "detected",
-        "eol": "CRLF",
-        "mixed_eol": false,
-        "strength": "must"
-      }
-    ]
-  },
-  {
     "id": "T-OPEN-003",
     "title": "Mixed endings with a tie between LF and CRLF resolve to CRLF",
     "provenance": [
@@ -106,32 +80,6 @@
       {
         "check": "detected",
         "eol": "CR",
-        "mixed_eol": true,
-        "strength": "must"
-      }
-    ]
-  },
-  {
-    "id": "T-OPEN-005",
-    "title": "Line-ending detection: \"\\r\\r\\n\" is a lone CR followed by a CRLF",
-    "provenance": [
-      "A-OPEN-021"
-    ],
-    "requirements": [
-      "F-4"
-    ],
-    "behaviours": [
-      "B7"
-    ],
-    "rationale": "Two CR, two CRLF and one LF: CR and CRLF tie, so the dominant ending is CRLF. A detector that counts \"\\r\" and \"\\n\" separately gets different totals.",
-    "input": {
-      "text": "a\r\r\nb\r\r\nc\n"
-    },
-    "steps": [],
-    "expect": [
-      {
-        "check": "detected",
-        "eol": "CRLF",
         "mixed_eol": true,
         "strength": "must"
       }
@@ -266,35 +214,6 @@
         "outline": [
           "front_matter",
           "paragraph"
-        ],
-        "strength": "must"
-      }
-    ]
-  },
-  {
-    "id": "T-OPEN-010",
-    "title": "A \"---\" pair after a leading blank line is not front matter",
-    "provenance": [
-      "A-OPEN-002",
-      "C-OPEN-008"
-    ],
-    "requirements": [
-      "MD-3"
-    ],
-    "behaviours": [
-      "B14"
-    ],
-    "rationale": "Front matter exists only at byte 0. Here the first line is empty, so the file is a thematic break followed by a Setext heading; treating it as front matter hides a heading from the user.",
-    "input": {
-      "text": "\n---\ntitle: x\n---\n"
-    },
-    "steps": [],
-    "expect": [
-      {
-        "check": "blocks",
-        "outline": [
-          "hr",
-          "heading:2"
         ],
         "strength": "must"
       }
@@ -454,38 +373,6 @@
     ]
   },
   {
-    "id": "T-OPEN-016",
-    "title": "All five alert types are recognized at top level",
-    "provenance": [
-      "A-OPEN-008",
-      "C-OPEN-010"
-    ],
-    "requirements": [
-      "MD-7"
-    ],
-    "behaviours": [
-      "B15"
-    ],
-    "rationale": "Each of the five GitHub types must be classified as an alert of that type, not as a plain quote.",
-    "input": {
-      "text": "> [!NOTE]\n> a\n\n> [!TIP]\n> b\n\n> [!IMPORTANT]\n> c\n\n> [!WARNING]\n> d\n\n> [!CAUTION]\n> e\n"
-    },
-    "steps": [],
-    "expect": [
-      {
-        "check": "blocks",
-        "outline": [
-          "alert:note",
-          "alert:tip",
-          "alert:important",
-          "alert:warning",
-          "alert:caution"
-        ],
-        "strength": "must"
-      }
-    ]
-  },
-  {
     "id": "T-OPEN-017",
     "title": "Quotes that look like alerts but are not: unknown type, marker not on the first line, nested, inside a list",
     "provenance": [
@@ -600,36 +487,6 @@
         "outline": [
           "html",
           "paragraph",
-          "html",
-          "html",
-          "paragraph"
-        ],
-        "strength": "must"
-      }
-    ]
-  },
-  {
-    "id": "T-OPEN-021",
-    "title": "An HTML block ends at a blank line; an HTML comment does not",
-    "provenance": [
-      "A-OPEN-012"
-    ],
-    "requirements": [
-      "MD-4"
-    ],
-    "behaviours": [
-      "B18"
-    ],
-    "rationale": "\"<div>\" starts a block that ends at the blank line, so \"</div>\" is a second HTML block. A comment runs across blank lines to \"-->\", and the line after it is a paragraph.",
-    "input": {
-      "text": "<div>\ntext\n\n</div>\n\n<!-- c\n\nwith blank -->\npara\n"
-    },
-    "steps": [],
-    "expect": [
-      {
-        "check": "blocks",
-        "outline": [
-          "html",
           "html",
           "html",
           "paragraph"
@@ -813,45 +670,6 @@
           "paragraph",
           "paragraph"
         ],
-        "strength": "must"
-      }
-    ]
-  },
-  {
-    "id": "T-OPEN-028",
-    "title": "A file of exactly 2 MiB (2,097,152 bytes) opens in formatted view and saves unchanged",
-    "provenance": [
-      "C-OPEN-019"
-    ],
-    "requirements": [
-      "F-10",
-      "V-1",
-      "F-5"
-    ],
-    "behaviours": [
-      "B19",
-      "B1"
-    ],
-    "rationale": "B19 (v1.1): only files of more than 2,097,152 bytes open in raw view. Catches a decimal 2,000,000 threshold and a \">=\" comparison, which the 1.9 MB fixture of C-OPEN-019 could not catch.",
-    "input": {
-      "file": "fixtures/large-2mib.md"
-    },
-    "steps": [
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "detected",
-        "view": "formatted",
-        "encoding": "utf-8",
-        "bom": false,
-        "eol": "LF",
-        "strength": "must"
-      },
-      {
-        "check": "bytes_equal_input",
         "strength": "must"
       }
     ]

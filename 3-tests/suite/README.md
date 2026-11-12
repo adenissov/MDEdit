@@ -2,6 +2,8 @@
 
 Merged by the judge on 2026-11-12 from the conformance set (`../conformance/`, 250 cases) and the adversarial set (`../adversarial/`, 250 cases), converted to **TEST-CONTRACT v1.1**, and brought to **TEST-CONTRACT v1.2** on the same day, when the product owner accepted all 26 recommendations of the judgement (`../../1-requirements/Interview3.txt`). The judgement, with every change, is in `../TEST-JUDGEMENT.md`; §10 there lists what the answers changed in this suite.
 
+> **Core contest holdout (2026-11-12).** 82 of the 408 cases (20 %, stratified by area, seed 20261112; none of the 21 cases a do-nothing save passes) were moved to `3-tests/holdout/`, which is git-ignored and used only by the contest judge (PROCESS.md §2). This folder now holds the other 326 cases (631 must, 155 should checks). The counts and coverage tables below describe all 408.
+
 ## Contents
 
 | Path | Content |

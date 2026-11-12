@@ -271,51 +271,6 @@
     ]
   },
   {
-    "id": "T-LIST-007",
-    "title": "A new item uses the marker of its own list, not the majority marker of the document",
-    "provenance": [
-      "A-LIST-003"
-    ],
-    "requirements": [
-      "F-5",
-      "F-6"
-    ],
-    "behaviours": [
-      "B10",
-      "B11"
-    ],
-    "rationale": "Most lists use \"*\", but this list uses \"-\". A new item written with \"*\" would not join this list, and it would run into the \"*\" list below.",
-    "input": {
-      "text": "- a x\n\n* b\n* c\n* d\n"
-    },
-    "steps": [
-      {
-        "op": "enter",
-        "at": {
-          "before": "x"
-        }
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "equivalent_to",
-        "markdown": "- a\n- x\n\n* b\n* c\n* d\n",
-        "strength": "must"
-      },
-      {
-        "check": "unchanged_except",
-        "lines": [
-          1,
-          2
-        ],
-        "strength": "must"
-      }
-    ]
-  },
-  {
     "id": "T-LIST-008",
     "title": "Indenting the second bullet nests it under the first, at the parent content column",
     "provenance": [
@@ -723,92 +678,6 @@
     ]
   },
   {
-    "id": "T-LIST-017",
-    "title": "Paragraph wrapped in a numbered list becomes \"1. text\"",
-    "provenance": [
-      "C-LIST-010"
-    ],
-    "requirements": [
-      "F-6",
-      "CMD-6"
-    ],
-    "behaviours": [
-      "B10"
-    ],
-    "rationale": "Default ordered delimiter \".\" and start 1.",
-    "input": {
-      "text": "First step.\n"
-    },
-    "steps": [
-      {
-        "op": "wrap",
-        "block": {
-          "containing": "First step",
-          "kind": "paragraph"
-        },
-        "in": "ordered_list"
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "bytes",
-        "text": "1. First step.\n",
-        "strength": "should"
-      },
-      {
-        "check": "equivalent_to",
-        "markdown": "1. First step.\n",
-        "strength": "must"
-      }
-    ]
-  },
-  {
-    "id": "T-LIST-018",
-    "title": "Paragraph wrapped in a bullet list with no list evidence becomes \"- text\"",
-    "provenance": [
-      "C-LIST-011"
-    ],
-    "requirements": [
-      "F-6",
-      "CMD-6"
-    ],
-    "behaviours": [
-      "B10"
-    ],
-    "rationale": "Default bullet \"-\" and marker plus one space.",
-    "input": {
-      "text": "# Points\n\nPoint.\n"
-    },
-    "steps": [
-      {
-        "op": "wrap",
-        "block": {
-          "containing": "Point.",
-          "kind": "paragraph"
-        },
-        "in": "bullet_list"
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "bytes",
-        "text": "# Points\n\n- Point.\n",
-        "strength": "should"
-      },
-      {
-        "check": "equivalent_to",
-        "markdown": "# Points\n\n- Point.\n",
-        "strength": "must"
-      }
-    ]
-  },
-  {
     "id": "T-LIST-019",
     "title": "Wrapping the paragraph \"[ ] todo\" in a bullet list must not create a task item",
     "provenance": [
@@ -946,54 +815,6 @@
     ]
   },
   {
-    "id": "T-LIST-022",
-    "title": "Text edited in the item after a list item that contains a fenced code block",
-    "provenance": [
-      "C-LIST-016"
-    ],
-    "requirements": [
-      "F-5"
-    ],
-    "behaviours": [
-      "B3",
-      "B4"
-    ],
-    "rationale": "B3: the sibling item with its indented fence keeps its bytes.",
-    "input": {
-      "text": "1. Run:\n\n   ```sh\n   make all\n   ```\n\n2. Check output.\n"
-    },
-    "steps": [
-      {
-        "op": "replace",
-        "select": "Check",
-        "with": "Inspect"
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "bytes",
-        "text": "1. Run:\n\n   ```sh\n   make all\n   ```\n\n2. Inspect output.\n",
-        "strength": "should"
-      },
-      {
-        "check": "unchanged_except",
-        "lines": [
-          7,
-          7
-        ],
-        "strength": "should"
-      },
-      {
-        "check": "equivalent_to",
-        "markdown": "1. Run:\n\n   ```sh\n   make all\n   ```\n\n2. Inspect output.\n",
-        "strength": "must"
-      }
-    ]
-  },
-  {
     "id": "T-LIST-023",
     "title": "Word replaced in an item while a sibling item has a lazy continuation line",
     "provenance": [
@@ -1121,54 +942,6 @@
           2,
           2
         ],
-        "strength": "should"
-      }
-    ]
-  },
-  {
-    "id": "T-LIST-026",
-    "title": "Deleting the middle item of a loose list with irregular sibling spacing",
-    "provenance": [
-      "A-LIST-018",
-      "C-LIST-013"
-    ],
-    "requirements": [
-      "F-5"
-    ],
-    "behaviours": [
-      "B3",
-      "B2"
-    ],
-    "rationale": "The remaining items keep their own marker spacing, and the list stays loose and stays one list.",
-    "input": {
-      "text": "-  a\n\n-  b\n\n\n-   c\n"
-    },
-    "steps": [
-      {
-        "op": "delete_block",
-        "block": {
-          "containing": "b",
-          "kind": "list_item"
-        }
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "equivalent_to",
-        "markdown": "- a\n\n- c\n",
-        "strength": "must"
-      },
-      {
-        "check": "contains",
-        "text": "-   c\n",
-        "strength": "should"
-      },
-      {
-        "check": "contains",
-        "text": "-  a\n",
         "strength": "should"
       }
     ]
@@ -1304,59 +1077,6 @@
     ]
   },
   {
-    "id": "T-LIST-029",
-    "title": "A bullet list inserted between a \"-\" list and a \"*\" list needs the third marker",
-    "provenance": [
-      "A-LIST-017"
-    ],
-    "requirements": [
-      "F-5",
-      "F-6",
-      "CMD-6"
-    ],
-    "behaviours": [
-      "B11"
-    ],
-    "rationale": "Both \"-\" and \"*\" are taken by the neighbours. Only \"+\" keeps three lists apart; the simple \"- then *\" rule merges the new list with the one below.",
-    "input": {
-      "text": "- a\n\n* b\n"
-    },
-    "steps": [
-      {
-        "op": "insert_block",
-        "after": {
-          "containing": "a",
-          "kind": "list"
-        },
-        "block": {
-          "kind": "list",
-          "style": "bullet",
-          "items": [
-            "x"
-          ]
-        }
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "equivalent_to",
-        "markdown": "- a\n\n+ x\n\n* b\n",
-        "strength": "must"
-      },
-      {
-        "check": "unchanged_except",
-        "lines": [
-          2,
-          2
-        ],
-        "strength": "must"
-      }
-    ]
-  },
-  {
     "id": "T-LIST-030",
     "title": "An ordered list inserted in a document whose lists are numbered with ones and use \")\"",
     "provenance": [
@@ -1463,50 +1183,6 @@
       {
         "check": "equivalent_to",
         "markdown": "Todo:\n\n- [ ] Write tests\n- [ ] Fix bugs\n",
-        "strength": "must"
-      }
-    ]
-  },
-  {
-    "id": "T-LIST-032",
-    "title": "Whole list deleted: the paragraphs around it keep their bytes",
-    "provenance": [
-      "C-LIST-018"
-    ],
-    "requirements": [
-      "F-5"
-    ],
-    "behaviours": [
-      "B2"
-    ],
-    "rationale": "Catches a deletion that leaves an empty list item or removes a neighbour.",
-    "input": {
-      "text": "Intro.\n\n- a\n- b\n\nOutro.\n"
-    },
-    "steps": [
-      {
-        "op": "delete_block",
-        "block": {
-          "containing": "a",
-          "kind": "list"
-        }
-      },
-      {
-        "op": "save"
-      }
-    ],
-    "expect": [
-      {
-        "check": "equivalent_to",
-        "markdown": "Intro.\n\nOutro.\n",
-        "strength": "must"
-      },
-      {
-        "check": "unchanged_except",
-        "lines": [
-          2,
-          5
-        ],
         "strength": "must"
       }
     ]
