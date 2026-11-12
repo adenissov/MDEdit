@@ -1,9 +1,8 @@
 //! MDEdit document core (ARCHITECTURE §3.2, §4, §7.2).
 //!
-//! Skeleton only (milestone 0). The module layout follows §7.1; the service
-//! surface below has the signatures of §7.2 and is not implemented. The types
-//! that §7.2 uses but does not define are empty placeholders: their content is
-//! the implementer's choice (§3.2 describes the intended shape).
+//! Pure library: no OS calls, no Tauri types. The service surface is the list of
+//! functions at the end of this file; `session` adds the pure part of a document
+//! session (what `DocSession` in the application and the CLI emit server share).
 
 pub mod arena;
 pub mod emit;
@@ -12,9 +11,14 @@ pub mod guard;
 pub mod model;
 pub mod parse;
 pub mod posmap;
+pub mod session;
 pub mod text;
 
 use std::sync::Arc;
+
+pub use arena::{Generation, SliceArena};
+pub use model::doc::{Attrs, DocNode, Mark};
+pub use posmap::{DocProbe, TextProbe};
 
 // ---- Types named by §7.2 -------------------------------------------------
 
@@ -24,18 +28,21 @@ pub struct Decoded {
     pub lossy: bool,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub enum EncodingSpec {
     Utf8 { bom: bool },
     Utf16 { big_endian: bool, bom: bool },
     Legacy(&'static encoding_rs::Encoding),
 }
 
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum Eol {
     Lf,
     CrLf,
     Cr,
 }
 
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum EolPolicy {
     Preserve,
     Force(Eol),
@@ -49,15 +56,30 @@ pub enum Snapshot {
     Text { text: String, eol_exceptions: Vec<(u32, Eol)> },
 }
 
-/// DeltaNode mirrors DocNode, children are Delta.
+/// The document as the webview sends it: pristine subtrees are `Keep`, the rest mirrors `DocNode`.
+#[derive(Clone, Debug)]
 pub enum Delta {
     Keep { sid: Sid },
     Node(DeltaNode),
 }
 
+/// Mirrors `DocNode`; children are `Delta`.
+#[derive(Clone, Debug, Default)]
+pub struct DeltaNode {
+    pub ty: String,
+    pub attrs: Attrs,
+    pub marks: Vec<Mark>,
+    pub text: Option<String>,
+    pub content: Vec<Delta>,
+}
+
 pub struct EmitOptions {
     pub eol: EolPolicy,
     pub probes: Vec<DocProbe>,
+    /// The file's dominant line ending (B7): every ending the emitter writes uses it.
+    pub dominant: Eol,
+    /// A new document that was never saved: it ends with one dominant line ending (B7, B8).
+    pub new_document: bool,
 }
 
 pub struct Emitted {
@@ -72,23 +94,40 @@ pub struct Emitted {
     pub passes: u8,
 }
 
-// ---- Placeholders for types §7.2 uses but does not define ----------------
-// Their fields are the implementer's choice (see §3.2).
-
-/// Block identity: `(gen << 22) | index` (§3.2).
+/// Block identity: `(gen << 22) | index` (§3.2). A hint, never an identity claim (§3.4).
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 pub struct Sid(pub u64);
 
-pub struct SliceArena {}
-pub struct Generation {}
-pub struct DeltaNode {}
-pub struct DocNode {}
-pub struct DocProbe {}
-pub struct TextProbe {}
-pub struct FidelityWarning {}
-pub struct RefDefTable {}
-/// Lists the characters the target encoding cannot represent.
-pub struct Unmappable {}
+impl Sid {
+    pub const INDEX_BITS: u32 = 22;
+    pub fn new(generation: u32, index: usize) -> Sid {
+        Sid(((generation as u64) << Self::INDEX_BITS) | index as u64)
+    }
+    pub fn generation(self) -> u32 {
+        (self.0 >> Self::INDEX_BITS) as u32
+    }
+    pub fn index(self) -> usize {
+        (self.0 & ((1 << Self::INDEX_BITS) - 1)) as usize
+    }
+}
+
+/// Something the saved text cannot express exactly (B6).
+#[derive(Clone, Debug, PartialEq)]
+pub struct FidelityWarning {
+    /// Child indexes from the document down to the block.
+    pub block_path: Vec<usize>,
+    pub reason: String,
+}
+
+/// Reference-link definitions of a document: normalized label -> (href, title).
+pub type RefDefTable = std::collections::HashMap<String, (String, String)>;
+
+/// Lists the characters the target encoding cannot represent, in order of first occurrence.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Unmappable {
+    pub chars: Vec<char>,
+}
+
 pub struct HtmlOptions {}
 pub struct RenderJob {}
 pub struct Rendered {}
@@ -97,64 +136,52 @@ pub trait ImageSource {}
 
 // ---- The whole service surface of the core (§7.2) ------------------------
 
-pub fn decode(
-    _bytes: &[u8],
-    _ansi: &'static encoding_rs::Encoding,
-    _forced: Option<EncodingSpec>,
-) -> Decoded {
-    todo!("milestone 1c: text::decode")
+pub fn decode(bytes: &[u8], ansi: &'static encoding_rs::Encoding, forced: Option<EncodingSpec>) -> Decoded {
+    text::decode::decode(bytes, ansi, forced)
 }
 
 /// `Unmappable` lists the characters.
-pub fn encode(_text: &str, _enc: &EncodingSpec) -> Result<Vec<u8>, Unmappable> {
-    todo!("milestone 1c: text::encode")
+pub fn encode(text: &str, enc: &EncodingSpec) -> Result<Vec<u8>, Unmappable> {
+    text::encode::encode(text, enc)
 }
 
-pub fn parse(_arena: &mut SliceArena, _text: Arc<str>) -> Arc<Generation> {
-    todo!("milestone 1c: parse")
+/// Parses `text` into a new generation and adds it to the arena.
+pub fn parse(arena: &mut SliceArena, text: Arc<str>) -> Arc<Generation> {
+    let generation = Arc::new(parse::parse_generation(arena.next_id(), text));
+    arena.adopt(generation.clone());
+    generation
 }
 
-/// emit + guard + escalation.
-pub fn emit(_arena: &mut SliceArena, _delta: &Delta, _opts: &EmitOptions) -> Emitted {
-    todo!("milestone 1c/3: emit")
+/// emit + guard + escalation. The returned generation is not in the arena until `SliceArena::adopt`.
+pub fn emit(arena: &mut SliceArena, delta: &Delta, opts: &EmitOptions) -> Emitted {
+    guard::escalate::emit_guarded(arena, delta, opts)
 }
 
 /// Raw-view text with its line endings.
-pub fn assemble(_text: &str, _exceptions: &[(u32, Eol)], _dominant: Eol) -> String {
-    todo!("milestone 4: assemble")
+pub fn assemble(text: &str, exceptions: &[(u32, Eol)], dominant: Eol) -> String {
+    text::eol::assemble(text, exceptions, dominant)
 }
 
-pub fn map_to_doc(_generation: &Generation, _probes: &[TextProbe]) -> Vec<DocProbe> {
-    todo!("milestone 4: posmap")
+pub fn map_to_doc(generation: &Generation, probes: &[TextProbe]) -> Vec<DocProbe> {
+    posmap::map_to_doc(generation, probes)
 }
 
-pub fn parse_fragment(_text: &str, _defs: &RefDefTable) -> Vec<DocNode> {
-    todo!("milestone 7: paste")
+/// Parses pasted or committed source into nodes (no sids).
+pub fn parse_fragment(text: &str, _defs: &RefDefTable) -> Vec<DocNode> {
+    let mut doc = parse::parse_generation(0, Arc::from(text)).doc;
+    doc.strip_sids();
+    doc.content
 }
 
 /// Delta with `$keep` expanded.
-pub fn expected_tree(_arena: &SliceArena, _delta: &Delta) -> DocNode {
-    todo!("milestone 3: guard")
+pub fn expected_tree(arena: &SliceArena, delta: &Delta) -> DocNode {
+    guard::expected_tree(arena, delta)
 }
 
 pub fn export_html_body(_doc: &DocNode, _opts: &HtmlOptions) -> (String, Vec<RenderJob>) {
     todo!("milestone 8: export")
 }
 
-pub fn export_docx(
-    _doc: &DocNode,
-    _rendered: &Rendered,
-    _images: &dyn ImageSource,
-    _page: &PageSetup,
-) -> Vec<u8> {
+pub fn export_docx(_doc: &DocNode, _rendered: &Rendered, _images: &dyn ImageSource, _page: &PageSetup) -> Vec<u8> {
     todo!("milestone 8: export")
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn skeleton_compiles() {
-        let sid = super::Sid(1 << 22);
-        assert_eq!(sid.0 >> 22, 1);
-    }
 }

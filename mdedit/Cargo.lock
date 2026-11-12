@@ -1915,7 +1915,9 @@ dependencies = [
 name = "mdedit-cli"
 version = "0.0.0"
 dependencies = [
+ "encoding_rs",
  "mdedit-core",
+ "serde_json",
 ]
 
 [[package]]
