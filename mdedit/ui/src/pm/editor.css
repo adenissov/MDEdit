@@ -1,0 +1,6 @@
+/* Formatted view (4-prototype/RESULTS.md, P1 decision 1): every top-level block of
+   the editor skips layout and paint while off screen. Mandatory for F-10 at 500 KB. */
+.ProseMirror > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1.5em;
+}
