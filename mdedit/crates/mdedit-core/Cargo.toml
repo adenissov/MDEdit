@@ -1,0 +1,23 @@
+[package]
+name = "mdedit-core"
+description = "MDEdit document core: decode, parse, emit, guard (pure Rust, no OS calls, no Tauri types)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+pulldown-cmark.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+encoding_rs.workspace = true
+codepage.workspace = true
+similar.workspace = true
+unicode-width.workspace = true
+smol_str.workspace = true
+ts-rs.workspace = true
+# Added with export (milestone 8): ammonia 4.2.4, docx-rs 0.4.22, image 0.25.10.
+
+[dev-dependencies]
+# Test oracles (ARCHITECTURE §13.2): comrak, insta, proptest. Added when the first tests need them.

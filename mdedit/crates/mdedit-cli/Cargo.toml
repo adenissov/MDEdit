@@ -1,0 +1,11 @@
+[package]
+name = "mdedit-cli"
+description = "MDEdit developer tool (not shipped): roundtrip, dump-slices, corpus runner, emit server (ARCHITECTURE §7.1)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+mdedit-core = { path = "../mdedit-core" }

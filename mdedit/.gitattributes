@@ -1,0 +1,3 @@
+# Exact-byte data: never let git convert line endings or encodings.
+corpus/** -text -diff
+crates/mdedit-test-runner/tests/data/** -text

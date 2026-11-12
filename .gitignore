@@ -22,3 +22,11 @@ Desktop.ini
 *.log
 .env
 .env.*
+
+# Measurement prototype (4-prototype): generated documents and Tauri-generated files
+4-prototype/docs/
+4-prototype/src-tauri/gen/
+
+# MDEdit application (mdedit/): Tauri-generated files and the regenerated C7 corpus
+mdedit/src-tauri/gen/
+mdedit/corpus/c7/

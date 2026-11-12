@@ -1,0 +1,3 @@
+# Static C runtime so that no Visual C++ redistributable is needed (ARCHITECTURE §12.4).
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]

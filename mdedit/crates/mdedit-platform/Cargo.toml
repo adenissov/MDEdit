@@ -1,0 +1,12 @@
+[package]
+name = "mdedit-platform"
+description = "MDEdit platform layer: trait Platform, Windows implementation, unsupported stub (ARCHITECTURE §12.6)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+encoding_rs.workspace = true
+# Windows implementation (milestone 9): windows 0.62, windows-registry 0.6, webview2-com 0.39.

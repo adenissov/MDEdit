@@ -1,0 +1,530 @@
+[
+  {
+    "file": "utf8-lf-final.md",
+    "bytes": 127,
+    "encoding": "utf8",
+    "eol": "lf",
+    "final_eol": true
+  },
+  {
+    "file": "utf8-lf-nofinal.md",
+    "bytes": 126,
+    "encoding": "utf8",
+    "eol": "lf",
+    "final_eol": false
+  },
+  {
+    "file": "utf8-crlf-final.md",
+    "bytes": 137,
+    "encoding": "utf8",
+    "eol": "crlf",
+    "final_eol": true
+  },
+  {
+    "file": "utf8-crlf-nofinal.md",
+    "bytes": 135,
+    "encoding": "utf8",
+    "eol": "crlf",
+    "final_eol": false
+  },
+  {
+    "file": "utf8-cr-final.md",
+    "bytes": 127,
+    "encoding": "utf8",
+    "eol": "cr",
+    "final_eol": true
+  },
+  {
+    "file": "utf8-cr-nofinal.md",
+    "bytes": 126,
+    "encoding": "utf8",
+    "eol": "cr",
+    "final_eol": false
+  },
+  {
+    "file": "utf8-mixed-final.md",
+    "bytes": 130,
+    "encoding": "utf8",
+    "eol": "mixed",
+    "final_eol": true
+  },
+  {
+    "file": "utf8-mixed-nofinal.md",
+    "bytes": 129,
+    "encoding": "utf8",
+    "eol": "mixed",
+    "final_eol": false
+  },
+  {
+    "file": "utf8-bom-lf-final.md",
+    "bytes": 130,
+    "encoding": "utf8-bom",
+    "eol": "lf",
+    "final_eol": true
+  },
+  {
+    "file": "utf8-bom-lf-nofinal.md",
+    "bytes": 129,
+    "encoding": "utf8-bom",
+    "eol": "lf",
+    "final_eol": false
+  },
+  {
+    "file": "utf8-bom-crlf-final.md",
+    "bytes": 140,
+    "encoding": "utf8-bom",
+    "eol": "crlf",
+    "final_eol": true
+  },
+  {
+    "file": "utf8-bom-crlf-nofinal.md",
+    "bytes": 138,
+    "encoding": "utf8-bom",
+    "eol": "crlf",
+    "final_eol": false
+  },
+  {
+    "file": "utf8-bom-cr-final.md",
+    "bytes": 130,
+    "encoding": "utf8-bom",
+    "eol": "cr",
+    "final_eol": true
+  },
+  {
+    "file": "utf8-bom-cr-nofinal.md",
+    "bytes": 129,
+    "encoding": "utf8-bom",
+    "eol": "cr",
+    "final_eol": false
+  },
+  {
+    "file": "utf8-bom-mixed-final.md",
+    "bytes": 133,
+    "encoding": "utf8-bom",
+    "eol": "mixed",
+    "final_eol": true
+  },
+  {
+    "file": "utf8-bom-mixed-nofinal.md",
+    "bytes": 132,
+    "encoding": "utf8-bom",
+    "eol": "mixed",
+    "final_eol": false
+  },
+  {
+    "file": "utf16le-lf-final.md",
+    "bytes": 230,
+    "encoding": "utf16le",
+    "eol": "lf",
+    "final_eol": true
+  },
+  {
+    "file": "utf16le-lf-nofinal.md",
+    "bytes": 228,
+    "encoding": "utf16le",
+    "eol": "lf",
+    "final_eol": false
+  },
+  {
+    "file": "utf16le-crlf-final.md",
+    "bytes": 250,
+    "encoding": "utf16le",
+    "eol": "crlf",
+    "final_eol": true
+  },
+  {
+    "file": "utf16le-crlf-nofinal.md",
+    "bytes": 246,
+    "encoding": "utf16le",
+    "eol": "crlf",
+    "final_eol": false
+  },
+  {
+    "file": "utf16le-cr-final.md",
+    "bytes": 230,
+    "encoding": "utf16le",
+    "eol": "cr",
+    "final_eol": true
+  },
+  {
+    "file": "utf16le-cr-nofinal.md",
+    "bytes": 228,
+    "encoding": "utf16le",
+    "eol": "cr",
+    "final_eol": false
+  },
+  {
+    "file": "utf16le-mixed-final.md",
+    "bytes": 236,
+    "encoding": "utf16le",
+    "eol": "mixed",
+    "final_eol": true
+  },
+  {
+    "file": "utf16le-mixed-nofinal.md",
+    "bytes": 234,
+    "encoding": "utf16le",
+    "eol": "mixed",
+    "final_eol": false
+  },
+  {
+    "file": "utf16le-bom-lf-final.md",
+    "bytes": 232,
+    "encoding": "utf16le-bom",
+    "eol": "lf",
+    "final_eol": true
+  },
+  {
+    "file": "utf16le-bom-lf-nofinal.md",
+    "bytes": 230,
+    "encoding": "utf16le-bom",
+    "eol": "lf",
+    "final_eol": false
+  },
+  {
+    "file": "utf16le-bom-crlf-final.md",
+    "bytes": 252,
+    "encoding": "utf16le-bom",
+    "eol": "crlf",
+    "final_eol": true
+  },
+  {
+    "file": "utf16le-bom-crlf-nofinal.md",
+    "bytes": 248,
+    "encoding": "utf16le-bom",
+    "eol": "crlf",
+    "final_eol": false
+  },
+  {
+    "file": "utf16le-bom-cr-final.md",
+    "bytes": 232,
+    "encoding": "utf16le-bom",
+    "eol": "cr",
+    "final_eol": true
+  },
+  {
+    "file": "utf16le-bom-cr-nofinal.md",
+    "bytes": 230,
+    "encoding": "utf16le-bom",
+    "eol": "cr",
+    "final_eol": false
+  },
+  {
+    "file": "utf16le-bom-mixed-final.md",
+    "bytes": 238,
+    "encoding": "utf16le-bom",
+    "eol": "mixed",
+    "final_eol": true
+  },
+  {
+    "file": "utf16le-bom-mixed-nofinal.md",
+    "bytes": 236,
+    "encoding": "utf16le-bom",
+    "eol": "mixed",
+    "final_eol": false
+  },
+  {
+    "file": "utf16be-lf-final.md",
+    "bytes": 230,
+    "encoding": "utf16be",
+    "eol": "lf",
+    "final_eol": true
+  },
+  {
+    "file": "utf16be-lf-nofinal.md",
+    "bytes": 228,
+    "encoding": "utf16be",
+    "eol": "lf",
+    "final_eol": false
+  },
+  {
+    "file": "utf16be-crlf-final.md",
+    "bytes": 250,
+    "encoding": "utf16be",
+    "eol": "crlf",
+    "final_eol": true
+  },
+  {
+    "file": "utf16be-crlf-nofinal.md",
+    "bytes": 246,
+    "encoding": "utf16be",
+    "eol": "crlf",
+    "final_eol": false
+  },
+  {
+    "file": "utf16be-cr-final.md",
+    "bytes": 230,
+    "encoding": "utf16be",
+    "eol": "cr",
+    "final_eol": true
+  },
+  {
+    "file": "utf16be-cr-nofinal.md",
+    "bytes": 228,
+    "encoding": "utf16be",
+    "eol": "cr",
+    "final_eol": false
+  },
+  {
+    "file": "utf16be-mixed-final.md",
+    "bytes": 236,
+    "encoding": "utf16be",
+    "eol": "mixed",
+    "final_eol": true
+  },
+  {
+    "file": "utf16be-mixed-nofinal.md",
+    "bytes": 234,
+    "encoding": "utf16be",
+    "eol": "mixed",
+    "final_eol": false
+  },
+  {
+    "file": "utf16be-bom-lf-final.md",
+    "bytes": 232,
+    "encoding": "utf16be-bom",
+    "eol": "lf",
+    "final_eol": true
+  },
+  {
+    "file": "utf16be-bom-lf-nofinal.md",
+    "bytes": 230,
+    "encoding": "utf16be-bom",
+    "eol": "lf",
+    "final_eol": false
+  },
+  {
+    "file": "utf16be-bom-crlf-final.md",
+    "bytes": 252,
+    "encoding": "utf16be-bom",
+    "eol": "crlf",
+    "final_eol": true
+  },
+  {
+    "file": "utf16be-bom-crlf-nofinal.md",
+    "bytes": 248,
+    "encoding": "utf16be-bom",
+    "eol": "crlf",
+    "final_eol": false
+  },
+  {
+    "file": "utf16be-bom-cr-final.md",
+    "bytes": 232,
+    "encoding": "utf16be-bom",
+    "eol": "cr",
+    "final_eol": true
+  },
+  {
+    "file": "utf16be-bom-cr-nofinal.md",
+    "bytes": 230,
+    "encoding": "utf16be-bom",
+    "eol": "cr",
+    "final_eol": false
+  },
+  {
+    "file": "utf16be-bom-mixed-final.md",
+    "bytes": 238,
+    "encoding": "utf16be-bom",
+    "eol": "mixed",
+    "final_eol": true
+  },
+  {
+    "file": "utf16be-bom-mixed-nofinal.md",
+    "bytes": 236,
+    "encoding": "utf16be-bom",
+    "eol": "mixed",
+    "final_eol": false
+  },
+  {
+    "file": "cp1252-lf-final.md",
+    "bytes": 107,
+    "encoding": "cp1252",
+    "eol": "lf",
+    "final_eol": true
+  },
+  {
+    "file": "cp1252-lf-nofinal.md",
+    "bytes": 106,
+    "encoding": "cp1252",
+    "eol": "lf",
+    "final_eol": false
+  },
+  {
+    "file": "cp1252-crlf-final.md",
+    "bytes": 117,
+    "encoding": "cp1252",
+    "eol": "crlf",
+    "final_eol": true
+  },
+  {
+    "file": "cp1252-crlf-nofinal.md",
+    "bytes": 115,
+    "encoding": "cp1252",
+    "eol": "crlf",
+    "final_eol": false
+  },
+  {
+    "file": "cp1252-cr-final.md",
+    "bytes": 107,
+    "encoding": "cp1252",
+    "eol": "cr",
+    "final_eol": true
+  },
+  {
+    "file": "cp1252-cr-nofinal.md",
+    "bytes": 106,
+    "encoding": "cp1252",
+    "eol": "cr",
+    "final_eol": false
+  },
+  {
+    "file": "cp1252-mixed-final.md",
+    "bytes": 110,
+    "encoding": "cp1252",
+    "eol": "mixed",
+    "final_eol": true
+  },
+  {
+    "file": "cp1252-mixed-nofinal.md",
+    "bytes": 109,
+    "encoding": "cp1252",
+    "eol": "mixed",
+    "final_eol": false
+  },
+  {
+    "file": "cp1251-lf-final.md",
+    "bytes": 113,
+    "encoding": "cp1251",
+    "eol": "lf",
+    "final_eol": true
+  },
+  {
+    "file": "cp1251-lf-nofinal.md",
+    "bytes": 112,
+    "encoding": "cp1251",
+    "eol": "lf",
+    "final_eol": false
+  },
+  {
+    "file": "cp1251-crlf-final.md",
+    "bytes": 123,
+    "encoding": "cp1251",
+    "eol": "crlf",
+    "final_eol": true
+  },
+  {
+    "file": "cp1251-crlf-nofinal.md",
+    "bytes": 121,
+    "encoding": "cp1251",
+    "eol": "crlf",
+    "final_eol": false
+  },
+  {
+    "file": "cp1251-cr-final.md",
+    "bytes": 113,
+    "encoding": "cp1251",
+    "eol": "cr",
+    "final_eol": true
+  },
+  {
+    "file": "cp1251-cr-nofinal.md",
+    "bytes": 112,
+    "encoding": "cp1251",
+    "eol": "cr",
+    "final_eol": false
+  },
+  {
+    "file": "cp1251-mixed-final.md",
+    "bytes": 116,
+    "encoding": "cp1251",
+    "eol": "mixed",
+    "final_eol": true
+  },
+  {
+    "file": "cp1251-mixed-nofinal.md",
+    "bytes": 115,
+    "encoding": "cp1251",
+    "eol": "mixed",
+    "final_eol": false
+  },
+  {
+    "file": "utf8-lf-trailing1.md",
+    "bytes": 105,
+    "encoding": "utf8",
+    "eol": "lf",
+    "trailing_blank_lines": 1
+  },
+  {
+    "file": "utf8-crlf-trailing1.md",
+    "bytes": 116,
+    "encoding": "utf8",
+    "eol": "crlf",
+    "trailing_blank_lines": 1
+  },
+  {
+    "file": "utf8-lf-trailing2.md",
+    "bytes": 106,
+    "encoding": "utf8",
+    "eol": "lf",
+    "trailing_blank_lines": 2
+  },
+  {
+    "file": "utf8-crlf-trailing2.md",
+    "bytes": 118,
+    "encoding": "utf8",
+    "eol": "crlf",
+    "trailing_blank_lines": 2
+  },
+  {
+    "file": "utf8-lf-trailing3.md",
+    "bytes": 107,
+    "encoding": "utf8",
+    "eol": "lf",
+    "trailing_blank_lines": 3
+  },
+  {
+    "file": "utf8-crlf-trailing3.md",
+    "bytes": 120,
+    "encoding": "utf8",
+    "eol": "crlf",
+    "trailing_blank_lines": 3
+  },
+  {
+    "file": "empty.md",
+    "bytes": 0,
+    "encoding": "utf8",
+    "note": "empty file"
+  },
+  {
+    "file": "empty-utf8-bom.md",
+    "bytes": 3,
+    "encoding": "utf8-bom",
+    "note": "BOM only"
+  },
+  {
+    "file": "empty-utf16le-bom.md",
+    "bytes": 2,
+    "encoding": "utf16le-bom",
+    "note": "BOM only"
+  },
+  {
+    "file": "space.md",
+    "bytes": 1,
+    "note": "one space, no line ending"
+  },
+  {
+    "file": "blank-lines-lf.md",
+    "bytes": 3,
+    "note": "only line endings"
+  },
+  {
+    "file": "whitespace-mixed.md",
+    "bytes": 10,
+    "note": "whitespace and mixed endings"
+  },
+  {
+    "file": "empty.txt",
+    "bytes": 0,
+    "note": ".txt file (B21)"
+  }
+]
