@@ -428,8 +428,15 @@ impl<'a> Walker<'a> {
         let in_place = home.zip(g.as_ref()).filter(|(e, g)| {
             let old = g.node(e);
             let header_home = n.content.first().and_then(Self::sid_of).map(|s| s.index()) == e.children.first().copied();
-            table::aligns_of(old) == aligns && header_home && old.content.first().map(|r| r.content.len()) == expected.content.first().map(|r| r.content.len())
+            header_home && old.content.first().map(|r| r.content.len()) == expected.content.first().map(|r| r.content.len())
         });
+        // A changed alignment rewrites the delimiter row only, when the row can be patched.
+        let delimiter_patch = in_place.and_then(|(e, g)| {
+            let Frame::Table { delim_row, .. } = &e.frame else { return None };
+            (table::aligns_of(g.node(e)) != aligns).then(|| table::patch_delimiter(&g.text[delim_row.clone()], &aligns))
+        });
+        let in_place = in_place.filter(|_| !matches!(delimiter_patch, Some(None)));
+        let delimiter_patch = delimiter_patch.flatten();
         let Some((e, g)) = in_place else {
             // A changed delimiter row, a new or moved table: the table is written in its style.
             let rows: Vec<Vec<String>> = expected.content.iter().map(|r| cells(self, r)).collect();
@@ -438,7 +445,8 @@ impl<'a> Walker<'a> {
             return;
         };
         let Frame::Table { delim_row, .. } = &e.frame else { unreachable!("tables have a table frame") };
-        let delimiter = &g.text[line_start(&g.text, delim_row.start).max(e.body.start)..delim_row.end];
+        let delimiter_prefix = &g.text[line_start(&g.text, delim_row.start).max(e.body.start)..delim_row.start];
+        let delimiter = &g.text[delim_row.clone()];
         let table_index = n.sid().map(|s| s.index());
         let widths = style.aligned.then(|| style.col_widths.clone());
         let mut prev: Option<Option<usize>> = None;
@@ -450,11 +458,15 @@ impl<'a> Walker<'a> {
                 (None, Some(r)) => self.out.verbatim(&g.text[r.lead()]),
                 (None, None) => {}
                 // Rows that were neighbours: the lead is verbatim (after the header it holds the delimiter row).
-                (Some(p), Some(r)) if p.is_some() && r.prev == p => self.out.verbatim(&g.text[r.lead()]),
+                (Some(p), Some(r)) if p.is_some() && r.prev == p && !(i == 1 && delimiter_patch.is_some()) => self.out.verbatim(&g.text[r.lead()]),
                 (Some(_), _) => {
                     if i == 1 {
                         self.out.generated("\n");
-                        self.out.verbatim(delimiter);
+                        self.out.verbatim(delimiter_prefix);
+                        match &delimiter_patch {
+                            Some(patched) => self.out.generated(patched),
+                            None => self.out.verbatim(delimiter),
+                        }
                     }
                     self.out.generated("\n");
                     match row_entry {
@@ -485,7 +497,11 @@ impl<'a> Walker<'a> {
         }
         if n.content.len() == 1 {
             self.out.generated("\n");
-            self.out.verbatim(delimiter);
+            self.out.verbatim(delimiter_prefix);
+            match &delimiter_patch {
+                Some(patched) => self.out.generated(patched),
+                None => self.out.verbatim(delimiter),
+            }
         }
     }
 

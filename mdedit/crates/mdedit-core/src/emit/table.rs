@@ -96,6 +96,36 @@ pub fn delimiter_line(aligns: &[String], columns: usize, style: &TableStyle, wid
     row_line(&cells, &TableStyle { aligned: false, ..style.clone() }, &[], None)
 }
 
+/// The delimiter row `row` with the alignment of every column set to `aligns`; each cell keeps its
+/// width and spacing where the new alignment fits. `None` when the row cannot be read cell by cell.
+pub fn patch_delimiter(row: &str, aligns: &[String]) -> Option<String> {
+    let trimmed = row.trim_end();
+    let inner = trimmed.strip_prefix('|').unwrap_or(trimmed);
+    let inner = inner.strip_suffix('|').unwrap_or(inner);
+    let cells: Vec<&str> = inner.split('|').collect();
+    if cells.len() != aligns.len() {
+        return None;
+    }
+    let patched: Vec<String> = cells
+        .iter()
+        .zip(aligns)
+        .map(|(cell, align)| {
+            let core = cell.trim();
+            let (left, right) = (&cell[..cell.len() - cell.trim_start().len()], &cell[cell.trim_end().len()..]);
+            let (lead, tail) = match align.as_str() {
+                "left" => (":", ""),
+                "right" => ("", ":"),
+                "center" => (":", ":"),
+                _ => ("", ""),
+            };
+            let dashes = core.len().max(3).saturating_sub(lead.len() + tail.len()).max(1);
+            format!("{left}{lead}{}{tail}{right}", "-".repeat(dashes))
+        })
+        .collect();
+    let (open, close) = (if trimmed.starts_with('|') { "|" } else { "" }, if trimmed.ends_with('|') { "|" } else { "" });
+    Some(format!("{open}{}{close}", patched.join("|")))
+}
+
 /// A whole table: header, delimiter row and body rows as lines.
 pub fn table_lines(rows: &[Vec<String>], aligns: &[String], style: &TableStyle) -> Vec<String> {
     let columns = rows.first().map_or(0, Vec::len);

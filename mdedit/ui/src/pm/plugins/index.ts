@@ -9,9 +9,10 @@ import { schema } from "../schema.ts";
 const link = schema.marks.link;
 
 /** The destination an autolink has when its text is `text`. */
-function autolinkHref(text: string, form: string, old: string): string {
-  if (old.startsWith("mailto:") || (form === "bare" && text.includes("@") && !text.includes("://"))) return `mailto:${text}`;
-  return form === "bare" && text.startsWith("www.") ? `http://${text}` : text;
+function autolinkHref(text: string, form: string): string {
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(text)) return text;
+  if (form === "bare" && text.startsWith("www.")) return `http://${text}`;
+  return text.includes("@") ? `mailto:${text}` : text;
 }
 
 /**
@@ -21,16 +22,18 @@ function autolinkHref(text: string, form: string, old: string): string {
 const autolinkSync = new Plugin({
   appendTransaction(transactions, _old, state) {
     if (!transactions.some((tr) => tr.docChanged)) return null;
-    const blocks = new Set<number>();
-    for (const tr of transactions) {
+    // The changed ranges, in the new document.
+    const changed: [number, number][] = [];
+    transactions.forEach((tr, t) => {
       tr.mapping.maps.forEach((map, i) => {
         map.forEach((_a, _b, from, to) => {
-          const rest = tr.mapping.slice(i + 1);
-          blocks.add(state.doc.resolve(Math.min(rest.map(from, -1), state.doc.content.size)).start());
-          blocks.add(state.doc.resolve(Math.min(rest.map(to, 1), state.doc.content.size)).start());
+          const later = (pos: number, side: number) => transactions.slice(t + 1).reduce((p, next) => next.mapping.map(p, side), tr.mapping.slice(i + 1).map(pos, side));
+          changed.push([Math.min(later(from, -1), state.doc.content.size), Math.min(later(to, 1), state.doc.content.size)]);
         });
       });
-    }
+    });
+    const blocks = new Set(changed.flatMap(([from, to]) => [state.doc.resolve(from).start(), state.doc.resolve(to).start()]));
+    const touched = (from: number, to: number) => changed.some(([a, b]) => a <= to && b >= from);
     const tr = state.tr;
     for (const start of blocks) {
       const block: PMNode = state.doc.resolve(start).parent;
@@ -38,8 +41,8 @@ const autolinkSync = new Plugin({
       // Runs of text under one autolink mark.
       let run: { from: number; text: string; mark: ReturnType<typeof link.create> } | null = null;
       const flush = (end: number) => {
-        if (run) {
-          const href = autolinkHref(run.text, run.mark.attrs.form, run.mark.attrs.href);
+        if (run && touched(run.from, end)) {
+          const href = autolinkHref(run.text, run.mark.attrs.form);
           if (href !== run.mark.attrs.href) tr.addMark(run.from, end, link.create({ ...run.mark.attrs, href }));
         }
         run = null;
