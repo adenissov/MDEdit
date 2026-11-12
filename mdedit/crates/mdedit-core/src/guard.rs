@@ -10,6 +10,7 @@ use crate::parse;
 use serde_json::{Map, Value, json};
 use std::collections::HashSet;
 
+#[derive(Default)]
 pub struct Norm {
     pub footnotes: HashSet<String>,
     /// Labels of the link reference definitions: a reference link whose label

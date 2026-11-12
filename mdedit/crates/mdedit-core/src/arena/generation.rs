@@ -41,6 +41,8 @@ pub struct Hint {
     pub table: Option<TableStyle>,
     /// Thematic break text; front matter closing delimiter.
     pub raw: Option<String>,
+    /// Table row: byte ranges of the cell contents written in the source.
+    pub cells: Vec<(usize, usize)>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -50,6 +52,9 @@ pub struct TableStyle {
     pub aligned: bool,
     pub widths: Vec<usize>,
     pub delim_row: String,
+    pub delim_at: usize,
+    /// Byte ranges of the delimiter cells (`:--`), for a changed alignment.
+    pub delim_cells: Vec<(usize, usize)>,
 }
 
 #[derive(Clone, Debug)]

@@ -542,7 +542,8 @@ fn cover(t: &str, p: &mut Pb, root: bool) {
         if matches!(k.ty, "blockquote" | "alert" | "list_item" | "footnote_def" | "bullet_list" | "ordered_list") {
             cover(t, k, false);
         } else if k.ty == "table" {
-            k.end = k.kids.last().map_or(k.end, |r| r.end);
+            // the body ends with the last row, or with the delimiter row of a header-only table
+            k.end = trim_end(t, k.start, k.raw.1).max(k.kids.last().map_or(k.end, |r| r.end));
         }
     }
     // gaps between children, before the first (root only) and after the last
@@ -601,6 +602,11 @@ fn to_node(t: &str, mut p: Pb, gen_id: u32, parent: Option<usize>, prev: Option<
             p.hint.ones = nums.len() > 1 && nums.iter().all(|n| n == &nums[0]);
         }
         "table" => p.hint.table = Some(table_style(t, &p)),
+        "table_row" => {
+            // the content of each cell written in the source (B4: a cell edit changes only it)
+            let (s, e) = (p.start, p.end);
+            p.hint.cells = p.kids.iter().filter(|c| c.raw.0 >= s && c.raw.1 <= e).map(|c| trimmed(t, c.raw)).collect();
+        }
         _ => {}
     }
     entries.push(Entry { kind: p.ty.to_string(), parent, prev, lead_start, start: p.start, end: p.end, first, path: path.clone(), hint: std::mem::take(&mut p.hint) });
@@ -665,12 +671,29 @@ fn item_hints(t: &str, p: &mut Pb) {
     p.hint.marker = Some(marker);
 }
 
+fn trimmed(t: &str, (a, b): (usize, usize)) -> (usize, usize) {
+    let s = &t[a..b];
+    let lead = s.len() - s.trim_start().len();
+    (a + lead, (a + lead).max(b - (s.len() - s.trim_end().len())))
+}
+
 fn table_style(t: &str, p: &Pb) -> TableStyle {
     let head_end = p.kids.first().map_or(p.start, |r| r.end);
     let head = &t[line_start(t, p.start)..head_end];
     let delim_start = head_end + if t[head_end..].starts_with("\r\n") { 2 } else { 1 };
-    let delim = t.get(delim_start..line_end(t, delim_start.min(t.len()))).unwrap_or("");
-    let delim = delim.trim_start_matches(['>', ' ', '\t']);
+    let line = t.get(delim_start..line_end(t, delim_start.min(t.len()))).unwrap_or("");
+    let delim = line.trim_start_matches(['>', ' ', '\t']);
+    let delim_at = delim_start + line.len() - delim.len();
+    let mut delim_cells = Vec::new();
+    let mut seg = 0;
+    for (i, ch) in delim.char_indices().chain([(delim.len(), '|')]) {
+        if ch == '|' {
+            if !delim[seg..i].trim().is_empty() {
+                delim_cells.push(trimmed(t, (delim_at + seg, delim_at + i)));
+            }
+            seg = i + 1;
+        }
+    }
     let inner = head.trim_start_matches(['>', ' ', '\t']);
     let pipes = inner.starts_with('|');
     let padded = if pipes { inner[1..].starts_with(' ') } else { inner.contains(" |") };
@@ -689,5 +712,5 @@ fn table_style(t: &str, p: &Pb) -> TableStyle {
     let rows: Vec<&str> = p.kids.iter().map(|r| t[line_start(t, r.start)..r.end].trim_start_matches(['>', ' ', '\t'])).collect();
     let first = pipe_cols(delim);
     let aligned = rows.len() > 1 && rows.iter().all(|r| pipe_cols(r) == first);
-    TableStyle { pipes, padded, aligned, widths, delim_row: delim.to_string() }
+    TableStyle { pipes, padded, aligned, widths, delim_row: delim.to_string(), delim_at, delim_cells }
 }

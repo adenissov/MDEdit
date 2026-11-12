@@ -326,7 +326,7 @@ impl<'a> Em<'a> {
         let (pipes, padded, aligned) = st.as_ref().map_or((true, true, true), |s| (s.pipes || cols == 1, s.padded, s.aligned));
         let widths = (0..cols)
             .map(|c| match &st {
-                Some(s) if same_shape && s.widths.len() == cols => s.widths[c],
+                Some(s) if s.widths.len() == cols => s.widths[c],
                 _ => rows.iter().filter_map(|r| r.get(c)).map(|t| UnicodeWidthStr::width(t.as_str())).max().unwrap_or(0).max(3),
             })
             .collect();

@@ -191,8 +191,13 @@ impl<'a> Em<'a> {
                 _ if lc.is_some() => self.item(node, None, ctx, lc.as_mut().unwrap()),
                 _ if tf.is_some() => {
                     let f = tf.as_ref().unwrap();
-                    let cells = self.cells(node, f.cols);
-                    self.out.gen_(&f.row(&cells));
+                    match e {
+                        Some((g, x)) if g.entries[x].hint.cells.len() == f.cols => self.splice_row(node, g, x, f.cols),
+                        _ => {
+                            let cells = self.cells(node, f.cols);
+                            self.out.gen_(&f.row(&cells));
+                        }
+                    }
                 }
                 _ => {
                     let switch = self.adjacent_list(node, prev.as_ref());
@@ -212,8 +217,38 @@ impl<'a> Em<'a> {
     /// in (task box, alert type: `patch_frame` of §4.4).
     fn lead(&mut self, parent: &Node, pe: Option<Ent<'a>>, g: &'a Generation, x: usize) {
         let e = &g.entries[x];
-        let patches = if e.first { self.frame_patches(parent, pe) } else { Vec::new() };
+        let patches = if e.first {
+            self.frame_patches(parent, pe)
+        } else if parent.ty == "table" && e.prev.is_some_and(|p| g.entries[p].first) {
+            self.delim_patches(parent, pe)
+        } else {
+            Vec::new()
+        };
         self.verb_patched(g, e.lead_start, e.start, &patches);
+    }
+
+    /// A changed column alignment rewrites only that column's delimiter cell.
+    fn delim_patches(&self, table: &Node, pe: Option<Ent<'a>>) -> Vec<(usize, usize, String)> {
+        let Some((g, p)) = pe else { return Vec::new() };
+        let Some(st) = &g.entries[p].hint.table else { return Vec::new() };
+        let aligns = |n: &Node| n.attrs.get("aligns").and_then(|a| a.as_array()).cloned().unwrap_or_default();
+        let (old, new) = (aligns(g.node(p)), aligns(table));
+        let mut v = Vec::new();
+        for (c, &(a, b)) in st.delim_cells.iter().enumerate() {
+            if old.get(c) == new.get(c) {
+                continue;
+            }
+            let len = (b - a).max(3);
+            let d = |n: usize| "-".repeat(n.max(1));
+            let cell = match new.get(c).and_then(|v| v.as_str()) {
+                Some("left") => format!(":{}", d(len - 1)),
+                Some("right") => format!("{}:", d(len - 1)),
+                Some("center") => format!(":{}:", d(len - 2)),
+                _ => d(len),
+            };
+            v.push((a, b, cell));
+        }
+        v
     }
 
     fn opening(&mut self, parent: &Node, pe: Option<Ent<'a>>) {
@@ -262,7 +297,13 @@ impl<'a> Em<'a> {
         match parent.ty.as_str() {
             "bullet_list" | "ordered_list" if parent.bool_attr("tight").unwrap_or(true) => "\n".into(),
             "table" if i == 1 => {
-                let delim = pe.and_then(|(g, p)| g.entries[p].hint.table.as_ref().map(|t| t.delim_row.clone())).unwrap_or_default();
+                let st = pe.and_then(|(g, p)| g.entries[p].hint.table.as_ref());
+                let mut delim = st.map_or(String::new(), |t| t.delim_row.clone());
+                if let Some(st) = st {
+                    for (a, b, r) in self.delim_patches(parent, pe).into_iter().rev() {
+                        delim.replace_range(a - st.delim_at..b - st.delim_at, &r);
+                    }
+                }
                 format!("\n{}{delim}\n", ctx.prefix)
             }
             "table" => "\n".into(),
@@ -284,7 +325,7 @@ impl<'a> Em<'a> {
         let old = g.node(x);
         match n.ty.as_str() {
             "list_item" => old.bool_attr("checked").is_some() == n.bool_attr("checked").is_some(),
-            "table" => old.attrs.get("aligns") == n.attrs.get("aligns"),
+            "table" => old.attrs.get("aligns").and_then(|a| a.as_array()).map(Vec::len) == n.attrs.get("aligns").and_then(|a| a.as_array()).map(Vec::len),
             "doc" => false,
             _ => true,
         }
@@ -322,6 +363,25 @@ impl<'a> Em<'a> {
         if node.ty == "code_block" && e.hint.fence.is_some() && e.hint.close_line.is_none() {
             w.unclosed = e.hint.fence.clone();
         }
+    }
+
+    /// A changed row in place: only the cells whose content changed are rewritten,
+    /// without re-padding the column (B4).
+    fn splice_row(&mut self, row: &Node, g: &'a Generation, x: usize, cols: usize) {
+        let old = g.node(x);
+        let mut patches = Vec::new();
+        for (i, &(a, b)) in g.entries[x].hint.cells.iter().enumerate().take(cols) {
+            let (n, o) = (row.content.get(i), old.content.get(i));
+            let norm = crate::guard::Norm::default();
+            if let (Some(n), Some(o)) = (n, o)
+                && norm.content(&n.content) != norm.content(&o.content)
+            {
+                let text = self.cells(&Node { content: vec![n.clone()], ..Node::new("table_row") }, 1).remove(0);
+                patches.push((a, b, text));
+            }
+        }
+        let e = &g.entries[x];
+        self.verb_patched(g, e.start, e.end, &patches);
     }
 
     /// B11: a list directly after a list of the same type and marker would merge.
