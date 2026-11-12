@@ -33,3 +33,6 @@ mdedit/corpus/c7/
 
 # Hidden cases of the core contest (PROCESS.md section 2); kept out of git and of the worktrees
 3-tests/holdout/
+
+# Contest worktrees (PROCESS.md step 4)
+.contest/
