@@ -223,10 +223,15 @@ fn align(region: &mut [Line], old: &[(&str, Option<Eol>)], dominant: Eol) {
                 }
             }
             DiffOp::Replace { old_index, new_index, new_len, .. } => {
+                // B7: when a line is split, the first part keeps its ending and every
+                // other ending of the run is the dominant one
+                let first = old[old_index].1.unwrap_or(dominant);
+                let took = region[new_index].end == End::Gen;
                 for k in 0..new_len {
                     let l = &mut region[new_index + k];
-                    if l.end == End::Gen {
-                        let e = if k == 0 { old[old_index].1.unwrap_or(dominant) } else { dominant };
+                    let moved = k > 0 && took && first != dominant && l.end == End::Verb(first.as_str().into());
+                    if l.end == End::Gen || moved {
+                        let e = if k == 0 { first } else { dominant };
                         l.end = End::Verb(e.as_str().into());
                     }
                 }

@@ -14,6 +14,7 @@ class EolMark extends RangeValue {
     super();
     this.kind = kind;
     this.startSide = 1;
+    this.endSide = 1;
     this.point = true;
   }
   eq(other: RangeValue): boolean {

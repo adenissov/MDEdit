@@ -71,7 +71,10 @@ pub fn parse(text: Arc<str>, id: u32) -> Generation {
         p.hint.raw = Some(close.to_string());
         b.stack[0].kids.push(p);
     }
-    let parser = Parser::new_ext(&t[base..], options());
+    // pulldown-cmark misreads a lone CR around fences; CommonMark treats CR, LF and
+    // CRLF alike, so it parses a copy with each lone CR as LF (same byte offsets)
+    let lf = lone_cr_as_lf(&t[base..]);
+    let parser = Parser::new_ext(&lf, options());
     let mut defs = Defs::new();
     for (label, d) in parser.reference_definitions().iter() {
         defs.insert(norm_label(label), (d.dest.to_string(), d.title.as_deref().unwrap_or("").to_string()));
@@ -88,6 +91,16 @@ pub fn parse(text: Arc<str>, id: u32) -> Generation {
     doc.attrs.insert("eol".into(), Value::Null);
     let style = Style::infer(&doc, &entries, t);
     Generation { id, text, doc, entries, defs, style }
+}
+
+fn lone_cr_as_lf(s: &str) -> String {
+    let mut b = s.as_bytes().to_vec();
+    for i in 0..b.len() {
+        if b[i] == b'\r' && b.get(i + 1) != Some(&b'\n') {
+            b[i] = b'\n';
+        }
+    }
+    String::from_utf8(b).expect("ASCII bytes replaced")
 }
 
 pub fn normalize_eol(s: &str) -> String {

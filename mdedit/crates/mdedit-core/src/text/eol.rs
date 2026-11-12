@@ -57,11 +57,11 @@ impl EolStats {
         }
         s
     }
-    /// The most frequent ending; on a tie (also 0-0-0) CRLF (B7).
+    /// The most frequent ending (B7); on a tie CRLF when it is one of the most
+    /// frequent (also 0-0-0), else LF.
     pub fn dominant(&self) -> Eol {
         let max = self.lf.max(self.crlf).max(self.cr);
-        let n = [self.lf, self.crlf, self.cr].iter().filter(|&&c| c == max).count();
-        if n > 1 || self.crlf == max {
+        if self.crlf == max {
             Eol::CrLf
         } else if self.lf == max {
             Eol::Lf
