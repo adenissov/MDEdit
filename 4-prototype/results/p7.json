@@ -1,0 +1,390 @@
+{
+  "started": "2026-11-12T20:08:40.989Z",
+  "exeBytes": 6995456,
+  "distBytes": 7035693,
+  "dependents": [
+    "bcryptprimitives.dll",
+    "ntdll.dll",
+    "kernel32.dll",
+    "dwmapi.dll",
+    "user32.dll",
+    "comctl32.dll",
+    "oleaut32.dll",
+    "api-ms-win-core-synch-l1-2-0.dll",
+    "gdi32.dll",
+    "shlwapi.dll",
+    "ole32.dll",
+    "shell32.dll",
+    "combase.dll",
+    "advapi32.dll",
+    "imm32.dll",
+    "api-ms-win-core-winrt-error-l1-1-0.dll",
+    "bcrypt.dll",
+    "ADVAPI32.dll",
+    "KERNEL32.dll",
+    "WS2_32.dll",
+    "api-ms-win-crt-string-l1-1-0.dll",
+    "api-ms-win-crt-math-l1-1-0.dll",
+    "api-ms-win-crt-convert-l1-1-0.dll",
+    "api-ms-win-crt-runtime-l1-1-0.dll",
+    "api-ms-win-crt-stdio-l1-1-0.dll",
+    "api-ms-win-crt-locale-l1-1-0.dll",
+    "api-ms-win-crt-heap-l1-1-0.dll"
+  ],
+  "needsVcRedist": true,
+  "cspBefore": [],
+  "katex": {
+    "ms": 39,
+    "fontOk": true,
+    "results": [
+      {
+        "tex": "e^{i\\pi}+1=0",
+        "ok": true
+      },
+      {
+        "tex": "\\int_0^\\infty e^{-x^2}\\,dx=\\frac{\\sqrt\\pi}{2}",
+        "ok": true
+      },
+      {
+        "tex": "\\sum_{k=1}^n k=\\frac{n(n+1)}{2}",
+        "ok": true
+      },
+      {
+        "tex": "\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}",
+        "ok": true
+      },
+      {
+        "tex": "\\mathbb{R}^n\\to\\mathcal{C}",
+        "ok": true
+      },
+      {
+        "tex": "\\sqrt[3]{x^2+y^2}",
+        "ok": true
+      },
+      {
+        "tex": "\\overbrace{a+b}^{n}",
+        "ok": true
+      },
+      {
+        "tex": "\\color{red}x",
+        "ok": true
+      },
+      {
+        "tex": "\\href{javascript:alert(1)}{x}",
+        "ok": true
+      },
+      {
+        "tex": "\\unknowncommand{x}",
+        "ok": true
+      }
+    ]
+  },
+  "mermaid": [
+    {
+      "type": "flowchart",
+      "ok": false,
+      "ms": 100.60000038146973,
+      "err": "Parse error on line 4:\n... src=x onerror=alert(1)>]  click A call\n-----------------------^\nExpecting 'SQE', 'DOUBLECIRCLEEND', 'PE', '-)', 'STADIUMEND', 'SUBROUTINEEND', 'PIPE', 'CYLINDEREND', 'DIAMON"
+    },
+    {
+      "type": "sequence",
+      "ok": true,
+      "ms": 161,
+      "svgBytes": 24433,
+      "scriptInSvg": false
+    },
+    {
+      "type": "class",
+      "ok": true,
+      "ms": 223.69999980926514,
+      "svgBytes": 18907,
+      "scriptInSvg": false
+    },
+    {
+      "type": "state",
+      "ok": true,
+      "ms": 157.80000019073486,
+      "svgBytes": 29119,
+      "scriptInSvg": false
+    },
+    {
+      "type": "er",
+      "ok": true,
+      "ms": 116.40000009536743,
+      "svgBytes": 10200,
+      "scriptInSvg": false
+    },
+    {
+      "type": "gantt",
+      "ok": true,
+      "ms": 73.5,
+      "svgBytes": 9929,
+      "scriptInSvg": false
+    },
+    {
+      "type": "pie",
+      "ok": true,
+      "ms": 247.19999980926514,
+      "svgBytes": 4169,
+      "scriptInSvg": false
+    },
+    {
+      "type": "journey",
+      "ok": true,
+      "ms": 50.5,
+      "svgBytes": 9051,
+      "scriptInSvg": false
+    },
+    {
+      "type": "gitGraph",
+      "ok": true,
+      "ms": 81.7000002861023,
+      "svgBytes": 10175,
+      "scriptInSvg": false
+    },
+    {
+      "type": "mindmap",
+      "ok": true,
+      "ms": 92.40000009536743,
+      "svgBytes": 29268,
+      "scriptInSvg": false
+    },
+    {
+      "type": "timeline",
+      "ok": true,
+      "ms": 39.5,
+      "svgBytes": 14936,
+      "scriptInSvg": false
+    },
+    {
+      "type": "quadrant",
+      "ok": true,
+      "ms": 42.299999713897705,
+      "svgBytes": 5594,
+      "scriptInSvg": false
+    },
+    {
+      "type": "xychart",
+      "ok": true,
+      "ms": 46.40000009536743,
+      "svgBytes": 7475,
+      "scriptInSvg": false
+    },
+    {
+      "type": "sankey",
+      "ok": true,
+      "ms": 42.59999990463257,
+      "svgBytes": 5356,
+      "scriptInSvg": false
+    },
+    {
+      "type": "block",
+      "ok": true,
+      "ms": 85.10000038146973,
+      "svgBytes": 10543,
+      "scriptInSvg": false
+    },
+    {
+      "type": "packet",
+      "ok": true,
+      "ms": 31.799999713897705,
+      "svgBytes": 3769,
+      "scriptInSvg": false
+    },
+    {
+      "type": "architecture",
+      "ok": true,
+      "ms": 219.39999961853027,
+      "svgBytes": 9010,
+      "scriptInSvg": false
+    },
+    {
+      "type": "kanban",
+      "ok": true,
+      "ms": 74.5,
+      "svgBytes": 19569,
+      "scriptInSvg": false
+    },
+    {
+      "type": "radar",
+      "ok": true,
+      "ms": 48.90000009536743,
+      "svgBytes": 8190,
+      "scriptInSvg": false
+    },
+    {
+      "type": "requirement",
+      "ok": true,
+      "ms": 61.40000009536743,
+      "svgBytes": 8315,
+      "scriptInSvg": false
+    },
+    {
+      "type": "c4",
+      "ok": true,
+      "ms": 90.80000019073486,
+      "svgBytes": 23477,
+      "scriptInSvg": false
+    }
+  ],
+  "renderWallMs": 2557,
+  "cspAfter": [],
+  "evalProbe": "eval allowed: 1",
+  "effectivePolicy": null,
+  "injectedStyleCheck": "rgb(255, 0, 0)",
+  "cmStyleCheck": {
+    "display": "flex",
+    "flexDir": "column",
+    "styleTags": 23,
+    "adopted": 0
+  },
+  "console": [],
+  "coldStart": [
+    {
+      "run": 1,
+      "firstEver": true,
+      "toNavigationStart": 1077.4,
+      "toFirstPaint": 1417.4,
+      "toFCP": 1417.4,
+      "toEditableEditorPainted": 1388.9
+    },
+    {
+      "run": 2,
+      "firstEver": false,
+      "toNavigationStart": 1058.3,
+      "toFirstPaint": 1266.3,
+      "toFCP": 1266.3,
+      "toEditableEditorPainted": 1295.5
+    },
+    {
+      "run": 3,
+      "firstEver": false,
+      "toNavigationStart": 1018.6,
+      "toFirstPaint": 1222.6,
+      "toFCP": 1222.6,
+      "toEditableEditorPainted": 1235.4
+    },
+    {
+      "run": 4,
+      "firstEver": false,
+      "toNavigationStart": 1025.6,
+      "toFirstPaint": 1225.6,
+      "toFCP": 1225.6,
+      "toEditableEditorPainted": 1234.6
+    },
+    {
+      "run": 5,
+      "firstEver": false,
+      "toNavigationStart": 1010.7,
+      "toFirstPaint": 1254.7,
+      "toFCP": 1254.7,
+      "toEditableEditorPainted": 1247.6
+    },
+    {
+      "run": 6,
+      "firstEver": false,
+      "toNavigationStart": 1017.9,
+      "toFirstPaint": 1245.9,
+      "toFCP": 1245.9,
+      "toEditableEditorPainted": 1261.7
+    },
+    {
+      "run": 7,
+      "firstEver": false,
+      "toNavigationStart": 1059.2,
+      "toFirstPaint": 1331.2,
+      "toFCP": 1331.2,
+      "toEditableEditorPainted": 1336.1
+    },
+    {
+      "run": 8,
+      "firstEver": false,
+      "toNavigationStart": 1048,
+      "toFirstPaint": 1296,
+      "toFCP": 1296,
+      "toEditableEditorPainted": 1296.2
+    },
+    {
+      "run": 9,
+      "firstEver": false,
+      "toNavigationStart": 991.5,
+      "toFirstPaint": null,
+      "toFCP": null,
+      "toEditableEditorPainted": 1251
+    },
+    {
+      "run": 10,
+      "firstEver": false,
+      "toNavigationStart": 1064.4,
+      "toFirstPaint": 1284.4,
+      "toFCP": 1284.4,
+      "toEditableEditorPainted": 1269
+    }
+  ],
+  "coldStartSummary": {
+    "firstEver": {
+      "run": 1,
+      "firstEver": true,
+      "toNavigationStart": 1077.4,
+      "toFirstPaint": 1417.4,
+      "toFCP": 1417.4,
+      "toEditableEditorPainted": 1388.9
+    },
+    "warmRuns": 9,
+    "warm_p50": 1261.7,
+    "warm_max": 1336.1,
+    "warm_min": 1234.6
+  },
+  "runs": [
+    {
+      "i": 0,
+      "code": 0,
+      "wallMs": 1651
+    },
+    {
+      "i": 1,
+      "code": 0,
+      "wallMs": 1514
+    },
+    {
+      "i": 2,
+      "code": 0,
+      "wallMs": 1572
+    },
+    {
+      "i": 3,
+      "code": 0,
+      "wallMs": 1484
+    },
+    {
+      "i": 4,
+      "code": 0,
+      "wallMs": 1488
+    },
+    {
+      "i": 5,
+      "code": 0,
+      "wallMs": 1472
+    },
+    {
+      "i": 6,
+      "code": 0,
+      "wallMs": 1626
+    },
+    {
+      "i": 7,
+      "code": 0,
+      "wallMs": 1518
+    },
+    {
+      "i": 8,
+      "code": 0,
+      "wallMs": 1481
+    },
+    {
+      "i": 9,
+      "code": 0,
+      "wallMs": 1482
+    }
+  ]
+}

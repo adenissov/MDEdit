@@ -1,0 +1,447 @@
+saved D:\<dir>\2026-11-11 MD Editor\4-prototype\results\p4.json
+{
+ "pm": {
+  "A_noFocus": {
+   "EN ok": {
+    "quick": "clean",
+    "brown": "clean"
+   },
+   "EN wrong": {
+    "quikc": "clean",
+    "brwon": "clean",
+    "lazzy": "clean"
+   },
+   "RU ok": {
+    "молоко": "clean",
+    "хлеб": "clean"
+   },
+   "RU wrong": {
+    "малако": "clean",
+    "хлепп": "clean"
+   },
+   "DE ok": {
+    "Straße": "clean",
+    "Mädchen": "clean"
+   },
+   "DE wrong": {
+    "Maedchn": "clean",
+    "leuft": "clean"
+   },
+   "inline code (spellcheck=false)": {
+    "recieve_teh_valeu": "clean"
+   },
+   "code block (spellcheck=false)": {
+    "wrnog": "clean"
+   }
+  },
+  "B_programmaticFocus": {
+   "EN ok": {
+    "quick": "clean",
+    "brown": "clean"
+   },
+   "EN wrong": {
+    "quikc": "clean",
+    "brwon": "clean",
+    "lazzy": "clean"
+   },
+   "RU ok": {
+    "молоко": "clean",
+    "хлеб": "clean"
+   },
+   "RU wrong": {
+    "малако": "clean",
+    "хлепп": "clean"
+   },
+   "DE ok": {
+    "Straße": "clean",
+    "Mädchen": "clean"
+   },
+   "DE wrong": {
+    "Maedchn": "clean",
+    "leuft": "clean"
+   },
+   "inline code (spellcheck=false)": {
+    "recieve_teh_valeu": "clean"
+   },
+   "code block (spellcheck=false)": {
+    "wrnog": "clean"
+   }
+  },
+  "C_afterClick": {
+   "EN ok": {
+    "quick": "clean",
+    "brown": "clean"
+   },
+   "EN wrong": {
+    "quikc": "clean",
+    "brwon": "clean",
+    "lazzy": "clean"
+   },
+   "RU ok": {
+    "молоко": "clean",
+    "хлеб": "clean"
+   },
+   "RU wrong": {
+    "малако": "clean",
+    "хлепп": "clean"
+   },
+   "DE ok": {
+    "Straße": "clean",
+    "Mädchen": "clean"
+   },
+   "DE wrong": {
+    "Maedchn": "clean",
+    "leuft": "clean"
+   },
+   "inline code (spellcheck=false)": {
+    "recieve_teh_valeu": "clean"
+   },
+   "code block (spellcheck=false)": {
+    "wrnog": "clean"
+   }
+  },
+  "D_afterOneEdit": {
+   "EN ok": {
+    "quick": "clean",
+    "brown": "clean"
+   },
+   "EN wrong": {
+    "quikc": "clean",
+    "brwon": "clean",
+    "lazzy": "clean"
+   },
+   "RU ok": {
+    "молоко": "clean",
+    "хлеб": "clean"
+   },
+   "RU wrong": {
+    "малако": "clean",
+    "хлепп": "clean"
+   },
+   "DE ok": {
+    "Straße": "clean",
+    "Mädchen": "clean"
+   },
+   "DE wrong": {
+    "Maedchn": "clean",
+    "leuft": "clean"
+   },
+   "inline code (spellcheck=false)": {
+    "recieve_teh_valeu": "clean"
+   },
+   "code block (spellcheck=false)": {
+    "wrnog": "clean"
+   }
+  },
+  "E_afterTyping": {
+   "EN ok": {
+    "quick": "clean",
+    "brown": "clean"
+   },
+   "EN wrong": {
+    "quikc": "clean",
+    "brwon": "clean",
+    "lazzy": "clean"
+   },
+   "RU ok": {
+    "молоко": "clean",
+    "хлеб": "clean"
+   },
+   "RU wrong": {
+    "малако": "clean",
+    "хлепп": "clean"
+   },
+   "DE ok": {
+    "Straße": "clean",
+    "Mädchen": "clean"
+   },
+   "DE wrong": {
+    "Maedchn": "clean",
+    "leuft": "clean"
+   },
+   "inline code (spellcheck=false)": {
+    "recieve_teh_valeu": "clean"
+   },
+   "code block (spellcheck=false)": {
+    "wrnog": "clean"
+   },
+   "typed": {
+    "wrnogword": "clean"
+   }
+  }
+ },
+ "cm": {
+  "A_noFocus": {
+   "EN ok": {
+    "quick": "clean",
+    "brown": "clean"
+   },
+   "EN wrong": {
+    "quikc": "clean",
+    "brwon": "clean",
+    "lazzy": "clean"
+   },
+   "RU ok": {
+    "молоко": "clean",
+    "хлеб": "clean"
+   },
+   "RU wrong": {
+    "малако": "clean",
+    "хлепп": "clean"
+   },
+   "DE ok": {
+    "Straße": "clean",
+    "Mädchen": "clean"
+   },
+   "DE wrong": {
+    "Maedchn": "clean",
+    "leuft": "clean"
+   },
+   "inline code (spellcheck=false)": {
+    "recieve_teh_valeu": "clean"
+   },
+   "code block (spellcheck=false)": {
+    "wrnog": "clean"
+   }
+  },
+  "B_programmaticFocus": {
+   "EN ok": {
+    "quick": "clean",
+    "brown": "clean"
+   },
+   "EN wrong": {
+    "quikc": "clean",
+    "brwon": "clean",
+    "lazzy": "clean"
+   },
+   "RU ok": {
+    "молоко": "clean",
+    "хлеб": "clean"
+   },
+   "RU wrong": {
+    "малако": "clean",
+    "хлепп": "clean"
+   },
+   "DE ok": {
+    "Straße": "clean",
+    "Mädchen": "clean"
+   },
+   "DE wrong": {
+    "Maedchn": "clean",
+    "leuft": "clean"
+   },
+   "inline code (spellcheck=false)": {
+    "recieve_teh_valeu": "clean"
+   },
+   "code block (spellcheck=false)": {
+    "wrnog": "clean"
+   }
+  },
+  "C_afterClick": {
+   "EN ok": {
+    "quick": "clean",
+    "brown": "clean"
+   },
+   "EN wrong": {
+    "quikc": "clean",
+    "brwon": "clean",
+    "lazzy": "clean"
+   },
+   "RU ok": {
+    "молоко": "clean",
+    "хлеб": "clean"
+   },
+   "RU wrong": {
+    "малако": "clean",
+    "хлепп": "clean"
+   },
+   "DE ok": {
+    "Straße": "clean",
+    "Mädchen": "clean"
+   },
+   "DE wrong": {
+    "Maedchn": "clean",
+    "leuft": "clean"
+   },
+   "inline code (spellcheck=false)": {
+    "recieve_teh_valeu": "clean"
+   },
+   "code block (spellcheck=false)": {
+    "wrnog": "clean"
+   }
+  },
+  "D_afterOneEdit": {
+   "EN ok": {
+    "quick": "clean",
+    "brown": "clean"
+   },
+   "EN wrong": {
+    "quikc": "clean",
+    "brwon": "clean",
+    "lazzy": "clean"
+   },
+   "RU ok": {
+    "молоко": "clean",
+    "хлеб": "clean"
+   },
+   "RU wrong": {
+    "малако": "clean",
+    "хлепп": "clean"
+   },
+   "DE ok": {
+    "Straße": "clean",
+    "Mädchen": "clean"
+   },
+   "DE wrong": {
+    "Maedchn": "clean",
+    "leuft": "clean"
+   },
+   "inline code (spellcheck=false)": {
+    "recieve_teh_valeu": "clean"
+   },
+   "code block (spellcheck=false)": {
+    "wrnog": "clean"
+   }
+  },
+  "E_afterTyping": {
+   "EN ok": {
+    "quick": "clean",
+    "brown": "clean"
+   },
+   "EN wrong": {
+    "quikc": "clean",
+    "brwon": "clean",
+    "lazzy": "clean"
+   },
+   "RU ok": {
+    "молоко": "clean",
+    "хлеб": "clean"
+   },
+   "RU wrong": {
+    "малако": "clean",
+    "хлепп": "clean"
+   },
+   "DE ok": {
+    "Straße": "clean",
+    "Mädchen": "clean"
+   },
+   "DE wrong": {
+    "Maedchn": "clean",
+    "leuft": "clean"
+   },
+   "inline code (spellcheck=false)": {
+    "recieve_teh_valeu": "clean"
+   },
+   "code block (spellcheck=false)": {
+    "wrnog": "clean"
+   },
+   "typed": {
+    "wrnogword": "clean"
+   }
+  }
+ },
+ "cmAttr": "true",
+ "ctxWords": {
+  "quikc": {
+   "spell": 3,
+   "ms": 9.535699999999999,
+   "why": "spec",
+   "before": -9.19091796875
+  },
+  "Maedchn": {
+   "spell": 3,
+   "ms": 0.4237,
+   "why": "spec-before-event",
+   "before": 3.978759765625
+  },
+  "малако": {
+   "spell": 0,
+   "ms": 0.273,
+   "why": "spec-before-event",
+   "before": 2.32421875
+  },
+  "хлепп": {
+   "spell": 0,
+   "ms": 0.2021,
+   "why": "spec-before-event",
+   "before": 2.7021484375
+  },
+  "Straße": {
+   "spell": 3,
+   "ms": 0.1851,
+   "why": "spec-before-event",
+   "before": 4.371337890625
+  },
+  "quick": {
+   "spell": 0,
+   "ms": 1.0665,
+   "why": "spec",
+   "before": -0.7333984375
+  }
+ },
+ "selectCustom": {
+  "send": "sent",
+  "commands": [
+   {
+    "id": "proto.custom",
+    "t": 6851.300000190735
+   }
+  ],
+  "native": [
+   {
+    "ev": "ctx-custom-selected",
+    "id": "proto.custom",
+    "t": 1794508090308.7163
+   }
+  ]
+ },
+ "defaultUntouched": [
+  "spellcheck:",
+  "spellcheck:",
+  "spellcheck:",
+  "other:",
+  "cut:Cu&t",
+  "copy:&Copy",
+  "paste:&Paste",
+  "pasteAndMatchStyle:P&aste as plain text"
+ ],
+ "alt": {
+  "cdp_alt": {
+   "menuMode": true,
+   "openMenu": null,
+   "active": "BUTTON.File"
+  },
+  "cdp_f10": {
+   "menuMode": true,
+   "openMenu": null,
+   "active": "BUTTON.File"
+  }
+ },
+ "osJs": {
+  "fg": {
+   "foreground": true
+  },
+  "trials": [
+   "Alt:open/esc",
+   "Alt:open/esc",
+   "Alt:open/esc",
+   "F10:open/esc",
+   "F10:open/esc",
+   "Alt+F:open(File)/esc",
+   "Alt+F:open(File)/esc"
+  ],
+  "x": 7
+ },
+ "osNative": {
+  "trials": [
+   "Alt:open/esc",
+   "Alt:open/esc",
+   "Alt:open/esc",
+   "F10:open/esc",
+   "F10:open/esc",
+   "Alt+F:open(File)/esc",
+   "Alt+F:open(File)/esc"
+  ],
+  "x": 7
+ }
+}

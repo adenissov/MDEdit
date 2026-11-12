@@ -1,0 +1,266 @@
+saved D:\<dir>\2026-11-11 MD Editor\4-prototype\results\p5.json
+{
+ "baseline": [],
+ "phase1": {
+  "images": [
+   {
+    "src": "test.png",
+    "state": "loaded"
+   },
+   {
+    "src": "D:\\<dir>\\2026-11-11 MD Editor\\4-prototype\\docs\\test.png",
+    "state": "loaded"
+   },
+   {
+    "src": "file:///<repo>/4-prototype/docs/test.png",
+    "state": "loaded"
+   },
+   {
+    "src": "nope.png",
+    "state": "error"
+   },
+   {
+    "src": "p4-spell.md",
+    "state": "error"
+   },
+   {
+    "src": "\\\\127.0.0.1\\D$\\<dir>\\2026-11-11 MD Editor\\4-prototype\\docs\\test.png",
+    "state": "error"
+   },
+   {
+    "src": "//127.0.0.1/<repo>/4-prototype/docs/test.png",
+    "state": "error"
+   },
+   {
+    "src": "\\\\0--1.ipv6-literal.net\\D$\\<dir>\\2026-11-11 MD Editor\\4-prototype\\docs\\test.png",
+    "state": "error"
+   },
+   {
+    "src": "file://127.0.0.1/<repo>/4-prototype/docs/test.png",
+    "state": "error"
+   },
+   {
+    "src": "\\\\?\\UNC\\127.0.0.1\\D$\\<dir>\\2026-11-11 MD Editor\\4-prototype\\docs\\test.png",
+    "state": "error"
+   },
+   {
+    "src": "\\\\127.0.0.1\\D$\\<dir>\\2026-11-11 MD Editor\\4-prototype\\docs\\test.png",
+    "state": "error"
+   },
+   {
+    "src": "http://127.0.0.1:52910/a.png",
+    "state": "error"
+   },
+   {
+    "src": "http://127.0.0.1:52910/b.png",
+    "state": "error"
+   }
+  ],
+  "handler": [
+   {
+    "src": "nope.png",
+    "class": "Local(\"D:\\\\<dir>\\\\2026-11-11 MD Editor\\\\4-prototype\\\\docs\\\\nope.png\")",
+    "decision": "missing",
+    "status": 404
+   },
+   {
+    "src": "p4-spell.md",
+    "class": "Local(\"D:\\\\<dir>\\\\2026-11-11 MD Editor\\\\4-prototype\\\\docs\\\\p4-spell.md\")",
+    "decision": "not-image",
+    "status": 403
+   },
+   {
+    "src": "\\\\127.0.0.1\\D$\\<dir>\\2026-11-11 MD Editor\\4-prototype\\docs\\test.png",
+    "class": "Network(\"\\\\\\\\127.0.0.1\\\\D$\\\\<dir>\\\\2026-11-11 MD Editor\\\\4-prototype\\\\docs\\\\test.png\")",
+    "decision": "blocked-until-allowed",
+    "status": 403
+   },
+   {
+    "src": "//127.0.0.1/<repo>/4-prototype/docs/test.png",
+    "class": "Network(\"//127.0.0.1/<repo>/4-prototype/docs/test.png\")",
+    "decision": "blocked-until-allowed",
+    "status": 403
+   },
+   {
+    "src": "\\\\0--1.ipv6-literal.net\\D$\\<dir>\\2026-11-11 MD Editor\\4-prototype\\docs\\test.png",
+    "class": "Network(\"\\\\\\\\0--1.ipv6-literal.net\\\\D$\\\\<dir>\\\\2026-11-11 MD Editor\\\\4-prototype\\\\docs\\\\test.png\")",
+    "decision": "blocked-until-allowed",
+    "status": 403
+   },
+   {
+    "src": "file://127.0.0.1/<repo>/4-prototype/docs/test.png",
+    "class": "Network(\"file://127.0.0.1/<repo>/4-prototype/docs/test.png\")",
+    "decision": "blocked-until-allowed",
+    "status": 403
+   },
+   {
+    "src": "\\\\?\\UNC\\127.0.0.1\\D$\\<dir>\\2026-11-11 MD Editor\\4-prototype\\docs\\test.png",
+    "class": "Network(\"\\\\\\\\?\\\\UNC\\\\127.0.0.1\\\\D$\\\\<dir>\\\\2026-11-11 MD Editor\\\\4-prototype\\\\docs\\\\test.png\")",
+    "decision": "blocked-until-allowed",
+    "status": 403
+   },
+   {
+    "src": "http://127.0.0.1:52910/a.png",
+    "class": "Remote(\"http://127.0.0.1:52910/a.png\")",
+    "decision": "blocked-until-allowed",
+    "status": 403
+   },
+   {
+    "src": "http://127.0.0.1:52910/b.png",
+    "class": "Remote(\"http://127.0.0.1:52910/b.png\")",
+    "decision": "blocked-until-allowed",
+    "status": 403
+   },
+   {
+    "src": "test.png",
+    "class": "Local(\"D:\\\\<dir>\\\\2026-11-11 MD Editor\\\\4-prototype\\\\docs\\\\test.png\")",
+    "decision": "served-local",
+    "status": 200
+   },
+   {
+    "src": "D:\\<dir>\\2026-11-11 MD Editor\\4-prototype\\docs\\test.png",
+    "class": "Local(\"D:\\\\<dir>\\\\2026-11-11 MD Editor\\\\4-prototype\\\\docs\\\\test.png\")",
+    "decision": "served-local",
+    "status": 200
+   },
+   {
+    "src": "file:///<repo>/4-prototype/docs/test.png",
+    "class": "Local(\"<repo>/4-prototype/docs/test.png\")",
+    "decision": "served-local",
+    "status": 200
+   }
+  ],
+  "serverHits": []
+ },
+ "cspMiss": {
+  "resolved": [
+   {
+    "raw": "http://127.0.0.1:52910/csp-direct.png",
+    "resolved": "http://127.0.0.1:52910/csp-direct.png",
+    "loaded": false
+   },
+   {
+    "raw": "\\\\127.0.0.1:52910\\csp-unc.png",
+    "resolved": "\\\\127.0.0.1:52910\\csp-unc.png",
+    "loaded": false
+   },
+   {
+    "raw": "//127.0.0.1:52910/csp-proto-rel.png",
+    "resolved": "http://127.0.0.1:52910/csp-proto-rel.png",
+    "loaded": false
+   },
+   {
+    "raw": "file:///<repo>/4-prototype/docs/test.png",
+    "resolved": "file:///<repo>/4-prototype/docs/test.png",
+    "loaded": false
+   },
+   {
+    "raw": "file://127.0.0.1/D$/x.png",
+    "resolved": "file://127.0.0.1/D$/x.png",
+    "loaded": false
+   }
+  ],
+  "violations": [
+   {
+    "dir": "style-src-elem",
+    "blocked": "http://127.0.0.1:52910/x.css"
+   },
+   {
+    "dir": "connect-src",
+    "blocked": "http://127.0.0.1:52910/fetch"
+   },
+   {
+    "dir": "img-src",
+    "blocked": "http://127.0.0.1:52910/csp-direct.png"
+   },
+   {
+    "dir": "img-src",
+    "blocked": "http://127.0.0.1:52910/csp-proto-rel.png"
+   }
+  ],
+  "serverHits": []
+ },
+ "smbBeforeAllow": [],
+ "phase2": [
+  {
+   "t": 1794509088288,
+   "url": "/b.png",
+   "ua": "MDEdit-prototype",
+   "referer": null,
+   "cookie": null
+  },
+  {
+   "t": 1794509088296,
+   "url": "/a.png",
+   "ua": "MDEdit-prototype",
+   "referer": null,
+   "cookie": null
+  }
+ ],
+ "phase2handler": [
+  {
+   "src": "nope.png",
+   "class": "Local(\"D:\\\\<dir>\\\\2026-11-11 MD Editor\\\\4-prototype\\\\docs\\\\nope.png\")",
+   "decision": "missing",
+   "status": 404
+  },
+  {
+   "src": "p4-spell.md",
+   "class": "Local(\"D:\\\\<dir>\\\\2026-11-11 MD Editor\\\\4-prototype\\\\docs\\\\p4-spell.md\")",
+   "decision": "not-image",
+   "status": 403
+  },
+  {
+   "src": "file://127.0.0.1/<repo>/4-prototype/docs/test.png",
+   "class": "Network(\"file://127.0.0.1/<repo>/4-prototype/docs/test.png\")",
+   "decision": "network-error:The filename, directory name, or volume label syntax is incorrect. (os error 123)",
+   "status": 404
+  },
+  {
+   "src": "http://127.0.0.1:52910/b.png",
+   "class": "Remote(\"http://127.0.0.1:52910/b.png\")",
+   "decision": "served-remote",
+   "status": 200
+  },
+  {
+   "src": "http://127.0.0.1:52910/a.png",
+   "class": "Remote(\"http://127.0.0.1:52910/a.png\")",
+   "decision": "served-remote",
+   "status": 200
+  },
+  {
+   "src": "\\\\0--1.ipv6-literal.net\\D$\\<dir>\\2026-11-11 MD Editor\\4-prototype\\docs\\test.png",
+   "class": "Network(\"\\\\\\\\0--1.ipv6-literal.net\\\\D$\\\\<dir>\\\\2026-11-11 MD Editor\\\\4-prototype\\\\docs\\\\test.png\")",
+   "decision": "served-network",
+   "status": 200
+  },
+  {
+   "src": "//127.0.0.1/<repo>/4-prototype/docs/test.png",
+   "class": "Network(\"//127.0.0.1/<repo>/4-prototype/docs/test.png\")",
+   "decision": "served-network",
+   "status": 200
+  },
+  {
+   "src": "\\\\?\\UNC\\127.0.0.1\\D$\\<dir>\\2026-11-11 MD Editor\\4-prototype\\docs\\test.png",
+   "class": "Network(\"\\\\\\\\?\\\\UNC\\\\127.0.0.1\\\\D$\\\\<dir>\\\\2026-11-11 MD Editor\\\\4-prototype\\\\docs\\\\test.png\")",
+   "decision": "served-network",
+   "status": 200
+  },
+  {
+   "src": "\\\\127.0.0.1\\D$\\<dir>\\2026-11-11 MD Editor\\4-prototype\\docs\\test.png",
+   "class": "Network(\"\\\\\\\\127.0.0.1\\\\D$\\\\<dir>\\\\2026-11-11 MD Editor\\\\4-prototype\\\\docs\\\\test.png\")",
+   "decision": "served-network",
+   "status": 200
+  }
+ ],
+ "smbAfterAllow": [
+  {
+   "conn": "127.0.0.1:56523|127.0.0.1:445",
+   "t": 1794509088341
+  },
+  {
+   "conn": "[::1]:56526|[::1]:445",
+   "t": 1794509088673
+  }
+ ]
+}

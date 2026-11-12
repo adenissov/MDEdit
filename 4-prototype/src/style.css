@@ -1,0 +1,30 @@
+:root { --chrome-zoom: 1; color-scheme: light; font-family: "Segoe UI", system-ui, sans-serif; }
+html, body { margin: 0; height: 100%; background: #fff; color: #1f2328; }
+body { display: flex; flex-direction: column; }
+#chrome, #status { zoom: var(--chrome-zoom); flex: none; }
+#menubar { display: flex; gap: 2px; padding: 2px 4px; background: #f6f8fa; border-bottom: 1px solid #d0d7de; }
+#menubar button { font: inherit; font-size: 13px; background: none; border: 0; padding: 3px 8px; border-radius: 4px; }
+#menubar button u { text-decoration: none; }
+#menubar.keys button u { text-decoration: underline; }
+#menubar button.open, #menubar button:focus { background: #0969da; color: #fff; outline: none; }
+#toolbar { font-size: 12px; padding: 4px 8px; border-bottom: 1px solid #d0d7de; color: #57606a; }
+#status { font-size: 12px; padding: 2px 8px; border-top: 1px solid #d0d7de; background: #f6f8fa; }
+#scroller { flex: 1; overflow: auto; }
+#editor { max-width: 980px; margin: 0 auto; padding: 16px 32px; font-size: 16px; line-height: 1.5; }
+.ProseMirror { outline: none; white-space: pre-wrap; word-wrap: break-word; min-height: 200px; }
+.ProseMirror table { border-collapse: collapse; }
+.ProseMirror td, .ProseMirror th { border: 1px solid #d0d7de; padding: 4px 10px; }
+.ProseMirror pre { background: #f6f8fa; padding: 12px; border-radius: 6px; }
+.ProseMirror code { background: #eff1f3; padding: 0 3px; border-radius: 4px; font-family: Consolas, monospace; }
+.ProseMirror blockquote { margin: 0; padding: 0 1em; color: #59636e; border-left: 4px solid #d1d9e0; }
+.ProseMirror li.task { list-style: none; }
+.ProseMirror li.task::before { content: "\2610  "; }
+.ProseMirror li.task[data-checked="true"]::before { content: "\2611  "; }
+.ProseMirror .selectedCell { background: #ddf4ff; }
+/* lever 1: skip layout and paint of off-screen top-level blocks */
+#editor.cv .ProseMirror > * { content-visibility: auto; contain-intrinsic-size: auto 48px; }
+.img .ph { display: none; border: 1px dashed #d0d7de; padding: 2px 6px; color: #57606a; font-size: 13px; }
+.img[data-state="blocked"] img { display: none; }
+.img[data-state="blocked"] .ph { display: inline-block; }
+.cm-editor { font-family: Consolas, monospace; font-size: 14px; }
+#render .diagram { border: 1px solid #eee; margin: 8px 0; }

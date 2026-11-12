@@ -1,0 +1,2238 @@
+{
+  "started": "2026-11-12T18:26:49.901Z",
+  "info": {
+    "exe": "D:\\<dir>\\2026-11-11 MD Editor\\4-prototype\\src-tauri\\target\\release\\mdedit-proto.exe",
+    "processStartEpochMs": 1794508007641.377,
+    "remoteAllowed": false,
+    "webview2": "157.0.4341.46"
+  },
+  "spell": {
+    "pm": {
+      "attr": "true",
+      "A_noFocus": {
+        "label": "pm-A-nofocus",
+        "redPixels": {
+          "quick": 0,
+          "brown": 0,
+          "quikc": 0,
+          "brwon": 0,
+          "lazzy": 0,
+          "молоко": 0,
+          "хлеб": 0,
+          "малако": 0,
+          "хлепп": 0,
+          "Straße": 0,
+          "Mädchen": 0,
+          "Maedchn": 0,
+          "leuft": 0,
+          "recieve_teh_valeu": 0,
+          "wrnog": 0,
+          "wrnogword": null
+        },
+        "verdict": {
+          "EN ok": {
+            "quick": "clean",
+            "brown": "clean"
+          },
+          "EN wrong": {
+            "quikc": "clean",
+            "brwon": "clean",
+            "lazzy": "clean"
+          },
+          "RU ok": {
+            "молоко": "clean",
+            "хлеб": "clean"
+          },
+          "RU wrong": {
+            "малако": "clean",
+            "хлепп": "clean"
+          },
+          "DE ok": {
+            "Straße": "clean",
+            "Mädchen": "clean"
+          },
+          "DE wrong": {
+            "Maedchn": "clean",
+            "leuft": "clean"
+          },
+          "inline code (spellcheck=false)": {
+            "recieve_teh_valeu": "clean"
+          },
+          "code block (spellcheck=false)": {
+            "wrnog": "clean"
+          }
+        }
+      },
+      "B_programmaticFocus": {
+        "label": "pm-B-programmatic-focus",
+        "redPixels": {
+          "quick": 0,
+          "brown": 0,
+          "quikc": 0,
+          "brwon": 0,
+          "lazzy": 0,
+          "молоко": 0,
+          "хлеб": 0,
+          "малако": 0,
+          "хлепп": 0,
+          "Straße": 0,
+          "Mädchen": 0,
+          "Maedchn": 0,
+          "leuft": 0,
+          "recieve_teh_valeu": 0,
+          "wrnog": 0,
+          "wrnogword": null
+        },
+        "verdict": {
+          "EN ok": {
+            "quick": "clean",
+            "brown": "clean"
+          },
+          "EN wrong": {
+            "quikc": "clean",
+            "brwon": "clean",
+            "lazzy": "clean"
+          },
+          "RU ok": {
+            "молоко": "clean",
+            "хлеб": "clean"
+          },
+          "RU wrong": {
+            "малако": "clean",
+            "хлепп": "clean"
+          },
+          "DE ok": {
+            "Straße": "clean",
+            "Mädchen": "clean"
+          },
+          "DE wrong": {
+            "Maedchn": "clean",
+            "leuft": "clean"
+          },
+          "inline code (spellcheck=false)": {
+            "recieve_teh_valeu": "clean"
+          },
+          "code block (spellcheck=false)": {
+            "wrnog": "clean"
+          }
+        }
+      },
+      "C_afterClick": {
+        "label": "pm-C-after-click",
+        "redPixels": {
+          "quick": 0,
+          "brown": 0,
+          "quikc": 0,
+          "brwon": 0,
+          "lazzy": 0,
+          "молоко": 0,
+          "хлеб": 0,
+          "малако": 0,
+          "хлепп": 0,
+          "Straße": 0,
+          "Mädchen": 0,
+          "Maedchn": 0,
+          "leuft": 0,
+          "recieve_teh_valeu": 0,
+          "wrnog": 0,
+          "wrnogword": null
+        },
+        "verdict": {
+          "EN ok": {
+            "quick": "clean",
+            "brown": "clean"
+          },
+          "EN wrong": {
+            "quikc": "clean",
+            "brwon": "clean",
+            "lazzy": "clean"
+          },
+          "RU ok": {
+            "молоко": "clean",
+            "хлеб": "clean"
+          },
+          "RU wrong": {
+            "малако": "clean",
+            "хлепп": "clean"
+          },
+          "DE ok": {
+            "Straße": "clean",
+            "Mädchen": "clean"
+          },
+          "DE wrong": {
+            "Maedchn": "clean",
+            "leuft": "clean"
+          },
+          "inline code (spellcheck=false)": {
+            "recieve_teh_valeu": "clean"
+          },
+          "code block (spellcheck=false)": {
+            "wrnog": "clean"
+          }
+        }
+      },
+      "D_afterOneEdit": {
+        "label": "pm-D-after-one-edit",
+        "redPixels": {
+          "quick": 0,
+          "brown": 0,
+          "quikc": 0,
+          "brwon": 0,
+          "lazzy": 0,
+          "молоко": 0,
+          "хлеб": 0,
+          "малако": 0,
+          "хлепп": 0,
+          "Straße": 0,
+          "Mädchen": 0,
+          "Maedchn": 0,
+          "leuft": 0,
+          "recieve_teh_valeu": 0,
+          "wrnog": 0,
+          "wrnogword": null
+        },
+        "verdict": {
+          "EN ok": {
+            "quick": "clean",
+            "brown": "clean"
+          },
+          "EN wrong": {
+            "quikc": "clean",
+            "brwon": "clean",
+            "lazzy": "clean"
+          },
+          "RU ok": {
+            "молоко": "clean",
+            "хлеб": "clean"
+          },
+          "RU wrong": {
+            "малако": "clean",
+            "хлепп": "clean"
+          },
+          "DE ok": {
+            "Straße": "clean",
+            "Mädchen": "clean"
+          },
+          "DE wrong": {
+            "Maedchn": "clean",
+            "leuft": "clean"
+          },
+          "inline code (spellcheck=false)": {
+            "recieve_teh_valeu": "clean"
+          },
+          "code block (spellcheck=false)": {
+            "wrnog": "clean"
+          }
+        }
+      },
+      "E_afterTyping": {
+        "label": "pm-E-after-typing",
+        "redPixels": {
+          "quick": 0,
+          "brown": 0,
+          "quikc": 0,
+          "brwon": 0,
+          "lazzy": 0,
+          "молоко": 0,
+          "хлеб": 0,
+          "малако": 0,
+          "хлепп": 0,
+          "Straße": 0,
+          "Mädchen": 0,
+          "Maedchn": 0,
+          "leuft": 0,
+          "recieve_teh_valeu": 0,
+          "wrnog": 0,
+          "wrnogword": 0
+        },
+        "verdict": {
+          "EN ok": {
+            "quick": "clean",
+            "brown": "clean"
+          },
+          "EN wrong": {
+            "quikc": "clean",
+            "brwon": "clean",
+            "lazzy": "clean"
+          },
+          "RU ok": {
+            "молоко": "clean",
+            "хлеб": "clean"
+          },
+          "RU wrong": {
+            "малако": "clean",
+            "хлепп": "clean"
+          },
+          "DE ok": {
+            "Straße": "clean",
+            "Mädchen": "clean"
+          },
+          "DE wrong": {
+            "Maedchn": "clean",
+            "leuft": "clean"
+          },
+          "inline code (spellcheck=false)": {
+            "recieve_teh_valeu": "clean"
+          },
+          "code block (spellcheck=false)": {
+            "wrnog": "clean"
+          },
+          "typed": {
+            "wrnogword": "clean"
+          }
+        }
+      }
+    },
+    "cm": {
+      "attr": "true",
+      "A_noFocus": {
+        "label": "cm-A-nofocus",
+        "redPixels": {
+          "quick": 0,
+          "brown": 0,
+          "quikc": 0,
+          "brwon": 0,
+          "lazzy": 0,
+          "молоко": 0,
+          "хлеб": 0,
+          "малако": 0,
+          "хлепп": 0,
+          "Straße": 0,
+          "Mädchen": 0,
+          "Maedchn": 0,
+          "leuft": 0,
+          "recieve_teh_valeu": 0,
+          "wrnog": 0,
+          "wrnogword": null
+        },
+        "verdict": {
+          "EN ok": {
+            "quick": "clean",
+            "brown": "clean"
+          },
+          "EN wrong": {
+            "quikc": "clean",
+            "brwon": "clean",
+            "lazzy": "clean"
+          },
+          "RU ok": {
+            "молоко": "clean",
+            "хлеб": "clean"
+          },
+          "RU wrong": {
+            "малако": "clean",
+            "хлепп": "clean"
+          },
+          "DE ok": {
+            "Straße": "clean",
+            "Mädchen": "clean"
+          },
+          "DE wrong": {
+            "Maedchn": "clean",
+            "leuft": "clean"
+          },
+          "inline code (spellcheck=false)": {
+            "recieve_teh_valeu": "clean"
+          },
+          "code block (spellcheck=false)": {
+            "wrnog": "clean"
+          }
+        }
+      },
+      "B_programmaticFocus": {
+        "label": "cm-B-programmatic-focus",
+        "redPixels": {
+          "quick": 0,
+          "brown": 0,
+          "quikc": 0,
+          "brwon": 0,
+          "lazzy": 0,
+          "молоко": 0,
+          "хлеб": 0,
+          "малако": 0,
+          "хлепп": 0,
+          "Straße": 0,
+          "Mädchen": 0,
+          "Maedchn": 0,
+          "leuft": 0,
+          "recieve_teh_valeu": 0,
+          "wrnog": 0,
+          "wrnogword": null
+        },
+        "verdict": {
+          "EN ok": {
+            "quick": "clean",
+            "brown": "clean"
+          },
+          "EN wrong": {
+            "quikc": "clean",
+            "brwon": "clean",
+            "lazzy": "clean"
+          },
+          "RU ok": {
+            "молоко": "clean",
+            "хлеб": "clean"
+          },
+          "RU wrong": {
+            "малако": "clean",
+            "хлепп": "clean"
+          },
+          "DE ok": {
+            "Straße": "clean",
+            "Mädchen": "clean"
+          },
+          "DE wrong": {
+            "Maedchn": "clean",
+            "leuft": "clean"
+          },
+          "inline code (spellcheck=false)": {
+            "recieve_teh_valeu": "clean"
+          },
+          "code block (spellcheck=false)": {
+            "wrnog": "clean"
+          }
+        }
+      },
+      "C_afterClick": {
+        "label": "cm-C-after-click",
+        "redPixels": {
+          "quick": 0,
+          "brown": 0,
+          "quikc": 0,
+          "brwon": 0,
+          "lazzy": 0,
+          "молоко": 0,
+          "хлеб": 0,
+          "малако": 0,
+          "хлепп": 0,
+          "Straße": 0,
+          "Mädchen": 0,
+          "Maedchn": 0,
+          "leuft": 0,
+          "recieve_teh_valeu": 0,
+          "wrnog": 0,
+          "wrnogword": null
+        },
+        "verdict": {
+          "EN ok": {
+            "quick": "clean",
+            "brown": "clean"
+          },
+          "EN wrong": {
+            "quikc": "clean",
+            "brwon": "clean",
+            "lazzy": "clean"
+          },
+          "RU ok": {
+            "молоко": "clean",
+            "хлеб": "clean"
+          },
+          "RU wrong": {
+            "малако": "clean",
+            "хлепп": "clean"
+          },
+          "DE ok": {
+            "Straße": "clean",
+            "Mädchen": "clean"
+          },
+          "DE wrong": {
+            "Maedchn": "clean",
+            "leuft": "clean"
+          },
+          "inline code (spellcheck=false)": {
+            "recieve_teh_valeu": "clean"
+          },
+          "code block (spellcheck=false)": {
+            "wrnog": "clean"
+          }
+        }
+      },
+      "D_afterOneEdit": {
+        "label": "cm-D-after-one-edit",
+        "redPixels": {
+          "quick": 0,
+          "brown": 0,
+          "quikc": 0,
+          "brwon": 0,
+          "lazzy": 0,
+          "молоко": 0,
+          "хлеб": 0,
+          "малако": 0,
+          "хлепп": 0,
+          "Straße": 0,
+          "Mädchen": 0,
+          "Maedchn": 0,
+          "leuft": 0,
+          "recieve_teh_valeu": 0,
+          "wrnog": 0,
+          "wrnogword": null
+        },
+        "verdict": {
+          "EN ok": {
+            "quick": "clean",
+            "brown": "clean"
+          },
+          "EN wrong": {
+            "quikc": "clean",
+            "brwon": "clean",
+            "lazzy": "clean"
+          },
+          "RU ok": {
+            "молоко": "clean",
+            "хлеб": "clean"
+          },
+          "RU wrong": {
+            "малако": "clean",
+            "хлепп": "clean"
+          },
+          "DE ok": {
+            "Straße": "clean",
+            "Mädchen": "clean"
+          },
+          "DE wrong": {
+            "Maedchn": "clean",
+            "leuft": "clean"
+          },
+          "inline code (spellcheck=false)": {
+            "recieve_teh_valeu": "clean"
+          },
+          "code block (spellcheck=false)": {
+            "wrnog": "clean"
+          }
+        }
+      },
+      "E_afterTyping": {
+        "label": "cm-E-after-typing",
+        "redPixels": {
+          "quick": 0,
+          "brown": 0,
+          "quikc": 0,
+          "brwon": 0,
+          "lazzy": 0,
+          "молоко": 0,
+          "хлеб": 0,
+          "малако": 0,
+          "хлепп": 0,
+          "Straße": 0,
+          "Mädchen": 0,
+          "Maedchn": 0,
+          "leuft": 0,
+          "recieve_teh_valeu": 0,
+          "wrnog": 0,
+          "wrnogword": 0
+        },
+        "verdict": {
+          "EN ok": {
+            "quick": "clean",
+            "brown": "clean"
+          },
+          "EN wrong": {
+            "quikc": "clean",
+            "brwon": "clean",
+            "lazzy": "clean"
+          },
+          "RU ok": {
+            "молоко": "clean",
+            "хлеб": "clean"
+          },
+          "RU wrong": {
+            "малако": "clean",
+            "хлепп": "clean"
+          },
+          "DE ok": {
+            "Straße": "clean",
+            "Mädchen": "clean"
+          },
+          "DE wrong": {
+            "Maedchn": "clean",
+            "leuft": "clean"
+          },
+          "inline code (spellcheck=false)": {
+            "recieve_teh_valeu": "clean"
+          },
+          "code block (spellcheck=false)": {
+            "wrnog": "clean"
+          },
+          "typed": {
+            "wrnogword": "clean"
+          }
+        }
+      }
+    }
+  },
+  "ctx": {
+    "foreground": {
+      "foreground": true
+    },
+    "words": {
+      "quikc": {
+        "spellItems": 3,
+        "defaultItems": [
+          "spellcheck:",
+          "spellcheck:",
+          "spellcheck:",
+          "other:",
+          "cut:Cu&t",
+          "copy:&Copy",
+          "paste:&Paste",
+          "pasteAndMatchStyle:P&aste as plain text"
+        ],
+        "finalItems": [
+          "spellcheck:",
+          "spellcheck:",
+          "spellcheck:",
+          "other:",
+          "cut:Cu&t",
+          "copy:&Copy",
+          "paste:&Paste",
+          ":",
+          "Paste as Plain Text:Paste as Plain Text",
+          "MDEdit custom item:MDEdit custom item"
+        ],
+        "deferral_ms": 9.535699999999999,
+        "why": "spec",
+        "specBeforeRequest_ms": -9.19091796875
+      },
+      "Maedchn": {
+        "spellItems": 3,
+        "defaultItems": [
+          "spellcheck:",
+          "spellcheck:",
+          "spellcheck:",
+          "other:",
+          "cut:Cu&t",
+          "copy:&Copy",
+          "paste:&Paste",
+          "pasteAndMatchStyle:P&aste as plain text"
+        ],
+        "finalItems": [
+          "spellcheck:",
+          "spellcheck:",
+          "spellcheck:",
+          "other:",
+          "cut:Cu&t",
+          "copy:&Copy",
+          "paste:&Paste",
+          ":",
+          "Paste as Plain Text:Paste as Plain Text",
+          "MDEdit custom item:MDEdit custom item"
+        ],
+        "deferral_ms": 0.4237,
+        "why": "spec-before-event",
+        "specBeforeRequest_ms": 3.978759765625
+      },
+      "малако": {
+        "spellItems": 0,
+        "defaultItems": [
+          "emoji:&Emoji",
+          "other:",
+          "undo:&Undo",
+          "redo:&Redo",
+          "other:",
+          "cut:Cu&t",
+          "copy:&Copy",
+          "paste:&Paste",
+          "pasteAndMatchStyle:P&aste as plain text",
+          "selectAll:Select &all",
+          "other:",
+          "other:&Writing direction",
+          "moreTools:More too&ls"
+        ],
+        "finalItems": [
+          "cut:Cu&t",
+          "copy:&Copy",
+          "paste:&Paste",
+          ":",
+          "Paste as Plain Text:Paste as Plain Text",
+          "MDEdit custom item:MDEdit custom item"
+        ],
+        "deferral_ms": 0.273,
+        "why": "spec-before-event",
+        "specBeforeRequest_ms": 2.32421875
+      },
+      "хлепп": {
+        "spellItems": 0,
+        "defaultItems": [
+          "emoji:&Emoji",
+          "other:",
+          "undo:&Undo",
+          "redo:&Redo",
+          "other:",
+          "cut:Cu&t",
+          "copy:&Copy",
+          "paste:&Paste",
+          "pasteAndMatchStyle:P&aste as plain text",
+          "selectAll:Select &all",
+          "other:",
+          "other:&Writing direction",
+          "moreTools:More too&ls"
+        ],
+        "finalItems": [
+          "cut:Cu&t",
+          "copy:&Copy",
+          "paste:&Paste",
+          ":",
+          "Paste as Plain Text:Paste as Plain Text",
+          "MDEdit custom item:MDEdit custom item"
+        ],
+        "deferral_ms": 0.2021,
+        "why": "spec-before-event",
+        "specBeforeRequest_ms": 2.7021484375
+      },
+      "Straße": {
+        "spellItems": 3,
+        "defaultItems": [
+          "spellcheck:",
+          "spellcheck:",
+          "spellcheck:",
+          "other:",
+          "cut:Cu&t",
+          "copy:&Copy",
+          "paste:&Paste",
+          "pasteAndMatchStyle:P&aste as plain text"
+        ],
+        "finalItems": [
+          "spellcheck:",
+          "spellcheck:",
+          "spellcheck:",
+          "other:",
+          "cut:Cu&t",
+          "copy:&Copy",
+          "paste:&Paste",
+          ":",
+          "Paste as Plain Text:Paste as Plain Text",
+          "MDEdit custom item:MDEdit custom item"
+        ],
+        "deferral_ms": 0.1851,
+        "why": "spec-before-event",
+        "specBeforeRequest_ms": 4.371337890625
+      },
+      "quick": {
+        "spellItems": 0,
+        "defaultItems": [
+          "emoji:&Emoji",
+          "other:",
+          "undo:&Undo",
+          "redo:&Redo",
+          "other:",
+          "cut:Cu&t",
+          "copy:&Copy",
+          "paste:&Paste",
+          "pasteAndMatchStyle:P&aste as plain text",
+          "selectAll:Select &all",
+          "other:",
+          "other:&Writing direction",
+          "moreTools:More too&ls"
+        ],
+        "finalItems": [
+          "cut:Cu&t",
+          "copy:&Copy",
+          "paste:&Paste",
+          ":",
+          "Paste as Plain Text:Paste as Plain Text",
+          "MDEdit custom item:MDEdit custom item"
+        ],
+        "deferral_ms": 1.0665,
+        "why": "spec",
+        "specBeforeRequest_ms": -0.7333984375
+      }
+    },
+    "selectCustom": {
+      "send": "sent",
+      "commands": [
+        {
+          "id": "proto.custom",
+          "t": 6851.300000190735
+        }
+      ],
+      "native": [
+        {
+          "ev": "ctx-custom-selected",
+          "id": "proto.custom",
+          "t": 1794508090308.7163
+        }
+      ]
+    },
+    "defaultUntouched": [
+      "spellcheck:",
+      "spellcheck:",
+      "spellcheck:",
+      "other:",
+      "cut:Cu&t",
+      "copy:&Copy",
+      "paste:&Paste",
+      "pasteAndMatchStyle:P&aste as plain text"
+    ]
+  },
+  "alt": {
+    "cdp_alt": {
+      "menuMode": true,
+      "openMenu": null,
+      "active": "BUTTON.File"
+    },
+    "cdp_f10": {
+      "menuMode": true,
+      "openMenu": null,
+      "active": "BUTTON.File"
+    },
+    "os_jsOnly": {
+      "foreground": {
+        "foreground": true
+      },
+      "trials": [
+        {
+          "name": "Alt",
+          "send": "sent",
+          "opened": true,
+          "openMenu": null,
+          "focus": "BUTTON.File",
+          "escClosed": true,
+          "focusAfterEsc": "DIV.ProseMirror ProseMirror-focused"
+        },
+        {
+          "name": "Alt",
+          "send": "sent",
+          "opened": true,
+          "openMenu": null,
+          "focus": "BUTTON.File",
+          "escClosed": true,
+          "focusAfterEsc": "DIV.ProseMirror ProseMirror-focused"
+        },
+        {
+          "name": "Alt",
+          "send": "sent",
+          "opened": true,
+          "openMenu": null,
+          "focus": "BUTTON.File",
+          "escClosed": true,
+          "focusAfterEsc": "DIV.ProseMirror ProseMirror-focused"
+        },
+        {
+          "name": "F10",
+          "send": "sent",
+          "opened": true,
+          "openMenu": null,
+          "focus": "BUTTON.File",
+          "escClosed": true,
+          "focusAfterEsc": "DIV.ProseMirror ProseMirror-focused"
+        },
+        {
+          "name": "F10",
+          "send": "sent",
+          "opened": true,
+          "openMenu": null,
+          "focus": "BUTTON.File",
+          "escClosed": true,
+          "focusAfterEsc": "DIV.ProseMirror ProseMirror-focused"
+        },
+        {
+          "name": "Alt+F",
+          "send": "sent",
+          "opened": true,
+          "openMenu": "File",
+          "focus": "BUTTON.File",
+          "escClosed": true,
+          "focusAfterEsc": "DIV.ProseMirror ProseMirror-focused"
+        },
+        {
+          "name": "Alt+F",
+          "send": "sent",
+          "opened": true,
+          "openMenu": "File",
+          "focus": "BUTTON.File",
+          "escClosed": true,
+          "focusAfterEsc": "DIV.ProseMirror ProseMirror-focused"
+        }
+      ],
+      "xTyped": 7,
+      "keylog": [
+        {
+          "type": "keydown",
+          "key": "Alt",
+          "code": "",
+          "alt": true,
+          "repeat": false,
+          "trusted": true,
+          "t": 21642.400000095367
+        },
+        {
+          "type": "keyup",
+          "key": "Alt",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 21643.900000095367
+        },
+        {
+          "type": "keydown",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 22062.099999904633
+        },
+        {
+          "type": "keyup",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 22063.599999904633
+        },
+        {
+          "type": "keydown",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 22336.900000095367
+        },
+        {
+          "type": "keyup",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 22339.5
+        },
+        {
+          "type": "keydown",
+          "key": "Alt",
+          "code": "",
+          "alt": true,
+          "repeat": false,
+          "trusted": true,
+          "t": 22601.900000095367
+        },
+        {
+          "type": "keyup",
+          "key": "Alt",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 22603.200000286102
+        },
+        {
+          "type": "keydown",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 23027.400000095367
+        },
+        {
+          "type": "keyup",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 23029
+        },
+        {
+          "type": "keydown",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 23303
+        },
+        {
+          "type": "keyup",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 23304.800000190735
+        },
+        {
+          "type": "keydown",
+          "key": "Alt",
+          "code": "",
+          "alt": true,
+          "repeat": false,
+          "trusted": true,
+          "t": 23568.700000286102
+        },
+        {
+          "type": "keyup",
+          "key": "Alt",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 23570.200000286102
+        },
+        {
+          "type": "keydown",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 23993.099999904633
+        },
+        {
+          "type": "keyup",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 23995.200000286102
+        },
+        {
+          "type": "keydown",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 24268.099999904633
+        },
+        {
+          "type": "keyup",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 24269.800000190735
+        },
+        {
+          "type": "keydown",
+          "key": "F10",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 24533.200000286102
+        },
+        {
+          "type": "keyup",
+          "key": "F10",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 24535.700000286102
+        },
+        {
+          "type": "keydown",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 24960
+        },
+        {
+          "type": "keyup",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 24961.700000286102
+        },
+        {
+          "type": "keydown",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 25234
+        },
+        {
+          "type": "keyup",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 25235.800000190735
+        },
+        {
+          "type": "keydown",
+          "key": "F10",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 25499.800000190735
+        },
+        {
+          "type": "keyup",
+          "key": "F10",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 25501.5
+        },
+        {
+          "type": "keydown",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 25922.900000095367
+        },
+        {
+          "type": "keyup",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 25924.400000095367
+        },
+        {
+          "type": "keydown",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 26185.300000190735
+        },
+        {
+          "type": "keyup",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 26186.900000095367
+        },
+        {
+          "type": "keydown",
+          "key": "Alt",
+          "code": "",
+          "alt": true,
+          "repeat": false,
+          "trusted": true,
+          "t": 26448.599999904633
+        },
+        {
+          "type": "keydown",
+          "key": "f",
+          "code": "",
+          "alt": true,
+          "repeat": false,
+          "trusted": true,
+          "t": 26450
+        },
+        {
+          "type": "keyup",
+          "key": "f",
+          "code": "",
+          "alt": true,
+          "trusted": true,
+          "t": 26451
+        },
+        {
+          "type": "keyup",
+          "key": "Alt",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 26451.800000190735
+        },
+        {
+          "type": "keydown",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 26871.900000095367
+        },
+        {
+          "type": "keyup",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 26873.5
+        },
+        {
+          "type": "keydown",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 27135.099999904633
+        },
+        {
+          "type": "keyup",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 27137
+        },
+        {
+          "type": "keydown",
+          "key": "Alt",
+          "code": "",
+          "alt": true,
+          "repeat": false,
+          "trusted": true,
+          "t": 27397.700000286102
+        },
+        {
+          "type": "keydown",
+          "key": "f",
+          "code": "",
+          "alt": true,
+          "repeat": false,
+          "trusted": true,
+          "t": 27399.099999904633
+        },
+        {
+          "type": "keyup",
+          "key": "f",
+          "code": "",
+          "alt": true,
+          "trusted": true,
+          "t": 27400.200000286102
+        },
+        {
+          "type": "keyup",
+          "key": "Alt",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 27401
+        },
+        {
+          "type": "keydown",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 27821.5
+        },
+        {
+          "type": "keyup",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 27823.200000286102
+        },
+        {
+          "type": "keydown",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 28084.300000190735
+        },
+        {
+          "type": "keyup",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 28086.099999904633
+        }
+      ],
+      "menulog": [
+        {
+          "mode": true,
+          "open": null,
+          "via": "Alt",
+          "t": 21645
+        },
+        {
+          "mode": false,
+          "open": null,
+          "via": "Esc",
+          "t": 22063.900000095367
+        },
+        {
+          "mode": true,
+          "open": null,
+          "via": "Alt",
+          "t": 22604.300000190735
+        },
+        {
+          "mode": false,
+          "open": null,
+          "via": "Esc",
+          "t": 23029.099999904633
+        },
+        {
+          "mode": true,
+          "open": null,
+          "via": "Alt",
+          "t": 23571.300000190735
+        },
+        {
+          "mode": false,
+          "open": null,
+          "via": "Esc",
+          "t": 23994.900000095367
+        },
+        {
+          "mode": true,
+          "open": null,
+          "via": "F10",
+          "t": 24534.400000095367
+        },
+        {
+          "mode": false,
+          "open": null,
+          "via": "Esc",
+          "t": 24961.599999904633
+        },
+        {
+          "mode": true,
+          "open": null,
+          "via": "F10",
+          "t": 25501.700000286102
+        },
+        {
+          "mode": false,
+          "open": null,
+          "via": "Esc",
+          "t": 25924.800000190735
+        },
+        {
+          "mode": true,
+          "open": "File",
+          "via": "Alt+f",
+          "t": 26451.5
+        },
+        {
+          "mode": false,
+          "open": null,
+          "via": "Esc",
+          "t": 26873.599999904633
+        },
+        {
+          "mode": true,
+          "open": "File",
+          "via": "Alt+f",
+          "t": 27400.800000190735
+        },
+        {
+          "mode": false,
+          "open": null,
+          "via": "Esc",
+          "t": 27823.300000190735
+        }
+      ],
+      "native": [
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 2,
+          "t": 1794508105103.1199,
+          "vk": 18
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 3,
+          "t": 1794508105104.6252,
+          "vk": 18
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 0,
+          "t": 1794508105522.8667,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 1,
+          "t": 1794508105524.3137,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 2,
+          "t": 1794508106062.629,
+          "vk": 18
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 3,
+          "t": 1794508106063.9954,
+          "vk": 18
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 0,
+          "t": 1794508106488.1646,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 1,
+          "t": 1794508106489.7356,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 2,
+          "t": 1794508107029.4465,
+          "vk": 18
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 3,
+          "t": 1794508107030.9224,
+          "vk": 18
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 0,
+          "t": 1794508107453.9268,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 1,
+          "t": 1794508107455.9766,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 2,
+          "t": 1794508107993.924,
+          "vk": 121
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 3,
+          "t": 1794508107996.3564,
+          "vk": 121
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 0,
+          "t": 1794508108420.7534,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 1,
+          "t": 1794508108422.4111,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 2,
+          "t": 1794508108960.6367,
+          "vk": 121
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 3,
+          "t": 1794508108962.2695,
+          "vk": 121
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 0,
+          "t": 1794508109383.7114,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 1,
+          "t": 1794508109385.2048,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 2,
+          "t": 1794508109909.4712,
+          "vk": 18
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 2,
+          "t": 1794508109910.8513,
+          "vk": 70
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 3,
+          "t": 1794508109911.868,
+          "vk": 70
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 1,
+          "t": 1794508109912.6187,
+          "vk": 18
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 0,
+          "t": 1794508110332.6814,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 1,
+          "t": 1794508110334.316,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 2,
+          "t": 1794508110858.5518,
+          "vk": 18
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 2,
+          "t": 1794508110859.9707,
+          "vk": 70
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 3,
+          "t": 1794508110861.0144,
+          "vk": 70
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 1,
+          "t": 1794508110861.8357,
+          "vk": 18
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 0,
+          "t": 1794508111282.3047,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 1,
+          "t": 1794508111284.0002,
+          "vk": 27
+        }
+      ]
+    },
+    "os_nativeForward": {
+      "foreground": {
+        "foreground": true
+      },
+      "trials": [
+        {
+          "name": "Alt",
+          "send": "sent",
+          "opened": true,
+          "openMenu": null,
+          "focus": "BUTTON.File",
+          "escClosed": true,
+          "focusAfterEsc": "DIV.ProseMirror ProseMirror-focused"
+        },
+        {
+          "name": "Alt",
+          "send": "sent",
+          "opened": true,
+          "openMenu": null,
+          "focus": "BUTTON.File",
+          "escClosed": true,
+          "focusAfterEsc": "DIV.ProseMirror ProseMirror-focused"
+        },
+        {
+          "name": "Alt",
+          "send": "sent",
+          "opened": true,
+          "openMenu": null,
+          "focus": "BUTTON.File",
+          "escClosed": true,
+          "focusAfterEsc": "DIV.ProseMirror ProseMirror-focused"
+        },
+        {
+          "name": "F10",
+          "send": "sent",
+          "opened": true,
+          "openMenu": null,
+          "focus": "BUTTON.File",
+          "escClosed": true,
+          "focusAfterEsc": "DIV.ProseMirror ProseMirror-focused"
+        },
+        {
+          "name": "F10",
+          "send": "sent",
+          "opened": true,
+          "openMenu": null,
+          "focus": "BUTTON.File",
+          "escClosed": true,
+          "focusAfterEsc": "DIV.ProseMirror ProseMirror-focused"
+        },
+        {
+          "name": "Alt+F",
+          "send": "sent",
+          "opened": true,
+          "openMenu": "File",
+          "focus": "BUTTON.File",
+          "escClosed": true,
+          "focusAfterEsc": "DIV.ProseMirror ProseMirror-focused"
+        },
+        {
+          "name": "Alt+F",
+          "send": "sent",
+          "opened": true,
+          "openMenu": "File",
+          "focus": "BUTTON.File",
+          "escClosed": true,
+          "focusAfterEsc": "DIV.ProseMirror ProseMirror-focused"
+        }
+      ],
+      "xTyped": 7,
+      "keylog": [
+        {
+          "type": "menu-key(native)",
+          "vk": 18,
+          "t": 28990.599999904633
+        },
+        {
+          "type": "keydown",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 29404
+        },
+        {
+          "type": "keyup",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 29405.599999904633
+        },
+        {
+          "type": "keydown",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 29679.5
+        },
+        {
+          "type": "keyup",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 29681.200000286102
+        },
+        {
+          "type": "menu-key(native)",
+          "vk": 18,
+          "t": 29947.800000190735
+        },
+        {
+          "type": "keydown",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 30369.200000286102
+        },
+        {
+          "type": "keyup",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 30371
+        },
+        {
+          "type": "keydown",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 30645.099999904633
+        },
+        {
+          "type": "keyup",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 30646.800000190735
+        },
+        {
+          "type": "menu-key(native)",
+          "vk": 18,
+          "t": 30912.5
+        },
+        {
+          "type": "keydown",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 31319.400000095367
+        },
+        {
+          "type": "keyup",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 31321.400000095367
+        },
+        {
+          "type": "keydown",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 31594.5
+        },
+        {
+          "type": "keyup",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 31596.099999904633
+        },
+        {
+          "type": "menu-key(native)",
+          "vk": 121,
+          "t": 31861.5
+        },
+        {
+          "type": "keydown",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 32268
+        },
+        {
+          "type": "keyup",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 32269.599999904633
+        },
+        {
+          "type": "keydown",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 32543.800000190735
+        },
+        {
+          "type": "keyup",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 32545.800000190735
+        },
+        {
+          "type": "menu-key(native)",
+          "vk": 121,
+          "t": 32809.5
+        },
+        {
+          "type": "keydown",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 33219.300000190735
+        },
+        {
+          "type": "keyup",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 33221.300000190735
+        },
+        {
+          "type": "keydown",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 33492.5
+        },
+        {
+          "type": "keyup",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 33494
+        },
+        {
+          "type": "keydown",
+          "key": "f",
+          "code": "",
+          "alt": true,
+          "repeat": false,
+          "trusted": true,
+          "t": 33758
+        },
+        {
+          "type": "keyup",
+          "key": "f",
+          "code": "",
+          "alt": true,
+          "trusted": true,
+          "t": 33759.2000002861
+        },
+        {
+          "type": "keydown",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 34166.2000002861
+        },
+        {
+          "type": "keyup",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 34169.5
+        },
+        {
+          "type": "keydown",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 34441.59999990463
+        },
+        {
+          "type": "keyup",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 34443.300000190735
+        },
+        {
+          "type": "keydown",
+          "key": "f",
+          "code": "",
+          "alt": true,
+          "repeat": false,
+          "trusted": true,
+          "t": 34707.2000002861
+        },
+        {
+          "type": "keyup",
+          "key": "f",
+          "code": "",
+          "alt": true,
+          "trusted": true,
+          "t": 34708.40000009537
+        },
+        {
+          "type": "keydown",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 35115.40000009537
+        },
+        {
+          "type": "keyup",
+          "key": "Escape",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 35117
+        },
+        {
+          "type": "keydown",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "repeat": false,
+          "trusted": true,
+          "t": 35390.2000002861
+        },
+        {
+          "type": "keyup",
+          "key": "x",
+          "code": "",
+          "alt": false,
+          "trusted": true,
+          "t": 35391.90000009537
+        }
+      ],
+      "menulog": [
+        {
+          "mode": true,
+          "open": null,
+          "via": "native-18",
+          "t": 28991.300000190735
+        },
+        {
+          "mode": false,
+          "open": null,
+          "via": "Esc",
+          "t": 29405.400000095367
+        },
+        {
+          "mode": true,
+          "open": null,
+          "via": "native-18",
+          "t": 29948.599999904633
+        },
+        {
+          "mode": false,
+          "open": null,
+          "via": "Esc",
+          "t": 30371.200000286102
+        },
+        {
+          "mode": true,
+          "open": null,
+          "via": "native-18",
+          "t": 30913.300000190735
+        },
+        {
+          "mode": false,
+          "open": null,
+          "via": "Esc",
+          "t": 31321.400000095367
+        },
+        {
+          "mode": true,
+          "open": null,
+          "via": "native-121",
+          "t": 31862.099999904633
+        },
+        {
+          "mode": false,
+          "open": null,
+          "via": "Esc",
+          "t": 32269.800000190735
+        },
+        {
+          "mode": true,
+          "open": null,
+          "via": "native-121",
+          "t": 32810.40000009537
+        },
+        {
+          "mode": false,
+          "open": null,
+          "via": "Esc",
+          "t": 33221.40000009537
+        },
+        {
+          "mode": true,
+          "open": "File",
+          "via": "Alt+f",
+          "t": 33759.2000002861
+        },
+        {
+          "mode": false,
+          "open": null,
+          "via": "Esc",
+          "t": 34167.7000002861
+        },
+        {
+          "mode": true,
+          "open": "File",
+          "via": "Alt+f",
+          "t": 34708.40000009537
+        },
+        {
+          "mode": false,
+          "open": null,
+          "via": "Esc",
+          "t": 35117
+        }
+      ],
+      "native": [
+        {
+          "ev": "accel",
+          "forwarded": true,
+          "kind": 2,
+          "t": 1794508112448.739,
+          "vk": 18
+        },
+        {
+          "ev": "accel",
+          "forwarded": true,
+          "kind": 3,
+          "t": 1794508112450.5767,
+          "vk": 18
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 0,
+          "t": 1794508112864.8118,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 1,
+          "t": 1794508112866.335,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": true,
+          "kind": 2,
+          "t": 1794508113406.5845,
+          "vk": 18
+        },
+        {
+          "ev": "accel",
+          "forwarded": true,
+          "kind": 3,
+          "t": 1794508113408.0728,
+          "vk": 18
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 0,
+          "t": 1794508113830.1594,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 1,
+          "t": 1794508113831.9175,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": true,
+          "kind": 2,
+          "t": 1794508114371.12,
+          "vk": 18
+        },
+        {
+          "ev": "accel",
+          "forwarded": true,
+          "kind": 3,
+          "t": 1794508114372.718,
+          "vk": 18
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 0,
+          "t": 1794508114780.2544,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 1,
+          "t": 1794508114782.3538,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": true,
+          "kind": 2,
+          "t": 1794508115320.0671,
+          "vk": 121
+        },
+        {
+          "ev": "accel",
+          "forwarded": true,
+          "kind": 3,
+          "t": 1794508115321.6873,
+          "vk": 121
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 0,
+          "t": 1794508115728.9663,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 1,
+          "t": 1794508115730.5056,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": true,
+          "kind": 2,
+          "t": 1794508116268.302,
+          "vk": 121
+        },
+        {
+          "ev": "accel",
+          "forwarded": true,
+          "kind": 3,
+          "t": 1794508116269.8772,
+          "vk": 121
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 0,
+          "t": 1794508116680.2441,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 1,
+          "t": 1794508116682.1626,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": true,
+          "kind": 2,
+          "t": 1794508117217.4114,
+          "vk": 18
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 2,
+          "t": 1794508117218.9602,
+          "vk": 70
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 3,
+          "t": 1794508117220.2104,
+          "vk": 70
+        },
+        {
+          "ev": "accel",
+          "forwarded": true,
+          "kind": 1,
+          "t": 1794508117221.68,
+          "vk": 18
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 0,
+          "t": 1794508117627.1926,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 1,
+          "t": 1794508117630.514,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": true,
+          "kind": 2,
+          "t": 1794508118166.577,
+          "vk": 18
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 2,
+          "t": 1794508118168.146,
+          "vk": 70
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 3,
+          "t": 1794508118169.3596,
+          "vk": 70
+        },
+        {
+          "ev": "accel",
+          "forwarded": true,
+          "kind": 1,
+          "t": 1794508118170.8442,
+          "vk": 18
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 0,
+          "t": 1794508118576.4033,
+          "vk": 27
+        },
+        {
+          "ev": "accel",
+          "forwarded": false,
+          "kind": 1,
+          "t": 1794508118577.9805,
+          "vk": 27
+        }
+      ]
+    }
+  },
+  "console": []
+}

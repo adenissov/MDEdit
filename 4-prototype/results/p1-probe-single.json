@@ -1,0 +1,34 @@
+{
+  "A-one-text-node/spell-false": {
+    "build": 142,
+    "keys": 20,
+    "nextFrame_p50": 246,
+    "nextFrame_max": 281,
+    "etMax": 304,
+    "dispatchMax": 284
+  },
+  "A-one-text-node/spell-true": {
+    "build": 69,
+    "keys": 20,
+    "nextFrame_p50": 277,
+    "nextFrame_max": 324,
+    "etMax": 352,
+    "dispatchMax": 326
+  },
+  "B-span-per-line/spell-false": {
+    "build": 131,
+    "keys": 20,
+    "nextFrame_p50": 4204,
+    "nextFrame_max": 12517,
+    "etMax": 12656,
+    "dispatchMax": 12816
+  },
+  "B-span-per-line/spell-true": {
+    "build": 254,
+    "keys": 20,
+    "nextFrame_p50": 3228,
+    "nextFrame_max": 8988,
+    "etMax": 9128,
+    "dispatchMax": 9014
+  }
+}

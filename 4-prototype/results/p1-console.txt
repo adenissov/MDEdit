@@ -1,0 +1,23 @@
+tiny {"spellcheck":true,"cv":false} ... open 54/13/15 ms; typing p50/p95/max 5.3/16.9/25.2 ms; start p95 18.8 et>16:57, middle p95 19.8 et>16:61, end p95 6.5 et>16:50
+tiny {"spellcheck":false,"cv":false} ... open 24/18/20 ms; typing p50/p95/max 4.7/10.2/22.1 ms; start p95 6.9 et>16:68, middle p95 6.6 et>16:64, end p95 19.2 et>16:65
+tiny {"spellcheck":true,"cv":true} ... open 29/40/54 ms; typing p50/p95/max 4.8/18.7/213.1 ms; start p95 11.1 et>16:66, middle p95 55.3 et>16:64, end p95 8.8 et>16:69
+tiny {"spellcheck":false,"cv":true} ... open 21/10/14 ms; typing p50/p95/max 3.8/7.1/21.1 ms; start p95 18.7 et>16:67, middle p95 5.1 et>16:64, end p95 7.1 et>16:68
+prose {"spellcheck":true,"cv":false} ... open 691/797/635 ms; typing p50/p95/max 47.4/59.1/76.8 ms; start p95 51.6 et>16:70, middle p95 59.2 et>16:70, end p95 59.7 et>16:70
+prose {"spellcheck":false,"cv":false} ... open 613/610/581 ms; typing p50/p95/max 42.1/60/67 ms; start p95 52.2 et>16:70, middle p95 50.3 et>16:70, end p95 62.8 et>16:70
+prose {"spellcheck":true,"cv":true} ... open 309/415/379 ms; typing p50/p95/max 24.5/31.6/56.3 ms; start p95 32.8 et>16:70, middle p95 29.9 et>16:70, end p95 30.9 et>16:70
+prose {"spellcheck":false,"cv":true} ... open 473/341/350 ms; typing p50/p95/max 25.3/34.4/49.7 ms; start p95 30.8 et>16:70, middle p95 35.9 et>16:70, end p95 34.4 et>16:70
+tables {"spellcheck":true,"cv":false} ... open 1827/1101/1353 ms; typing p50/p95/max 78.4/115.1/204.9 ms; start p95 67.6 et>16:70, middle p95 118.6 et>16:70, end p95 128.3 et>16:70
+tables {"spellcheck":false,"cv":false} ... open 1695/1137/1133 ms; typing p50/p95/max 75.6/93.2/198.7 ms; start p95 70 et>16:70, middle p95 119.3 et>16:70, end p95 93.3 et>16:70
+tables {"spellcheck":true,"cv":true} ... open 968/965/1065 ms; typing p50/p95/max 43/65.6/155.1 ms; start p95 58.2 et>16:70, middle p95 61.1 et>16:70, end p95 71.6 et>16:70
+tables {"spellcheck":false,"cv":true} ... open 897/873/824 ms; typing p50/p95/max 33.8/52.9/77 ms; start p95 42.4 et>16:70, middle p95 42.7 et>16:70, end p95 68.3 et>16:70
+saved D:\<dir>\2026-11-11 MD Editor\4-prototype\results\p1-main.json
+single {"spellcheck":true,"cv":false} ... open 442/348/296 ms; typing p50/p95/max 2876.4/8207/8207 ms; start p95 3960.1 et>16:3, middle p95 8207 et>16:2, end p95 5730.4 et>16:2
+single {"spellcheck":false,"cv":false} ... open 911/362/391 ms; typing p50/p95/max 2670.6/5913.1/8008.5 ms; start p95 8008.5 et>16:14, middle p95 5913.1 et>16:2, end p95 5563.9 et>16:5
+saved D:\<dir>\2026-11-11 MD Editor\4-prototype\results\p1-single.json
+raw {"spellcheck":true} ... open 195/103/96 ms; typing p50/p95/max 15/20.3/26.9 ms; start p95 20.4 et>16:70, middle p95 20.2 et>16:70, end p95 19.9 et>16:70
+raw {"spellcheck":false} ... open 96/101/106 ms; typing p50/p95/max 18.8/21.7/29 ms; start p95 20.3 et>16:70, middle p95 23 et>16:70, end p95 21.2 et>16:70
+saved D:\<dir>\2026-11-11 MD Editor\4-prototype\results\p1-raw.json
+tables {"spellcheck":true,"cv":true} ... open 1415/813/942 ms; typing p50/p95/max 39.9/65.8/215.9 ms; start p95 41.2 et>16:70, middle p95 70.3 et>16:70, end p95 84.5 et>16:70
+tables {"spellcheck":false,"cv":true} ... open 861/806/866 ms; typing p50/p95/max 33.6/49.6/123.9 ms; start p95 34.1 et>16:70, middle p95 49.6 et>16:70, end p95 59.5 et>16:70
+saved D:\<dir>\2026-11-11 MD Editor\4-prototype\results\p1-tables-fixed.json
+ALLDONE

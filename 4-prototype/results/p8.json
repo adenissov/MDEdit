@@ -1,0 +1,123 @@
+{
+  "rows": [
+    {
+      "dpr": 1,
+      "menubarPhysH": 28,
+      "menubarCssH": 28,
+      "editBtn": {
+        "x": 60.3671875,
+        "y": 13.5,
+        "physW": 37.796875
+      },
+      "h1PhysH": 48,
+      "statusPhysH": 21,
+      "statusVisible": true,
+      "innerW": 1100,
+      "scrollW": 1100,
+      "clickOpened": "Edit",
+      "factor": 1
+    },
+    {
+      "dpr": 0.5,
+      "menubarPhysH": 28,
+      "menubarCssH": 56,
+      "editBtn": {
+        "x": 120.734375,
+        "y": 27,
+        "physW": 37.796875
+      },
+      "h1PhysH": 24,
+      "statusPhysH": 21,
+      "statusVisible": true,
+      "innerW": 2200,
+      "scrollW": 2200,
+      "clickOpened": "Edit",
+      "factor": 0.5
+    },
+    {
+      "dpr": 1.5,
+      "menubarPhysH": 28.000001907348633,
+      "menubarCssH": 18.666667938232422,
+      "editBtn": {
+        "x": 40.24479293823242,
+        "y": 9.000000357627869,
+        "physW": 37.79687690734863
+      },
+      "h1PhysH": 72,
+      "statusPhysH": 21,
+      "statusVisible": true,
+      "innerW": 733,
+      "scrollW": 733,
+      "clickOpened": "Edit",
+      "factor": 1.5
+    },
+    {
+      "dpr": 2,
+      "menubarPhysH": 28,
+      "menubarCssH": 14,
+      "editBtn": {
+        "x": 30.18359375,
+        "y": 6.75,
+        "physW": 37.796875
+      },
+      "h1PhysH": 96,
+      "statusPhysH": 21,
+      "statusVisible": true,
+      "innerW": 550,
+      "scrollW": 550,
+      "clickOpened": "Edit",
+      "factor": 2
+    },
+    {
+      "dpr": 3,
+      "menubarPhysH": 28.000001907348633,
+      "menubarCssH": 9.333333969116211,
+      "editBtn": {
+        "x": 20.12239646911621,
+        "y": 4.500000178813934,
+        "physW": 37.79687690734863
+      },
+      "h1PhysH": 144,
+      "statusPhysH": 21,
+      "statusVisible": true,
+      "innerW": 366,
+      "scrollW": 366,
+      "clickOpened": "Edit",
+      "factor": 3
+    },
+    {
+      "dpr": 4,
+      "menubarPhysH": 28,
+      "menubarCssH": 7,
+      "editBtn": {
+        "x": 15.091796875,
+        "y": 3.375,
+        "physW": 37.796875
+      },
+      "h1PhysH": 384,
+      "statusPhysH": 21,
+      "statusVisible": true,
+      "innerW": 275,
+      "scrollW": 275,
+      "clickOpened": "Edit",
+      "factor": 4
+    },
+    {
+      "dpr": 1,
+      "menubarPhysH": 28,
+      "menubarCssH": 28,
+      "editBtn": {
+        "x": 60.3671875,
+        "y": 13.5,
+        "physW": 37.796875
+      },
+      "h1PhysH": 48,
+      "statusPhysH": 21,
+      "statusVisible": true,
+      "innerW": 1100,
+      "scrollW": 1100,
+      "clickOpened": "Edit",
+      "factor": 1
+    }
+  ]
+}

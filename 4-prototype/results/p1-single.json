@@ -1,0 +1,429 @@
+{
+  "started": "2026-11-12T19:22:19.736Z",
+  "keysPerPosition": 20,
+  "opens": 3,
+  "css": null,
+  "runs": [
+    {
+      "name": "single",
+      "file": "single-500k.txt",
+      "view": "pm",
+      "opts": {
+        "spellcheck": true,
+        "cv": false
+      },
+      "visibility": "visible",
+      "opens": [
+        {
+          "rust": {
+            "blocks": 1,
+            "json_ms": 5.734999999999999,
+            "parse_ms": 21.8949,
+            "read_ms": 14.8596
+          },
+          "bytes": 512000,
+          "jsonBytes": 824180,
+          "topBlocks": 1,
+          "textblocks": 1,
+          "nodes": 1,
+          "eqAfterInit": true,
+          "ipc": 84.40000009536743,
+          "jsonParse": 8.099999904632568,
+          "fromJSON": 10.400000095367432,
+          "stateCreate": 0.3000001907348633,
+          "viewCreate": 69.89999961853027,
+          "layout": 209.10000038146973,
+          "paint": 60,
+          "total": 442.2000002861023,
+          "settle": {
+            "count": 0,
+            "total": 0,
+            "max": 0
+          },
+          "domNodes": 6784
+        },
+        {
+          "rust": {
+            "blocks": 1,
+            "json_ms": 7.417199999999999,
+            "parse_ms": 24.9877,
+            "read_ms": 2.4699999999999998
+          },
+          "bytes": 512000,
+          "jsonBytes": 824191,
+          "topBlocks": 1,
+          "textblocks": 1,
+          "nodes": 1,
+          "eqAfterInit": true,
+          "ipc": 77.2000002861023,
+          "jsonParse": 10.799999713897705,
+          "fromJSON": 5.400000095367432,
+          "stateCreate": 0.3000001907348633,
+          "viewCreate": 71.2999997138977,
+          "layout": 133,
+          "paint": 50.30000019073486,
+          "total": 348.30000019073486,
+          "settle": {
+            "count": 0,
+            "total": 0,
+            "max": 0
+          },
+          "domNodes": 6784
+        },
+        {
+          "rust": {
+            "blocks": 1,
+            "json_ms": 5.8616,
+            "parse_ms": 20.5877,
+            "read_ms": 1.6054000000000002
+          },
+          "bytes": 512000,
+          "jsonBytes": 824180,
+          "topBlocks": 1,
+          "textblocks": 1,
+          "nodes": 1,
+          "eqAfterInit": true,
+          "ipc": 67.19999980926514,
+          "jsonParse": 7.700000286102295,
+          "fromJSON": 4.599999904632568,
+          "stateCreate": 0.09999990463256836,
+          "viewCreate": 51.80000019073486,
+          "layout": 115.90000009536743,
+          "paint": 49,
+          "total": 296.30000019073486,
+          "settle": {
+            "count": 0,
+            "total": 0,
+            "max": 0
+          },
+          "domNodes": 6784
+        }
+      ],
+      "typing": {
+        "start": {
+          "n": 3,
+          "p50": 2475.3,
+          "p95": 3960.1,
+          "max": 3960.1,
+          "et_n16": 3,
+          "et_p95": 3992,
+          "et_max": 3992,
+          "etBreak": {
+            "keydownN": 3,
+            "inputDelay": 14.6,
+            "processing": 0.7,
+            "presentation": 2928.7
+          },
+          "etRaw": [
+            2520,
+            2320,
+            3992
+          ],
+          "capped": {
+            "afterKeys": 3,
+            "dispatchMs": 3991
+          },
+          "raw": [
+            2475.3,
+            2284.5,
+            3960.1
+          ]
+        },
+        "middle": {
+          "n": 2,
+          "p50": 2876.4,
+          "p95": 8207,
+          "max": 8207,
+          "et_n16": 2,
+          "et_p95": 8304,
+          "et_max": 8304,
+          "etBreak": {
+            "keydownN": 2,
+            "inputDelay": 0.4,
+            "processing": 1,
+            "presentation": 5602.5
+          },
+          "etRaw": [
+            2904,
+            8304
+          ],
+          "capped": {
+            "afterKeys": 2,
+            "dispatchMs": 9202
+          },
+          "raw": [
+            2876.4,
+            8207
+          ]
+        },
+        "end": {
+          "n": 2,
+          "p50": 1950.8,
+          "p95": 5730.4,
+          "max": 5730.4,
+          "et_n16": 2,
+          "et_p95": 5912,
+          "et_max": 5912,
+          "etBreak": {
+            "keydownN": 2,
+            "inputDelay": 1.2,
+            "processing": 0.5,
+            "presentation": 3946.3
+          },
+          "etRaw": [
+            1984,
+            5912
+          ],
+          "capped": {
+            "afterKeys": 2,
+            "dispatchMs": 6150
+          },
+          "raw": [
+            1950.8,
+            5730.4
+          ]
+        }
+      },
+      "allKeys": {
+        "n": 7,
+        "p50": 2876.4,
+        "p95": 8207,
+        "max": 8207
+      }
+    },
+    {
+      "name": "single",
+      "file": "single-500k.txt",
+      "view": "pm",
+      "opts": {
+        "spellcheck": false,
+        "cv": false
+      },
+      "visibility": "visible",
+      "opens": [
+        {
+          "rust": {
+            "blocks": 1,
+            "json_ms": 120.4401,
+            "parse_ms": 28.4377,
+            "read_ms": 14.0076
+          },
+          "bytes": 512000,
+          "jsonBytes": 824171,
+          "topBlocks": 1,
+          "textblocks": 1,
+          "nodes": 1,
+          "eqAfterInit": true,
+          "ipc": 446.30000019073486,
+          "jsonParse": 15.5,
+          "fromJSON": 17.59999990463257,
+          "stateCreate": 0.3000001907348633,
+          "viewCreate": 73,
+          "layout": 300.09999990463257,
+          "paint": 58.5,
+          "total": 911.3000001907349,
+          "settle": {
+            "count": 0,
+            "total": 0,
+            "max": 0
+          },
+          "domNodes": 6784
+        },
+        {
+          "rust": {
+            "blocks": 1,
+            "json_ms": 8.0622,
+            "parse_ms": 26.4996,
+            "read_ms": 2.1279
+          },
+          "bytes": 512000,
+          "jsonBytes": 824168,
+          "topBlocks": 1,
+          "textblocks": 1,
+          "nodes": 1,
+          "eqAfterInit": true,
+          "ipc": 80.5,
+          "jsonParse": 10.900000095367432,
+          "fromJSON": 6.5,
+          "stateCreate": 0.09999990463256836,
+          "viewCreate": 63.30000019073486,
+          "layout": 139.19999980926514,
+          "paint": 61,
+          "total": 361.5,
+          "settle": {
+            "count": 0,
+            "total": 0,
+            "max": 0
+          },
+          "domNodes": 6784
+        },
+        {
+          "rust": {
+            "blocks": 1,
+            "json_ms": 8.1947,
+            "parse_ms": 26.1221,
+            "read_ms": 2.2973
+          },
+          "bytes": 512000,
+          "jsonBytes": 824168,
+          "topBlocks": 1,
+          "textblocks": 1,
+          "nodes": 1,
+          "eqAfterInit": true,
+          "ipc": 78.19999980926514,
+          "jsonParse": 9.599999904632568,
+          "fromJSON": 5.700000286102295,
+          "stateCreate": 0.09999990463256836,
+          "viewCreate": 101.69999980926514,
+          "layout": 134.2000002861023,
+          "paint": 61.39999961853027,
+          "total": 390.8999996185303,
+          "settle": {
+            "count": 0,
+            "total": 0,
+            "max": 0
+          },
+          "domNodes": 6784
+        }
+      ],
+      "typing": {
+        "start": {
+          "n": 14,
+          "p50": 2407,
+          "p95": 8008.5,
+          "max": 8008.5,
+          "et_n16": 14,
+          "et_p95": 8200,
+          "et_max": 8200,
+          "etBreak": {
+            "keydownN": 14,
+            "inputDelay": 7.3,
+            "processing": 0.4,
+            "presentation": 2910.1
+          },
+          "etRaw": [
+            2368,
+            2240,
+            2888,
+            2712,
+            2720,
+            2448,
+            2240,
+            2744,
+            2768,
+            2392,
+            2264,
+            1904,
+            2960,
+            8200
+          ],
+          "capped": {
+            "afterKeys": 14,
+            "dispatchMs": 8232
+          },
+          "raw": [
+            2319.8,
+            2186.1,
+            2837.9,
+            2670.6,
+            2688.1,
+            2407,
+            2191.3,
+            5357.1,
+            2719.4,
+            2355,
+            2207.6,
+            1895.8,
+            2898.1,
+            8008.5
+          ]
+        },
+        "middle": {
+          "n": 2,
+          "p50": 3818.6,
+          "p95": 5913.1,
+          "max": 5913.1,
+          "et_n16": 2,
+          "et_p95": 3856,
+          "et_max": 3856,
+          "etBreak": {
+            "keydownN": 2,
+            "inputDelay": 23.4,
+            "processing": 0.6,
+            "presentation": 2984
+          },
+          "etRaw": [
+            2160,
+            3856
+          ],
+          "capped": {
+            "afterKeys": 1,
+            "dispatchMs": 3789
+          },
+          "raw": [
+            5913.1,
+            3818.6
+          ]
+        },
+        "end": {
+          "n": 5,
+          "p50": 2038.8,
+          "p95": 5563.9,
+          "max": 5563.9,
+          "et_n16": 5,
+          "et_p95": 5672,
+          "et_max": 5672,
+          "etBreak": {
+            "keydownN": 5,
+            "inputDelay": 4.3,
+            "processing": 0.5,
+            "presentation": 2799.9
+          },
+          "etRaw": [
+            1816,
+            2072,
+            1768,
+            2696,
+            5672
+          ],
+          "capped": {
+            "afterKeys": 5,
+            "dispatchMs": 5815
+          },
+          "raw": [
+            1789.1,
+            2038.8,
+            1731.4,
+            2685.7,
+            5563.9
+          ]
+        }
+      },
+      "allKeys": {
+        "n": 21,
+        "p50": 2670.6,
+        "p95": 5913.1,
+        "max": 8008.5
+      }
+    }
+  ],
+  "webview2": {
+    "exe": "D:\\<dir>\\2026-11-11 MD Editor\\4-prototype\\src-tauri\\target\\release\\mdedit-proto.exe",
+    "processStartEpochMs": 1794511338118.92,
+    "remoteAllowed": false,
+    "webview2": "157.0.4341.46"
+  },
+  "foreground": {
+    "foreground": true
+  },
+  "console": [
+    {
+      "type": "warning",
+      "text": "IPC custom protocol failed, Tauri will now use the postMessage interface instead TypeError: Failed to fetch"
+    },
+    {
+      "type": "warning",
+      "text": "[TAURI] Couldn't find callback id 1947247160. This might happen when the app is reloaded while Rust is running an asynchronous operation."
+    }
+  ]
+}

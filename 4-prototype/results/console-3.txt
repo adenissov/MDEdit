@@ -1,0 +1,186 @@
+single-cm-plain {"spellcheck":true} ... open 114/39/31 ms; typing p50/p95/max 18.8/20.5/21.8 ms; start p95 20.5 et>16:70, middle p95 20.7 et>16:70, end p95 20.3 et>16:70
+saved D:\<dir>\2026-11-11 MD Editor\4-prototype\results\p1-cm-plain.json
+single-2k.txt {"spellcheck":true,"cv":false} ... open 19/12/19 ms; typing p50/p95/max 5.6/7.3/18.8 ms; start p95 14.5 et>16:30, middle p95 6.7 et>16:30, end p95 6.8 et>16:30
+single-5k.txt {"spellcheck":true,"cv":false} ... open 15/15/18 ms; typing p50/p95/max 7.1/17.4/20.9 ms; start p95 20.1 et>16:30, middle p95 8 et>16:29, end p95 17.4 et>16:29
+single-10k.txt {"spellcheck":true,"cv":false} ... open 19/18/15 ms; typing p50/p95/max 14/19.2/20.4 ms; start p95 20.1 et>16:30, middle p95 18.9 et>16:30, end p95 16.2 et>16:30
+saved D:\<dir>\2026-11-11 MD Editor\4-prototype\results\p1-single-sweep-small.json
+single-20k.txt {"spellcheck":true,"cv":false} ... open 43/24/22 ms; typing p50/p95/max 52.1/70.6/178.6 ms; start p95 86.3 et>16:20, middle p95 65.1 et>16:20, end p95 57.3 et>16:20
+single-100k.txt {"spellcheck":true,"cv":false} ... open 94/88/86 ms; typing p50/p95/max 491.2/1774.3/2281 ms; start p95 1103.6 et>16:20, middle p95 1945.2 et>16:20, end p95 1774.3 et>16:20
+saved D:\<dir>\2026-11-11 MD Editor\4-prototype\results\p1-softbreak-contents.json
+saved D:\<dir>\2026-11-11 MD Editor\4-prototype\results\p7.json
+{
+ "exeMB": "6.67",
+ "distMB": "6.71",
+ "deps": [
+  "bcryptprimitives.dll",
+  "ntdll.dll",
+  "kernel32.dll",
+  "dwmapi.dll",
+  "user32.dll",
+  "comctl32.dll",
+  "oleaut32.dll",
+  "api-ms-win-core-synch-l1-2-0.dll",
+  "gdi32.dll",
+  "shlwapi.dll",
+  "ole32.dll",
+  "shell32.dll",
+  "combase.dll",
+  "advapi32.dll",
+  "imm32.dll",
+  "api-ms-win-core-winrt-error-l1-1-0.dll",
+  "bcrypt.dll",
+  "ADVAPI32.dll",
+  "KERNEL32.dll",
+  "WS2_32.dll",
+  "api-ms-win-crt-string-l1-1-0.dll",
+  "api-ms-win-crt-math-l1-1-0.dll",
+  "api-ms-win-crt-convert-l1-1-0.dll",
+  "api-ms-win-crt-runtime-l1-1-0.dll",
+  "api-ms-win-crt-stdio-l1-1-0.dll",
+  "api-ms-win-crt-locale-l1-1-0.dll",
+  "api-ms-win-crt-heap-l1-1-0.dll"
+ ],
+ "vcredist": true,
+ "mermaid": [
+  "flowchart:ERR Parse error on line 4:\n... src=x onerror=alert(1)>]  click A call\n-----------------------^\nExpecting 'SQE', 'DOUBLECIRCLEEND', 'PE', '-)', 'STADIUMEND', 'SUBROUTINEEND', 'PIPE', 'CYLINDEREND', 'DIAMON",
+  "sequence:161ms",
+  "class:224ms",
+  "state:158ms",
+  "er:116ms",
+  "gantt:74ms",
+  "pie:247ms",
+  "journey:51ms",
+  "gitGraph:82ms",
+  "mindmap:92ms",
+  "timeline:40ms",
+  "quadrant:42ms",
+  "xychart:46ms",
+  "sankey:43ms",
+  "block:85ms",
+  "packet:32ms",
+  "architecture:219ms",
+  "kanban:75ms",
+  "radar:49ms",
+  "requirement:61ms",
+  "c4:91ms"
+ ],
+ "katex": {
+  "ms": 39,
+  "font": true,
+  "ok": "10/10"
+ },
+ "csp": [],
+ "evalProbe": "eval allowed: 1",
+ "policy": null,
+ "inlineStyle": "rgb(255, 0, 0)",
+ "cm": {
+  "display": "flex",
+  "flexDir": "column",
+  "styleTags": 23,
+  "adopted": 0
+ },
+ "cold": [
+  {
+   "run": 1,
+   "firstEver": true,
+   "toNavigationStart": 1077.4,
+   "toFirstPaint": 1417.4,
+   "toFCP": 1417.4,
+   "toEditableEditorPainted": 1388.9
+  },
+  {
+   "run": 2,
+   "firstEver": false,
+   "toNavigationStart": 1058.3,
+   "toFirstPaint": 1266.3,
+   "toFCP": 1266.3,
+   "toEditableEditorPainted": 1295.5
+  },
+  {
+   "run": 3,
+   "firstEver": false,
+   "toNavigationStart": 1018.6,
+   "toFirstPaint": 1222.6,
+   "toFCP": 1222.6,
+   "toEditableEditorPainted": 1235.4
+  },
+  {
+   "run": 4,
+   "firstEver": false,
+   "toNavigationStart": 1025.6,
+   "toFirstPaint": 1225.6,
+   "toFCP": 1225.6,
+   "toEditableEditorPainted": 1234.6
+  },
+  {
+   "run": 5,
+   "firstEver": false,
+   "toNavigationStart": 1010.7,
+   "toFirstPaint": 1254.7,
+   "toFCP": 1254.7,
+   "toEditableEditorPainted": 1247.6
+  },
+  {
+   "run": 6,
+   "firstEver": false,
+   "toNavigationStart": 1017.9,
+   "toFirstPaint": 1245.9,
+   "toFCP": 1245.9,
+   "toEditableEditorPainted": 1261.7
+  },
+  {
+   "run": 7,
+   "firstEver": false,
+   "toNavigationStart": 1059.2,
+   "toFirstPaint": 1331.2,
+   "toFCP": 1331.2,
+   "toEditableEditorPainted": 1336.1
+  },
+  {
+   "run": 8,
+   "firstEver": false,
+   "toNavigationStart": 1048,
+   "toFirstPaint": 1296,
+   "toFCP": 1296,
+   "toEditableEditorPainted": 1296.2
+  },
+  {
+   "run": 9,
+   "firstEver": false,
+   "toNavigationStart": 991.5,
+   "toFirstPaint": null,
+   "toFCP": null,
+   "toEditableEditorPainted": 1251
+  },
+  {
+   "run": 10,
+   "firstEver": false,
+   "toNavigationStart": 1064.4,
+   "toFirstPaint": 1284.4,
+   "toFCP": 1284.4,
+   "toEditableEditorPainted": 1269
+  }
+ ],
+ "coldSummary": {
+  "firstEver": {
+   "run": 1,
+   "firstEver": true,
+   "toNavigationStart": 1077.4,
+   "toFirstPaint": 1417.4,
+   "toFCP": 1417.4,
+   "toEditableEditorPainted": 1388.9
+  },
+  "warmRuns": 9,
+  "warm_p50": 1261.7,
+  "warm_max": 1336.1,
+  "warm_min": 1234.6
+ }
+}
+{"f":1,"dpr":1,"menubarPhysH":"28.0","editPhysW":"37.8","h1PhysH":"48.0","statusPhysH":"21.0","click":"Edit","statusVisible":true,"hscroll":false}
+{"f":0.5,"dpr":0.5,"menubarPhysH":"28.0","editPhysW":"37.8","h1PhysH":"24.0","statusPhysH":"21.0","click":"Edit","statusVisible":true,"hscroll":false}
+{"f":1.5,"dpr":1.5,"menubarPhysH":"28.0","editPhysW":"37.8","h1PhysH":"72.0","statusPhysH":"21.0","click":"Edit","statusVisible":true,"hscroll":false}
+{"f":2,"dpr":2,"menubarPhysH":"28.0","editPhysW":"37.8","h1PhysH":"96.0","statusPhysH":"21.0","click":"Edit","statusVisible":true,"hscroll":false}
+{"f":3,"dpr":3,"menubarPhysH":"28.0","editPhysW":"37.8","h1PhysH":"144.0","statusPhysH":"21.0","click":"Edit","statusVisible":true,"hscroll":false}
+{"f":4,"dpr":4,"menubarPhysH":"28.0","editPhysW":"37.8","h1PhysH":"384.0","statusPhysH":"21.0","click":"Edit","statusVisible":true,"hscroll":false}
+{"f":1,"dpr":1,"menubarPhysH":"28.0","editPhysW":"37.8","h1PhysH":"48.0","statusPhysH":"21.0","click":"Edit","statusVisible":true,"hscroll":false}
+ALLDONE

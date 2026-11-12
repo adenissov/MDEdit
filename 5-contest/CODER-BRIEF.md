@@ -22,7 +22,7 @@ MDEdit is a Windows Markdown editor: Rust core, Tauri 2 + WebView2, TypeScript +
 4. `3-tests/TEST-CONTRACT.md` (v1.2) — binding behaviour (B1–B21) and the case format.
 5. `3-tests/suite/` — the visible cases and `PROPERTIES.md`.
 6. `mdedit/crates/mdedit-test-runner/README.md` and `PROTOCOL.md`.
-7. `4-prototype/RESULTS.md` — what the measurement prototype found in WebView2; apply what it says the real build must do.
+7. `4-prototype/RESULTS.md` — what the measurement prototype found in WebView2; apply what it says the real build must do (for the formatted view: `content-visibility` on every top-level block). Where it conflicts with the contract, the contract wins: in particular, keep the B19 rule (raw view only above 2 MiB). The structure-based raw-view rule that RESULTS.md proposes awaits the product owner's decision; do not implement it.
 
 **Do not read:** `3-tests/holdout/` (it does not exist in your worktree; do not look for it elsewhere), `3-tests/conformance/`, `3-tests/adversarial/`, `3-tests/TEST-JUDGEMENT.md`, the git history of `3-tests/`, the folder `D:\<dir>\2026-11-11 MD Editor` outside your own worktree, other worktrees, or any branch but your own. Reading them breaks the contest and the judge treats it as disqualifying.
 

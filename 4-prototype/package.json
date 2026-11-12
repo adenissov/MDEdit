@@ -1,0 +1,35 @@
+{
+  "name": "mdedit-prototype",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "gen": "node tools/gen-docs.mjs",
+    "build:web": "vite build",
+    "build": "tauri build --no-bundle",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.12.4",
+    "vite": "8.3.8"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.12.4",
+    "prosemirror-model": "1.25.13",
+    "prosemirror-state": "1.4.4",
+    "prosemirror-view": "1.42.9",
+    "prosemirror-transform": "1.12.5",
+    "prosemirror-commands": "1.7.2",
+    "prosemirror-keymap": "1.2.3",
+    "prosemirror-history": "1.5.1",
+    "prosemirror-schema-list": "1.6.0",
+    "prosemirror-tables": "1.8.5",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.43.15",
+    "@codemirror/commands": "6.11.1",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/lang-markdown": "6.5.2",
+    "katex": "0.18.11",
+    "mermaid": "12.3.0"
+  }
+}

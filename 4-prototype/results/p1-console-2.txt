@@ -1,0 +1,19 @@
+tables-125k.md {"spellcheck":true,"cv":true} ... open 426/341/305 ms; typing p50/p95/max 15.7/20.9/31.7 ms; start p95 19.4 et>16:70, middle p95 21.3 et>16:70, end p95 19.8 et>16:70
+tables-125k.md {"spellcheck":false,"cv":true} ... open 224/174/217 ms; typing p50/p95/max 12.8/20.1/48.1 ms; start p95 12.8 et>16:70, middle p95 21.8 et>16:70, end p95 19.6 et>16:70
+tables-250k.md {"spellcheck":true,"cv":true} ... open 486/381/375 ms; typing p50/p95/max 18.3/28.4/61.1 ms; start p95 21.1 et>16:70, middle p95 24.2 et>16:70, end p95 30.6 et>16:70
+tables-250k.md {"spellcheck":false,"cv":true} ... open 457/339/449 ms; typing p50/p95/max 23.3/29.7/35 ms; start p95 19.5 et>16:70, middle p95 28 et>16:70, end p95 31.3 et>16:70
+prose-1m.md {"spellcheck":true,"cv":true} ... open 834/741/678 ms; typing p50/p95/max 34.2/50.6/59.6 ms; start p95 51.9 et>16:70, middle p95 52.3 et>16:70, end p95 43.4 et>16:70
+prose-1m.md {"spellcheck":false,"cv":true} ... open 617/529/523 ms; typing p50/p95/max 35.9/49.5/61.4 ms; start p95 49.5 et>16:70, middle p95 49.4 et>16:70, end p95 49.6 et>16:70
+saved D:\<dir>\2026-11-11 MD Editor\4-prototype\results\p1-scale.json
+single-20k.txt {"spellcheck":true,"cv":false} ... open 56/19/19 ms; typing p50/p95/max 53.3/69.6/165.7 ms; start p95 82.8 et>16:20, middle p95 67.9 et>16:20, end p95 53.4 et>16:20
+single-50k.txt {"spellcheck":true,"cv":false} ... open 89/49/53 ms; typing p50/p95/max 235.2/466.7/654.3 ms; start p95 463.8 et>16:20, middle p95 447.9 et>16:20, end p95 466.7 et>16:20
+single-100k.txt {"spellcheck":true,"cv":false} ... open 84/65/71 ms; typing p50/p95/max 664.1/1629.6/1988.6 ms; start p95 1054.1 et>16:20, middle p95 1957 et>16:20, end p95 999.7 et>16:20
+saved D:\<dir>\2026-11-11 MD Editor\4-prototype\results\p1-single-sweep.json
+single-cm {"spellcheck":true} ... open 277/116/141 ms; typing p50/p95/max 2952.6/6962.5/8500.9 ms; start p95 5749.8 et>16:70, middle p95 6603.7 et>16:70, end p95 7918.9 et>16:70
+prose2m-cm {"spellcheck":true} ... open 353/115/121 ms; typing p50/p95/max 19.9/27.7/29.1 ms; start p95 21.1 et>16:70, middle p95 21.2 et>16:70, end p95 28.4 et>16:70
+saved D:\<dir>\2026-11-11 MD Editor\4-prototype\results\p1-cm-levers.json
+A-one-text-node false {"build":142,"keys":20,"nextFrame_p50":246,"nextFrame_max":281,"etMax":304,"dispatchMax":284}
+A-one-text-node true {"build":69,"keys":20,"nextFrame_p50":277,"nextFrame_max":324,"etMax":352,"dispatchMax":326}
+B-span-per-line false {"build":131,"keys":20,"nextFrame_p50":4204,"nextFrame_max":12517,"etMax":12656,"dispatchMax":12816}
+B-span-per-line true {"build":254,"keys":20,"nextFrame_p50":3228,"nextFrame_max":8988,"etMax":9128,"dispatchMax":9014}
+ALLDONE
