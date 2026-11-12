@@ -1,0 +1,248 @@
+//! Core properties of ARCHITECTURE §13.2 that need no editor: identity (P1), tiling and no-op
+//! reassembly (P2, P3), sound regeneration (P4), edit locality (P5), minimal escaping (P7), style
+//! (P8), line endings and encodings (P10), and the worked examples of §4.10.
+
+use mdedit_core::guard::compare::compare;
+use mdedit_core::guard::normalize::Current;
+use mdedit_core::{Delta, DocNode, EmitOptions, EncodingSpec, Eol, EolPolicy, Generation, SliceArena};
+use std::path::PathBuf;
+use std::sync::Arc;
+
+struct Doc {
+    arena: SliceArena,
+    g: Arc<Generation>,
+}
+
+fn open(text: &str) -> Doc {
+    let mut arena = SliceArena::new();
+    let g = mdedit_core::parse(&mut arena, Arc::from(text));
+    Doc { arena, g }
+}
+
+/// What the webview's `toDelta` does: every node equal to its parsed node is a `$keep`.
+fn delta_of(g: &Generation, edited: &DocNode) -> Delta {
+    let pristine = edited.sid().filter(|s| s.generation() == g.id).and_then(|s| g.entries.get(s.index())).is_some_and(|e| g.node(e) == edited);
+    match (pristine, edited.sid()) {
+        (true, Some(sid)) => Delta::Keep { sid },
+        _ => {
+            let Delta::Node(mut n) = Delta::from_doc(&DocNode { content: Vec::new(), ..edited.clone() }) else { unreachable!() };
+            n.content = edited.content.iter().map(|c| delta_of(g, c)).collect();
+            Delta::Node(n)
+        }
+    }
+}
+
+impl Doc {
+    fn emit(&mut self, edited: &DocNode) -> mdedit_core::Emitted {
+        let opts = EmitOptions { eol: EolPolicy::Preserve, probes: Vec::new(), dominant: self.g.eol.dominant(), new_document: false };
+        let delta = delta_of(&self.g, edited);
+        mdedit_core::emit(&mut self.arena, &delta, &opts)
+    }
+    /// The text after `edit` has changed the document tree.
+    fn after(&mut self, edit: impl FnOnce(&mut DocNode)) -> String {
+        let mut doc = self.g.doc.clone();
+        edit(&mut doc);
+        let e = self.emit(&doc);
+        assert!(e.warnings.is_empty(), "unexpected fidelity warning: {:?}", e.warnings);
+        e.text.to_string()
+    }
+}
+
+/// Replaces `old` by `new` in the first text node that holds it.
+fn retype(node: &mut DocNode, old: &str, new: &str) -> bool {
+    if node.text.as_deref().is_some_and(|t| t.contains(old)) {
+        node.text = node.text.as_ref().map(|t| t.replacen(old, new, 1));
+        return true;
+    }
+    node.content.iter_mut().any(|c| retype(c, old, new))
+}
+
+fn paragraph(text: &str) -> DocNode {
+    DocNode::new("paragraph").with_content(vec![DocNode::text(text, vec![])])
+}
+
+fn corpus(set: &str) -> Vec<PathBuf> {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../corpus").join(set);
+    let mut files: Vec<PathBuf> = std::fs::read_dir(dir).map(|d| d.filter_map(|e| e.ok()).map(|e| e.path()).collect()).unwrap_or_default();
+    files.retain(|p| p.extension().is_some_and(|e| e == "md" || e == "txt"));
+    files.sort();
+    files
+}
+
+#[test]
+fn p1_p3_p4_on_the_corpus() {
+    let mut files = corpus("c1/examples");
+    files.extend(corpus("c5/docs"));
+    files.extend(corpus("c6"));
+    assert!(files.len() > 700, "the corpus is missing");
+    // Not expressible as the same tree: an escape inside an e-mail autolink literal (example 606).
+    let inexpressible = ["0606.md"];
+    for path in files {
+        let name = path.file_name().unwrap().to_string_lossy().to_string();
+        let bytes = std::fs::read(&path).unwrap();
+        let decoded = mdedit_core::decode(&bytes, encoding_rs::WINDOWS_1252, None);
+        if !decoded.lossy {
+            assert_eq!(mdedit_core::encode(&decoded.text, &decoded.encoding).unwrap(), bytes, "P1 encode(decode): {name}");
+        }
+        let mut d = open(&decoded.text);
+        let doc = d.g.doc.clone();
+        // P3: every block a separate $keep, containers opened to the leaves.
+        let e = d.emit(&doc);
+        assert_eq!(&*e.text, &*decoded.text, "P1/P3: {name}");
+        let mut marked = doc.clone();
+        marked.attrs.insert("eol".into(), "".into()); // the root is opened, its children are kept
+        assert_eq!(&*d.emit(&marked).text, &*decoded.text, "P3 root opened: {name}");
+        // P4: everything regenerated reads back as the same document.
+        let mut stripped = doc.clone();
+        stripped.strip_sids();
+        let e = d.emit(&DocNode { attrs: doc.attrs.clone(), ..stripped });
+        let same = compare(&doc, &e.generation.doc, &Current::of(&doc)).is_empty() && e.warnings.is_empty();
+        assert!(same || inexpressible.contains(&name.as_str()), "P4 regeneration: {name}\n{}", e.text);
+    }
+}
+
+#[test]
+fn p5_a_text_edit_stays_inside_its_block() {
+    for path in corpus("c5/docs") {
+        let text = std::fs::read_to_string(&path).unwrap();
+        let mut d = open(&text);
+        let targets: Vec<usize> = (0..d.g.doc.content.len()).filter(|i| d.g.doc.content[*i].ty == "paragraph").step_by(7).collect();
+        for i in targets {
+            let mut doc = d.g.doc.clone();
+            let Some(first) = doc.content[i].content.iter_mut().find(|n| n.is_text() && n.marks.is_empty()) else { continue };
+            first.text = Some(format!("{}Zq", first.txt()));
+            let e = d.emit(&doc);
+            let body = d.g.entries.iter().find(|e| e.node == [i]).unwrap().body.clone();
+            assert_eq!(e.passes, 1, "{}: block {i} needed an escalation", path.display());
+            assert_eq!(&e.text[..body.start], &text[..body.start], "{}: bytes before block {i} changed", path.display());
+            assert_eq!(&e.text[e.text.len() - (text.len() - body.end)..], &text[body.end..], "{}: bytes after block {i} changed", path.display());
+        }
+    }
+}
+
+#[test]
+fn worked_example_a_one_word() {
+    let text = "# Notes\n\nThis is _very_ important: see the [style guide][sg] and\nthe [FAQ] before you \\*commit\\* anything &mdash; really.\n\n- one\n- two\n\n[sg]: https://example.com/style \"Style Guide\"\n[FAQ]: https://example.com/faq\n";
+    let out = open(text).after(|doc| assert!(retype(doc, "important", "relevant")));
+    assert_eq!(out, text.replace("important", "relevant"));
+}
+
+#[test]
+fn worked_example_b_task_checkbox() {
+    let text = "* Release checklist\n    * [x] bump version\n    * [ ] update changelog\n          (see CONTRIBUTING)\n    * [ ] tag\n\n  Notes for the release.\n+ Other\n";
+    let out = open(text).after(|doc| {
+        let item = &mut doc.content[0].content[0].content[1].content[1];
+        assert_eq!(item.ty, "list_item");
+        item.attrs.insert("checked".into(), true.into());
+    });
+    assert_eq!(out, text.replace("* [ ] update", "* [x] update"));
+}
+
+#[test]
+fn worked_example_c_table_row() {
+    let text = "| Item   | Qty | Price |\n|:-------|----:|------:|\n| Apple  |   3 |  1.20 |\n| Pear   |  10 |  0.80 |\n";
+    let out = open(text).after(|doc| {
+        let cell = |t: &str| DocNode::new("table_cell").with_content(vec![DocNode::text(t, vec![])]);
+        let row = DocNode::new("table_row").with_content(vec![cell("Banana"), cell("12"), cell("0.50")]);
+        doc.content[0].content.insert(2, row);
+    });
+    assert_eq!(out, text.replace("| Pear", "| Banana |  12 |  0.50 |\n| Pear"));
+}
+
+#[test]
+fn p7_escapes_only_where_the_parser_needs_them() {
+    let written = |text: &str| -> String {
+        let out = open("Intro\n").after(|doc| doc.content.push(paragraph(text)));
+        out.strip_prefix("Intro\n\n").and_then(|s| s.strip_suffix('\n')).unwrap_or_else(|| panic!("unexpected output {out:?}")).to_string()
+    };
+    for literal in ["[[link]]", "==x==", ":smile:", "snake_case", "2 * 3", "C:\\dir", "#tag", "1.5", "<3", "+1", "a|b", "x < y > z", "AT&T", "$5 and more"] {
+        assert_eq!(written(literal), literal);
+    }
+    assert_eq!(written("*not emphasis*"), "\\*not emphasis\\*");
+    assert_eq!(written("# not a heading"), "\\# not a heading");
+    assert_eq!(written("1. not a list"), "1\\. not a list");
+    assert_eq!(written("- not a list"), "\\- not a list");
+    assert_eq!(written("> not a quote"), "\\> not a quote");
+    assert_eq!(written("$x$ is text"), "\\$x\\$ is text");
+    assert_eq!(written("mail bob@example.com now"), "mail bob\\@example.com now");
+    assert_eq!(written("see www.example.com now"), "see www\\.example.com now");
+    assert_eq!(written("a <b> tag and &amp; entity"), "a \\<b> tag and \\&amp; entity");
+    assert_eq!(written("10\u{a0}km"), "10&nbsp;km");
+}
+
+#[test]
+fn p8_new_content_follows_the_document_style() {
+    let text = "Title\n=====\n\n* one _em_ __strong__\n* two\n\n~~~~\ncode\n~~~~\n\n* * *\n";
+    let out = open(text).after(|doc| {
+        let em = mdedit_core::Mark::new("em");
+        doc.content.push(DocNode::new("paragraph").with_content(vec![DocNode::text("new", vec![em])]));
+        doc.content.push(DocNode::new("horizontal_rule"));
+        doc.content.push(DocNode::new("code_block").with("info", "py").with_content(vec![DocNode::text("x", vec![])]));
+        doc.content.push(DocNode::new("heading").with("level", 2).with_content(vec![DocNode::text("Sub", vec![])]));
+    });
+    assert!(out.ends_with("\n\n_new_\n\n* * *\n\n~~~~py\nx\n~~~~\n\nSub\n---\n"), "{out}");
+}
+
+#[test]
+fn neighbour_repairs() {
+    // Two lists that would merge: the later one switches its marker (B11).
+    let out = open("- a\n- b\n\ntext\n\n- c\n- d\n").after(|doc| drop(doc.content.remove(1)));
+    assert_eq!(out, "- a\n- b\n\n* c\n* d\n");
+    // A rule that would open front matter is respelled (B14).
+    let out = open("Intro\n\n---\n\ntext\n\n---\n").after(|doc| drop(doc.content.remove(0)));
+    assert_eq!(out, "***\n\ntext\n\n---\n");
+    // An indented code block that would become list content is fenced.
+    let out = open("- a\n\np\n\n    code\n").after(|doc| drop(doc.content.remove(1)));
+    assert_eq!(out, "- a\n\n```\ncode\n```\n");
+    // A block after a fence that was never closed closes it.
+    let out = open("text\n\n```\ncode\n").after(|doc| doc.content.push(paragraph("After")));
+    assert_eq!(out, "text\n\n```\ncode\n```\n\nAfter\n");
+}
+
+#[test]
+fn p10_line_endings() {
+    // Untouched lines keep their endings; new lines take the dominant one; the tail survives.
+    let out = open("a\r\n\r\nb\r\n\r\nc\n").after(|doc| doc.content.push(paragraph("X")));
+    assert_eq!(out, "a\r\n\r\nb\r\n\r\nc\n\r\nX\r\n");
+    let out = open("Only paragraph").after(|doc| doc.content.push(paragraph("Added.")));
+    assert_eq!(out, "Only paragraph\r\n\r\nAdded.");
+    let out = open("text\n\n\n\n").after(|doc| doc.content.push(paragraph("X")));
+    assert_eq!(out, "text\n\nX\n\n\n\n");
+    assert_eq!(mdedit_core::text::eol::convert("a\rb\nc\r\nd\n\re", Eol::CrLf), "a\r\nb\r\nc\r\nd\r\n\r\ne");
+    assert_eq!(mdedit_core::assemble("a\nb\nc", &[(1, Eol::Cr)], Eol::CrLf), "a\r\nb\rc");
+}
+
+#[test]
+fn b9_encoding_detection() {
+    let detect = |bytes: &[u8]| mdedit_core::decode(bytes, encoding_rs::WINDOWS_1252, None).encoding;
+    assert_eq!(detect(b"\xEF\xBB\xBF# a"), EncodingSpec::Utf8 { bom: true });
+    assert_eq!(detect(b"\xFF\xFEa\0"), EncodingSpec::Utf16 { big_endian: false, bom: true });
+    assert_eq!(detect(b"\0#\0 \0a\0\n"), EncodingSpec::Utf16 { big_endian: true, bom: false });
+    assert_eq!(detect(b"# a\n"), EncodingSpec::Utf8 { bom: false });
+    assert_eq!(detect(b"caf\xE9"), EncodingSpec::Legacy(encoding_rs::WINDOWS_1252));
+    assert_eq!(detect(b""), EncodingSpec::Utf8 { bom: false });
+    // One zero byte per 64 bytes is the limit; below it the file is not UTF-16.
+    let mut ascii = vec![b'a'; 128];
+    ascii[1] = 0;
+    assert_eq!(detect(&ascii), EncodingSpec::Utf8 { bom: false });
+    ascii[3] = 0;
+    assert_eq!(detect(&ascii), EncodingSpec::Utf16 { big_endian: false, bom: false });
+    // Unmappable characters are listed once, in order of first occurrence.
+    let err = mdedit_core::encode("a → Ω → b", &EncodingSpec::Legacy(encoding_rs::WINDOWS_1252)).unwrap_err();
+    assert_eq!(err.chars, vec!['→', 'Ω']);
+}
+
+#[test]
+fn b6_fidelity_warnings() {
+    // A line break in a level-3 heading is written as a space, with a warning; level 2 is Setext, without.
+    let broken = |level: u64| {
+        let mut d = open("text\n");
+        let mut doc = d.g.doc.clone();
+        let content = vec![DocNode::text("a", vec![]), DocNode::new("hard_break"), DocNode::text("b", vec![])];
+        doc.content.push(DocNode::new("heading").with("level", level).with_content(content));
+        let e = d.emit(&doc);
+        (e.text.to_string(), e.warnings.len())
+    };
+    assert_eq!(broken(3), ("text\n\n### a b\n".to_string(), 1));
+    assert_eq!(broken(2), ("text\n\na\\\nb\n---\n".to_string(), 0));
+}

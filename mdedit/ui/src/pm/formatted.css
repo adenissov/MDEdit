@@ -1,0 +1,16 @@
+/*
+ * Formatted view (4-prototype/RESULTS.md, "What the real build must do", point 1).
+ *
+ * Every top-level block is skipped by layout and paint while it is off screen. Measured in
+ * WebView2: layout at open drops from ~300 ms to ~37 ms for 500 KB of prose, and typing latency
+ * (p95) from 72 ms to 40–48 ms. This rule is mandatory for F-10.
+ */
+.ProseMirror > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1.5em;
+}
+
+/* ProseMirror needs pre-wrap; soft line breaks are nodes, not newline characters (§6.2). */
+.ProseMirror {
+  white-space: pre-wrap;
+}
