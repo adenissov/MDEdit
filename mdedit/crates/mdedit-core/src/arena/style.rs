@@ -52,7 +52,13 @@ impl Style {
             n.content.iter().for_each(|k| walk(k, add));
         }
         walk(doc, &mut add);
+        let mut kids = vec![0usize; entries.len()];
         for e in entries {
+            if let Some(p) = e.parent {
+                kids[p] += 1;
+            }
+        }
+        for (i, e) in entries.iter().enumerate() {
             let h = &e.hint;
             match e.kind.as_str() {
                 "list_item" => {
@@ -66,9 +72,7 @@ impl Style {
                     }
                 }
                 "ordered_list" => {
-                    let me = e.path.clone();
-                    let items = entries.iter().filter(|x| x.path.len() == me.len() + 1 && x.path.starts_with(&me)).count();
-                    if items > 1 {
+                    if kids[i] > 1 {
                         add("ones", h.ones.to_string());
                     }
                 }

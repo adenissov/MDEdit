@@ -146,13 +146,22 @@ impl Builder<'_> {
         self.stack.push(p);
     }
 
-    fn inline(&mut self, n: Node, s: usize, e: usize) {
+    fn inline(&mut self, mut n: Node, s: usize, e: usize) {
         if let Some(img) = &mut self.image {
             if let Some(t) = &n.text {
                 img.alt.push_str(t);
             }
             return;
         }
+        if !n.is_text() && n.marks.is_empty() {
+            n.marks = self.marks.clone();
+        }
+        // one mark per type: nested emphasis of one kind is one mark in the model
+        let mut marks = Vec::new();
+        for m in std::mem::take(&mut n.marks) {
+            inline::add_mark(&mut marks, m);
+        }
+        n.marks = marks;
         self.span(s, e);
         self.top().inl.push(n);
     }
@@ -177,6 +186,8 @@ impl Builder<'_> {
             Event::Text(x) => {
                 if matches!(self.top().ty, "code_block") && self.image.is_none() {
                     self.top().code.push_str(&x);
+                } else if self.top().ty == "html_block" {
+                    // the indentation of an HTML block, already in its lead
                 } else {
                     self.inline(Node::text(&x, self.marks.clone()), s, e);
                 }
@@ -278,6 +289,8 @@ impl Builder<'_> {
                 self.push(p);
             }
             Tag::Item => {
+                // the item's body starts at its marker; indentation before it is lead
+                let s = s + t[s..e].bytes().take_while(|&c| c == b' ' || c == b'\t').count();
                 let mut p = Pb::new("list_item", (s, e));
                 p.attrs.insert("checked".into(), Value::Null);
                 self.push(p);
@@ -560,9 +573,25 @@ fn cover(t: &str, p: &mut Pb, root: bool) {
         out.push(k);
     }
     let raw_end = if root { t.len() } else { p.raw.1 };
-    let from = if out.is_empty() { p.start } else { prev_end };
-    if from != usize::MAX && from <= raw_end && !(out.is_empty() && !root) {
-        if let Some(d) = defs_in(t, from, raw_end) {
+    // an empty quote or item may still hold definitions after its marker
+    let marker = match p.ty {
+        "blockquote" => 1,
+        "list_item" => marker_at(t, p.start).1,
+        _ => 0,
+    };
+    let from = if out.is_empty() { p.start + marker } else { prev_end };
+    if from != usize::MAX && from <= raw_end && (root || !out.is_empty() || marker > 0)
+        && let Some(d) = defs_in(t, from, raw_end)
+    {
+        // definitions after a container's last block belong to it only when their
+        // lines carry its prefix; otherwise they follow it, in its parent
+        let prefixed = |l: &str| match p.ty {
+            "blockquote" | "alert" => l.trim_start().starts_with('>'),
+            "list_item" | "footnote_def" => l.starts_with([' ', '\t']),
+            _ => false,
+        };
+        let first = &t[line_start(t, d.start)..d.start];
+        if root || out.is_empty() || (prefixed(first) && t[d.start..d.end].lines().skip(1).all(|l| l.trim().is_empty() || prefixed(l))) {
             out.push(d);
         }
     }
@@ -662,6 +691,7 @@ fn col_of(t: &str, at: usize) -> usize {
 
 fn item_hints(t: &str, p: &mut Pb) {
     let (marker, len) = marker_at(t, p.start);
+    debug_assert!(!marker.starts_with(' '));
     let after = p.start + len;
     let le = line_end(t, after);
     let c0 = col_of(t, after);

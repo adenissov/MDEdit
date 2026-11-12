@@ -25,14 +25,33 @@ fn main() {
                 println!("{i} {} parent={:?} prev={:?} lead={:?} body={:?} {:?}", e.kind, e.parent, e.prev, &g.text[e.lead_start..e.start], &g.text[e.start..e.end], e.hint);
             }
         }
+        Some("time") => {
+            let t = std::fs::read_to_string(&args[2]).expect("read");
+            let s = std::time::Instant::now();
+            let g = parse(t.clone().into(), 1);
+            let p = s.elapsed();
+            let j = serde_json::to_string(&g.doc).unwrap();
+            println!("parse {p:?}, json {:?} ({} bytes)", s.elapsed() - p, j.len());
+        }
+        Some("regen") => {
+            // P4: every top-level block written by Tier B
+            let b = std::fs::read(&args[2]).expect("read");
+            let s = Session::open(Some(&b), "windows-1252", None);
+            let mut delta = s.gen_.doc.clone();
+            delta.content = s.gen_.doc.content.iter().map(strip_sids).collect();
+            let e = s.emit(&delta, None);
+            println!("{:?}\n{:?}", e.text, e.warnings);
+        }
         Some("roundtrip") => {
             let b = std::fs::read(&args[2]).expect("read");
             let mut s = Session::open(Some(&b), "windows-1252", None);
             let delta = open_all(&s.gen_.doc);
             match s.save(&Snapshot::Delta { delta, force_eol: None }, &SaveRequest::default()) {
                 SaveResult::Saved { bytes, .. } if bytes == b => println!("ok"),
-                _ => {
-                    println!("DIFFERS");
+                r => {
+                    if let SaveResult::Saved { bytes, .. } = r {
+                        println!("DIFFERS: {:?}", String::from_utf8_lossy(&bytes));
+                    }
                     std::process::exit(1)
                 }
             }
@@ -42,6 +61,13 @@ fn main() {
             std::process::exit(2);
         }
     }
+}
+
+fn strip_sids(n: &Node) -> Node {
+    let mut c = n.clone();
+    c.attrs.remove("sid");
+    c.content = n.content.iter().map(strip_sids).collect();
+    c
 }
 
 /// P3 no-op reassembly: every top-level block a separate `$keep`.

@@ -292,7 +292,8 @@ impl<'a> Em<'a> {
             self.out.gen_(if chk { "[x] " } else { "[ ] " });
         }
         let tight = lc.tight;
-        self.kids(&item.content, &c, &|p, k| if tight && !(p.ty == "paragraph" && k.ty == "paragraph") && k.ty != "code_block" { "\n".into() } else { format!("\n{}\n", c.prefix.trim_end()) });
+        let arena = self.arena;
+        self.kids(&item.content, &c, &|p, k| if tight && !(p.ty == "paragraph" && k.ty == "paragraph") && !indented_code(arena, k) { "\n".into() } else { format!("\n{}\n", c.prefix.trim_end()) });
     }
 
     fn list(&mut self, n: &'a Node, ctx: &Ctx, switch: bool) {
@@ -428,6 +429,11 @@ impl TableFmt {
             .collect();
         fmt_delim(&cells, self.pipes, self.padded)
     }
+}
+
+/// A code block written indented (it cannot interrupt a paragraph).
+pub fn indented_code(arena: &crate::arena::Arena, n: &Node) -> bool {
+    n.ty == "code_block" && n.str_attr("info").is_empty() && n.sid().and_then(|s| arena.entry(s)).is_some_and(|(g, x)| g.entries[x].kind == "code_block" && g.entries[x].hint.fence.is_none())
 }
 
 fn fmt_delim(cells: &[String], pipes: bool, padded: bool) -> String {

@@ -8,10 +8,18 @@ pub fn find(s: &str, before: Option<char>) -> Vec<(usize, usize, String)> {
     let mut out = Vec::new();
     let mut i = 0;
     while i < b.len() {
+        if !matches!(b[i], b'w' | b'W' | b'h' | b'H' | b'f' | b'F' | b'@') {
+            i += s[i..].chars().next().map_or(1, char::len_utf8);
+            continue;
+        }
         let prev = if i == 0 { before } else { s[..i].chars().next_back() };
         let boundary = prev.is_none_or(|c| c.is_whitespace() || "*_~(".contains(c));
         let rest = &s[i..];
-        let lower = rest.get(..8.min(rest.len())).unwrap_or("").to_ascii_lowercase();
+        let mut k = 8.min(rest.len());
+        while !rest.is_char_boundary(k) {
+            k -= 1;
+        }
+        let lower = rest[..k].to_ascii_lowercase();
         let hit = if boundary && lower.starts_with("www.") {
             www(rest).map(|n| (n, format!("http://{}", &rest[..n])))
         } else if prev.is_none_or(|c| !c.is_alphanumeric()) && (lower.starts_with("http://") || lower.starts_with("https://") || lower.starts_with("ftp://")) {

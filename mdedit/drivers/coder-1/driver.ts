@@ -4,52 +4,17 @@
 // schema, edited with the commands of ui/src/commands.ts (raw-view steps through the
 // real CodeMirror state), and saved through delta -> emit -> guard -> encode into a
 // file in a temporary folder, whose bytes are reported. Run: node drivers/coder-1/driver.ts
-import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as readline from "node:readline";
-import { fileURLToPath } from "node:url";
 import { DocController } from "../../ui/src/controller/index.ts";
 import * as C from "../../ui/src/commands.ts";
 import { schema, SOURCE_KINDS } from "../../ui/src/pm/schema.ts";
 import { command, replaceIn } from "../../ui/src/cm/raw.ts";
-import type { Core, OpenRequest, SaveOptions, Snapshot } from "../../ui/src/ipc.ts";
+import { CliCore } from "../../ui/src/ipc-cli.ts";
+import type { SaveOptions, Snapshot } from "../../ui/src/ipc.ts";
 import type { PMNode } from "../../ui/src/pm/schema.ts";
-
-const here = path.dirname(fileURLToPath(import.meta.url));
-const exe = process.platform === "win32" ? "mdedit-cli.exe" : "mdedit-cli";
-const cli = process.env.MDEDIT_CLI ?? [path.join(here, "../../target/release", exe), path.join(here, "../../target/debug", exe)].find((p) => fs.existsSync(p))!;
-
-/** The core over the CLI emit server: one JSON line per request and reply. */
-class CliCore implements Core {
-  private proc: ChildProcessWithoutNullStreams;
-  private waiting: ((v: any) => void)[] = [];
-  private buf = "";
-  constructor() {
-    this.proc = spawn(cli, ["emit-server"]);
-    this.proc.stdout.setEncoding("utf8");
-    this.proc.stderr.on("data", (d) => process.stderr.write(d));
-    this.proc.stdout.on("data", (chunk: string) => {
-      this.buf += chunk;
-      for (let i = this.buf.indexOf("\n"); i >= 0; i = this.buf.indexOf("\n")) {
-        const line = this.buf.slice(0, i);
-        this.buf = this.buf.slice(i + 1);
-        this.waiting.shift()?.(JSON.parse(line));
-      }
-    });
-  }
-  call(req: object): Promise<any> {
-    return new Promise((ok, fail) => {
-      this.waiting.push((v) => (v.ok ? ok(v) : fail(new Error(v.error))));
-      this.proc.stdin.write(JSON.stringify(req) + "\n");
-    });
-  }
-  open = (req: OpenRequest) => this.call(req);
-  toText = (delta: unknown, force_eol: string | null) => this.call({ cmd: "to_text", delta, force_eol });
-  toDoc = (text: string, exceptions: unknown, dominant: string) => this.call({ cmd: "to_doc", text, exceptions, dominant });
-  save = (snapshot: Snapshot, opts: SaveOptions) => this.call({ cmd: "save", snapshot, ...opts });
-}
 
 const core = new CliCore();
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mdedit-coder1-"));

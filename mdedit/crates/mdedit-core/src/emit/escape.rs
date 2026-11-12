@@ -91,6 +91,12 @@ pub fn escape(s: &str, before: Option<char>, after: Option<char>, line_start: bo
             _ => {}
         }
         esc |= hazard == Some(k);
+        // characters that cannot stand as themselves: line breaks in text, and
+        // whitespace that a line would lose at its start
+        if c == '\n' || c == '\r' || (k == 0 && line_start && (c == ' ' || c == '\t')) {
+            out.push_str(&format!("&#{};", c as u32));
+            continue;
+        }
         if esc && c.is_ascii_punctuation() {
             out.push('\\');
         }

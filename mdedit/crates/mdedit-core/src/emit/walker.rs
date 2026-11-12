@@ -153,11 +153,15 @@ impl<'a> Em<'a> {
             if let Some(close) = prev.as_ref().and_then(|p| p.unclosed.clone()) {
                 self.out.gen_(&format!("\n{}{close}", ctx.prefix));
             }
-            // separator
+            // separator; a block next to its original neighbour needs no repair (step 2b)
+            let mut new_neighbour = true;
             match (i, e, &prev) {
                 (0, Some((g, x)), _) if g.entries[x].prev.is_none() => self.lead(parent, pe, g, x),
                 (0, _, _) => self.opening(parent, pe),
-                (_, Some((g, x)), Some(p)) if g.entries[x].prev.map(|q| (g.id, q)) == p.entry => self.lead(parent, pe, g, x),
+                (_, Some((g, x)), Some(p)) if g.entries[x].prev.map(|q| (g.id, q)) == p.entry => {
+                    new_neighbour = false;
+                    self.lead(parent, pe, g, x)
+                }
                 (_, Some((g, x)), Some(p)) if !g.entries[x].first => {
                     let gap = self.gap(parent, pe, i, p.node, node, ctx);
                     self.out.gen_(&gap);
@@ -178,7 +182,7 @@ impl<'a> Em<'a> {
                 self.marker(e, lc);
             }
             match e {
-                Some((g, x)) if keep && !self.links_changed(node) => self.keep(node, g, x, ctx, prev.as_ref(), &mut written),
+                Some((g, x)) if keep && !self.links_changed(node) => self.keep(node, g, x, ctx, prev.as_ref().filter(|_| new_neighbour), &mut written),
                 Some((g, x)) if !keep && node.is_container() && self.recursable(node, g, x) => {
                     let mut c = ctx.clone();
                     c.prefix.push_str(&self.own_prefix(node, g, x));
@@ -200,8 +204,8 @@ impl<'a> Em<'a> {
                     }
                 }
                 _ => {
-                    let switch = self.adjacent_list(node, prev.as_ref());
-                    let fence = prev.as_ref().is_some_and(|p| p.node.is_list());
+                    let switch = new_neighbour && self.adjacent_list(node, prev.as_ref());
+                    let fence = new_neighbour && prev.as_ref().is_some_and(|p| p.node.is_list());
                     self.block(node, ctx, switch, fence, Some(i));
                     written.unclosed = self.unclosed.take();
                     let c = list_char(node, self.hint_of(node)).or(node.is_list().then(|| self.default_list_char(node)));
@@ -307,7 +311,7 @@ impl<'a> Em<'a> {
                 format!("\n{}{delim}\n", ctx.prefix)
             }
             "table" => "\n".into(),
-            "list_item" if ctx.tight && !(prev.ty == "paragraph" && kid.ty == "paragraph") && kid.ty != "code_block" => "\n".into(),
+            "list_item" if ctx.tight && !(prev.ty == "paragraph" && kid.ty == "paragraph") && !super::regen_block::indented_code(self.arena, kid) => "\n".into(),
             _ => format!("\n{blank}\n"),
         }
     }
@@ -371,10 +375,8 @@ impl<'a> Em<'a> {
         let old = g.node(x);
         let mut patches = Vec::new();
         for (i, &(a, b)) in g.entries[x].hint.cells.iter().enumerate().take(cols) {
-            let (n, o) = (row.content.get(i), old.content.get(i));
-            let norm = crate::guard::Norm::default();
-            if let (Some(n), Some(o)) = (n, o)
-                && norm.content(&n.content) != norm.content(&o.content)
+            if let (Some(n), Some(o)) = (row.content.get(i), old.content.get(i))
+                && !crate::guard::same_content(n, o)
             {
                 let text = self.cells(&Node { content: vec![n.clone()], ..Node::new("table_row") }, 1).remove(0);
                 patches.push((a, b, text));

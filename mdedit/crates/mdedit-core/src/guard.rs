@@ -1,40 +1,55 @@
 //! Guard: re-parse and compare (§4.4 step 3, §4.7). Both trees are normalized:
 //! sids and style hints are dropped, adjacent text with equal marks is merged,
-//! marks are sorted, links compare by target, line endings and the whitespace
-//! around math are normalized, lists compare by effective tightness, and a
-//! footnote reference without a definition is its literal text.
+//! marks are sorted, links compare by target (or by label while it resolves),
+//! line endings and the whitespace around math are normalized, lists compare by
+//! effective tightness, and a footnote reference without a definition is its
+//! literal text. A block that parses to the identical node needs no normalizing.
 
 use crate::arena::norm_label;
 use crate::model::Node;
 use crate::parse;
-use serde_json::{Map, Value, json};
+use serde_json::Value;
 use std::collections::HashSet;
+use std::fmt::Write;
 
 #[derive(Default)]
 pub struct Norm {
     pub footnotes: HashSet<String>,
-    /// Labels of the link reference definitions: a reference link whose label
-    /// resolves is compared by label (§4.7).
+    /// Labels of the link reference definitions.
     pub labels: HashSet<String>,
+}
+
+/// Equal apart from sids: the common case of a block written verbatim.
+fn same(a: &Node, b: &Node) -> bool {
+    a.ty == b.ty
+        && a.text == b.text
+        && a.marks == b.marks
+        && a.attrs.len() == b.attrs.len()
+        && a.attrs.iter().all(|(k, v)| k == "sid" || b.attrs.get(k) == Some(v))
+        && a.content.len() == b.content.len()
+        && a.content.iter().zip(&b.content).all(|(x, y)| same(x, y))
 }
 
 impl Norm {
     pub fn of(doc: &Node) -> Norm {
         let footnotes = doc.content.iter().filter(|k| k.ty == "footnote_def").map(|k| k.str_attr("label").to_string()).collect();
-        let mut md = String::new();
-        for k in doc.content.iter().filter(|k| k.ty == "link_defs") {
-            md.push_str(k.str_attr("src"));
-            md.push_str("
-
-");
-        }
+        let md: String = doc.content.iter().filter(|k| k.ty == "link_defs").map(|k| format!("{}\n\n", k.str_attr("src"))).collect();
         let p = pulldown_cmark::Parser::new_ext(&md, parse::options());
         let labels = p.reference_definitions().iter().map(|(l, _)| norm_label(l)).collect();
         Norm { footnotes, labels }
     }
 
-    pub fn node(&self, n: &Node) -> Value {
-        let mut attrs = Map::new();
+    /// The canonical form of a node.
+    pub fn key(&self, n: &Node) -> String {
+        let mut s = String::new();
+        self.node(n, &mut s);
+        s
+    }
+
+    fn node(&self, n: &Node, s: &mut String) {
+        if n.ty == "footnote_ref" && !self.footnotes.contains(n.str_attr("label")) {
+            return self.text(&format!("[^{}]", n.str_attr("label")), &self.marks(n), s);
+        }
         let keep: &[&str] = match n.ty.as_str() {
             "heading" => &["level"],
             "list_item" => &["checked"],
@@ -46,71 +61,104 @@ impl Norm {
             "html_block" | "html_inline" | "front_matter" | "link_defs" | "raw_block" | "diagram" => &["src"],
             _ => &[],
         };
+        let _ = write!(s, "\u{2}{}", n.ty);
         for k in keep {
-            let v = n.attrs.get(*k).cloned().unwrap_or(Value::Null);
-            let v = match v {
-                Value::String(s) => json!(parse::normalize_eol(&s).trim_end_matches('\n')),
-                Value::Null if *k == "title" => json!(""),
-                v => v,
-            };
-            attrs.insert((*k).into(), v);
+            match n.attrs.get(*k) {
+                Some(Value::String(v)) => {
+                    let _ = write!(s, "\u{1}{}", parse::normalize_eol(v).trim_end_matches('\n'));
+                }
+                Some(Value::Null) | None if *k == "title" => s.push('\u{1}'),
+                v => {
+                    let _ = write!(s, "\u{1}{}", v.cloned().unwrap_or(Value::Null));
+                }
+            }
         }
         match n.ty.as_str() {
             "code_block" => {
-                attrs.insert("info".into(), json!(n.str_attr("info").trim()));
-                attrs.insert("text".into(), json!(parse::normalize_eol(&n.source())));
+                let _ = write!(s, "\u{1}{}\u{1}{}", n.str_attr("info").trim(), parse::normalize_eol(&n.source()));
             }
             "math_block" | "math_inline" => {
-                attrs.insert("tex".into(), json!(parse::normalize_eol(n.str_attr("tex")).trim()));
+                let _ = write!(s, "\u{1}{}", parse::normalize_eol(n.str_attr("tex")).trim());
             }
             "bullet_list" | "ordered_list" => {
                 let two_paras = n.content.iter().any(|it| it.content.windows(2).any(|w| w[0].ty == "paragraph" && w[1].ty == "paragraph"));
-                attrs.insert("tight".into(), json!(n.bool_attr("tight").unwrap_or(true) && !two_paras));
+                let _ = write!(s, "\u{1}{}", n.bool_attr("tight").unwrap_or(true) && !two_paras);
             }
             _ => {}
         }
-        if n.ty == "footnote_ref" && !self.footnotes.contains(n.str_attr("label")) {
-            return json!({"text": format!("[^{}]", n.str_attr("label")), "marks": self.marks(n)});
-        }
-        json!({"type": n.ty, "attrs": attrs, "marks": self.marks(n), "content": self.content(&n.content)})
+        s.push_str(&self.marks(n));
+        self.content(&n.content, s);
+        s.push('\u{5}');
     }
 
-    fn marks(&self, n: &Node) -> Value {
-        let mut v: Vec<Value> = n
+    fn marks(&self, n: &Node) -> String {
+        let mut v: Vec<String> = n
             .marks
             .iter()
             .map(|m| match m.ty.as_str() {
                 "link" if matches!(m.str_attr("form"), "full" | "collapsed" | "shortcut") && self.labels.contains(&norm_label(m.str_attr("label"))) => {
-                    json!({"type": "link", "label": norm_label(m.str_attr("label"))})
+                    format!("link#{}", norm_label(m.str_attr("label")))
                 }
-                "link" => json!({"type": "link", "href": m.str_attr("href"), "title": m.opt_str("title").unwrap_or("")}),
-                "underline" => json!({"type": "underline", "tag": m.str_attr("tag")}),
-                t => json!({"type": t}),
+                "link" => format!("link({} {})", m.str_attr("href"), m.opt_str("title").unwrap_or("")),
+                "underline" => format!("u{}", m.str_attr("tag")),
+                t => t.to_string(),
             })
             .collect();
-        v.sort_by_key(|m| m.to_string());
+        v.sort();
         v.dedup();
-        Value::Array(v)
+        format!("\u{3}{}\u{4}", v.join("\u{1}"))
     }
 
-    pub fn content(&self, kids: &[Node]) -> Value {
-        let mut out: Vec<Value> = Vec::with_capacity(kids.len());
-        for k in kids {
-            let v = if k.is_text() { json!({"text": k.text.clone().unwrap_or_default(), "marks": self.marks(k)}) } else { self.node(k) };
-            if let (Some(last), Some(t)) = (out.last_mut(), v.get("text").and_then(Value::as_str))
-                && last.get("text").is_some()
-                && last.get("marks") == v.get("marks")
-            {
-                let joined = format!("{}{t}", last["text"].as_str().unwrap());
-                last["text"] = json!(joined);
-                continue;
-            }
-            if v.get("text").and_then(Value::as_str) == Some("") {
-                continue;
-            }
-            out.push(v);
+    fn text(&self, t: &str, marks: &str, s: &mut String) {
+        let _ = write!(s, "\u{6}{marks}{t}\u{7}");
+    }
+
+    /// Content with adjacent text of equal marks merged, and without the spaces a
+    /// line loses at its start and end (outside code).
+    fn content(&self, kids: &[Node], s: &mut String) {
+        enum Item<'n> {
+            Text(String, String, bool),
+            Node(&'n Node),
         }
-        Value::Array(out)
+        let mut items: Vec<Item> = Vec::new();
+        for k in kids {
+            let t = if k.is_text() {
+                k.text.clone().unwrap_or_default()
+            } else if k.ty == "footnote_ref" && !self.footnotes.contains(k.str_attr("label")) {
+                format!("[^{}]", k.str_attr("label"))
+            } else {
+                items.push(Item::Node(k));
+                continue;
+            };
+            let m = self.marks(k);
+            match items.last_mut() {
+                Some(Item::Text(rt, rm, _)) if *rm == m => rt.push_str(&t),
+                _ => items.push(Item::Text(t, m, k.has_mark("code"))),
+            }
+        }
+        let brk = |i: Option<&Item>| match i {
+            None => true,
+            Some(Item::Node(n)) => n.ty == "softbreak" || n.ty == "hard_break",
+            Some(Item::Text(..)) => false,
+        };
+        for i in 0..items.len() {
+            let (start, end) = (brk(i.checked_sub(1).map(|p| &items[p])), brk(items.get(i + 1)));
+            match &items[i] {
+                Item::Text(t, m, code) => {
+                    let mut t = t.as_str();
+                    if !code && start {
+                        t = t.trim_start_matches([' ', '\t']);
+                    }
+                    if !code && end {
+                        t = t.trim_end_matches([' ', '\t']);
+                    }
+                    if !t.is_empty() {
+                        self.text(t, m, s);
+                    }
+                }
+                Item::Node(n) => self.node(n, s),
+            }
+        }
     }
 }
 
@@ -118,15 +166,15 @@ impl Norm {
 /// not reproduce: pairwise when the counts agree, else the run between the blocks
 /// that match from the front and from the back.
 pub fn diff_top(expected: &Node, actual: &Node) -> Vec<usize> {
-    let ne = Norm::of(expected);
-    let na = Norm::of(actual);
-    let e: Vec<Value> = expected.content.iter().map(|k| ne.node(k)).collect();
-    let a: Vec<Value> = actual.content.iter().map(|k| na.node(k)).collect();
+    let (ne, na) = (Norm::of(expected), Norm::of(actual));
+    let (e, a) = (&expected.content, &actual.content);
+    let eq = |i: usize, j: usize| same(&e[i], &a[j]) || ne.key(&e[i]) == na.key(&a[j]);
     if e.len() == a.len() {
-        return (0..e.len()).filter(|&i| e[i] != a[i]).collect();
+        return (0..e.len()).filter(|&i| !eq(i, i)).collect();
     }
-    let front = e.iter().zip(&a).take_while(|(x, y)| x == y).count();
-    let back = e.iter().rev().zip(a.iter().rev()).take_while(|(x, y)| x == y).count().min(e.len().min(a.len()) - front);
+    let n = e.len().min(a.len());
+    let front = (0..n).take_while(|&i| eq(i, i)).count();
+    let back = (0..n - front).take_while(|&k| eq(e.len() - 1 - k, a.len() - 1 - k)).count();
     let hi = (e.len() - back).max(front + 1).min(e.len());
     let lo = front.min(hi.saturating_sub(1));
     (lo..hi).collect()
@@ -139,10 +187,24 @@ pub fn reads_back(md: &str, defs_md: &str, expected: &Node, cell: bool) -> bool 
     let g = parse::parse(text.into(), 0);
     let Some(first) = g.doc.content.first() else { return false };
     let norm = Norm::of(&g.doc);
+    let content = |n: &Node| {
+        let mut s = String::new();
+        norm.content(&n.content, &mut s);
+        s
+    };
     if cell {
         let got = first.content.get(1).and_then(|r| r.content.first());
-        return first.ty == "table" && got.is_some_and(|c| norm.content(&c.content) == norm.content(&expected.content));
+        return first.ty == "table" && got.is_some_and(|c| content(c) == content(expected));
     }
     let defs_blocks = g.doc.content.iter().skip(1).all(|k| k.ty == "link_defs" || k.ty == "footnote_def");
-    defs_blocks && norm.node(first) == norm.node(expected)
+    defs_blocks && norm.key(first) == norm.key(expected)
+}
+
+/// Content of two text blocks or cells is the same after normalizing.
+pub fn same_content(a: &Node, b: &Node) -> bool {
+    let n = Norm::default();
+    let (mut x, mut y) = (String::new(), String::new());
+    n.content(&a.content, &mut x);
+    n.content(&b.content, &mut y);
+    x == y
 }

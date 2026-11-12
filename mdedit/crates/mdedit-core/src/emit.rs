@@ -44,14 +44,16 @@ pub fn expected_tree(arena: &Arena, n: &Node) -> Node {
 /// The link definitions in effect (from the document's `link_defs` blocks), and the
 /// definitions as Markdown (footnote labels included) for block checks.
 fn current_defs(doc: &Node) -> (Defs, String) {
-    let mut md = String::new();
-    for k in &doc.content {
-        match k.ty.as_str() {
-            "link_defs" => md.push_str(&format!("{}\n\n", k.str_attr("src"))),
-            "footnote_def" => md.push_str(&format!("[^{}]: x\n\n", k.str_attr("label"))),
+    fn walk(n: &Node, md: &mut String) {
+        match n.ty.as_str() {
+            "link_defs" => md.push_str(&format!("{}\n\n", n.str_attr("src"))),
+            "footnote_def" => md.push_str(&format!("[^{}]: x\n\n", n.str_attr("label"))),
             _ => {}
         }
+        n.content.iter().filter(|k| !k.is_inline()).for_each(|k| walk(k, md));
     }
+    let mut md = String::new();
+    walk(doc, &mut md);
     let mut defs = Defs::new();
     let p = pulldown_cmark::Parser::new_ext(&md, parse::options());
     for (label, d) in p.reference_definitions().iter() {
@@ -106,7 +108,7 @@ pub fn emit(arena: &Arena, delta: &Node, opts: &EmitOptions) -> Emitted {
             let (ne, na) = (guard::Norm::of(&expected), guard::Norm::of(&parsed.doc));
             eprintln!("guard pass {pass}: blocks {bad:?} differ in {text:?}");
             for &i in &bad {
-                eprintln!("  expected {}\n  actual   {}", ne.node(&expected.content[i]), parsed.doc.content.get(i).map_or("-".into(), |n| na.node(n).to_string()));
+                eprintln!("  expected {:?}\n  actual   {:?}", ne.key(&expected.content[i]), parsed.doc.content.get(i).map_or("-".into(), |n| na.key(n)));
             }
         }
         if best.as_ref().is_none_or(|b| bad.len() < b.0) {

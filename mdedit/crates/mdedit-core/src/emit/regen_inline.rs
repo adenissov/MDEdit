@@ -50,7 +50,7 @@ pub fn inlines(nodes: &[Node], cx: &InlCx) -> String {
         })
         .collect();
     // a trailing hard break cannot be written
-    let end = nodes.iter().rposition(|n| n.ty != "hard_break").map_or(0, |p| p + 1);
+    let end = nodes.iter().rposition(|n| n.ty != "hard_break" || n.str_attr("style") == "html").map_or(0, |p| p + 1);
     for i in 0..end {
         let node = &nodes[i];
         let marks = std::mem::take(&mut sorted[i]);
@@ -65,8 +65,18 @@ pub fn inlines(nodes: &[Node], cx: &InlCx) -> String {
             out.push_str(&text[..ws]);
             text = &text[ws..];
         }
+        // the mark that lasts longest opens first, so that it encloses the others
+        let span_end = |m: &Mark| (i..nodes.len()).take_while(|&k| nodes[k].marks.contains(m)).last().unwrap_or(i);
+        let mut new = new;
+        // on a tie a link goes inside the other marks (its label is its text) and code innermost
+        let tie = |t: &str| match t {
+            "code" => 100,
+            "link" => 90,
+            t => mark_rank(t),
+        };
+        new.sort_by_key(|m| (std::cmp::Reverse(span_end(m)), tie(&m.ty)));
         for m in new {
-            let j = (i..nodes.len()).take_while(|&k| nodes[k].marks.contains(&m)).last().unwrap_or(i);
+            let j = span_end(&m);
             let o = open_mark(&m, &nodes[i..=j], nodes.get(j + 1), &out, cx);
             out.push_str(&o.0);
             open.push(Open { mark: m, close: o.1, raw: o.2 });
