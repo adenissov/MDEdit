@@ -117,7 +117,12 @@ fn table_frame(text: &str, table: &PBlock) -> Frame {
     let line_text = |r: &Span| text[r.clone()].trim_end();
     let cell_text = |r: &PBlock| -> Vec<&str> { r.cells.iter().map(|c| &text[c.0.clone()]).collect() };
     let outer_pipes = line_text(&header.body).starts_with('|');
-    let padded = table.children.iter().flat_map(cell_text).all(|c| c.trim().is_empty() || (c.starts_with(' ') && c.ends_with(' ')));
+    // Without outer pipes the first cell has no left padding and the last no right padding.
+    let padded = table.children.iter().all(|row| {
+        let cells = cell_text(row);
+        let last = cells.len().saturating_sub(1);
+        cells.iter().enumerate().all(|(k, c)| c.trim().is_empty() || ((c.starts_with(' ') || (!outer_pipes && k == 0)) && (c.ends_with(' ') || (!outer_pipes && k == last))))
+    });
     let columns = header.cells.len();
     let width = line_text(&header.body).width();
     let aligned = outer_pipes

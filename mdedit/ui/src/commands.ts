@@ -20,12 +20,31 @@ export function appTitle(fileName: string | null, dirty = false): string {
 
 // ---- typing -----------------------------------------------------------------
 
-/** Types text over the selection, as the input handler does (no input rules). Empty text deletes. */
+/**
+ * Types text over the selection, as the input handler does (no input rules). Empty text deletes.
+ * Text typed over a selection that lies inside one link stays in that link, also when the
+ * selection reaches the link's end (where plain typing would not extend it).
+ */
 export function typeText(text: string): Command {
   return (state, dispatch) => {
-    const { from, to } = state.selection;
+    const { from, to, $from, $to } = state.selection;
     if (!text && from === to) return false;
-    dispatch?.(state.tr.insertText(text, from, to).scrollIntoView());
+    const tr = state.tr;
+    const covering = from < to && $from.sameParent($to) ? ($from.nodeAfter?.marks ?? []).filter((m) => m.type.spec.inclusive === false) : [];
+    const kept = covering.filter((m) => {
+      let everywhere = true;
+      state.doc.nodesBetween(from, to, (node) => {
+        if (node.isInline) everywhere &&= m.isInSet(node.marks);
+      });
+      return everywhere;
+    });
+    if (text && kept.length > 0) {
+      const marks = kept.reduce((set, m) => m.addToSet(set), $from.marksAcross($to) ?? []);
+      tr.replaceRangeWith(from, to, schema.text(text, marks));
+    } else {
+      tr.insertText(text, from, to);
+    }
+    dispatch?.(tr.scrollIntoView());
     return true;
   };
 }

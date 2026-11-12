@@ -59,10 +59,14 @@ export class DocController {
   pending?: SaveOptions;
   /** The raw view as it stood right after the last handover (stale-cache test, §5.1). */
   private cmAtSync?: { doc: Text; eol: EolState };
+  /** What was loaded: the view that is created later starts from it, so that its history sees
+   *  the other view's edits since then as one step (B20). */
+  private readonly loaded: Opened;
   private readonly core: Core;
 
   constructor(core: Core, opened: Opened) {
     this.core = core;
+    this.loaded = opened;
     this.fileEol = opened.detected.eol;
     if (opened.doc) {
       this.pm = this.createPm(PMNode.fromJSON(schema, opened.doc));
@@ -138,10 +142,13 @@ export class DocController {
   }
 
   private async toRaw(): Promise<FidelityWarning[]> {
-    const r = await this.core.toText(toDelta(this.pm!.doc, this.baseline));
     if (!this.cm) {
-      this.cm = createRawState(r.text, r.dominant, r.exceptions);
-    } else {
+      // The raw view starts from the loaded text (the root sid names it, §4.3).
+      const o = await this.core.toText({ type: "$keep", sid: (this.loaded.doc as { attrs: { sid: number } }).attrs.sid });
+      this.cm = createRawState(o.text, o.dominant, o.exceptions);
+    }
+    const r = await this.core.toText(toDelta(this.pm!.doc, this.baseline));
+    {
       // The other view's edits arrive as one undoable step; equal text changes nothing.
       const eol: EolState = { dominant: r.dominant, marks: marksFor(Text.of(r.text.split("\n")), r.exceptions) };
       if (this.cm.doc.toString() !== r.text || !sameEol(this.cm.field(eolField), eol)) this.cm = syncTo(this.cm, r.text, eol).state;
@@ -161,10 +168,11 @@ export class DocController {
       const eol = snap.dominant !== this.fileEol && exceptionsOf(cm).length === 0 ? snap.dominant : null;
       const next = PMNode.fromJSON(schema, r.doc);
       if (!this.pm) {
-        this.pm = this.createPm(next.type.create({ ...next.attrs, eol }, next.content));
-      } else {
-        this.applyParsed(next, eol);
+        // The formatted view starts from the loaded text, then takes the raw edits as one step.
+        const o = await this.core.toDoc(this.loaded.text ?? "", this.loaded.exceptions ?? [], this.loaded.dominant ?? this.fileEol);
+        this.pm = this.createPm(PMNode.fromJSON(schema, o.doc));
       }
+      this.applyParsed(next, eol);
     }
     this.cmAtSync = { doc: cm.doc, eol: cm.field(eolField) };
     this.active = "pm";
