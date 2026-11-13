@@ -81,8 +81,8 @@ impl Norm {
                 let _ = write!(s, "\u{1}{}", parse::normalize_eol(n.str_attr("tex")).trim());
             }
             "bullet_list" | "ordered_list" => {
-                let two_paras = n.content.iter().any(|it| it.content.windows(2).any(|w| w[0].ty == "paragraph" && w[1].ty == "paragraph"));
-                let _ = write!(s, "\u{1}{}", n.bool_attr("tight").unwrap_or(true) && !two_paras);
+                let blank = n.content.iter().any(|it| it.content.windows(2).any(|w| needs_blank(&w[0].ty, &w[1].ty)));
+                let _ = write!(s, "\u{1}{}", n.bool_attr("tight").unwrap_or(true) && !blank);
             }
             _ => {}
         }
@@ -160,6 +160,12 @@ impl Norm {
             }
         }
     }
+}
+
+/// A paragraph after these blocks needs a blank line (else it continues them), which
+/// makes the list around them loose: a list is only as tight as it can be written.
+pub fn needs_blank(prev: &str, kid: &str) -> bool {
+    kid == "paragraph" && matches!(prev, "paragraph" | "bullet_list" | "ordered_list" | "blockquote" | "table" | "html_block")
 }
 
 /// Indexes of the top-level blocks of `expected` that the parse of the output does

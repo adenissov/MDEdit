@@ -6,6 +6,7 @@ import { Fragment, type Mark, type MarkType, type Node as PMNode, type NodeType 
 import { chainCommands, createParagraphNear, joinBackward, joinForward, lift as liftBlock, liftEmptyBlock, newlineInCode, setBlockType, splitBlock, toggleMark, wrapIn } from "prosemirror-commands";
 import { liftListItem, sinkListItem, splitListItem, wrapInList } from "prosemirror-schema-list";
 import { closeHistory } from "prosemirror-history";
+import { insertPoint } from "prosemirror-transform";
 import { schema } from "./pm/schema.ts";
 
 /** Window title: file name and a dirty marker, or "Untitled". */
@@ -96,7 +97,13 @@ export function erase(state: EditorState, pos: number, count: number, forward: b
   const key: Cmd = (st, dispatch) => {
     const $p = st.selection.$head;
     const inside = forward ? $p.parentOffset < $p.parent.content.size : $p.parentOffset > 0;
-    if (!inside) return (forward ? joinForward : joinBackward)(st, dispatch);
+    if (!inside) {
+      // a table cell does not join with its neighbour, nor a block with a table (as in table editors)
+      const $edge = st.doc.resolve(forward ? $p.after() : $p.before());
+      const next = forward ? $edge.nodeAfter : $edge.nodeBefore;
+      if ($p.parent.type === N.table_cell || next?.type === N.table) return false;
+      return (forward ? joinForward : joinBackward)(st, dispatch);
+    }
     const node = forward ? $p.nodeAfter : $p.nodeBefore;
     let size = 1;
     if (node?.isText) {
@@ -233,6 +240,8 @@ export function makeBlock(b: Record<string, any>): PMNode {
 }
 
 export function insertBlock(state: EditorState, pos: number, node: PMNode): Transaction {
+  // a block that cannot stand here (an alert inside a container) goes to the nearest place that allows it
+  pos = insertPoint(state.doc, pos, node.type) ?? pos;
   const tr = state.tr.insert(pos, node);
   return closeHistory(tr.setSelection(Selection.near(tr.doc.resolve(pos + node.nodeSize), -1)));
 }

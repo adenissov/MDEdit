@@ -10,11 +10,12 @@ const sid = { sid: { default: null } };
 const src = { ...sid, src: { default: "" } };
 
 const nodes: Record<string, NodeSpec> = {
-  doc: { content: "block+", attrs: { ...sid, eol: { default: null } } },
+  // alerts exist at the top level only (contract B15)
+  doc: { content: "(block | top)+", attrs: { ...sid, eol: { default: null } } },
   paragraph: { group: "block", content: "inline*", attrs: sid },
   heading: { group: "block", content: "inline*", attrs: { ...sid, level: { default: 1 } }, defining: true },
   blockquote: { group: "block", content: "block+", attrs: sid, defining: true },
-  alert: { group: "block", content: "block+", attrs: { ...sid, kind: { default: "note" } }, defining: true },
+  alert: { group: "top", content: "block+", attrs: { ...sid, kind: { default: "note" } }, defining: true },
   bullet_list: { group: "block", content: "list_item+", attrs: { ...sid, tight: { default: true } } },
   ordered_list: { group: "block", content: "list_item+", attrs: { ...sid, start: { default: 1 }, tight: { default: true } } },
   list_item: { content: "block+", attrs: { ...sid, checked: { default: null } }, defining: true },

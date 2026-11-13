@@ -203,7 +203,7 @@ fn link(m: &Mark, span: &[Node], before: Option<char>, cx: &InlCx) -> (String, S
             if m.str_attr("form") == "bare" && autolink::find(&text, before).iter().any(|(a, b, h)| *a == 0 && *b == text.len() && h == href) {
                 return (String::new(), String::new(), true);
             }
-            if same && !text.contains(['<', '>', ' ']) {
+            if same && autolink_syntax(&text) {
                 return ("<".into(), ">".into(), true);
             }
         }
@@ -224,6 +224,17 @@ fn link(m: &Mark, span: &[Node], before: Option<char>, cx: &InlCx) -> (String, S
     ("[".into(), format!("]({})", dest_title(href, m.opt_str("title"))), false)
 }
 
+/// CommonMark autolink syntax: `scheme:…` or an e-mail address, no spaces or `<>`.
+fn autolink_syntax(t: &str) -> bool {
+    if t.is_empty() || t.contains(|c: char| c.is_whitespace() || c.is_control() || c == '<' || c == '>') {
+        return false;
+    }
+    match t.find(':') {
+        Some(i) if (2..=32).contains(&i) && t.starts_with(|c: char| c.is_ascii_alphabetic()) && t[..i].chars().all(|c| c.is_ascii_alphanumeric() || "+.-".contains(c)) => true,
+        _ => t.split_once('@').is_some_and(|(l, d)| !l.is_empty() && !d.is_empty() && !d.contains('@') && d.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.')),
+    }
+}
+
 pub fn dest_title(href: &str, title: Option<&str>) -> String {
     let mut depth = 0i32;
     let balanced = href.chars().all(|c| {
@@ -234,10 +245,12 @@ pub fn dest_title(href: &str, title: Option<&str>) -> String {
         };
         depth >= 0
     }) && depth == 0;
+    // a backslash before punctuation would be read as an escape
+    let href_esc = href.replace('\\', "\\\\");
     let mut s = if href.is_empty() || href.contains(|c: char| c.is_whitespace() || c.is_control() || c == '<') || !balanced {
-        format!("<{}>", href.replace('<', "\\<").replace('>', "\\>"))
+        format!("<{}>", href_esc.replace('<', "\\<").replace('>', "\\>"))
     } else {
-        href.to_string()
+        href_esc
     };
     if let Some(t) = title.filter(|t| !t.is_empty()) {
         s.push_str(&format!(" \"{}\"", t.replace('\\', "\\\\").replace('"', "\\\"")));

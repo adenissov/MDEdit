@@ -204,7 +204,7 @@ impl<'a> Em<'a> {
                 self.out.gen_(&ctx.prefix);
             }
             let switch = prev.as_ref().is_some_and(|p| p.node.ty == k.ty && k.is_list() && p.list_char == Some(list_char(k, self.hint_of(k)).unwrap_or(self.default_list_char(k))));
-            let fence = prev.as_ref().is_some_and(|p| p.node.is_list());
+            let fence = prev.as_ref().is_some_and(|p| self.absorbs_code(p.node));
             self.block(k, ctx, switch, fence, None);
             let c = list_char(k, self.hint_of(k)).unwrap_or(self.default_list_char(k));
             prev = Some(Prev { node: k, entry: None, list_char: k.is_list().then_some(if switch { switch_char(c) } else { c }), unclosed: None });
@@ -293,7 +293,7 @@ impl<'a> Em<'a> {
         }
         let tight = lc.tight;
         let arena = self.arena;
-        self.kids(&item.content, &c, &|p, k| if tight && !(p.ty == "paragraph" && k.ty == "paragraph") && !indented_code(arena, k) { "\n".into() } else { format!("\n{}\n", c.prefix.trim_end()) });
+        self.kids(&item.content, &c, &|p, k| if tight && !crate::guard::needs_blank(&p.ty, &k.ty) && !indented_code(arena, k) { "\n".into() } else { format!("\n{}\n", c.prefix.trim_end()) });
     }
 
     fn list(&mut self, n: &'a Node, ctx: &Ctx, switch: bool) {

@@ -205,7 +205,7 @@ impl<'a> Em<'a> {
                 }
                 _ => {
                     let switch = new_neighbour && self.adjacent_list(node, prev.as_ref());
-                    let fence = new_neighbour && prev.as_ref().is_some_and(|p| p.node.is_list());
+                    let fence = new_neighbour && prev.as_ref().is_some_and(|p| self.absorbs_code(p.node));
                     self.block(node, ctx, switch, fence, Some(i));
                     written.unclosed = self.unclosed.take();
                     let c = list_char(node, self.hint_of(node)).or(node.is_list().then(|| self.default_list_char(node)));
@@ -311,7 +311,7 @@ impl<'a> Em<'a> {
                 format!("\n{}{delim}\n", ctx.prefix)
             }
             "table" => "\n".into(),
-            "list_item" if ctx.tight && !(prev.ty == "paragraph" && kid.ty == "paragraph") && !super::regen_block::indented_code(self.arena, kid) => "\n".into(),
+            "list_item" if ctx.tight && !crate::guard::needs_blank(&prev.ty, &kid.ty) && !super::regen_block::indented_code(self.arena, kid) => "\n".into(),
             _ => format!("\n{blank}\n"),
         }
     }
@@ -357,7 +357,7 @@ impl<'a> Em<'a> {
             w.list_char = list_char(node, Some((g, x))).map(other_bullet);
             return;
         }
-        if node.ty == "code_block" && e.hint.fence.is_none() && prev.is_some_and(|p| p.node.is_list()) {
+        if node.ty == "code_block" && e.hint.fence.is_none() && prev.is_some_and(|p| self.absorbs_code(p.node)) {
             // an indented code block after a list would become list content: fence it
             self.block(node, ctx, false, true, None);
             return;
@@ -384,6 +384,12 @@ impl<'a> Em<'a> {
         }
         let e = &g.entries[x];
         self.verb_patched(g, e.start, e.end, &patches);
+    }
+
+    /// An indented code block directly after a list would become list content, and
+    /// after another indented code block it would merge with it.
+    pub fn absorbs_code(&self, prev: &Node) -> bool {
+        prev.is_list() || super::regen_block::indented_code(self.arena, prev)
     }
 
     /// B11: a list directly after a list of the same type and marker would merge.
