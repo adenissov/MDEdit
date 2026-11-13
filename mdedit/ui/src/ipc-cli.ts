@@ -21,19 +21,22 @@ export function cliPath(): string {
 export class CliCore implements Core {
   private proc: ChildProcessWithoutNullStreams;
   private waiting: ((v: any) => void)[] = [];
-  private buf = "";
+  private parts: string[] = [];
 
   constructor() {
     this.proc = spawn(cliPath(), ["emit-server"]);
     this.proc.stdout.setEncoding("utf8");
     this.proc.stderr.on("data", (d) => process.stderr.write(d));
+    // replies can be megabytes: only the new chunk is searched for the end of a line
     this.proc.stdout.on("data", (chunk: string) => {
-      this.buf += chunk;
-      for (let i = this.buf.indexOf("\n"); i >= 0; i = this.buf.indexOf("\n")) {
-        const line = this.buf.slice(0, i);
-        this.buf = this.buf.slice(i + 1);
+      for (let i = chunk.indexOf("\n"); i >= 0; i = chunk.indexOf("\n")) {
+        this.parts.push(chunk.slice(0, i));
+        chunk = chunk.slice(i + 1);
+        const line = this.parts.join("");
+        this.parts = [];
         this.waiting.shift()?.(JSON.parse(line));
       }
+      this.parts.push(chunk);
     });
   }
 

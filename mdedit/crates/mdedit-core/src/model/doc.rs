@@ -42,8 +42,12 @@ impl Node {
     pub fn text(s: &str, marks: Vec<Mark>) -> Node {
         Node { ty: "text".into(), text: Some(s.into()), marks, ..Default::default() }
     }
+    /// Sets an attribute; null is left out (ProseMirror fills in its default).
     pub fn with(mut self, k: &str, v: impl Into<Value>) -> Node {
-        self.attrs.insert(k.into(), v.into());
+        let v = v.into();
+        if !v.is_null() {
+            self.attrs.insert(k.into(), v);
+        }
         self
     }
     pub fn is_text(&self) -> bool {
@@ -115,7 +119,10 @@ impl Mark {
         Mark { ty: ty.into(), attrs: Map::new() }
     }
     pub fn with(mut self, k: &str, v: impl Into<Value>) -> Mark {
-        self.attrs.insert(k.into(), v.into());
+        let v = v.into();
+        if !v.is_null() {
+            self.attrs.insert(k.into(), v);
+        }
         self
     }
     pub fn str_attr(&self, k: &str) -> &str {

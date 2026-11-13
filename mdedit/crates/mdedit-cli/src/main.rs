@@ -111,14 +111,26 @@ fn server() {
             Ok(req) => std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| handle(&req, &mut session, &mut path))).unwrap_or_else(|_| Err("panic in the core".into())),
             Err(e) => Err(format!("request is not JSON: {e}")),
         };
-        let reply = reply.unwrap_or_else(|e| json!({"ok": false, "error": e}));
+        let reply = reply.unwrap_or_else(|e| json!({"ok": false, "error": e}).to_string());
         if writeln!(out, "{reply}").and_then(|_| out.flush()).is_err() {
             break;
         }
     }
 }
 
-fn handle(req: &Value, session: &mut Option<Session>, path: &mut String) -> Result<Value, String> {
+/// A reply with a document: the tree is serialized directly, not through a `Value`.
+fn with_doc(reply: Value, doc: Option<&Node>) -> String {
+    let mut s = reply.to_string();
+    if let Some(d) = doc {
+        s.pop();
+        s.push_str(",\"doc\":");
+        s.push_str(&serde_json::to_string(d).unwrap());
+        s.push('}');
+    }
+    s
+}
+
+fn handle(req: &Value, session: &mut Option<Session>, path: &mut String) -> Result<String, String> {
     let cmd = req["cmd"].as_str().unwrap_or("");
     if cmd == "open" || cmd == "reopen" {
         let forced = req["encoding"].as_str().map(|e| EncodingSpec::from_save_as(e).ok_or(format!("unknown encoding {e}"))).transpose()?;
@@ -128,7 +140,10 @@ fn handle(req: &Value, session: &mut Option<Session>, path: &mut String) -> Resu
         let bytes = if req["new"].as_bool() == Some(true) { None } else { Some(std::fs::read(&*path).map_err(|e| e.to_string())?) };
         let s = Session::open(bytes.as_deref(), req["ansi"].as_str().unwrap_or("windows-1252"), forced);
         let (text, ex) = Session::raw_text(&s.gen_.text, s.dominant);
-        let r = json!({"ok": true, "detected": s.info(), "blocks": s.outline(), "doc": s.gen_.doc, "text": text, "exceptions": ex_json(&ex), "dominant": s.dominant.name()});
+        // a file that opens in raw view gets its formatted document when the user switches (B19)
+        let info = s.info();
+        let raw = info["view"] == "raw";
+        let r = with_doc(json!({"ok": true, "detected": info, "blocks": s.outline(), "text": text, "exceptions": ex_json(&ex), "dominant": s.dominant.name()}), (!raw).then_some(&s.gen_.doc));
         *session = Some(s);
         return Ok(r);
     }
@@ -140,12 +155,12 @@ fn handle(req: &Value, session: &mut Option<Session>, path: &mut String) -> Resu
             let e = s.emit(&delta, force);
             let dominant = force.unwrap_or(s.dominant);
             let (text, ex) = Session::raw_text(&e.text, dominant);
-            Ok(json!({"ok": true, "text": text, "exceptions": ex_json(&ex), "dominant": dominant.name(), "warnings": e.warnings}))
+            Ok(json!({"ok": true, "text": text, "exceptions": ex_json(&ex), "dominant": dominant.name(), "warnings": e.warnings}).to_string())
         }
         "to_doc" => {
             let text = mdedit_core::assemble(req["text"].as_str().unwrap_or(""), &exceptions(&req["exceptions"]), eol_of(&req["dominant"]).unwrap_or(s.dominant));
             let g = s.parse_text(&text);
-            Ok(json!({"ok": true, "doc": g.doc}))
+            Ok(with_doc(json!({"ok": true}), Some(&g.doc)))
         }
         "save" => {
             let snap = snapshot(&req["snapshot"])?;
@@ -160,7 +175,8 @@ fn handle(req: &Value, session: &mut Option<Session>, path: &mut String) -> Resu
                     json!({"ok": true, "status": "needs-encoding-choice", "chars": chars.iter().map(|c| c.to_string()).collect::<Vec<_>>(), "warnings": warnings})
                 }
                 SaveResult::NeedsLossyConfirm { warnings } => json!({"ok": true, "status": "needs-lossy-confirm", "warnings": warnings}),
-            })
+            }
+            .to_string())
         }
         other => Err(format!("unknown command {other:?}")),
     }

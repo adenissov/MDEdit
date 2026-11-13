@@ -87,8 +87,7 @@ pub fn parse(text: Arc<str>, id: u32) -> Generation {
     alerts(t, &mut root);
     cover(t, &mut root, true);
     let mut entries = Vec::new();
-    let mut doc = to_node(t, root, id, None, None, 0, Vec::new(), true, &mut entries);
-    doc.attrs.insert("eol".into(), Value::Null);
+    let doc = to_node(t, root, id, None, None, 0, Vec::new(), true, &mut entries);
     let style = Style::infer(&doc, &entries, t);
     Generation { id, text, doc, entries, defs, style }
 }
@@ -291,8 +290,7 @@ impl Builder<'_> {
             Tag::Item => {
                 // the item's body starts at its marker; indentation before it is lead
                 let s = s + t[s..e].bytes().take_while(|&c| c == b' ' || c == b'\t').count();
-                let mut p = Pb::new("list_item", (s, e));
-                p.attrs.insert("checked".into(), Value::Null);
+                let p = Pb::new("list_item", (s, e));
                 self.push(p);
             }
             Tag::FootnoteDefinition(l) => {
