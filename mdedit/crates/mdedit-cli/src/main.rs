@@ -122,21 +122,11 @@ fn handle(req: &Value, session: &mut Option<Session>, path: &mut String) -> Resu
     let cmd = req["cmd"].as_str().unwrap_or("");
     if cmd == "open" || cmd == "reopen" {
         let forced = req["encoding"].as_str().map(|e| EncodingSpec::from_save_as(e).ok_or(format!("unknown encoding {e}"))).transpose()?;
-        let forced = forced.map(|f| match f {
-            EncodingSpec::Utf16 { big_endian, .. } => EncodingSpec::Utf16 { big_endian, bom: false },
-            f => f,
-        });
         if let Some(p) = req["path"].as_str() {
             *path = p.to_string();
         }
         let bytes = if req["new"].as_bool() == Some(true) { None } else { Some(std::fs::read(&*path).map_err(|e| e.to_string())?) };
-        let bom_aware = forced.map(|f| match (f, bytes.as_deref()) {
-            (EncodingSpec::Utf8 { .. }, Some(b)) if b.starts_with(&[0xEF, 0xBB, 0xBF]) => EncodingSpec::Utf8 { bom: true },
-            (EncodingSpec::Utf16 { big_endian: false, .. }, Some(b)) if b.starts_with(&[0xFF, 0xFE]) => EncodingSpec::Utf16 { big_endian: false, bom: true },
-            (EncodingSpec::Utf16 { big_endian: true, .. }, Some(b)) if b.starts_with(&[0xFE, 0xFF]) => EncodingSpec::Utf16 { big_endian: true, bom: true },
-            (f, _) => f,
-        });
-        let s = Session::open(bytes.as_deref(), req["ansi"].as_str().unwrap_or("windows-1252"), bom_aware);
+        let s = Session::open(bytes.as_deref(), req["ansi"].as_str().unwrap_or("windows-1252"), forced);
         let (text, ex) = Session::raw_text(&s.gen_.text, s.dominant);
         let r = json!({"ok": true, "detected": s.info(), "blocks": s.outline(), "doc": s.gen_.doc, "text": text, "exceptions": ex_json(&ex), "dominant": s.dominant.name()});
         *session = Some(s);

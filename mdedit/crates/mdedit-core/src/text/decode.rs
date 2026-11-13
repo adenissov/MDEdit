@@ -65,7 +65,13 @@ pub fn ansi_encoding(label: &str) -> &'static Encoding {
 }
 
 pub fn decode(bytes: &[u8], ansi: &'static Encoding, forced: Option<EncodingSpec>) -> Decoded {
-    let enc = forced.unwrap_or_else(|| detect(bytes, ansi));
+    // a forced Unicode encoding keeps the BOM the file has ("Reopen with encoding")
+    let enc = match forced {
+        Some(EncodingSpec::Utf8 { .. }) => EncodingSpec::Utf8 { bom: bytes.starts_with(&[0xEF, 0xBB, 0xBF]) },
+        Some(EncodingSpec::Utf16 { big_endian, .. }) => EncodingSpec::Utf16 { big_endian, bom: bytes.starts_with(if big_endian { &[0xFE, 0xFF] } else { &[0xFF, 0xFE] }) },
+        Some(f) => f,
+        None => detect(bytes, ansi),
+    };
     let body = match enc {
         EncodingSpec::Utf8 { bom: true } if bytes.starts_with(&[0xEF, 0xBB, 0xBF]) => &bytes[3..],
         EncodingSpec::Utf16 { big_endian: false, bom: true } if bytes.starts_with(&[0xFF, 0xFE]) => &bytes[2..],
@@ -91,7 +97,7 @@ pub fn decode(bytes: &[u8], ansi: &'static Encoding, forced: Option<EncodingSpec
 
 fn utf16(b: &[u8], be: bool) -> (String, bool) {
     let units = b.chunks(2).filter(|c| c.len() == 2).map(|c| if be { u16::from_be_bytes([c[0], c[1]]) } else { u16::from_le_bytes([c[0], c[1]]) });
-    let mut ok = b.len() % 2 == 0;
+    let mut ok = b.len().is_multiple_of(2);
     let mut s = String::with_capacity(b.len() / 2);
     for r in char::decode_utf16(units) {
         match r {
@@ -120,7 +126,7 @@ pub fn detect(b: &[u8], ansi: &'static Encoding) -> EncodingSpec {
     if b.starts_with(&[0xFE, 0xFF]) {
         return EncodingSpec::Utf16 { big_endian: true, bom: true };
     }
-    if !b.is_empty() && b.len() % 2 == 0 {
+    if !b.is_empty() && b.len().is_multiple_of(2) {
         let sample = &b[..b.len().min(65536)];
         let zeros = sample.iter().filter(|&&x| x == 0).count();
         if zeros > 0 && zeros * 64 >= sample.len() {

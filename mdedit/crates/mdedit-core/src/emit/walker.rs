@@ -206,10 +206,10 @@ impl<'a> Em<'a> {
                 _ => {
                     let switch = new_neighbour && self.adjacent_list(node, prev.as_ref());
                     let fence = new_neighbour && prev.as_ref().is_some_and(|p| self.absorbs_code(p.node));
-                    self.block(node, ctx, switch, fence, Some(i));
+                    self.block(node, ctx, switch, fence);
                     written.unclosed = self.unclosed.take();
                     let c = list_char(node, self.hint_of(node)).or(node.is_list().then(|| self.default_list_char(node)));
-                    written.list_char = c.map(|c| if switch { other_bullet(c) } else { c });
+                    written.list_char = c.map(|c| if switch { switch_char(c) } else { c });
                 }
             }
             prev = Some(written);
@@ -354,12 +354,12 @@ impl<'a> Em<'a> {
                 }
             }
             self.verb_patched(g, e.start, e.end, &patches);
-            w.list_char = list_char(node, Some((g, x))).map(other_bullet);
+            w.list_char = list_char(node, Some((g, x))).map(switch_char);
             return;
         }
         if node.ty == "code_block" && e.hint.fence.is_none() && prev.is_some_and(|p| self.absorbs_code(p.node)) {
             // an indented code block after a list would become list content: fence it
-            self.block(node, ctx, false, true, None);
+            self.block(node, ctx, false, true);
             return;
         }
         self.out.verb(g, e.start, e.end);
@@ -440,6 +440,3 @@ pub fn switch_char(c: char) -> char {
     }
 }
 
-fn other_bullet(c: char) -> char {
-    switch_char(c)
-}

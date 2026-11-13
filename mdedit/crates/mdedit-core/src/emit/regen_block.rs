@@ -23,7 +23,7 @@ impl<'a> Em<'a> {
 
     /// Writes block `n` from the model. `switch`: switch the list marker (B11);
     /// `fence`: write indented code fenced (B2 repair).
-    pub fn block(&mut self, n: &'a Node, ctx: &Ctx, switch: bool, fence: bool, _top: Option<usize>) {
+    pub fn block(&mut self, n: &'a Node, ctx: &Ctx, switch: bool, fence: bool) {
         let n = self.node_of(n);
         match n.ty.as_str() {
             "paragraph" => {
@@ -101,7 +101,7 @@ impl<'a> Em<'a> {
             let close = closing.as_ref().map(|c| format!(" {c}")).unwrap_or_default();
             if t.is_empty() { format!("{hashes}{close}") } else { format!("{hashes} {t}{close}") }
         };
-        let s = self.inline_text(&node, Kind::Para, &atx);
+        let s = self.inline_text(&node, Kind::Para, atx);
         self.out.gen_(&atx(&s));
     }
 
@@ -205,7 +205,7 @@ impl<'a> Em<'a> {
             }
             let switch = prev.as_ref().is_some_and(|p| p.node.ty == k.ty && k.is_list() && p.list_char == Some(list_char(k, self.hint_of(k)).unwrap_or(self.default_list_char(k))));
             let fence = prev.as_ref().is_some_and(|p| self.absorbs_code(p.node));
-            self.block(k, ctx, switch, fence, None);
+            self.block(k, ctx, switch, fence);
             let c = list_char(k, self.hint_of(k)).unwrap_or(self.default_list_char(k));
             prev = Some(Prev { node: k, entry: None, list_char: k.is_list().then_some(if switch { switch_char(c) } else { c }), unclosed: None });
             let _ = i;
