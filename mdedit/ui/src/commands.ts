@@ -118,17 +118,16 @@ export function toggleFormat(name: keyof typeof MARKS | string): Command {
   return type ? toggleMark(type, null, { removeWhenPresent: false }) : () => false;
 }
 
-/** Format > Clear Formatting (CMD-12): the marks of `toggleFormat` and raw HTML spans go; links stay. */
+/**
+ * Format > Clear Formatting (CMD-12): removes the marks of `toggleFormat` — bold, italic,
+ * strikethrough, underline, subscript, superscript, inline code — from the selection. Text, links,
+ * images, math, footnote references and other raw HTML stay (contract §5.2 names exactly these marks).
+ */
 export const clearFormatting: Command = (state, dispatch) => {
   const { from, to, empty } = state.selection;
   if (empty) return false;
   const tr = state.tr;
   for (const type of Object.values(MARKS)) tr.removeMark(from, to, type);
-  state.doc.nodesBetween(from, to, (node, pos) => {
-    for (const m of node.marks) {
-      if (m.type === marks.html_span && m.attrs.tag !== "a") tr.removeMark(Math.max(pos, from), Math.min(pos + node.nodeSize, to), m);
-    }
-  });
   if (!tr.docChanged) return false;
   dispatch?.(tr);
   return true;
@@ -236,6 +235,7 @@ export function setTextBlock(to: "paragraph" | "heading", level = 1): Command {
       if (!same) {
         const attrs = to === "paragraph" ? { sid: node.attrs.sid } : { sid: node.attrs.sid, level, style: node.attrs.style ?? null, closing: node.attrs.closing ?? null };
         tr.setNodeMarkup(pos, nodes[to], attrs);
+        if (to === "heading") clearTask(tr, pos);
       }
       return false;
     });
@@ -243,6 +243,13 @@ export function setTextBlock(to: "paragraph" | "heading", level = 1): Command {
     dispatch?.(tr);
     return true;
   };
+}
+
+/** A task item starts with a paragraph (GFM): when its first block becomes something else, it is a plain item. */
+function clearTask(tr: Transaction, pos: number): Transaction {
+  const $pos = tr.doc.resolve(pos);
+  if ($pos.parent.type === nodes.list_item && $pos.index() === 0 && $pos.parent.attrs.checked !== null) tr.setNodeAttribute($pos.before(), "checked", null);
+  return tr;
 }
 
 /** The lines of a text block's visible text: breaks become line ends, inline atoms contribute nothing. */
@@ -261,7 +268,7 @@ export const setCodeBlock: Command = (state, dispatch) => {
   if (block.type !== nodes.paragraph && block.type !== nodes.heading) return false;
   const text = visibleLines(block);
   const code = nodes.code_block.create({ sid: block.attrs.sid }, text ? schema.text(text) : null);
-  dispatch?.(state.tr.replaceWith($from.before(), $from.after(), code));
+  dispatch?.(clearTask(state.tr.replaceWith($from.before(), $from.after(), code), $from.before()));
   return true;
 };
 

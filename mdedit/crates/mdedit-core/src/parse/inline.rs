@@ -75,7 +75,7 @@ pub fn convert(text: &str, events: &[(Event<'_>, Span)], want_map: bool, stats: 
                     }
                     Tag::Strikethrough => Some(Mark::new("strike").with("tildes", src.bytes().take_while(|b| *b == b'~').count())),
                     Tag::Link { link_type, dest_url, title, id } => Some(link_mark(*link_type, dest_url, title, id)),
-                    Tag::Image { link_type, dest_url, title, .. } => {
+                    Tag::Image { link_type, dest_url, title, id } => {
                         let end = matching_end(events, i);
                         let alt: String = events[i + 1..end]
                             .iter()
@@ -93,6 +93,7 @@ pub fn convert(text: &str, events: &[(Event<'_>, Span)], want_map: bool, stats: 
                             .with("width", Value::Null)
                             .with("form", if inline { "md" } else { "ref" });
                         node = node.with("raw", if inline { Value::Null } else { Value::from(src) });
+                        node = node.with("label", if inline { Value::Null } else { Value::from(id.to_string()) });
                         atoms.push(leaf(node, &marks));
                         i = end;
                         None

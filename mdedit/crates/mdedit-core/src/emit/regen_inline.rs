@@ -152,6 +152,11 @@ pub fn destination(href: &str, title: &str) -> String {
     out
 }
 
+/// Nothing has been written on the current line yet (the last thing written was a line break).
+fn at_line_start(p: &Pieces, st: &InlineStyle<'_>) -> bool {
+    p.s.strip_suffix(st.prefix).is_some_and(|s| s.ends_with('\n'))
+}
+
 fn write_leaf(n: &DocNode, st: &InlineStyle<'_>, p: &mut Pieces) {
     match n.ty.as_str() {
         "text" if n.has_mark("code") => p.raw(&code_span(n, st)),
@@ -169,19 +174,23 @@ fn write_leaf(n: &DocNode, st: &InlineStyle<'_>, p: &mut Pieces) {
             }
         }
         "softbreak" if st.in_table || st.one_line => p.raw(" "),
+        // A soft break directly after another break would be a blank line: it is not written.
+        "softbreak" if at_line_start(p, st) => {}
         "softbreak" => p.raw(&format!("\n{}", st.prefix)),
         "hard_break" if st.in_table => p.raw("<br>"),
         "hard_break" if st.one_line => p.raw(" "),
         "hard_break" => {
             let spaces = match n.str("style") {
                 "html" => return p.raw("<br>"),
+                // Two spaces on a line of their own are a blank line; a backslash is a break.
+                _ if at_line_start(p, st) => false,
                 "spaces" => true,
                 "backslash" => false,
                 _ => st.profile.break_spaces,
             };
             p.raw(&format!("{}\n{}", if spaces { "  " } else { "\\" }, st.prefix));
         }
-        "image" => p.raw(&image(n)),
+        "image" => p.raw(&image(n, st.cur)),
         "math_inline" => {
             let tex = n.str("tex");
             p.raw(&match (n.flag("display"), n.str("form")) {
@@ -224,13 +233,15 @@ fn code_span(n: &DocNode, st: &InlineStyle<'_>) -> String {
 }
 
 /// An image: `![alt](src "title")`, or `<img>` when it has a width or attributes MDEdit does not manage (B16).
-pub fn image(n: &DocNode) -> String {
+pub fn image(n: &DocNode, cur: &Current) -> String {
     let (src, alt, title) = (n.str("src"), n.str("alt"), n.str("title"));
     let width = n.attrs.get("width").and_then(Value::as_u64);
     let raw = n.str("raw");
     let old = if n.str("form") == "html" { html_pair::parse_tag(raw) } else { None };
     let unmanaged = old.as_ref().is_some_and(|t| t.attrs.iter().any(|a| !matches!(a.0.as_str(), "src" | "alt" | "width" | "title")));
-    if n.str("form") == "ref" && !raw.is_empty() {
+    // A reference-style image keeps its source while its label resolves to the same target (as links do, B12).
+    let resolves = cur.defs.get(&normalize_label(n.str("label"))).is_some_and(|d| d.0 == src && d.1 == title);
+    if n.str("form") == "ref" && !raw.is_empty() && resolves {
         return raw.to_string();
     }
     if width.is_none() && !unmanaged {

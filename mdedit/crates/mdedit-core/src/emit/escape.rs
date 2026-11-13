@@ -12,7 +12,7 @@ use crate::model::doc::DocNode;
 use crate::parse::tree::PBlock;
 use crate::parse::{self, autolink, events};
 use crate::text::eol::{line_end, line_start};
-use pulldown_cmark::{Event, LinkType, Tag};
+use pulldown_cmark::{Event, Tag};
 use std::collections::BTreeSet;
 
 /// Text of one block as it will be written, with a flag per byte: literal text of the document
@@ -162,12 +162,8 @@ fn blame(test: &str, offset: usize, map: &[usize], pieces: &Pieces, expected: &D
                 (0..n).for_each(|k| hit(r.start + k));
                 (0..n).for_each(|k| hit(r.end - 1 - k));
             }
-            Event::Start(Tag::Link { link_type, .. }) => {
-                hit(r.start);
-                if matches!(link_type, LinkType::Autolink | LinkType::Email) {
-                    hit(r.end - 1);
-                }
-            }
+            // `[` of a link, or `<` of an autolink: without it the rest is text.
+            Event::Start(Tag::Link { .. }) => hit(r.start),
             Event::Start(Tag::Image { .. }) => hit(r.start + 1),
             Event::InlineHtml(_) | Event::Html(_) | Event::FootnoteReference(_) | Event::TaskListMarker(_) => hit(r.start),
             Event::Start(Tag::HtmlBlock | Tag::FootnoteDefinition(_) | Tag::BlockQuote(_) | Tag::CodeBlock(_)) | Event::Rule => hit(first_on_line(r.start)),

@@ -62,6 +62,7 @@ const nodes: Record<string, NodeSpec> = {
     width: { default: null },
     form: { default: "md" },
     raw: { default: null },
+    label: { default: null },
   }),
   math_inline: inlineAtom({ tex: { default: "" }, display: { default: false }, form: { default: "dollar" } }),
   footnote_ref: inlineAtom({ label: { default: "1" } }),
