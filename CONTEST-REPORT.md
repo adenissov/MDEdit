@@ -56,10 +56,11 @@ commands (typing hazardous text, marks, links, Enter, Shift+Enter, Backspace, bl
 lift, indent, outdent, insert, delete and move blocks, table commands, task toggles, source edits)
 on the 28 real documents and every 7th CommonMark example, then save, then undo everything and save
 again. It fails on an exception, on an unexpected fidelity warning, and when the undo does not give
-back the original bytes. Seeds 1–6: 488 saves each, 98.0–99.6 % accepted at level 0, 0–9 failures
-per seed; every remaining failure is a fidelity warning for a state Markdown cannot express (§4).
+back the original bytes. Last runs (seeds 2 and 8): 488 saves each, 98.6–99.4 % accepted at level 0, 0 and 1 failures; over
+seeds 1–8 the remaining failures are fidelity warnings for states Markdown cannot express (§4).
 The fuzz found and I fixed: the rebase after a save breaking "undo to the original bytes", line
-breaks at the edges of a block, the autolink rule firing on undo, `- ---`, unclosed fences.
+breaks at the edges of a block and two hard breaks in a row, the autolink rule firing on undo,
+`- ---`, unclosed fences, a reference-style image whose definition was deleted.
 
 ## 2. Design summary
 
