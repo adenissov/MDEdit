@@ -78,6 +78,9 @@ export class DocController {
   onDirty?: (dirty: boolean) => void;
   /** Called after every change of the active view's document (the recovery checkpointer, §8.5). */
   onChange?: () => void;
+  /** Called before the document is read for Rust (save, view switch, checkpoint): an open source
+   *  editor writes its text into the document first (§6.4). */
+  flush?: () => void;
   /** Extensions of the raw view's `EditorView`, for a document (none without a DOM). */
   private readonly rawConfig?: (doc: Text) => Extension;
   /** The raw view as it stood right after the last handover (stale-cache test, §5.1). */
@@ -262,6 +265,7 @@ export class DocController {
   // ---- the document for Rust --------------------------------------------------
 
   snapshot(): Snapshot {
+    this.flush?.();
     if (this.active === "pm") return { kind: "delta", delta: toDelta(this._pm!.doc, this.baseline) };
     return { kind: "text", ...rawSnapshot(this._cm!) };
   }
@@ -278,6 +282,7 @@ export class DocController {
    * (`anchors`, e.g. the scroll anchor of §5.3): they come back as positions in the new view.
    */
   async toggleWith(anchors: number[]): Promise<Toggled> {
+    this.flush?.();
     const clean = !this.dirty;
     const r = this.active === "pm" ? await this.toRaw(anchors) : await this.toFormatted(anchors);
     // §8.7: after a clean handover the newly active view's document is the clean reference; after a
@@ -437,6 +442,7 @@ export class DocController {
 
   /** Ctrl+S, Save As, and the answers to its questions. */
   async save(options: SaveOptions = {}): Promise<SaveResult> {
+    this.flush?.();
     const fromPm = this.active === "pm" ? this._pm!.doc : null;
     const fromCm = this.active === "cm" ? this.rawNow(this._cm!) : null;
     const result = await this.core.save(this.snapshot(), options);

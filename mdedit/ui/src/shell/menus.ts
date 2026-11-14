@@ -90,7 +90,18 @@ export const MENUS: Menu[] = [
   {
     id: "insert",
     label: "menu.insert",
-    items: ["insert.link", "insert.image", "insert.table", "insert.codeBlock", "insert.math", "insert.diagram", "insert.alert", "insert.footnote", "insert.hr", "insert.frontMatter"],
+    items: [
+      "insert.link",
+      "insert.image",
+      "insert.table",
+      "insert.codeBlock",
+      { submenu: "math", label: "menu.insert.math", items: ["insert.mathInline", "insert.mathBlock"] },
+      "insert.diagram",
+      "insert.alert",
+      "insert.footnote",
+      "insert.hr",
+      "insert.frontMatter",
+    ],
   },
   {
     id: "view",

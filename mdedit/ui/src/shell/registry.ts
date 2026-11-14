@@ -40,6 +40,15 @@ export interface ShellApi {
   toggleView(to?: "pm" | "cm"): Promise<void>;
   find(replace: boolean): void;
   insertLink(): Promise<void>;
+  /** Insert > Image (IMG-4) and Image Properties (IMG-5, the image at `pos`). */
+  insertImage(): Promise<void>;
+  imageProperties(pos?: number): Promise<void>;
+  /** Insert > Table: the grid picker (CMD-14). */
+  insertTable(): Promise<void>;
+  /** Insert > Code Block: the language picker (CMD-16). */
+  insertCodeBlock(): Promise<void>;
+  /** Insert > Math, Diagram, Front Matter: the block (or formula), then its source editor. */
+  insertSource(kind: "mathInline" | "mathBlock" | "diagram" | "frontMatter"): void;
   editLink(): Promise<void>;
   openLink(): Promise<void>;
   settingsDialog(): Promise<void>;
@@ -64,10 +73,22 @@ export interface ShellApi {
 
 export type SettingsPatch = Partial<Omit<UiSettings, "raw">> & { raw?: Partial<UiSettings["raw"]> };
 
-export type UiSettings = { theme: "system" | "light" | "dark"; zoom: number; showToolbar: boolean; showStatusBar: boolean; raw: { lineNumbers: boolean; wordWrap: boolean } };
+export type UiSettings = {
+  theme: "system" | "light" | "dark";
+  zoom: number;
+  showToolbar: boolean;
+  showStatusBar: boolean;
+  raw: { lineNumbers: boolean; wordWrap: boolean };
+  /** Convert Markdown as I type (§5.3). */
+  convertTyping: boolean;
+  /** The folder pasted and copied images go to, inside the document's folder (IMG-2). */
+  imagesFolder: string;
+  /** Always load remote images (IMG-6). */
+  alwaysLoadRemote: boolean;
+};
 
 /** What a right-click was on (formatted view). */
-export type Target = { table?: { pos: number; row: number; col: number }; alert?: number; link?: { from: number; to: number; href: string } };
+export type Target = { table?: { pos: number; row: number; col: number }; alert?: number; link?: { from: number; to: number; href: string }; image?: number; task?: number };
 
 export type Command = {
   id: string;
@@ -265,15 +286,16 @@ const SPECS: Record<string, Spec> = {
     run: (s) => s.insertLink(),
     active: (s) => s.view === "pm" && !!s.pm && markActive(s.pm, marks.link),
   },
-  "insert.image": later("cmd.insert.image", 7),
-  "insert.table": later("cmd.insert.table", 7),
-  "insert.codeBlock": later("cmd.insert.codeBlock", 7),
-  "insert.math": later("cmd.insert.math", 7),
-  "insert.diagram": later("cmd.insert.diagram", 7),
+  "insert.image": { label: "cmd.insert.image", run: (s) => s.insertImage(), enabled: (s) => s.view === "pm" && can(s, cmd.insertInline({ kind: "image", src: "x", alt: "" })) },
+  "insert.table": { label: "cmd.insert.table", run: (s) => s.insertTable(), enabled: (s) => s.view === "pm" && !inTable(s) && can(s, cmd.insertBlockHere(cmd.emptyTable(2, 2))) },
+  "insert.codeBlock": { label: "cmd.insert.codeBlock", run: (s) => s.insertCodeBlock(), enabled: (s) => s.view === "cm" || can(s, cmd.insertBlockHere(cmd.buildBlock({ kind: "code", code: "" }))) },
+  "insert.mathInline": { label: "cmd.insert.mathInline", run: (s) => s.insertSource("mathInline"), enabled: (s) => s.view === "cm" || can(s, cmd.insertInline({ kind: "math", tex: "x" })) },
+  "insert.mathBlock": { label: "cmd.insert.mathBlock", run: (s) => s.insertSource("mathBlock"), enabled: (s) => s.view === "cm" || can(s, cmd.insertBlockHere(cmd.buildBlock({ kind: "math", tex: "x" }))) },
+  "insert.diagram": { label: "cmd.insert.diagram", run: (s) => s.insertSource("diagram"), enabled: (s) => s.view === "cm" || can(s, cmd.insertBlockHere(cmd.buildBlock({ kind: "diagram", source: "x" }))) },
   "insert.alert": {
     label: "cmd.insert.alert",
-    run: (s) => void (s.view === "pm" ? s.runPm(insertAfterBlock(cmd.buildBlock({ kind: "alert", type: "note", text: "" }))) : s.runCm(rawInsertLines("> [!NOTE]\n> "))),
-    enabled: (s) => s.view === "cm" || can(s, insertAfterBlock(cmd.buildBlock({ kind: "alert", type: "note", text: "" }))),
+    run: (s) => void (s.view === "pm" ? s.runPm(cmd.insertBlockHere(cmd.buildBlock({ kind: "alert", type: "note", text: "" }))) : s.runCm(rawInsertLines("> [!NOTE]\n> "))),
+    enabled: (s) => s.view === "cm" || can(s, cmd.insertBlockHere(cmd.buildBlock({ kind: "alert", type: "note", text: "" }))),
   },
   "insert.footnote": {
     label: "cmd.insert.footnote",
@@ -282,10 +304,10 @@ const SPECS: Record<string, Spec> = {
   },
   "insert.hr": {
     label: "cmd.insert.hr",
-    run: (s) => void (s.view === "pm" ? s.runPm(insertAfterBlock(cmd.buildBlock({ kind: "hr" }))) : s.runCm(rawInsertLines("---"))),
-    enabled: (s) => s.view === "cm" || can(s, insertAfterBlock(cmd.buildBlock({ kind: "hr" }))),
+    run: (s) => void (s.view === "pm" ? s.runPm(cmd.insertBlockHere(cmd.buildBlock({ kind: "hr" }))) : s.runCm(rawInsertLines("---"))),
+    enabled: (s) => s.view === "cm" || can(s, cmd.insertBlockHere(cmd.buildBlock({ kind: "hr" }))),
   },
-  "insert.frontMatter": later("cmd.insert.frontMatter", 7),
+  "insert.frontMatter": { label: "cmd.insert.frontMatter", run: (s) => s.insertSource("frontMatter"), enabled: (s) => s.view === "pm" || s.view === "cm" },
 
   // View
   "view.formatted": { label: "cmd.view.formatted", keys: ["Ctrl+/"], kind: "radio", run: (s) => s.toggleView("pm"), active: (s) => s.view === "pm" },
@@ -314,7 +336,14 @@ const SPECS: Record<string, Spec> = {
     run: (s) => void (s.target.link && s.runPm(removeLinkAt(s.target.link.from, s.target.link.to))),
     enabled: (s) => !!s.target.link,
   },
-  "image.properties": later("cmd.image.properties", 7),
+  "image.properties": { label: "cmd.image.properties", run: (s) => s.imageProperties(s.target.image), enabled: (s) => s.view === "pm" && s.target.image !== undefined },
+  "task.toggle": {
+    label: "cmd.task.toggle",
+    kind: "check",
+    run: (s) => void (s.target.task !== undefined && s.runPm(cmd.toggleTask(s.target.task))),
+    enabled: (s) => s.view === "pm" && s.target.task !== undefined,
+    active: (s) => s.target.task !== undefined && s.pm?.doc.nodeAt(s.target.task)?.attrs.checked === true,
+  },
   ...Object.fromEntries(
     ALERTS.map((k) => [
       `alert.${k}`,
@@ -328,15 +357,6 @@ const SPECS: Record<string, Spec> = {
     ]),
   ),
 };
-
-/** Inserts `node` after the top-level block that holds the caret (Insert > Horizontal Rule, Alert). */
-function insertAfterBlock(node: PMNode): import("prosemirror-state").Command {
-  return (state, dispatch) => {
-    const $from = state.selection.$from;
-    const pos = $from.depth > 0 ? $from.after(1) : $from.pos;
-    return cmd.insertBlockAt(pos, node)(state, dispatch);
-  };
-}
 
 /** Removes the link mark over a range (the link under the pointer, not the selection). */
 function removeLinkAt(from: number, to: number): import("prosemirror-state").Command {

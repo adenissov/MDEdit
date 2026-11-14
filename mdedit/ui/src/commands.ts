@@ -7,7 +7,7 @@ import { chainCommands, createParagraphNear, joinBackward, joinForward, lift, li
 import { Fragment } from "prosemirror-model";
 import type { Attrs, MarkType, Node as PMNode } from "prosemirror-model";
 import { liftListItem, sinkListItem, splitListItem, wrapInList } from "prosemirror-schema-list";
-import { Selection, TextSelection } from "prosemirror-state";
+import { NodeSelection, Selection, TextSelection } from "prosemirror-state";
 import type { Command, EditorState, Transaction } from "prosemirror-state";
 import { schema, SOURCE_BLOCKS } from "./pm/schema.ts";
 
@@ -49,8 +49,65 @@ export function typeText(text: string): Command {
   };
 }
 
+/**
+ * An ordered list that a command takes an item out of (Outdent, Lift, Enter in an empty item) is split;
+ * ProseMirror gives every part the list's `start`. The parts' items keep the numbers they have in the
+ * file (B3), so a part that does not begin with the list's first item starts where its first item
+ * stood: the list's start plus the items before it. Exception: the siblings an outdented item takes as
+ * its children form a nested list right under that item's text; when the item's list is tight it must start at 1
+ * (in CommonMark an ordered list that interrupts a paragraph starts at 1, and the emitter renumbers
+ * it). The formatted view then shows the numbers the file has (P-16).
+ */
+function keepSplitStarts(command: Command): Command {
+  return (state, dispatch) =>
+    command(state, dispatch && ((tr) => {
+      // Ordered lists before the command, with the node they were in.
+      // (An earlier split leaves several parts with one sid: each is kept.)
+      const before = new Map<unknown, { list: PMNode; parent: PMNode }[]>();
+      state.doc.descendants((n, _pos, parent) => {
+        if (n.type === nodes.ordered_list && n.attrs.sid != null && parent) before.set(n.attrs.sid, [...(before.get(n.attrs.sid) ?? []), { list: n, parent }]);
+        return !n.isTextblock;
+      });
+      const fixes: [number, number][] = [];
+      tr.doc.descendants((n, pos, parent) => {
+        if (n.type !== nodes.ordered_list || n.attrs.sid == null || !n.firstChild || !parent) return !n.isTextblock;
+        let index = -1;
+        // The items before it that are items of the file: an item Enter made carries the sid of the item
+        // it split, and the file does not number it.
+        const old = (before.get(n.attrs.sid) ?? []).find((o) => {
+          const sids = new Set<unknown>();
+          let count = 0;
+          o.list.forEach((item) => {
+            if (index >= 0) return;
+            if (item === n.firstChild || item.eq(n.firstChild!)) index = count;
+            else if (item.attrs.sid == null || !sids.has(item.attrs.sid)) count++;
+            sids.add(item.attrs.sid);
+          });
+          return index >= 0;
+        });
+        if (!old) return true;
+        // A new first item (no sid) is numbered by the emitter from the list as written; only an item of
+        // the file keeps its own number.
+        if (index <= 0 || n.firstChild.attrs.sid == null) return true;
+        // Where it stood: the same container (the document, or the item whose text it follows).
+        const sameParent = parent.type === old.parent.type && (parent.type === nodes.doc || parent.firstChild === old.parent.firstChild || !!parent.firstChild?.eq(old.parent.firstChild!));
+        // Right under a paragraph of the item, without a blank line (the item's own list is tight), it
+        // interrupts that paragraph and must start at 1.
+        const $p = tr.doc.resolve(pos);
+        const afterText = $p.index() > 0 && parent.child($p.index() - 1).type === nodes.paragraph;
+        const outerTight = $p.depth >= 2 && $p.node($p.depth - 1).attrs.tight !== false;
+        const start = !sameParent && parent.type === nodes.list_item && afterText && outerTight ? 1 : old.list.attrs.start + index;
+        if (n.attrs.start !== start) fixes.push([pos, start]);
+        return true;
+      });
+      for (const [pos, start] of fixes) tr.setNodeAttribute(pos, "start", start);
+      dispatch(tr);
+    }));
+}
+
+
 /** Enter: a line break in code, a new item in a list, out of the list from an empty item, else a split. */
-export const enter: Command = chainCommands(
+export const enter: Command = keepSplitStarts(chainCommands(
   newlineInCode,
   (state, dispatch) =>
     splitListItem(nodes.list_item)(state, dispatch && ((tr) => {
@@ -62,7 +119,7 @@ export const enter: Command = chainCommands(
   createParagraphNear,
   liftEmptyBlock,
   splitBlock,
-);
+));
 
 /** Shift+Enter: a hard line break (the serializer picks its form: backslash, two spaces, `<br>` in a table). */
 export const hardBreak: Command = (state, dispatch) => {
@@ -291,7 +348,7 @@ export function wrap(kind: "quote" | "bullet_list" | "ordered_list" | "task_list
 }
 
 /** Unwraps one level: a list item out of its list, anything else out of its quote. */
-export const liftOut: Command = (state, dispatch) => {
+export const liftOut: Command = keepSplitStarts((state, dispatch) => {
   const $from = state.selection.$from;
   for (let d = $from.depth; d > 0; d--) {
     const type = $from.node(d).type;
@@ -299,11 +356,11 @@ export const liftOut: Command = (state, dispatch) => {
     if (type === nodes.blockquote || type === nodes.alert || type === nodes.footnote_def) break;
   }
   return lift(state, dispatch);
-};
+});
 
 /** Tab / Shift+Tab in a list item. A list created by Indent starts at 1 (B10). */
 export const indent: Command = sinkListItem(nodes.list_item);
-export const outdent: Command = liftListItem(nodes.list_item);
+export const outdent: Command = keepSplitStarts(liftListItem(nodes.list_item));
 
 export type BlockSpec =
   | { kind: "paragraph" | "quote"; text: string }
@@ -365,6 +422,107 @@ export function insertBlockAt(pos: number, node: PMNode): Command {
   };
 }
 
+/**
+ * Insert > Table, Code Block, Math, Diagram, Alert, Horizontal Rule (§6.6): the block goes after the
+ * top-level block that holds the caret, or in place of it when that is an empty paragraph (the line
+ * the user just made for it). The caret goes into the new block's first text: the first cell of a
+ * table, the code of a code block, the paragraph of an alert; a formula, a diagram or a rule is
+ * selected as a whole (its editor opens on Enter).
+ */
+export function insertBlockHere(node: PMNode): Command {
+  return (state, dispatch) => {
+    const $from = state.selection.$from;
+    if (node.type === nodes.front_matter) return insertBlockAt(0, node)(state, dispatch);
+    const top = $from.depth > 0 ? $from.node(1) : null;
+    const replace = top?.type === nodes.paragraph && top.childCount === 0;
+    const at = $from.depth > 0 ? (replace ? $from.before(1) : $from.after(1)) : $from.pos;
+    const tr = replace ? state.tr.replaceWith(at, at + top!.nodeSize, node) : state.tr.insert(at, node);
+    // After a rule the user goes on writing: into the text block that follows, or a new paragraph.
+    if (node.type === nodes.horizontal_rule) {
+      const after = at + node.nodeSize;
+      if (!tr.doc.nodeAt(after)?.isTextblock) tr.insert(after, nodes.paragraph.create());
+      tr.setSelection(TextSelection.create(tr.doc, after + 1));
+    } else tr.setSelection(caretInside(tr.doc, at));
+    dispatch?.(tr.scrollIntoView());
+    return true;
+  };
+}
+
+/** The caret for a block just inserted at `pos` (see `insertBlockHere`). */
+function caretInside(doc: PMNode, pos: number): Selection {
+  const node = doc.nodeAt(pos)!;
+  if (node.isAtom) return NodeSelection.create(doc, pos);
+  let found = -1;
+  node.descendants((n, p) => {
+    if (found >= 0) return false;
+    if (n.isTextblock) found = pos + 1 + p + 1;
+    return found < 0;
+  });
+  return found >= 0 ? TextSelection.create(doc, found) : Selection.near(doc.resolve(pos + 1));
+}
+
+/** The cell that holds the selection: the table's position, the row and column (1-based), the cell's position. */
+export function cellAt(state: EditorState): { table: number; row: number; col: number; cell: number } | null {
+  const $from = state.selection.$from;
+  for (let d = $from.depth; d > 2; d--) {
+    const n = $from.node(d);
+    if (n.type === nodes.table_cell || n.type === nodes.table_header) {
+      return { table: $from.before(d - 2), row: $from.index(d - 2) + 1, col: $from.index(d - 1) + 1, cell: $from.before(d) };
+    }
+  }
+  return null;
+}
+
+/** The text of the cell at (`row`, `col`) of the table at `table`, selected. */
+function selectCell(tr: Transaction, table: number, row: number, col: number): Transaction {
+  const t = tr.doc.nodeAt(table)!;
+  let pos = table + 1;
+  for (let r = 1; r < row; r++) pos += t.child(r - 1).nodeSize;
+  const rowNode = t.child(row - 1);
+  pos += 1;
+  for (let c = 1; c < col; c++) pos += rowNode.child(c - 1).nodeSize;
+  const cell = rowNode.child(col - 1);
+  return tr.setSelection(TextSelection.create(tr.doc, pos + 1, pos + 1 + cell.content.size));
+}
+
+/**
+ * Tab / Shift+Tab in a table (§6.6): the next or previous cell, its text selected; Tab in the last
+ * cell adds a row below and goes into it. Enter (`down`): the cell below, adding a row after the last.
+ */
+export function tableMove(dir: 1 | -1 | "down"): Command {
+  return (state, dispatch) => {
+    const at = cellAt(state);
+    if (!at) return false;
+    const table = state.doc.nodeAt(at.table)!;
+    const rows = table.childCount;
+    const cols = table.child(0).childCount;
+    let { row, col } = at;
+    if (dir === "down") row++;
+    else {
+      col += dir;
+      if (col > cols) [row, col] = [row + 1, 1];
+      if (col < 1) [row, col] = [row - 1, cols];
+    }
+    if (row < 1) return dir === -1;
+    if (!dispatch) return true;
+    if (row > rows) {
+      // A new row at the end, then into it: one transaction, one undo entry.
+      let tr: Transaction | null = null;
+      tableInsertRow(at.table, rows, "below")(state, (t) => (tr = t));
+      if (!tr) return false;
+      dispatch(selectCell(tr, at.table, row, dir === "down" ? at.col : 1).scrollIntoView());
+      return true;
+    }
+    dispatch(selectCell(state.tr, at.table, row, col).scrollIntoView());
+    return true;
+  };
+}
+
+/** A new table of `rows` × `cols` empty cells, the first row the header (Insert > Table's grid picker, CMD-14). */
+export function emptyTable(rows: number, cols: number): PMNode {
+  return buildBlock({ kind: "table", rows: Array.from({ length: Math.max(1, rows) }, () => Array.from({ length: Math.max(1, cols) }, () => "")) });
+}
+
 /** The range to delete so that removing the node at `pos` leaves no empty container behind. */
 function removableRange(doc: PMNode, pos: number): { from: number; to: number; depth: number } {
   let $pos = doc.resolve(pos);
@@ -378,7 +536,7 @@ function removableRange(doc: PMNode, pos: number): { from: number; to: number; d
 
 /** Deletes the block at `pos`. A document always keeps one block. */
 export function deleteBlock(pos: number): Command {
-  return (state, dispatch) => {
+  return keepSplitStarts((state, dispatch) => {
     if (!state.doc.nodeAt(pos)) return false;
     const { from, to, depth } = removableRange(state.doc, pos);
     const blocks = state.doc.childCount - (state.doc.firstChild?.type === nodes.front_matter ? 1 : 0);
@@ -386,12 +544,12 @@ export function deleteBlock(pos: number): Command {
     const tr = last ? state.tr.replaceWith(from, to, nodes.paragraph.create()) : state.tr.delete(from, to);
     dispatch?.(tr.setSelection(Selection.near(tr.doc.resolve(Math.min(from, tr.doc.content.size)))));
     return true;
-  };
+  });
 }
 
 /** Cuts the block at `pos` and pastes it at `target` (a position between blocks). The node keeps its sid. */
 export function moveBlock(pos: number, target: number): Command {
-  return (state, dispatch) => {
+  return keepSplitStarts((state, dispatch) => {
     const node = state.doc.nodeAt(pos);
     if (!node || (target > pos && target < pos + node.nodeSize)) return false;
     const { from, to } = removableRange(state.doc, pos);
@@ -401,7 +559,7 @@ export function moveBlock(pos: number, target: number): Command {
     tr.setSelection(Selection.near(tr.doc.resolve(at + 1)));
     dispatch?.(tr.scrollIntoView());
     return true;
-  };
+  });
 }
 
 // ---- source blocks ----------------------------------------------------------
@@ -587,4 +745,14 @@ export function findReplace(o: FindOptions): Command {
 /** A text selection, for callers that act on a range (toolbar state, the contract runner). */
 export function select(state: EditorState, from: number, to = from): Transaction {
   return state.tr.setSelection(TextSelection.create(state.doc, from, to));
+}
+
+/** Deletes the inline node at `pos` (a pasted image that could not be saved). */
+export function deleteInline(pos: number): Command {
+  return (state, dispatch) => {
+    const node = state.doc.nodeAt(pos);
+    if (!node?.isInline) return false;
+    dispatch?.(state.tr.delete(pos, pos + node.nodeSize));
+    return true;
+  };
 }

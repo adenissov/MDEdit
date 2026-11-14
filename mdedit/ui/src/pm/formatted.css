@@ -15,7 +15,6 @@
   white-space: pre-wrap;
 }
 
-/* Source blocks and inline atoms show their source until their node views exist (milestone 7). */
 .markdown-body .md-source { font-size: 85%; opacity: 0.85; white-space: pre-wrap; }
 .markdown-body .md-front-matter { border-left: 3px solid var(--border, #d1d9e0); }
 .markdown-body .md-image { padding: 0 4px; border: 1px dashed var(--border, #d1d9e0); border-radius: 4px; font-size: 90%; }
@@ -23,3 +22,35 @@
 .markdown-body .md-task-body { display: inline-block; vertical-align: top; }
 .markdown-body .md-task-body > p { margin: 0; }
 .markdown-body a[data-href] { color: var(--fgColor-accent, #0969da); text-decoration: underline; }
+
+/* Node views (§6.4): formulas, diagrams, HTML, front matter, link definitions, raw blocks. */
+.markdown-body .md-block { position: relative; margin: 0 0 16px; border-radius: 6px; cursor: pointer; }
+.markdown-body .md-block:hover { outline: 1px dashed var(--borderColor-default, #d1d9e0); outline-offset: 2px; }
+.markdown-body .ProseMirror-selectednode { outline: 2px solid var(--fgColor-accent, #0969da); outline-offset: 2px; }
+.markdown-body .md-block.md-editing { outline: 1px solid var(--fgColor-accent, #0969da); outline-offset: 2px; cursor: auto; }
+.markdown-body .md-block-note { font-size: 85%; color: var(--fgColor-danger, #d1242f); margin-top: 4px; white-space: pre-wrap; }
+.markdown-body .md-math-display { overflow-x: auto; text-align: center; padding: 4px 0; }
+.markdown-body .md-diagram-svg { text-align: center; overflow-x: auto; }
+.markdown-body .md-diagram-svg svg { max-width: 100%; height: auto; }
+.markdown-body .md-html-chip, .markdown-body .md-chip { display: inline-block; font-size: 85%; padding: 2px 8px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 12px; opacity: 0.85; }
+.markdown-body .md-fm-toggle { font: inherit; font-size: 85%; background: none; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 6px; padding: 2px 8px; color: inherit; cursor: pointer; }
+.markdown-body .md-front-matter { border-left: 3px solid var(--borderColor-default, #d1d9e0); padding-left: 8px; }
+.markdown-body .md-raw-source { opacity: 0.7; }
+.markdown-body .md-source-editor { margin-top: 6px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 6px; background: var(--bgColor-default, #fff); text-align: left; cursor: text; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 85%; }
+.markdown-body .md-source-editor .cm-editor { max-height: 24em; }
+.markdown-body .md-source-editor .cm-editor.cm-focused { outline: none; }
+.markdown-body .md-math-inline { position: relative; cursor: pointer; padding: 0 1px; border-radius: 3px; }
+.markdown-body .md-math-inline:hover { background: var(--bgColor-muted, #f6f8fa); }
+.markdown-body .md-popover { position: absolute; z-index: 20; top: 100%; left: 0; min-width: 18em; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); }
+.markdown-body .md-image img { max-width: 100%; vertical-align: bottom; }
+.markdown-body .md-image-missing { display: inline-block; padding: 2px 8px; border: 1px dashed var(--borderColor-default, #d1d9e0); border-radius: 4px; font-size: 90%; color: var(--fgColor-muted, #59636e); }
+.markdown-body .md-image-missing::before { content: "🖼 "; }
+/* Code blocks: the language picker above the code (CMD-16). */
+.markdown-body .md-code-block { position: relative; margin-bottom: 16px; }
+.markdown-body .md-code-block > pre { margin-bottom: 0; }
+.markdown-body .md-code-head { position: absolute; right: 6px; top: 4px; z-index: 1; }
+.markdown-body .md-code-lang { width: 9em; font: inherit; font-size: 75%; padding: 1px 6px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--fgColor-muted, #59636e); text-align: right; }
+.markdown-body .md-code-block:hover .md-code-lang, .markdown-body .md-code-lang:focus { border-color: var(--borderColor-default, #d1d9e0); background: var(--bgColor-default, #fff); }
+.markdown-body .task-list-item-checkbox { cursor: pointer; }
+.markdown-body .md-footnote-ref { cursor: pointer; color: var(--fgColor-accent, #0969da); }
+.markdown-body .md-footnote-label { cursor: pointer; }

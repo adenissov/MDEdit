@@ -52,7 +52,6 @@ export interface Core {
   setDirty?(dirty: boolean): void;
   /** Paste of plain text (§6.7): Markdown parsed into nodes without sids (`parse_fragment`). */
   parseFragment?(text: string): Promise<object[]>;
-  /** Copy as Markdown (§6.7): copied blocks written in the document's style, "
-" line endings. */
+  /** Copy as Markdown (§6.7): copied blocks written in the document's style, LF line endings. */
   fragmentMarkdown?(delta: Delta): Promise<string>;
 }

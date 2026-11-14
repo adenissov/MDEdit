@@ -9,7 +9,9 @@
 import { Transaction as RawTransaction } from "@codemirror/state";
 import type { EditorState as RawState, Extension, Text } from "@codemirror/state";
 import type { EditorView as RawView } from "@codemirror/view";
-import { baseKeymap } from "prosemirror-commands";
+import { baseKeymap, chainCommands } from "prosemirror-commands";
+import { gapCursor } from "prosemirror-gapcursor";
+import type { Plugin } from "prosemirror-state";
 import { keymap } from "prosemirror-keymap";
 import { EditorView } from "prosemirror-view";
 import { plainTextFor } from "../cm/plain.ts";
@@ -17,6 +19,14 @@ import * as cmd from "../commands.ts";
 import { DocController } from "../controller/index.ts";
 import type { TauriCore } from "../ipc-tauri.ts";
 import { findHighlight } from "../pm/find.ts";
+import { enterRules, typingRules, undoInputRule } from "../pm/inputrules.ts";
+import { nodeViews } from "../pm/nodeviews/index.ts";
+import type { ViewsHost } from "../pm/nodeviews/index.ts";
+import { flushSourceEditors } from "../pm/nodeviews/source.ts";
+import { clipboardPlugin } from "../pm/paste/index.ts";
+import { clicks, codeColours } from "../pm/plugins/view.ts";
+import { setImageRewrite } from "../render/sanitize.ts";
+import { allowRemoteEpoch, imageUrl } from "./images.ts";
 import { Bars } from "../shell/bars.ts";
 import { errorText, plain, t } from "../strings/index.ts";
 import type { FileOps } from "./files.ts";
@@ -71,6 +81,10 @@ export class AppEditor {
   ) {
     this.bars = new Bars(parts.bars);
     this.controller = new DocController(core, opened, { rawConfig: (doc) => this.rawConfig(doc) });
+    // A source editor that is open writes its text into the document before a save, a view switch
+    // or a recovery checkpoint reads it (§6.4).
+    this.controller.flush = () => flushSourceEditors();
+    setImageRewrite(imageUrl);
     this.controller.host = {
       pm: (state) => {
         if (this.pmView) this.pmView.updateState(state);
@@ -143,6 +157,23 @@ export class AppEditor {
     if (rawModule && this.cmView) this.cmView.dispatch({ effects: rawModule.setFound.of({ ranges, current }) });
   }
 
+  /** "Convert Markdown as I type" (§5.3, §6.5). */
+  private typing = true;
+  private typingPlugin: Plugin = typingRules();
+
+  /** The node views' window (§6.4). */
+  private viewsHost: ViewsHost = {
+    run: (c) => {
+      const done = this.controller.run(c);
+      this.onUpdate?.();
+      return done;
+    },
+    imageUrl: (src) => imageUrl(src),
+    dark: () => document.documentElement.dataset.theme === "dark",
+    imageProperties: (pos) => void this.shell?.imageProperties(pos),
+    focus: () => this.pmView?.focus(),
+  };
+
   private createPmView(): void {
     const c = this.controller;
     this.pmView = new EditorView(this.parts.pmHost, {
@@ -150,13 +181,56 @@ export class AppEditor {
       dispatchTransaction: (tr) => c.dispatchPm(tr),
       attributes: { class: "markdown-body", spellcheck: "true", "aria-label": plain("view.formattedLabel") },
       editable: () => !this.busy,
+      nodeViews: nodeViews(this.viewsHost),
     });
-    // The view's own plugins (keymaps) are added to the model's state.
+    // The view's own plugins (keymaps, clipboard, clicks, code colours, typing rules) are added to
+    // the model's state; none of them changes the document without a user action (§6.2).
+    const typedEnter: import("prosemirror-state").Command = (state, dispatch) => this.typing && enterRules(state, dispatch);
     const keys = [
-      keymap({ Enter: cmd.enter, "Shift-Enter": cmd.hardBreak, Backspace: cmd.backspace, Delete: cmd.deleteForward, Tab: cmd.indent, "Shift-Tab": cmd.outdent }),
+      keymap({
+        Enter: chainCommands(cmd.tableMove("down"), typedEnter, cmd.enter),
+        "Shift-Enter": cmd.hardBreak,
+        Backspace: chainCommands(undoInputRule, cmd.backspace),
+        Delete: cmd.deleteForward,
+        Tab: chainCommands(cmd.tableMove(1), cmd.indent),
+        "Shift-Tab": chainCommands(cmd.tableMove(-1), cmd.outdent),
+      }),
       keymap(baseKeymap),
     ];
-    c.pm = c.pm!.reconfigure({ plugins: [...keys, findHighlight, ...c.pm!.plugins] });
+    const shell = () => this.shell!;
+    const own = [
+      ...keys,
+      clipboardPlugin({
+        parseFragment: (t) => shell().clipHost().parseFragment(t),
+        clipboardWrite: (h, d) => shell().clipHost().clipboardWrite(h, d),
+        savePastedImage: (b) => shell().clipHost().savePastedImage(b),
+        ensureSaved: () => shell().clipHost().ensureSaved(),
+        run: (x) => shell().runPm(x),
+        message: (t) => this.message(t),
+      }),
+      clicks({ run: (x) => this.viewsHost.run(x), openLink: (href) => void this.shell?.followLink(href) }),
+      codeColours(),
+      findHighlight,
+      gapCursor(),
+    ];
+    c.pm = c.pm!.reconfigure({ plugins: [...own, ...(this.typing ? [this.typingPlugin] : []), ...c.pm!.plugins] });
+  }
+
+  /** The setting "Convert Markdown as I type" (§5.3): the typing rules are added or removed. */
+  setTyping(on: boolean): void {
+    if (on === this.typing) return;
+    this.typing = on;
+    const pm = this.controller.pm;
+    if (!pm || !this.pmView) return;
+    const others = pm.plugins.filter((p) => p !== this.typingPlugin);
+    // Only the typing rules handle typed text, so where they stand among the plugins does not matter.
+    this.controller.pm = pm.reconfigure({ plugins: on ? [this.typingPlugin, ...others] : others });
+  }
+
+  /** Remote images were allowed: every image is drawn again (IMG-6). */
+  redrawImages(): void {
+    allowRemoteEpoch();
+    this.pmView?.setProps({ nodeViews: nodeViews(this.viewsHost) });
   }
 
   private createCmView(): void {

@@ -12,7 +12,7 @@ import type { UiSettings } from "./registry.ts";
 let fieldSeq = 0;
 
 /** A labelled field: the label's access key moves the focus to it (Alt+letter in the dialog). */
-function field(form: HTMLElement, key: string, control: HTMLElement): HTMLElement {
+export function field(form: HTMLElement, key: string, control: HTMLElement): HTMLElement {
   const row = document.createElement("label");
   row.className = "field";
   const id = `fld-${++fieldSeq}`;
@@ -25,7 +25,7 @@ function field(form: HTMLElement, key: string, control: HTMLElement): HTMLElemen
   return row;
 }
 
-function check(form: HTMLElement, key: string, on: boolean): HTMLInputElement {
+export function check(form: HTMLElement, key: string, on: boolean): HTMLInputElement {
   const box = document.createElement("input");
   box.type = "checkbox";
   box.checked = on;
@@ -36,7 +36,7 @@ function check(form: HTMLElement, key: string, on: boolean): HTMLInputElement {
 }
 
 /** Access keys of fields (Alt+letter focuses the field), as the buttons have. */
-function fieldKeys(form: HTMLElement): void {
+export function fieldKeys(form: HTMLElement): void {
   form.addEventListener("keydown", (e) => {
     if (!e.altKey || e.ctrlKey) return;
     for (const row of form.querySelectorAll<HTMLLabelElement>("label.field")) {
@@ -53,7 +53,7 @@ function fieldKeys(form: HTMLElement): void {
   });
 }
 
-/** File > Settings (§11.5): theme, the raw view's line numbers and word wrap, toolbar, status bar. */
+/** File > Settings (§11.5): theme, zoom, toolbar, status bar, the raw view's line numbers and word wrap, typing conversion (§5.3), remote images (IMG-6), the images folder (IMG-2). */
 export async function settingsDialog(current: UiSettings): Promise<Partial<UiSettings> | null> {
   const form = document.createElement("div");
   form.className = "form";
@@ -86,6 +86,13 @@ export async function settingsDialog(current: UiSettings): Promise<Partial<UiSet
   const status = check(form, "settings.statusBar", current.showStatusBar);
   const numbers = check(form, "settings.lineNumbers", current.raw.lineNumbers);
   const wrap = check(form, "settings.wordWrap", current.raw.wordWrap);
+  const typing = check(form, "settings.convertTyping", current.convertTyping);
+  const remote = check(form, "settings.alwaysLoadRemote", current.alwaysLoadRemote);
+  const folder = document.createElement("input");
+  folder.type = "text";
+  folder.spellcheck = false;
+  folder.value = current.imagesFolder;
+  field(form, "settings.imagesFolder", folder);
   fieldKeys(form);
   const a = await ask({
     title: plain("settings.title"),
@@ -94,15 +101,35 @@ export async function settingsDialog(current: UiSettings): Promise<Partial<UiSet
     focus: theme,
     buttons: [{ id: "ok", key: "button.ok", primary: true }, { id: "cancel", key: "button.cancel" }],
     cancel: "cancel",
+    // The images folder is a folder inside the document's folder (IMG-2).
+    check: () => {
+      const ok = validImagesFolder(folder.value) !== null;
+      folder.setCustomValidity(ok ? "" : plain("settings.imagesFolderBad"));
+      folder.reportValidity();
+      if (!ok) folder.focus();
+      return ok;
+    },
   });
   if (a !== "ok") return null;
   return {
+    convertTyping: typing.checked,
+    alwaysLoadRemote: remote.checked,
+    imagesFolder: validImagesFolder(folder.value)!,
     theme: theme.value as UiSettings["theme"],
     zoom: Number(zoom.value),
     showToolbar: toolbar.checked,
     showStatusBar: status.checked,
     raw: { lineNumbers: numbers.checked, wordWrap: wrap.checked },
   };
+}
+
+/** The images folder as Rust checks it (`images::valid_images_folder`): relative, inside the document's folder. */
+export function validImagesFolder(v: string): string | null {
+  const s = v.trim().replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+  if (!s || s.length > 120) return null;
+  // eslint-disable-next-line no-control-regex
+  const bad = (p: string) => !p || p === "." || p === ".." || /[. ]$/.test(p) || /[<>:"|?*\x00-\x1f]/.test(p);
+  return s.split("/").some(bad) ? null : s;
 }
 
 export const ZOOM_STEPS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4];

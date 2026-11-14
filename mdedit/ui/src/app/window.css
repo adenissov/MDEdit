@@ -132,3 +132,14 @@ body { background: var(--bg); color: var(--fg); font-family: "Segoe UI", system-
   .toolbar button[aria-pressed="true"], .find-row button[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .markdown-body .find-match { forced-color-adjust: none; background: Mark; color: MarkText; }
 }
+
+/* Insert > Table: the grid picker (CMD-14). */
+.grid-picker { display: inline-flex; flex-direction: column; gap: 2px; padding: 4px; border: 1px solid var(--border); border-radius: 6px; align-self: flex-start; }
+.grid-picker:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.grid-row { display: flex; gap: 2px; }
+.grid-cell { width: 16px; height: 16px; border: 1px solid var(--border); border-radius: 2px; background: var(--bg); }
+.grid-cell.on { background: var(--accent); border-color: var(--accent); }
+.grid-size { font-size: 12px; opacity: 0.8; }
+.form input[type="number"] { padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg); font: inherit; width: 8em; }
+.form .field button.inline { margin-left: 8px; min-width: 0; }
+.form .muted { font-size: 12px; opacity: 0.75; margin: 0; }

@@ -85,10 +85,11 @@ const marks: Record<string, MarkSpec> = {
 // ---- rendering in the formatted view ------------------------------------------------------------
 //
 // GitHub's HTML (`github-markdown-css` styles it). Source blocks and inline atoms show their source
-// for now; their node views (KaTeX, Mermaid, sanitized HTML, the image protocol) come with
-// milestone 7. Nothing here takes part in `Node.eq` or the JSON, so the model is the same with or
-// without a DOM. No `href` and no `src` is written: links do not navigate and images load nothing
-// until the policies of §9 exist.
+// here; in the window their node views (KaTeX, Mermaid, sanitized HTML, the image protocol) draw them
+// (`nodeviews/`). This form is also the clipboard's HTML, and its parse rules read pasted rich
+// content (§6.7). Nothing here takes part in `Node.eq` or the JSON, so the model is the same with or
+// without a DOM. No `href` and no `src` is written: links do not navigate and images load only
+// through the image protocol (§9).
 
 type Out = DOMOutputSpec;
 const noSpell = { spellcheck: "false" };
@@ -98,7 +99,32 @@ export function setAlertTitles(f: (kind: string) => string): void {
   alertTitle = f;
 }
 
-const source = (cls: string, text: (n: PMNode) => string) => (n: PMNode): Out => ["pre", { class: `md-source ${cls}`, ...noSpell, contenteditable: "false" }, text(n)];
+/**
+ * A source block or inline atom as HTML: its source shown as text, its attributes kept in `data-md`
+ * so that a copy pasted back into MDEdit gives the same node (§6.7). Node views draw the real thing
+ * in the window (§6.4).
+ */
+const source = (cls: string, text: (n: PMNode) => string) => (n: PMNode): Out => ["pre", { class: `md-source ${cls}`, ...noSpell, contenteditable: "false", "data-md-node": n.type.name, "data-md": JSON.stringify({ ...n.attrs, sid: null }) }, text(n)];
+
+/** MDEdit's own copied HTML (the copy marks it `data-mdedit`): pasted from anywhere else, these rules do not apply. */
+const ours = (d: HTMLElement) => !!d.closest?.("[data-mdedit]");
+const attrsOf = (d: HTMLElement): Record<string, unknown> | false => {
+  if (!ours(d)) return false;
+  try {
+    const a = JSON.parse(d.getAttribute("data-md") ?? "{}");
+    return typeof a === "object" && a ? { ...a, sid: null } : false;
+  } catch {
+    return false;
+  }
+};
+const ownRule = (tag: string, name: string) => ({ tag: `${tag}[data-md-node="${name}"]`, priority: 60, getAttrs: (d: HTMLElement) => attrsOf(d) });
+
+/** The language of pasted code: `class="language-x"` (or `lang-x`, GitHub's `highlight-source-x`) on the `pre`, its `code` or their wrapper. */
+function pastedLanguage(pre: HTMLElement): string {
+  const names = [pre, pre.querySelector("code"), pre.parentElement].map((e) => e?.getAttribute("class") ?? "").join(" ");
+  const m = /(?:^|\s)(?:language-|lang-|highlight-source-)([\w#+.-]+)/.exec(names);
+  return m ? m[1].toLowerCase() : (pre.getAttribute("data-lang") ?? "");
+}
 
 const render: Record<string, Pick<NodeSpec, "toDOM" | "parseDOM">> = {
   paragraph: { toDOM: () => ["p", 0], parseDOM: [{ tag: "p" }] },
@@ -110,50 +136,122 @@ const render: Record<string, Pick<NodeSpec, "toDOM" | "parseDOM">> = {
   alert: {
     toDOM: (n) => {
       const kind = String(n.attrs.kind);
-      return ["div", { class: `markdown-alert markdown-alert-${kind}` }, ["p", { class: "markdown-alert-title", contenteditable: "false" }, alertTitle(kind)], ["div", 0]];
+      return ["div", { class: `markdown-alert markdown-alert-${kind}` }, ["p", { class: "markdown-alert-title", contenteditable: "false" }, alertTitle(kind)], ["div", { class: "md-alert-body" }, 0]];
     },
+    // GitHub's alert HTML and MDEdit's own: the type from the class, the title left out.
+    parseDOM: [
+      {
+        tag: "div.markdown-alert",
+        priority: 60,
+        getAttrs: (d) => {
+          const kind = /markdown-alert-(note|tip|important|warning|caution)/.exec((d as HTMLElement).className)?.[1];
+          return kind ? { kind } : false;
+        },
+        contentElement: (d) => {
+          const body = (d as HTMLElement).querySelector(":scope > .md-alert-body");
+          if (body) return body as HTMLElement;
+          const copy = d.cloneNode(true) as HTMLElement;
+          copy.querySelector(":scope > .markdown-alert-title")?.remove();
+          return copy;
+        },
+      },
+    ],
   },
   bullet_list: { toDOM: () => ["ul", 0], parseDOM: [{ tag: "ul" }] },
-  ordered_list: { toDOM: (n) => ["ol", n.attrs.start === 1 ? {} : { start: n.attrs.start }, 0], parseDOM: [{ tag: "ol" }] },
+  ordered_list: {
+    toDOM: (n) => ["ol", n.attrs.start === 1 ? {} : { start: n.attrs.start }, 0],
+    parseDOM: [{ tag: "ol", getAttrs: (d) => ({ start: Math.max(0, Math.min(999999999, Number((d as HTMLElement).getAttribute("start") ?? 1) || 1)) }) }],
+  },
   list_item: {
     toDOM: (n) =>
       n.attrs.checked === null
         ? ["li", 0]
-        : ["li", { class: "task-list-item" }, ["input", { type: "checkbox", class: "task-list-item-checkbox", contenteditable: "false", disabled: "", ...(n.attrs.checked ? { checked: "" } : {}) }], ["div", { class: "md-task-body" }, 0]],
-    parseDOM: [{ tag: "li" }],
+        : ["li", { class: "task-list-item" }, ["input", { type: "checkbox", class: "task-list-item-checkbox", contenteditable: "false", tabindex: "-1", ...(n.attrs.checked ? { checked: "" } : {}) }], ["div", { class: "md-task-body" }, 0]],
+    // A task item's box (GitHub's HTML and MDEdit's own) becomes the item's state.
+    parseDOM: [
+      {
+        tag: "li",
+        getAttrs: (d) => {
+          const box = (d as HTMLElement).querySelector(":scope > input[type=checkbox], :scope > p:first-child > input[type=checkbox]:first-child");
+          return { checked: box ? box.hasAttribute("checked") || (box as HTMLInputElement).checked : null };
+        },
+      },
+      { tag: "input", ignore: true },
+    ],
   },
-  code_block: { toDOM: () => ["pre", noSpell, ["code", 0]], parseDOM: [{ tag: "pre", preserveWhitespace: "full" }] },
-  math_block: { toDOM: source("md-math", (n) => `$$\n${n.attrs.tex}\n$$`) },
-  diagram: { toDOM: source("md-diagram", (n) => n.attrs.src) },
-  html_block: { toDOM: source("md-html", (n) => n.attrs.src) },
+  code_block: {
+    toDOM: (n) => ["pre", { ...noSpell, ...(n.attrs.info ? { "data-lang": n.attrs.info } : {}) }, ["code", n.attrs.info ? { class: `language-${String(n.attrs.info).split(/\s/)[0]}` } : {}, 0]],
+    parseDOM: [{ tag: "pre", preserveWhitespace: "full", getAttrs: (d) => ({ info: pastedLanguage(d as HTMLElement) }) }],
+  },
+  math_block: { toDOM: source("md-math", (n) => `$$\n${n.attrs.tex}\n$$`), parseDOM: [ownRule("pre", "math_block")] },
+  diagram: { toDOM: source("md-diagram", (n) => n.attrs.src), parseDOM: [ownRule("pre", "diagram")] },
+  html_block: { toDOM: source("md-html", (n) => n.attrs.src), parseDOM: [ownRule("pre", "html_block")] },
   front_matter: { toDOM: source("md-front-matter", (n) => `---\n${n.attrs.src}\n${n.attrs.close}`) },
-  link_defs: { toDOM: source("md-link-defs", (n) => n.attrs.src) },
-  raw_block: { toDOM: source("md-raw", (n) => n.attrs.src) },
+  link_defs: { toDOM: source("md-link-defs", (n) => n.attrs.src), parseDOM: [ownRule("pre", "link_defs")] },
+  raw_block: { toDOM: source("md-raw", (n) => n.attrs.src), parseDOM: [ownRule("pre", "raw_block")] },
   horizontal_rule: { toDOM: () => ["div", { class: "md-hr", contenteditable: "false" }, ["hr"]], parseDOM: [{ tag: "hr" }] },
-  footnote_def: { toDOM: (n) => ["div", { class: "md-footnote" }, ["span", { class: "md-footnote-label", contenteditable: "false" }, `[^${n.attrs.label}]`], ["div", 0]] },
+  footnote_def: {
+    toDOM: (n) => ["div", { class: "md-footnote", "data-label": n.attrs.label }, ["span", { class: "md-footnote-label", contenteditable: "false" }, `[^${n.attrs.label}]`], ["div", { class: "md-footnote-body" }, 0]],
+    parseDOM: [{ tag: "div.md-footnote[data-label]", priority: 60, getAttrs: (d) => (ours(d as HTMLElement) ? { label: (d as HTMLElement).getAttribute("data-label") } : false), contentElement: ".md-footnote-body" }],
+  },
   table: { toDOM: () => ["table", ["tbody", 0]], parseDOM: [{ tag: "table" }] },
   table_row: { toDOM: () => ["tr", 0], parseDOM: [{ tag: "tr" }] },
   table_header: { toDOM: () => ["th", 0], parseDOM: [{ tag: "th" }] },
   table_cell: { toDOM: () => ["td", 0], parseDOM: [{ tag: "td" }] },
-  softbreak: { toDOM: () => ["span", { class: "md-softbreak" }, " "] },
+  softbreak: { toDOM: () => ["span", { class: "md-softbreak" }, " "], parseDOM: [{ tag: "span.md-softbreak", priority: 60, getAttrs: (d) => (ours(d as HTMLElement) ? {} : false) }] },
   hard_break: { toDOM: () => ["br"], parseDOM: [{ tag: "br" }] },
-  image: { toDOM: (n) => ["span", { class: "md-image", title: n.attrs.src, contenteditable: "false" }, n.attrs.alt || n.attrs.src] },
-  math_inline: { toDOM: (n) => ["code", { class: "md-math-inline", ...noSpell, contenteditable: "false" }, `$${n.attrs.tex}$`] },
-  footnote_ref: { toDOM: (n) => ["sup", { class: "md-footnote-ref", contenteditable: "false" }, `[${n.attrs.label}]`] },
-  html_inline: { toDOM: (n) => ["code", { class: "md-html-inline", ...noSpell, contenteditable: "false" }, n.attrs.src] },
+  // In the window the node view draws images through the image protocol (§9.1); this form (no `src`)
+  // is for the clipboard, which writes `src` from `data-src` (`pm/paste`).
+  image: {
+    toDOM: (n) => ["img", { "data-src": n.attrs.src, alt: n.attrs.alt, ...(n.attrs.title ? { title: n.attrs.title } : {}), ...(n.attrs.width ? { width: String(n.attrs.width) } : {}), "data-md-node": "image", "data-md": JSON.stringify(n.attrs) }],
+    parseDOM: [
+      { tag: 'img[data-md-node="image"]', priority: 60, getAttrs: (d) => attrsOf(d as HTMLElement) },
+      {
+        tag: "img[src]",
+        getAttrs: (d) => {
+          const e = d as HTMLElement;
+          const w = Number(e.getAttribute("width"));
+          return { src: e.getAttribute("src") ?? "", alt: e.getAttribute("alt") ?? "", title: e.getAttribute("title") || null, width: Number.isInteger(w) && w > 0 ? w : null };
+        },
+      },
+    ],
+  },
+  math_inline: {
+    toDOM: (n) => ["code", { class: "md-math-inline", ...noSpell, contenteditable: "false", "data-md-node": "math_inline", "data-md": JSON.stringify(n.attrs) }, `$${n.attrs.tex}$`],
+    parseDOM: [ownRule("code", "math_inline")],
+  },
+  footnote_ref: {
+    toDOM: (n) => ["sup", { class: "md-footnote-ref", contenteditable: "false", "data-md-node": "footnote_ref", "data-md": JSON.stringify(n.attrs) }, `[${n.attrs.label}]`],
+    parseDOM: [ownRule("sup", "footnote_ref")],
+  },
+  html_inline: {
+    toDOM: (n) => ["code", { class: "md-html-inline", ...noSpell, contenteditable: "false", "data-md-node": "html_inline", "data-md": JSON.stringify(n.attrs) }, n.attrs.src],
+    parseDOM: [ownRule("code", "html_inline")],
+  },
 };
 for (const [name, spec] of Object.entries(render)) Object.assign(nodes[name], spec);
 
+/** `font-weight: bold` or 600 and more (pasted rich text). */
+const bold = (v: string) => (/^(bold(er)?|[6-9]\d\d)$/.test(v.trim()) ? null : false);
+const style = (prop: string, test: RegExp) => ({ style: prop, getAttrs: (v: string) => (test.test(v) ? null : false) });
+
 const renderMarks: Record<string, Pick<MarkSpec, "toDOM" | "parseDOM">> = {
-  link: { toDOM: (m) => ["a", { "data-href": m.attrs.href, title: m.attrs.title }], parseDOM: [{ tag: "a[href]", getAttrs: (d) => ({ href: (d as HTMLElement).getAttribute("href") }) }] },
+  // `data-href`: links do not navigate inside the editor; the clipboard writes `href` from it.
+  link: {
+    toDOM: (m) => ["a", { "data-href": m.attrs.href, title: m.attrs.title }],
+    parseDOM: [
+      { tag: "a[data-href]", priority: 60, getAttrs: (d) => ({ href: (d as HTMLElement).getAttribute("data-href"), title: (d as HTMLElement).getAttribute("title") || null, form: "inline", label: null }) },
+      { tag: "a[href]", getAttrs: (d) => ({ href: (d as HTMLElement).getAttribute("href"), title: (d as HTMLElement).getAttribute("title") || null, form: "inline", label: null }) },
+    ],
+  },
   html_span: { toDOM: (m) => ["span", { class: `md-html-span md-tag-${String(m.attrs.tag).replace(/[^a-z0-9]/gi, "")}` }] },
-  underline: { toDOM: () => ["u"], parseDOM: [{ tag: "u" }, { tag: "ins" }] },
-  sub: { toDOM: () => ["sub"], parseDOM: [{ tag: "sub" }] },
-  sup: { toDOM: () => ["sup"], parseDOM: [{ tag: "sup" }] },
-  strong: { toDOM: () => ["strong"], parseDOM: [{ tag: "strong" }, { tag: "b" }] },
-  em: { toDOM: () => ["em"], parseDOM: [{ tag: "em" }, { tag: "i" }] },
-  strike: { toDOM: () => ["del"], parseDOM: [{ tag: "del" }, { tag: "s" }] },
-  code: { toDOM: () => ["code", noSpell], parseDOM: [{ tag: "code" }] },
+  underline: { toDOM: () => ["u"], parseDOM: [{ tag: "u" }, { tag: "ins" }, style("text-decoration", /underline/), style("text-decoration-line", /underline/)] },
+  sub: { toDOM: () => ["sub"], parseDOM: [{ tag: "sub" }, style("vertical-align", /^sub$/)] },
+  sup: { toDOM: () => ["sup"], parseDOM: [{ tag: "sup" }, style("vertical-align", /^super$/)] },
+  strong: { toDOM: () => ["strong"], parseDOM: [{ tag: "strong" }, { tag: "b", getAttrs: (d) => ((d as HTMLElement).style.fontWeight === "normal" ? false : null) }, { style: "font-weight", getAttrs: (v) => bold(v as string) }] },
+  em: { toDOM: () => ["em"], parseDOM: [{ tag: "em" }, { tag: "i" }, style("font-style", /italic|oblique/)] },
+  strike: { toDOM: () => ["del"], parseDOM: [{ tag: "del" }, { tag: "s" }, { tag: "strike" }, style("text-decoration", /line-through/), style("text-decoration-line", /line-through/)] },
+  code: { toDOM: () => ["code", noSpell], parseDOM: [{ tag: "code" }, { tag: "tt" }, { tag: "samp" }] },
 };
 for (const [name, spec] of Object.entries(renderMarks)) Object.assign(marks[name], spec);
 

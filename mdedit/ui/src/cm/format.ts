@@ -260,6 +260,24 @@ export function rawInsertLines(block: string): RawCommand {
 }
 
 /**
+ * Insert > Front Matter in raw view (CMD-23): `---` / `title: ` / `---` on the first lines (B14:
+ * front matter starts at the first line), the caret after `title: `. A document that has front matter
+ * gets the caret on its first line instead.
+ */
+export const rawFrontMatter: RawCommand = ({ state, dispatch }) => {
+  const doc = state.doc;
+  if (doc.line(1).text === "---" && doc.lines > 1) {
+    for (let n = 2; n <= doc.lines; n++) {
+      if (doc.line(n).text === "---" || doc.line(n).text === "...") return (dispatch(state.update({ selection: EditorSelection.cursor(doc.line(2).from), scrollIntoView: true })), true);
+    }
+  }
+  const empty = doc.length === 0;
+  const head = "---\ntitle: ";
+  const insert = `${head}\n---${empty ? "\n" : blank(doc.line(1).text) ? "\n" : "\n\n"}`;
+  return apply(state, dispatch, { changes: { from: 0, insert }, selection: EditorSelection.cursor(head.length) });
+};
+
+/**
  * Format > Indent / Outdent in raw view: a list item moves one level in or out (by the width of the
  * marker of the item it nests under); other lines are left alone, as in the formatted view (§6.6:
  * Markdown has no paragraph indentation; four spaces would make a code block).

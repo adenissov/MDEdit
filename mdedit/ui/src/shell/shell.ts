@@ -7,21 +7,27 @@
 // nothing (F5, Ctrl+R; §9.4). The editors' own keys (typing, Ctrl+C / X / V / A, Tab) pass through.
 
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { TextSelection } from "prosemirror-state";
+import { NodeSelection, TextSelection } from "prosemirror-state";
 import type { Command as PMCommand } from "prosemirror-state";
 import type { Eol } from "../cm/eol.ts";
-import { rawLink } from "../cm/format.ts";
+import { rawFrontMatter, rawInsertLines, rawLink, rawWrap } from "../cm/format.ts";
 import { findReplace as rawFindReplace, rawMatches } from "../cm/raw.ts";
 import type { RawCommand } from "../cm/raw.ts";
 import * as cmd from "../commands.ts";
 import type { AppEditor } from "../app/editor.ts";
 import { encodingName } from "../app/files.ts";
+import { hasRemoteImages } from "../app/images.ts";
+import { openSourceEditor } from "../pm/nodeviews/index.ts";
+import { pasteMarkdown, pastePlainNext } from "../pm/paste/index.ts";
+import type { ClipHost } from "../pm/paste/index.ts";
+import { DIAGRAM_TEMPLATE } from "../render/mermaid.ts";
 import type { FileOps } from "../app/files.ts";
 import type { SessionInfo, TauriCore } from "../ipc-tauri.ts";
 import { showMatches } from "../pm/find.ts";
 import { schema } from "../pm/schema.ts";
-import { errorText, label, plain, t } from "../strings/index.ts";
-import { dialogOpen } from "./dialog.ts";
+import { errorText, isCoreError, label, plain, t } from "../strings/index.ts";
+import { ask, dialogOpen } from "./dialog.ts";
+import { codeBlockDialog, dropDialog, imageDialog, tableDialog } from "./insertdialogs.ts";
 import { aboutDialog, linkDialog, settingsDialog, shortcutsDialog, ZOOM_STEPS } from "./dialogs.ts";
 import { FindBar } from "./findbar.ts";
 import type { FindTarget, Query, Range } from "./findbar.ts";
@@ -44,6 +50,11 @@ export type ShellParts = { menubar: HTMLElement; toolbar: HTMLElement; findbar: 
 type SpecItem = { id: string; label: string; kind?: "command" | "check" | "radio" | "separator" | "submenu"; enabled?: boolean; checked?: boolean; children?: SpecItem[] };
 
 const nodes = schema.nodes;
+
+/** The templates Insert > Math and Front Matter start from (selected, so typing replaces them). */
+const MATH_TEMPLATE = "E = mc^2";
+const INLINE_TEMPLATE = "x^2";
+const FRONT_MATTER_TEMPLATE = "title: ";
 
 /** Commands that still run while the focus is in a text field of the shell (the find bar). */
 const IN_FIELD = /^(file\.|view\.(toggle|zoom)|edit\.(find|replace)$|help\.)/;
@@ -93,6 +104,8 @@ export class Shell implements ShellApi {
     // A chosen item of the native context menu: it acts on what was under the pointer.
     void me.listen<{ id: string }>("command", (e) => void this.run(e.payload.id, true));
     void me.listen<{ settings: UiSettings }>("settings-changed", (e) => this.applySettings(e.payload.settings));
+    // Image files dropped on the window (§9.2).
+    void me.listen<{ items: { token: string; name: string }[]; x: number; y: number }>("files-dropped", (e) => void this.dropped(e.payload));
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => this.applyTheme());
     this.applySettings(this.settings);
   }
@@ -142,7 +155,7 @@ export class Shell implements ShellApi {
   /** Edit > Paste / Paste as Plain Text from a menu (§6.7): the clipboard from Rust, through the
    *  editor's own paste handling. */
   async paste(plainText: boolean): Promise<void> {
-    let clip: { text: string | null; html: string | null };
+    let clip: { text: string | null; html: string | null; hasImage?: boolean };
     try {
       clip = await this.core.clipboardRead();
     } catch (e) {
@@ -153,7 +166,21 @@ export class Shell implements ShellApi {
     if (this.view === "pm") {
       const v = this.editor.pmView!;
       if (!plainText && clip.html) v.pasteHTML(clip.html);
+      else if (clip.text && plainText) {
+        pastePlainNext();
+        v.pasteText(clip.text);
+      } else if (clip.text && !v.state.selection.$from.parent.type.spec.code) await pasteMarkdown(v, clip.text, this.clipHost());
       else if (clip.text) v.pasteText(clip.text);
+      else if (clip.hasImage) {
+        // A bitmap (a screenshot) without text: saved as a PNG file, like a pasted image (IMG-2).
+        if (!(await this.ensureSaved())) return;
+        try {
+          const r = await this.core.imagePasteClipboard();
+          if (r) this.runPm(cmd.insertInline({ kind: "image", src: r.src, alt: "image" }));
+        } catch (e) {
+          this.editor.message(errorText(e));
+        }
+      }
     } else if (clip.text) {
       const v = this.editor.cmView!;
       v.dispatch(v.state.replaceSelection(clip.text), { userEvent: "input.paste", scrollIntoView: true });
@@ -266,6 +293,199 @@ export class Shell implements ShellApi {
     close: () => void this.fileOps.closeRequested(),
     exit: () => void this.core.exit(),
   };
+
+  // ---- Insert commands and images (milestone 7) ---------------------------------------
+
+  /** Insert > Table (CMD-14): the grid picker, then the table after the caret's block. */
+  async insertTable(): Promise<void> {
+    const r = await tableDialog();
+    if (!r) return;
+    if (this.view === "cm") {
+      const row = (cells: string[]) => `| ${cells.join(" | ")} |`;
+      const head = Array.from({ length: r.cols }, (_, i) => t("table.column", { n: i + 1 }));
+      const lines = [row(head), row(head.map(() => "---")), ...Array.from({ length: r.rows - 1 }, () => row(head.map(() => "   ")))];
+      this.runCm(rawInsertLines(lines.join("\n")));
+      return;
+    }
+    this.runPm(cmd.insertBlockHere(cmd.emptyTable(r.rows, r.cols)));
+  }
+
+  /** Insert > Code Block (CMD-16): the language picker, then an empty block with the caret in it. */
+  async insertCodeBlock(): Promise<void> {
+    const language = await codeBlockDialog();
+    if (language === null) return;
+    if (this.view === "cm") {
+      this.runCm(rawInsertLines("```" + language + "\n\n```"));
+      return;
+    }
+    this.runPm(cmd.insertBlockHere(cmd.buildBlock({ kind: "code", language, code: "" })));
+  }
+
+  /**
+   * Insert > Math, Diagram, Front Matter: the formula, diagram or front matter with a template, then
+   * its source editor with the template selected, so typing replaces it (CMD-19, CMD-20, CMD-23).
+   */
+  insertSource(kind: "mathInline" | "mathBlock" | "diagram" | "frontMatter"): void {
+    if (this.view === "cm") {
+      const raw: Record<typeof kind, () => RawCommand> = {
+        mathInline: () => rawWrap("$"),
+        mathBlock: () => rawInsertLines(`$$\n${MATH_TEMPLATE}\n$$`),
+        diagram: () => rawInsertLines("```mermaid\n" + DIAGRAM_TEMPLATE + "\n```"),
+        frontMatter: () => rawFrontMatter,
+      };
+      this.runCm(raw[kind]());
+      return;
+    }
+    const state = this.pm!;
+    if (kind === "frontMatter" && state.doc.firstChild?.type === nodes.front_matter) {
+      // Focus the existing one (§6.6).
+      this.editor.controller.pm = state.apply(state.tr.setSelection(NodeSelection.create(state.doc, 0)).scrollIntoView());
+    } else {
+      const done =
+        kind === "mathInline"
+          ? this.runPm(cmd.insertInline({ kind: "math", tex: INLINE_TEMPLATE }))
+          : this.runPm(cmd.insertBlockHere(kind === "mathBlock" ? cmd.buildBlock({ kind: "math", tex: MATH_TEMPLATE }) : kind === "diagram" ? cmd.buildBlock({ kind: "diagram", source: DIAGRAM_TEMPLATE }) : cmd.buildBlock({ kind: "front_matter", source: FRONT_MATTER_TEMPLATE })));
+      if (!done) return;
+      if (kind === "mathInline") {
+        // The new formula is just before the caret.
+        const s = this.pm!;
+        const at = s.selection.from - 1;
+        this.editor.controller.pm = s.apply(s.tr.setSelection(NodeSelection.create(s.doc, at)));
+      }
+    }
+    const v = this.editor.pmView!;
+    requestAnimationFrame(() => openSourceEditor(v.nodeDOM(v.state.selection.from), true));
+  }
+
+  /** IMG-3: an untitled document is saved first, so that its images have a folder. */
+  async ensureSaved(): Promise<boolean> {
+    if (this.fileOps.file.path) return true;
+    const a = await ask({ title: plain("image.saveFirstTitle"), text: plain("image.saveFirst"), buttons: [{ id: "save", key: "button.saveAs", primary: true }, { id: "cancel", key: "button.cancel" }], cancel: "cancel" });
+    if (a !== "save") return false;
+    await this.fileOps.saveAs();
+    return !!this.fileOps.file.path;
+  }
+
+  /** The source to write for a chosen or dropped file; an untitled document is saved first for a copy. */
+  private async importImage(token: string, mode: "link" | "copy"): Promise<string | null> {
+    try {
+      return (await this.core.imageImport(token, mode)).src;
+    } catch (e) {
+      if (isCoreError(e) && e.code === "needs-path" && (await this.ensureSaved())) return this.importImage(token, mode);
+      if (!(isCoreError(e) && e.code === "needs-path")) this.editor.message(errorText(e));
+      return null;
+    }
+  }
+
+  /** Insert > Image (IMG-4): a file or an address, alt text, title, width. */
+  async insertImage(): Promise<void> {
+    const r = await imageDialog({ editing: false, pick: () => this.core.imagePick() });
+    if (!r) return;
+    const src = r.token ? await this.importImage(r.token, r.copy ? "copy" : "link") : r.src;
+    if (src === null) return;
+    this.runPm(cmd.insertInline({ kind: "image", src, alt: r.alt, title: r.title, width: r.width }));
+  }
+
+  /** Image Properties (IMG-5): the image under the pointer, or at the caret. */
+  async imageProperties(pos?: number): Promise<void> {
+    const at = pos ?? this.target.image;
+    const node = at === undefined ? null : this.pm?.doc.nodeAt(at);
+    if (at === undefined || node?.type !== nodes.image) return;
+    const a = node.attrs;
+    const r = await imageDialog({ editing: true, src: a.src, alt: a.alt, title: a.title, width: a.width, pick: () => this.core.imagePick() });
+    if (!r) return;
+    const src = r.token ? await this.importImage(r.token, r.copy ? "copy" : "link") : r.src;
+    if (src === null) return;
+    this.runPm(cmd.setImage(at, { src, alt: r.alt, title: r.title, width: r.width }));
+  }
+
+  /** Image files dropped on the window (§9.2): link or copy, then inserted where they were dropped. */
+  private async dropped(d: { items: { token: string; name: string }[]; x: number; y: number }): Promise<void> {
+    if (this.view !== "pm" || !this.editor.pmView || d.items.length === 0) return;
+    const mode = await dropDialog(d.items.map((i) => i.name));
+    if (!mode) return;
+    const v = this.editor.pmView;
+    const ratio = window.devicePixelRatio || 1;
+    const hit = v.posAtCoords({ left: d.x / ratio, top: d.y / ratio });
+    const srcs: string[] = [];
+    for (const item of d.items) {
+      const src = await this.importImage(item.token, mode);
+      if (src !== null) srcs.push(src);
+    }
+    if (srcs.length === 0) return;
+    const state = this.pm!;
+    const at = hit ? Math.min(hit.pos, state.doc.content.size) : state.selection.from;
+    const $at = state.doc.resolve(at);
+    if ($at.parent.inlineContent) this.editor.controller.pm = state.apply(state.tr.setSelection(TextSelection.create(state.doc, at)));
+    this.runPm((st, dispatch) => {
+      if (!st.selection.$from.parent.inlineContent) return false;
+      const tr = st.tr;
+      for (const src of srcs) tr.replaceSelectionWith(nodes.image.create({ src, alt: src.split("/").pop()!.replace(/\.[^.]+$/, "").replace(/%20/g, " ") }), false);
+      dispatch?.(tr.scrollIntoView());
+      return true;
+    });
+  }
+
+  /** The clipboard plugin's host (paste and copy, §6.7). */
+  clipHost(): ClipHost {
+    return {
+      parseFragment: (text) => this.core.parseFragment(text),
+      clipboardWrite: (html, delta) => this.core.clipboardWrite(html, delta as never),
+      savePastedImage: async (bytes) => {
+        try {
+          return (await this.core.imageSavePasted(bytes)).src;
+        } catch (e) {
+          if (isCoreError(e) && e.code === "needs-path" && (await this.ensureSaved())) return (await this.core.imageSavePasted(bytes)).src;
+          throw e;
+        }
+      },
+      ensureSaved: () => this.ensureSaved(),
+      run: (c) => this.runPm(c),
+      message: (text) => this.editor.message(text),
+    };
+  }
+
+  /** Ctrl+click on a link (§9.3): web and mail links in the browser, a Markdown file in a new window. */
+  async followLink(href: string): Promise<void> {
+    try {
+      if (/^(https?:|mailto:)/i.test(href)) await this.core.openExternal(href);
+      else if (/^#/.test(href)) return;
+      else if (!/^[a-z][a-z0-9+.-]*:/i.test(href) || /^file:/i.test(href)) await this.core.linkOpenFile(href);
+    } catch (e) {
+      this.editor.message(errorText(e));
+    }
+  }
+
+  // ---- remote images (IMG-6) -------------------------------------------------------------
+
+  private remoteAllowed = false;
+  private remoteTimer?: ReturnType<typeof setTimeout>;
+
+  /** The bar "This document contains remote images", while some are blocked. */
+  checkRemoteImages(): void {
+    clearTimeout(this.remoteTimer);
+    this.remoteTimer = setTimeout(() => {
+      if (this.remoteAllowed || this.settings.alwaysLoadRemote) {
+        this.editor.bars.hide("remote");
+        return;
+      }
+      const doc = this.editor.controller.pm?.doc;
+      if (!doc || !hasRemoteImages(doc)) return;
+      this.editor.bars.show("remote", plain("bar.remote"), [{ key: "button.loadRemote", run: () => void this.allowRemote() }]);
+    }, 300);
+  }
+
+  async allowRemote(): Promise<void> {
+    try {
+      await this.core.imagesAllowRemote();
+    } catch (e) {
+      this.editor.message(errorText(e));
+      return;
+    }
+    this.remoteAllowed = true;
+    this.editor.bars.hide("remote");
+    this.editor.redrawImages();
+  }
 
   // ---- running commands -------------------------------------------------------------
 
@@ -482,6 +702,14 @@ export class Shell implements ShellApi {
       }
     }
     if ($pos.depth >= 1 && $pos.node(1).type === nodes.alert) target.alert = $pos.before(1);
+    if ($pos.nodeAfter?.type === nodes.image) target.image = $pos.pos;
+    else if ($pos.nodeBefore?.type === nodes.image && $pos.pos === this.editor.controller.pm!.selection.to && !this.editor.controller.pm!.selection.empty) target.image = $pos.pos - 1;
+    for (let d = $pos.depth; d > 0; d--) {
+      if ($pos.node(d).type === nodes.list_item) {
+        if ($pos.node(d).attrs.checked !== null) target.task = $pos.before(d);
+        break;
+      }
+    }
     return target;
   }
 
@@ -506,7 +734,10 @@ export class Shell implements ShellApi {
     this.target = this.targetAt(hit.pos);
     if (this.target.link) items.push(sep(), this.item("link.edit"), this.item("link.open"), this.item("link.remove"));
     const atom = hit.inside >= 0 ? doc.nodeAt(hit.inside) : null;
-    if (atom?.type === nodes.image || $pos.nodeAfter?.type === nodes.image) items.push(sep(), this.item("image.properties"));
+    if (atom?.type === nodes.image) this.target.image = hit.inside;
+    else if ($pos.nodeAfter?.type === nodes.image) this.target.image = $pos.pos;
+    if (this.target.image !== undefined) items.push(sep(), this.item("image.properties"));
+    if (this.target.task !== undefined) items.push(sep(), this.item("task.toggle"));
     if (this.target.table) {
       items.push(
         sep(),
@@ -571,6 +802,8 @@ export class Shell implements ShellApi {
     this.parts.toolbar.hidden = !s.showToolbar;
     this.parts.status.hidden = !s.showStatusBar;
     this.applyRawLook();
+    this.editor.setTyping(s.convertTyping);
+    this.checkRemoteImages();
     this.refresh();
   }
 
