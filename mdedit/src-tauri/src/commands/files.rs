@@ -49,6 +49,8 @@ pub async fn doc_save(window: WebviewWindow, request: Value) -> CmdResult<Value>
             }
         }
         let mut core_request = request.clone();
+        // The lossy question is asked for every save over the document's own file (review F1).
+        core_request["otherFile"] = json!(!same_file);
         if let Some(enc) = request.get("encoding").filter(|e| e.is_string()) {
             core_request["saveAs"] = enc.clone();
         }

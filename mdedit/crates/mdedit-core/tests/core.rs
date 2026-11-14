@@ -338,3 +338,31 @@ fn f3_a_save_that_was_not_written_changes_nothing() {
     assert_eq!(bytes, b"# T\n\nedited\n");
     assert_eq!(&*s.original_text, "# T\n\nedited\n");
 }
+
+#[test]
+fn f1_a_lossy_document_is_asked_about_before_any_save_over_its_file() {
+    // Milestone 5 review F1: "Save with encoding" names an encoding but writes the same file.
+    use mdedit_core::session::{SaveOptions, SaveOutcome, Session};
+    use mdedit_core::Snapshot;
+    // Latin-1 bytes forced to UTF-8: lossy, two U+FFFD.
+    let original: &[u8] = b"Caf\xE9 and na\xEFve\n";
+    let (mut s, _) = Session::open(original, encoding_rs::WINDOWS_1252, EncodingSpec::for_save_as("utf-8"));
+    assert!(s.lossy);
+    let unedited = || Snapshot::Text { text: "Caf\u{FFFD} and na\u{FFFD}ve\n".into(), eol_exceptions: vec![] };
+    let utf16 = || SaveOptions { save_as: EncodingSpec::for_save_as("utf-16le"), ..Default::default() };
+    // Unedited, but in another encoding over the same file: asked (the old code wrote U+FFFD).
+    assert!(matches!(s.prepare_save(&unedited(), &utf16()), SaveOutcome::NeedsLossyConfirm));
+    // Edited, with an encoding named: asked.
+    let edited = Snapshot::Text { text: "Caf\u{FFFD} and na\u{FFFD}ve!\n".into(), eol_exceptions: vec![] };
+    assert!(matches!(s.prepare_save(&edited, &utf16()), SaveOutcome::NeedsLossyConfirm));
+    // Unedited in its own encoding: the original bytes, no question (B1).
+    let SaveOutcome::Ready(p) = s.prepare_save(&unedited(), &SaveOptions::default()) else { panic!("not ready") };
+    assert_eq!(p.bytes, original);
+    // Save As to another file leaves the original bytes alone: no question.
+    let other = SaveOptions { other_file: true, ..utf16() };
+    assert!(matches!(s.prepare_save(&unedited(), &other), SaveOutcome::Ready(_)));
+    // The answer "overwrite" writes.
+    let confirmed = SaveOptions { confirm_lossy: true, ..utf16() };
+    assert!(matches!(s.prepare_save(&unedited(), &confirmed), SaveOutcome::Ready(_)));
+}
+

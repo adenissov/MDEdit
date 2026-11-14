@@ -50,6 +50,9 @@ pub struct SaveOptions {
     pub confirm_lossy: bool,
     /// Dominant ending of the raw view (it differs from the session's after "Convert line endings").
     pub raw_dominant: Option<Eol>,
+    /// Save As to a file other than the one the document was read from: the original bytes stay
+    /// where they are, so a lossy document is not asked about (milestone 5 review F1).
+    pub other_file: bool,
 }
 
 /// The first half of a save (§8.3): what to write. Nothing in the session has changed yet; the
@@ -237,7 +240,10 @@ impl Session {
         let bytes = match &self.original_bytes {
             Some(original) if unchanged && target == self.encoding => original.clone(),
             _ => {
-                if self.lossy && !unchanged && opts.save_as.is_none() && !opts.confirm_lossy {
+                // Anything but the original bytes, written over the file that was decoded with
+                // replacement characters, loses its undecodable bytes: ask first, whether or not an
+                // encoding is named ("Save with encoding" writes the same file; review F1).
+                if self.lossy && !opts.other_file && !opts.confirm_lossy {
                     return SaveOutcome::NeedsLossyConfirm;
                 }
                 match crate::encode(&text, &target) {

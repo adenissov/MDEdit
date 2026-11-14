@@ -44,7 +44,7 @@ pub fn snapshot(snap: &Value) -> Result<Snapshot, String> {
     }
 }
 
-/// A save request: `{snapshot, saveAs?, utf8?, overwrite?}` (`save_as` is accepted too).
+/// A save request: `{snapshot, saveAs?, utf8?, overwrite?, otherFile?}` (`save_as` is accepted too).
 pub fn save_request(request: &Value) -> Result<(Snapshot, SaveOptions), String> {
     let snap = request.get("snapshot").ok_or("save needs a snapshot")?;
     let flag = |key: &str| request.get(key).and_then(Value::as_bool).unwrap_or(false);
@@ -57,6 +57,7 @@ pub fn save_request(request: &Value) -> Result<(Snapshot, SaveOptions), String> 
         unmappable_as_utf8: flag("utf8"),
         confirm_lossy: flag("overwrite"),
         raw_dominant: snap.get("dominant").and_then(Value::as_str).and_then(Eol::from_name),
+        other_file: flag("otherFile"),
     };
     Ok((snapshot(snap)?, opts))
 }
