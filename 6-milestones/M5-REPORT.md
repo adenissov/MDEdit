@@ -38,9 +38,9 @@ tauri-driver 2.x (installed into the scratch directory, `MDEDIT_TAURI_DRIVER`) a
 157.0.4341.46. Clicks and keys are WebDriver actions (trusted input into the page); a window is closed
 with the `WM_CLOSE` its close button sends; what is checked is read from the disk and from the page.
 Run: `node e2e/build.mjs`, then `node e2e/run5.mjs --evidence <dir>` from `mdedit/`. Evidence:
-`6-milestones/evidence/M5/e2e5-log.txt`, `e2e5-results.json`, `flow7-after-renderer-crash.png`.
+`6-milestones/evidence/M5/e2e5-log.txt`, `e2e5-results.json`, `flow7-after-renderer-crash.png`, `native-not-responding.png`.
 
-Last run: **all 188 checks passed** (~5 min).
+Last run: **all 197 checks passed** (~6 min).
 
 | Flow | What is checked | Result |
 |---|---|---|
@@ -53,6 +53,7 @@ Last run: **all 188 checks passed** (~5 min).
 | Encodings | Untitled → Save As UTF-16 LE: `FF FE` + text + CRLF; the window takes the new name; status bar "UTF-16 LE"; Save with Encoding UTF-8: no BOM; Save As cancelled: nothing happens. windows-1252 file (detected as the ANSI code page): typing "Ω" → Save asks; nothing written while asking; Save as UTF-8 → UTF-8 without BOM. windows-1251 file → Reopen with windows-1251 → Cyrillic text, clean. | 11 of 11 |
 | Windows, single instance, command line | A second launch hands its file over and exits (code 0); the file opens in a new window of the first process; the same file again opens nothing new; a relative path is resolved in the second launch's folder; `--raw` from a second launch opens in raw view; Ctrl+N; Ctrl+O in the untouched untitled window loads the file there; recent files newest first; Exit closes all. | 10 of 10 |
 | Large file | 2,098,152 bytes: raw view with the large-file bar; an edit saves only that change; Ctrl+/ switches to formatted view (~2.4 s). | 3 of 3 |
+| Native dialogs | With no test answer queued, the real Save As dialog appears (title "Save As", an "Encoding:" box, checked through its child windows) and is cancelled: nothing chosen; the real Open dialog likewise. A page that does not answer a close: after 3 s the native box "This window is not responding. Close it anyway? …"; No keeps the window; Yes closes it, the recovery copy stays for the next start, the file is never written. (`os-dialog.ps1` answers by posting the button's command; no input.) | 9 of 9 |
 
 The milestone 4 suite (`node e2e/run.mjs`) passes on the new build as well: flows 3 and 4, raw-view
 open, the 500 KB paragraph (p95 28 ms), toggle times, and the reload check, which now finds the last
@@ -63,12 +64,12 @@ checkpoint restored as an unsaved edit (`evidence/M5/m4-suite/`).
 | Gate | Result |
 |---|---|
 | Runner (`--cases ../3-tests/suite --cases ../3-tests/holdout --properties`) | 409 of 409 cases pass; **must 0/828, should 0/180** (unchanged); P-01 … P-14 and P-17 ok (64 runs); P-15, P-16 not implemented in the runner |
-| `cargo test --workspace` | (final run pending) |
-| `npm test` (ui) | (final run pending) |
+| `cargo test --workspace` | all pass: 98 tests in 15 test binaries (among them platform `fs` 6, src-tauri 10) |
+| `npm test` (ui) | 28 of 28 (4 files); `npm run check` 0 errors, 0 warnings |
 | `node drivers/coder-2/fuzz.ts` 1 / 2 / 3 | 488 saves each; 1 / 0 / 2 failures (`0393`; —; `0316`, `0470`): the same fidelity warnings as on the base, no crash, no new kind |
-| `npm run tauri:build` | (final run pending) |
-| End-to-end, milestone 4 suite (`node e2e/run.mjs`) | (final run pending) |
-| End-to-end, milestone 5 suite (`node e2e/run5.mjs`) | (final run pending) |
+| `npm run tauri:build` | builds `target/release/mdedit.exe` (12.5 MB; milestone 4: 11.1 MB) |
+| End-to-end, milestone 4 suite (`node e2e/run.mjs`) | all checks pass (`evidence/M5/m4-suite/`): flows 3 and 4, raw-view open, 500 KB paragraph p95 28 ms, reloads |
+| End-to-end, milestone 5 suite (`node e2e/run5.mjs`) | 197 of 197 (§2; `evidence/M5/e2e5-log.txt`) |
 
 ### Cold start (F13, NF-1)
 
@@ -102,7 +103,7 @@ Marks of the milestone 5 build (40 KB, typical run): `main` 20–45 ms, `setup` 
 - **mdedit-platform** `fs`: `attributes_streams_and_creation_time_are_kept` (hidden attribute, `Zone.Identifier` stream, creation time through `write_atomically`; the milestone 4 rename failed all three), `a_second_hard_link_sees_the_new_content`, `a_symbolic_link_stays_a_link_to_the_new_content` (skips itself where symbolic links are not permitted), error codes in the read-only and missing-folder tests.
 - **src-tauri**: `files::save` (a change is seen, a touch that keeps the bytes is not, a missing file), `files::recovery` (only copies of ended sessions are offered; a live copy cannot be discarded; adopt and delete), `recent` (newest first, no duplicates without case, ten, unknown settings keys kept), `strings`, `session` (a reloaded page gets the last checkpoint back as an edit; a loading slot waits; a changed untitled window is no longer "untouched"), `app` (command line), `commands::files` (Save As encoding list and selection).
 - **ui** (Vitest): controller `applyIncoming` — a reload is one undoable change in both views, a recovered text is an unsaved edit, a deleted file keeps the document dirty until saved; `strings.test.ts` (placeholders, access keys, a message for every error code Rust reports).
-- **e2e** (`mdedit/e2e/run5.mjs`, `files.mjs`): `close`, `flow1`, `meta`, `flow6`, `flow7`, `utf16`, `enc`, `windows`, `large` (§2). Helpers: `os-close.ps1` (WM_CLOSE to a window; no input), `os-shot.ps1` (PrintWindow picture of a window), `coldstart.ps1` (cold start with the app's own marks). The milestone 4 suite (`run.mjs`) now gives each session its own recovery folder, settings and single-instance id, and its reload check expects the last checkpoint back.
+- **e2e** (`mdedit/e2e/run5.mjs`, `files.mjs`): `close`, `flow1`, `meta`, `flow6`, `flow7`, `utf16`, `enc`, `windows`, `large`, `native` (§2). Helpers: `os-close.ps1` (WM_CLOSE to a window; no input), `os-shot.ps1` (PrintWindow picture of a window), `os-dialog.ps1` (finds a native dialog of the app, lists its texts, answers it by posting a button command), `coldstart.ps1` (cold start with the app's own marks). The milestone 4 suite (`run.mjs`) now gives each session its own recovery folder, settings and single-instance id, and its reload check expects the last checkpoint back.
 
 ## 5. Deviations
 
@@ -142,7 +143,6 @@ Each is also in ARCHITECTURE.md, marked "(milestone 5, 2026-11-14)".
 - **Browser-process failure** (`ProcessFailed` with `BROWSER_PROCESS_EXITED`): the window is dead; only the recovery copy (offered at the next start) protects the edits. Re-creating the webview is not built.
 - **Windows shutdown or logoff** with unsaved documents does not prompt; the recovery copies (at most 20 s old) are offered at the next start.
 - **Window geometry** (UI-6) and the **jump list** (`SHAddToRecentDocs`, F-9) are milestone 9; the File menu, the status-bar fields and the dialogs are plain components until milestone 6's shell (strings are already in `en.json`).
-- **The 3-second "not responding" path** has no end-to-end test (it needs a frozen page).
 - **Network drives:** the focus check is built; not tried on a mapped drive (none on this machine).
 - **Saving to a file another MDEdit window has open** is allowed; that window then shows the external-change bar.
 

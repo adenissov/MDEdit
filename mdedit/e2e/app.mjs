@@ -4,7 +4,9 @@
 // other window can receive them; state is read from the page with `execute`.
 //
 // Setup, once: `cargo install tauri-driver --locked` (or set MDEDIT_TAURI_DRIVER), `npm install` here.
-// Then: `node e2e/build.mjs` (the e2e executable, into mdedit/target/e2e) and `node e2e/run.mjs`.
+// Then: `node e2e/build.mjs` (the e2e executable, into mdedit/target/e2e) and `node e2e/run.mjs`
+// (milestone 4: views and handover) and `node e2e/run5.mjs` (milestone 5: files, windows, recovery).
+// Cold start: `powershell -File e2e/coldstart.ps1 -Exe target/e2e/release/mdedit.exe -File <doc>`.
 
 import { spawn, execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";

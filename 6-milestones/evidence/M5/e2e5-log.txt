@@ -92,5 +92,15 @@ several windows, single instance, command line, recent files
 the large-file path: above 2 MiB opens in raw view (B19)
   ok   2098152 bytes: opens in raw view with the large-file bar
   ok   an edit in raw view saves only that change
-  ok   Ctrl+/ switches to the formatted view (2467 ms)
-all 188 end-to-end checks passed
+  ok   Ctrl+/ switches to the formatted view (2318 ms)
+native dialogs: Save As with the encoding box, Open, not responding
+  ok   Save As: the native dialog with an Encoding box
+  ok   Save As cancelled: nothing chosen
+  ok   Open: the native dialog
+  ok   Open cancelled
+  ok   no answer within 3 s: the not-responding box
+  ok   No keeps the window
+  ok   Yes closes it
+  ok   the recovery copy stays for the next start
+  ok   the file was never written
+all 197 end-to-end checks passed

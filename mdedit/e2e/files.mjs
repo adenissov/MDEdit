@@ -714,4 +714,65 @@ export async function large(work, log) {
   return results;
 }
 
+// ---- the native dialogs: Save As with its encoding box, Open, "not responding" ---------------------
+
+/** The native dialog the application shows (os-dialog.ps1), answered with `action`. */
+function osDialog(pid, action, out = "") {
+  const args = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(HERE, "os-dialog.ps1"), "-ProcessId", String(pid), "-Action", action];
+  if (out) args.push("-Out", out);
+  try {
+    return JSON.parse(execFileSync("powershell", args, { encoding: "utf8" }).trim().split(/\r?\n/).pop());
+  } catch (e) {
+    return { error: String(e.message).slice(0, 200) };
+  }
+}
+
+export async function native(work, log, shots = null) {
+  const results = [];
+  const file = join(work, "native.md");
+  copyFileSync(corpus("c5/docs/sharkdp--fd--readme.md"), file);
+  const original = readFileSync(file);
+  const env = freshEnv(work, "native");
+  const app = await App.launch(file, { env });
+  try {
+    await app.ready();
+    const pid = appPids()[0];
+    // Save As: the real dialog (no e2e answer queued), with its encoding box; cancelled.
+    await app.eval(`(window.__dlg = "pending", window.__TAURI_INTERNALS__.invoke("doc_save_dialog", { request: {} }).then((r) => (window.__dlg = r === null ? "cancelled" : JSON.stringify(r)), (e) => (window.__dlg = "error " + JSON.stringify(e))), true)`);
+    // (No picture of the file dialogs in the evidence: their navigation pane shows the user's own folders.)
+    const saveAs = osDialog(pid, "cancel");
+    const texts = (saveAs.texts ?? []).map((t) => t.replace(/&/g, ""));
+    check(results, "Save As: the native dialog with an Encoding box", saveAs.title === "Save As" && texts.includes("Encoding:"), JSON.stringify(saveAs));
+    const r1 = await waitFor(async () => ((await app.eval("window.__dlg")) !== "pending" ? app.eval("window.__dlg") : null));
+    check(results, "Save As cancelled: nothing chosen", r1 === "cancelled", r1);
+    // Open: the real dialog; cancelled.
+    await app.eval(`(window.__dlg = "pending", window.__TAURI_INTERNALS__.invoke("doc_open", { request: {} }).then((r) => (window.__dlg = r.target), (e) => (window.__dlg = "error " + JSON.stringify(e))), true)`);
+    const open = osDialog(pid, "cancel");
+    check(results, "Open: the native dialog", open.title === "Open", JSON.stringify(open));
+    const r2 = await waitFor(async () => ((await app.eval("window.__dlg")) !== "pending" ? app.eval("window.__dlg") : null));
+    check(results, "Open cancelled", r2 === "cancelled", r2);
+    // A page that does not answer the close: after 3 s the native box; No keeps the window, Yes
+    // closes it and keeps the recovery copy.
+    await typeAtWord(app, "simple", 0, " UNANSWERED");
+    await sleep(4500);
+    await app.eval("(window.mdedit.files.closeRequested = async () => {}, true)");
+    closeWindow("native.md");
+    const box = osDialog(pid, "no", shots ? join(shots, "native-not-responding.png") : "");
+    check(results, "no answer within 3 s: the not-responding box", box.title === "MDEdit" && (box.texts ?? []).some((t) => t.includes("not responding")), JSON.stringify(box));
+    await sleep(500);
+    check(results, "No keeps the window", appPids().length === 1 && (await app.title()) === "*native.md - MDEdit");
+    closeWindow("native.md");
+    const box2 = osDialog(pid, "yes");
+    check(results, "Yes closes it", !box2.none && (await waitNoApp()));
+    const copies = recoveryCopies(env);
+    check(results, "the recovery copy stays for the next start", copies.length === 1 && copies[0].content?.includes("UNANSWERED"), JSON.stringify(copies.map((c) => c.id)));
+    check(results, "the file was never written", Buffer.compare(readFileSync(file), original) === 0);
+  } finally {
+    await app.close();
+    killApp();
+  }
+  for (const r of results) log(`  ${r.ok ? "ok  " : "FAIL"} ${r.name}${r.ok || !r.detail ? "" : `: ${r.detail}`}`);
+  return results;
+}
+
 export { removeDir, mkdtempSync, tmpdir, rmSync };
