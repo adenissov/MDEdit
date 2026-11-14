@@ -197,6 +197,30 @@ impl Session {
         self.last_emit.as_ref().map(|g| guarded(|| posmap::map_to_doc(g, probes)))
     }
 
+    /// Reload after an external change (§8.4) or reopen with another encoding: the file's new bytes
+    /// become the original. The arena stays, so blocks of older generations that the editor still
+    /// holds (and its undo history brings back) keep their source.
+    pub fn reload(&mut self, bytes: &[u8], ansi: &'static Encoding, forced: Option<EncodingSpec>) {
+        let decoded = crate::decode(bytes, ansi, forced);
+        let stats = EolStats::of(&decoded.text);
+        self.original_bytes = Some(bytes.to_vec());
+        self.original_text = decoded.text;
+        self.encoding = decoded.encoding;
+        self.lossy = decoded.lossy;
+        self.dominant = stats.dominant();
+        self.mixed_eol = stats.mixed();
+        self.last_emit = None;
+    }
+
+    /// The document's text, as a save would write it before encoding: what a recovery copy holds
+    /// (§8.5). Nothing in the session changes.
+    pub fn text_of(&mut self, snapshot: &Snapshot, raw_dominant: Option<Eol>) -> String {
+        match snapshot {
+            Snapshot::Delta { delta } => self.emit(delta).text.to_string(),
+            Snapshot::Text { text, eol_exceptions } => eol::assemble(text, eol_exceptions, raw_dominant.unwrap_or(self.dominant)),
+        }
+    }
+
     /// The save decision (§4.3, §8.1), first half: emit, guard and encode. Nothing is written lossily
     /// without an answer; content that equals the original is written as the original bytes (B1). The
     /// session is not changed: a write that fails leaves it as it was.
