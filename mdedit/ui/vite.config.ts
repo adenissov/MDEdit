@@ -8,5 +8,6 @@ export default defineConfig({
   clearScreen: false,
   server: { port: 1420, strictPort: true },
   build: { target: "es2022", outDir: "dist", emptyOutDir: true },
-  test: { include: ["src/**/*.test.ts"], environment: "node" },
+  // The print style sheet is built from these two as raw text (milestone 8): the tests read them too.
+  test: { include: ["src/**/*.test.ts"], environment: "node", css: { include: [/github-markdown-light\.css/, /render[\\/]export\.css/] } },
 });

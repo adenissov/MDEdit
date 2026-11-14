@@ -1,1 +1,544 @@
-//! `export` commands (§7.3).
+//! Export and print commands (ARCHITECTURE §10; EX-1 … EX-4, CMD-11).
+//!
+//! - `export_dialog {format}`: the native Save dialog for an export (`html`, `pdf`, `docx`). The
+//!   chosen path stays here (milestone 5 review F5: the page never names a file); the page gets a
+//!   token. For HTML the dialog has an "Images" box: embedded in the file, or copied next to it.
+//! - `export_prepare {snapshot, format}`: the document as a save would write it right now (milestone
+//!   7 review F11: never the editor's model), parsed, turned into HTML with render jobs (formulas,
+//!   diagrams, code colours) that only the page's libraries can do.
+//! - `export_finish {id, results, target?}`: the page's results go in; HTML and DOCX are written to
+//!   the chosen file with the atomic save routine, PDF and print get the body for the print overlay.
+//! - `print_run {mode, target?}`: prints the page with its overlay: `pdf` to the chosen file,
+//!   `dialog` through the browser's print dialog.
+
+use crate::commands::doc::with_session;
+use crate::error::{CmdError, CmdResult};
+use crate::state::AppState;
+use crate::strings::{plain, t};
+use serde_json::{json, Value};
+use std::path::{Path, PathBuf};
+use tauri::{Manager, WebviewWindow};
+
+/// What an export writes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Format {
+    Html,
+    Pdf,
+    Docx,
+    Print,
+}
+
+impl Format {
+    pub fn parse(s: &str) -> Option<Format> {
+        Some(match s {
+            "html" => Format::Html,
+            "pdf" => Format::Pdf,
+            "docx" => Format::Docx,
+            "print" => Format::Print,
+            _ => return None,
+        })
+    }
+    pub fn extension(self) -> &'static str {
+        match self {
+            Format::Html => "html",
+            Format::Pdf => "pdf",
+            Format::Docx => "docx",
+            Format::Print => "",
+        }
+    }
+}
+
+/// How an HTML export carries its images (EX-1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ImageMode {
+    /// As `data:` URLs inside the file.
+    Embed,
+    /// Linked: images under the export's folder by their path from it; others copied into
+    /// `<name>_files` next to it.
+    Copy,
+}
+
+/// The file an export goes to, chosen in `export_dialog`.
+pub struct ExportTarget {
+    pub token: String,
+    pub path: PathBuf,
+    pub format: Format,
+    pub images: ImageMode,
+}
+
+/// The page's settings of Page Setup, in inches, for WebView2.
+#[cfg(windows)]
+pub fn page_settings(app: &tauri::AppHandle) -> mdedit_platform::windows::print::PageSettings {
+    let page = app.state::<AppState>().settings.lock().map(|s| crate::commands::settings::page_setup(s.get("pageSetup"))).unwrap_or_else(|_| crate::commands::settings::page_setup(None));
+    let (_, w, h) = crate::commands::settings::PAPER.iter().find(|p| page["size"] == p.0).copied().unwrap_or(crate::commands::settings::PAPER[0]);
+    let m: Vec<f64> = page["margins"].as_array().map(|a| a.iter().filter_map(Value::as_f64).collect()).unwrap_or_default();
+    let mm = |i: usize| m.get(i).copied().unwrap_or(20.0) / 25.4;
+    mdedit_platform::windows::print::PageSettings { width: w / 25.4, height: h / 25.4, landscape: page["landscape"].as_bool().unwrap_or(false), margins: [mm(0), mm(1), mm(2), mm(3)] }
+}
+
+/// The name an export suggests: the document's name with the format's extension.
+fn suggested_name(doc_name: &str, format: Format) -> String {
+    let stem = Path::new(doc_name).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| doc_name.to_string());
+    format!("{stem}.{}", format.extension())
+}
+
+/// `export_dialog {format}` → `{target, name}` or `null` when cancelled.
+#[tauri::command]
+pub async fn export_dialog(window: WebviewWindow, request: Value) -> CmdResult<Value> {
+    let format = request.get("format").and_then(Value::as_str).and_then(Format::parse).filter(|f| *f != Format::Print).ok_or("export_dialog needs a format: html, pdf or docx")?;
+    let (folder, name) = with_session(&window, move |s| {
+        let folder = s.path.as_ref().and_then(|p| p.parent().map(Path::to_path_buf));
+        Ok((folder, suggested_name(&s.name(), format)))
+    })
+    .await?;
+    let images = [plain("export.images.embed", &[]), plain("export.images.copy", &[])];
+    let answer = window.state::<AppState>().e2e_dialog_answer();
+    let chosen: Option<(PathBuf, usize)> = match answer {
+        Some(a) if a.get("cancel").and_then(Value::as_bool) == Some(true) => None,
+        Some(a) => {
+            let path = a.get("path").and_then(Value::as_str).filter(|p| !p.is_empty()).map(PathBuf::from).ok_or(CmdError::internal("an e2e dialog answer needs a path"))?;
+            Some((path, usize::from(a.get("images").and_then(Value::as_str) == Some("copy"))))
+        }
+        None => show_dialog(&window, folder, &name, format, &images).await?,
+    };
+    let Some((path, image_choice)) = chosen else { return Ok(Value::Null) };
+    let name = path.file_name().map(|n| n.to_string_lossy().to_string());
+    let target = with_session(&window, move |s| {
+        let token = format!("x{:x}-{:x}", crate::files::recovery::now_ms(), s.save_targets);
+        s.save_targets += 1;
+        s.export_target = Some(ExportTarget { token: token.clone(), path, format, images: if image_choice == 1 { ImageMode::Copy } else { ImageMode::Embed } });
+        Ok(token)
+    })
+    .await?;
+    Ok(json!({"target": target, "name": name}))
+}
+
+#[cfg(windows)]
+async fn show_dialog(window: &WebviewWindow, folder: Option<PathBuf>, name: &str, format: Format, images: &[String; 2]) -> CmdResult<Option<(PathBuf, usize)>> {
+    let owner = window.hwnd().map(|h| h.0 as isize).unwrap_or(0);
+    let (name, images) = (name.to_string(), images.to_vec());
+    tauri::async_runtime::spawn_blocking(move || {
+        let (filter, spec) = match format {
+            Format::Html => (plain("filter.html", &[]), "*.html;*.htm"),
+            Format::Pdf => (plain("filter.pdf", &[]), "*.pdf"),
+            _ => (plain("filter.docx", &[]), "*.docx"),
+        };
+        let all = plain("filter.all", &[]);
+        let filters = [(filter.as_str(), spec), (all.as_str(), "*.*")];
+        let combo: Vec<String> = if format == Format::Html { images } else { Vec::new() };
+        mdedit_platform::windows::dialogs::save_as(&mdedit_platform::windows::dialogs::SaveAs {
+            owner,
+            title: &plain(&format!("dialog.export.{}", format.extension()), &[]),
+            folder: folder.as_deref(),
+            file_name: &name,
+            filters: &filters,
+            filter: 0,
+            default_extension: format.extension(),
+            encoding_label: &t("dialog.export.images", &[]),
+            encodings: &combo,
+            encoding: 0,
+        })
+    })
+    .await
+    .map_err(CmdError::internal)?
+    .map_err(|e| CmdError::new("dialog-failed", json!({"detail": e})))
+}
+
+#[cfg(not(windows))]
+async fn show_dialog(_: &WebviewWindow, _: Option<PathBuf>, _: &str, _: Format, _: &[String; 2]) -> CmdResult<Option<(PathBuf, usize)>> {
+    Err(CmdError::new("dialog-failed", json!({"detail": "no file dialog on this platform"})))
+}
+
+/// The chosen file of `token`, if it is the last one chosen for `format`.
+fn target_path(s: &crate::session::DocSession, token: &str, format: Format) -> CmdResult<(PathBuf, ImageMode)> {
+    match &s.export_target {
+        Some(t) if t.token == token && t.format == format => Ok((t.path.clone(), t.images)),
+        _ => Err(CmdError::from("unknown export target")),
+    }
+}
+
+/// `print_run {mode: "pdf", target}` writes the page as PDF to the file chosen for it; `{mode:
+/// "dialog"}` opens the print dialog. Answers `{status: "printed" | "shown"}`; a failure is
+/// `{code: "print-failed", params: {detail}}`.
+#[tauri::command]
+pub async fn print_run(window: WebviewWindow, request: Value) -> CmdResult<Value> {
+    let mode = request.get("mode").and_then(Value::as_str).unwrap_or("").to_string();
+    #[cfg(windows)]
+    {
+        use std::sync::mpsc;
+        let page = page_settings(window.app_handle());
+        let (tx, rx) = mpsc::channel::<Result<(), String>>();
+        match mode.as_str() {
+            "pdf" => {
+                let token = request.get("target").and_then(Value::as_str).unwrap_or("").to_string();
+                let (path, _) = with_session(&window, move |s| target_path(s, &token, Format::Pdf)).await?;
+                let tx2 = tx.clone();
+                window.with_webview(move |wv| {
+                    let r = mdedit_platform::windows::print::print_to_pdf(&wv.controller(), &wv.environment(), &path, &page, Box::new(move |r| drop(tx2.send(r))));
+                    if let Err(e) = r {
+                        let _ = tx.send(Err(e));
+                    }
+                })?;
+                wait(rx).await?;
+                Ok(json!({"status": "printed"}))
+            }
+            "dialog" => {
+                // The end-to-end build prints to a printer it names (never a physical one) instead of
+                // showing the dialog, which WebDriver cannot drive (§13.5). Not in the shipped build.
+                #[cfg(feature = "e2e")]
+                if let Some(printer) = window.state::<AppState>().e2e_dialog_answer().as_ref().and_then(|a| a.get("printer")).and_then(Value::as_str).map(String::from) {
+                    let tx2 = tx.clone();
+                    window.with_webview(move |wv| {
+                        let r = mdedit_platform::windows::print::print_to_printer(&wv.controller(), &wv.environment(), &printer, &page, Box::new(move |r| drop(tx2.send(r))));
+                        if let Err(e) = r {
+                            let _ = tx.send(Err(e));
+                        }
+                    })?;
+                    wait(rx).await?;
+                    return Ok(json!({"status": "printed"}));
+                }
+                window.with_webview(move |wv| {
+                    let _ = tx.send(mdedit_platform::windows::print::show_print_ui(&wv.controller()));
+                })?;
+                wait(rx).await?;
+                Ok(json!({"status": "shown"}))
+            }
+            _ => Err(CmdError::from("print_run needs a mode: pdf or dialog")),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (window, mode);
+        Err(CmdError::new("print-failed", json!({"detail": "no printing on this platform"})))
+    }
+}
+
+/// Waits for a print's outcome off the async runtime; a print that never reports fails after 5
+/// minutes (a print to a file may wait for the user in the printer's own Save dialog).
+async fn wait(rx: std::sync::mpsc::Receiver<Result<(), String>>) -> CmdResult<()> {
+    tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(std::time::Duration::from_secs(300)))
+        .await
+        .map_err(CmdError::internal)?
+        .map_err(|_| CmdError::new("print-failed", json!({"detail": "no answer from the print engine"})))?
+        .map_err(|detail| CmdError::new("print-failed", json!({"detail": detail})))
+}
+
+// ---- prepare and finish ------------------------------------------------------------------------
+
+use base64::Engine as _;
+use mdedit_core::export::{docx, html};
+use mdedit_core::DocNode;
+use std::collections::HashMap;
+use std::sync::Arc;
+
+fn b64(bytes: &[u8]) -> String {
+    base64::engine::general_purpose::STANDARD.encode(bytes)
+}
+
+/// An image of the document as an export finds it (by its source as written).
+#[derive(Clone)]
+struct Found {
+    content_type: &'static str,
+    bytes: Arc<Vec<u8>>,
+    /// The file, for a local image.
+    path: Option<PathBuf>,
+}
+
+/// An export between `export_prepare` and `export_finish`.
+pub struct Prepared {
+    id: String,
+    format: Format,
+    doc: DocNode,
+    title: String,
+    body: Option<html::Body>,
+    jobs: Vec<html::RenderJob>,
+    /// HTML file with linked images: the images copied next to it, (from, to).
+    copies: Vec<(PathBuf, PathBuf)>,
+    /// DOCX: the images found, by source.
+    images: HashMap<String, Found>,
+}
+
+/// The light style sheet of exports (V-7): GitHub's, MDEdit's additions, and KaTeX's with its fonts
+/// when the document has formulas.
+fn export_css(has_math: bool) -> String {
+    let mut css = String::new();
+    css.push_str(include_str!("../../../ui/node_modules/github-markdown-css/github-markdown-light.css"));
+    css.push('\n');
+    css.push_str(include_str!("../../../ui/src/render/export.css"));
+    css.push_str("\nbody { margin: 0; background: #ffffff; }\n.markdown-body { box-sizing: border-box; min-width: 200px; max-width: 980px; margin: 0 auto; padding: 45px; }\n@media (max-width: 767px) { .markdown-body { padding: 15px; } }\n@media print { .markdown-body { max-width: none; padding: 0; } }\n");
+    if has_math {
+        css.push_str(include_str!(concat!(env!("OUT_DIR"), "/katex-embedded.css")));
+    }
+    css
+}
+
+/// The relative URL from `from_dir` to `file` (`/`-separated, percent-encoded where a URL needs it),
+/// when `file` lies in or under `from_dir`.
+fn relative_url(file: &Path, from_dir: &Path) -> Option<String> {
+    let rel = file.strip_prefix(from_dir).ok()?;
+    let parts: Vec<String> = rel.components().map(|c| url_segment(&c.as_os_str().to_string_lossy())).collect();
+    (!parts.is_empty()).then(|| parts.join("/"))
+}
+
+fn url_segment(s: &str) -> String {
+    let mut out = String::new();
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || b"-_.~!$&'()*+,;=@".contains(&b) {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+/// A free file name in `dir` for `name` (`a.png`, `a-1.png` …), not one of `taken`.
+fn free_in(dir: &Path, name: &str, taken: &[PathBuf]) -> PathBuf {
+    let p = Path::new(name);
+    let stem = p.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "image".into());
+    let ext = p.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
+    let mut i = 0;
+    loop {
+        let candidate = dir.join(if i == 0 { format!("{stem}{ext}") } else { format!("{stem}-{i}{ext}") });
+        if !taken.contains(&candidate) && !candidate.exists() {
+            return candidate;
+        }
+        i += 1;
+    }
+}
+
+fn job_json(j: &html::RenderJob) -> Value {
+    match &j.kind {
+        html::JobKind::Math { display } => json!({"id": j.id, "kind": "math", "display": display, "src": j.src}),
+        html::JobKind::Diagram => json!({"id": j.id, "kind": "diagram", "src": j.src}),
+        html::JobKind::Code { lang } => json!({"id": j.id, "kind": "code", "lang": lang, "src": j.src}),
+        html::JobKind::Image => json!({"id": j.id, "kind": "image", "src": j.src}),
+    }
+}
+
+/// The view's protocol URL for an image source (`ui/src/app/images.ts` `imageUrl`).
+fn protocol_url(src: &str) -> String {
+    let s = src.trim();
+    let lower = s.to_ascii_lowercase();
+    if lower.starts_with("http://") || lower.starts_with("https://") {
+        format!("http://mdimg.localhost/remote?u={}", html::encode_uri_component(s))
+    } else {
+        format!("http://mdimg.localhost/local?src={}", html::encode_uri_component(s))
+    }
+}
+
+type Rewrite = Box<dyn Fn(&str) -> Option<String> + Send + Sync>;
+
+/// How the images of an HTML body are written: through the protocol (print, PDF), embedded, or
+/// linked (in or under the export's folder by their path from it, others copied into `<name>_files`
+/// beside it, remote ones by their URL). Images that cannot be shown get the placeholder, as in the
+/// view (IMG-1, IMG-6).
+fn image_rewrite(format: Format, target: Option<&(PathBuf, ImageMode)>, found: &HashMap<String, Found>, copies: &mut Vec<(PathBuf, PathBuf)>) -> Rewrite {
+    let found = found.clone();
+    match (format, target.map(|t| t.1)) {
+        (Format::Print | Format::Pdf, _) => Box::new(move |src: &str| found.get(src).map(|_| protocol_url(src))),
+        (_, Some(ImageMode::Embed)) => Box::new(move |src: &str| found.get(src).map(|f| format!("data:{};base64,{}", f.content_type, b64(&f.bytes)))),
+        _ => {
+            let out = target.map(|t| t.0.clone()).unwrap_or_default();
+            let out_dir = out.parent().map(Path::to_path_buf).unwrap_or_default();
+            let files_dir = out_dir.join(format!("{}_files", out.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default()));
+            let mut urls: HashMap<String, String> = HashMap::new();
+            let mut sources: Vec<&String> = found.keys().collect();
+            sources.sort();
+            for src in sources {
+                let f = &found[src];
+                let url = match &f.path {
+                    None => src.trim().to_string(),
+                    Some(p) => match relative_url(p, &out_dir) {
+                        Some(u) => u,
+                        None => {
+                            let to = match copies.iter().find(|(from, _)| from == p) {
+                                Some((_, to)) => to.clone(),
+                                None => {
+                                    let taken: Vec<PathBuf> = copies.iter().map(|c| c.1.clone()).collect();
+                                    let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "image".into());
+                                    let to = free_in(&files_dir, &name, &taken);
+                                    copies.push((p.clone(), to.clone()));
+                                    to
+                                }
+                            };
+                            relative_url(&to, &out_dir).unwrap_or_default()
+                        }
+                    },
+                };
+                urls.insert(src.clone(), url);
+            }
+            Box::new(move |src: &str| urls.get(src).cloned())
+        }
+    }
+}
+
+/// `export_prepare {snapshot, format, target?}` → `{id, jobs, raster, title}`. `target` is the
+/// token of `export_dialog` (HTML, PDF, DOCX); print has none.
+#[tauri::command]
+pub async fn export_prepare(window: WebviewWindow, request: Value) -> CmdResult<Value> {
+    let format = request.get("format").and_then(Value::as_str).and_then(Format::parse).ok_or("export_prepare needs a format")?;
+    let token = request.get("target").and_then(Value::as_str).unwrap_or("").to_string();
+    let snap = request.get("snapshot").cloned().ok_or("export_prepare needs a snapshot")?;
+    let app = window.app_handle().clone();
+    let slot = window.state::<crate::session::Sessions>().get(window.label())?;
+    // 1. The text a save would write now, parsed (milestone 7 review F11: never the editor's model).
+    let (doc, dir, allowed, name, target) = with_session(&window, move |s| {
+        let snapshot = mdedit_core::wire::snapshot(&snap)?;
+        let raw_dominant = snap.get("dominant").and_then(Value::as_str).and_then(mdedit_core::Eol::from_name);
+        let text = s.core.text_of(&snapshot, raw_dominant);
+        let mut doc = mdedit_core::parse::parse_generation(0, Arc::from(text)).doc;
+        doc.strip_sids();
+        let target = if format == Format::Print { None } else { Some(target_path(s, &token, format)?) };
+        Ok((doc, s.path.as_ref().and_then(|p| p.parent().map(Path::to_path_buf)), crate::protocol::remote_allowed(&app, s), s.name(), target))
+    })
+    .await?;
+    let id = format!("e{:x}", crate::files::recovery::now_ms());
+    // 2. Its images, read (and remote ones fetched, when allowed) without holding the session.
+    let prepared = tauri::async_runtime::spawn_blocking(move || -> CmdResult<Prepared> {
+        let mut found: HashMap<String, Found> = HashMap::new();
+        for src in mdedit_core::export::assets::image_sources(&doc) {
+            if let Some((content_type, bytes, path)) = crate::protocol::load_image(&slot, &src, dir.as_deref(), allowed) {
+                found.insert(src, Found { content_type, bytes, path });
+            }
+        }
+        let title = html::title(&doc).unwrap_or_else(|| Path::new(&name).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or(name.clone()));
+        let alert = |k: &str| plain(&format!("alert.{k}"), &[]);
+        let mut copies: Vec<(PathBuf, PathBuf)> = Vec::new();
+        let (body, jobs) = if format == Format::Docx {
+            let mut jobs = docx::jobs(&doc);
+            // Images Word does not show (SVG, WebP, AVIF, ICO) are drawn by the page, from their bytes.
+            for f in found.values() {
+                let kind = mdedit_core::export::assets::image_kind(&f.bytes).unwrap_or("");
+                if !mdedit_core::export::assets::word_shows(kind) {
+                    jobs.add(html::JobKind::Image, &format!("data:{};base64,{}", f.content_type, b64(&f.bytes)));
+                }
+            }
+            (None, jobs.list)
+        } else {
+            let rewrite = image_rewrite(format, target.as_ref(), &found, &mut copies);
+            let opts = html::HtmlOptions { image: &*rewrite, alert_title: &alert, footnotes_label: plain("export.footnotes", &[]), code_jobs: true };
+            let body = html::body(&doc, &opts);
+            let jobs = body.jobs.list.clone();
+            (Some(body), jobs)
+        };
+        let images = if format == Format::Docx { found } else { HashMap::new() };
+        Ok(Prepared { id: String::new(), format, doc, title, body, jobs, copies, images })
+    })
+    .await
+    .map_err(CmdError::internal)??;
+    let reply = json!({"id": id, "jobs": prepared.jobs.iter().map(job_json).collect::<Vec<_>>(), "raster": format == Format::Docx, "title": prepared.title});
+    with_session(&window, move |s| {
+        s.export = Some(Prepared { id, ..prepared });
+        Ok(())
+    })
+    .await?;
+    Ok(reply)
+}
+
+/// A picture the page rendered: `{id, png (base64), width, height}` (CSS pixels).
+fn picture_of(r: &Value) -> Option<docx::Picture> {
+    let data = r.get("png")?.as_str()?;
+    let bytes = base64::engine::general_purpose::STANDARD.decode(data.trim_start_matches("data:image/png;base64,")).ok()?;
+    if mdedit_core::export::assets::image_kind(&bytes) != Some("png") {
+        return None;
+    }
+    let (w, h) = (r.get("width")?.as_f64()?, r.get("height")?.as_f64()?);
+    (w.is_finite() && h.is_finite() && w > 0.0 && h > 0.0).then(|| docx::Picture { bytes, kind: "png", width: w.min(10_000.0), height: h.min(10_000.0) })
+}
+
+struct DocxAssets<'a> {
+    jobs: &'a [html::RenderJob],
+    rendered: HashMap<usize, docx::Picture>,
+    images: &'a HashMap<String, Found>,
+}
+
+impl docx::Assets for DocxAssets<'_> {
+    fn rendered(&self, kind: &html::JobKind, src: &str) -> Option<docx::Picture> {
+        let job = self.jobs.iter().find(|j| j.kind == *kind && j.src == src)?;
+        self.rendered.get(&job.id).cloned()
+    }
+    fn image(&self, src: &str) -> Option<docx::Picture> {
+        let f = self.images.get(src)?;
+        if let Some(p) = docx::picture_of(f.bytes.to_vec()) {
+            return Some(p);
+        }
+        // Drawn by the page (an image job, named by its data URL).
+        let url = format!("data:{};base64,{}", f.content_type, b64(&f.bytes));
+        let job = self.jobs.iter().find(|j| j.kind == html::JobKind::Image && j.src == url)?;
+        self.rendered.get(&job.id).cloned()
+    }
+}
+
+fn write_failed(path: &Path, e: mdedit_platform::fs::WriteError) -> CmdError {
+    CmdError::new(e.code, json!({"path": path.to_string_lossy(), "detail": e.detail}))
+}
+
+/// `export_finish {id, results}`. HTML and DOCX: the file is written → `{status: "exported", name,
+/// copied, folder, placeholders}`. PDF and print: `{status: "ready", body, title}` for the overlay.
+#[tauri::command]
+pub async fn export_finish(window: WebviewWindow, request: Value) -> CmdResult<Value> {
+    let id = request.get("id").and_then(Value::as_str).unwrap_or("").to_string();
+    let results: Vec<Value> = request.get("results").and_then(Value::as_array).cloned().unwrap_or_default();
+    let (prepared, target) = with_session(&window, move |s| {
+        let p = s.export.take().filter(|p| p.id == id).ok_or(CmdError::from("no export in progress"))?;
+        let target = s.export_target.as_ref().filter(|t| t.format == p.format).map(|t| t.path.clone());
+        Ok((p, target))
+    })
+    .await?;
+    let page = window.state::<AppState>().settings.lock().map(|s| crate::commands::settings::page_setup(s.get("pageSetup"))).unwrap_or_else(|_| crate::commands::settings::page_setup(None));
+    tauri::async_runtime::spawn_blocking(move || -> CmdResult<Value> {
+        let Prepared { format, doc, title, body, jobs, copies, images, .. } = prepared;
+        if format == Format::Docx {
+            let path = target.ok_or(CmdError::from("no export target"))?;
+            let rendered: HashMap<usize, docx::Picture> = results.iter().filter_map(|r| Some((r.get("id")?.as_u64()? as usize, picture_of(r)?))).collect();
+            let assets = DocxAssets { jobs: &jobs, rendered, images: &images };
+            let (_, w, h) = crate::commands::settings::PAPER.iter().find(|p| page["size"] == p.0).copied().unwrap_or(crate::commands::settings::PAPER[0]);
+            let m: Vec<f64> = page["margins"].as_array().map(|a| a.iter().filter_map(Value::as_f64).collect()).unwrap_or_default();
+            let margin = |i: usize| m.get(i).copied().unwrap_or(20.0);
+            let alert = |k: &str| plain(&format!("alert.{k}"), &[]);
+            let opts = docx::Options { title, alert_title: &alert, page: docx::Page { width: w, height: h, landscape: page["landscape"].as_bool().unwrap_or(false), margins: [margin(0), margin(1), margin(2), margin(3)] } };
+            let bytes = docx::docx(&doc, &assets, &opts);
+            crate::files::save::write_atomically(&path, &bytes).map_err(|e| write_failed(&path, e))?;
+            let placeholders = mdedit_core::export::assets::image_sources(&doc).iter().filter(|s| docx::Assets::image(&assets, s).is_none()).count();
+            return Ok(json!({"status": "exported", "name": path.file_name().map(|n| n.to_string_lossy().to_string()), "placeholders": placeholders}));
+        }
+        let body = body.ok_or(CmdError::internal("no body"))?;
+        let html_results: HashMap<usize, String> = results.iter().filter_map(|r| Some((r.get("id")?.as_u64()? as usize, r.get("html")?.as_str()?.to_string()))).collect();
+        let filled = html::fill(&body, &html_results);
+        if format != Format::Html {
+            return Ok(json!({"status": "ready", "body": filled, "title": title, "placeholders": body.placeholders.len()}));
+        }
+        let path = target.ok_or(CmdError::from("no export target"))?;
+        let file = html::document(&title, &export_css(body.has_math), &filled);
+        for (from, to) in &copies {
+            if let Some(dir) = to.parent() {
+                std::fs::create_dir_all(dir).map_err(|e| CmdError::new("write-failed", json!({"path": dir.to_string_lossy(), "detail": e.to_string()})))?;
+            }
+            let bytes = std::fs::read(from).map_err(|e| CmdError::new("write-failed", json!({"path": from.to_string_lossy(), "detail": e.to_string()})))?;
+            crate::files::save::write_atomically(to, &bytes).map_err(|e| write_failed(to, e))?;
+        }
+        crate::files::save::write_atomically(&path, file.as_bytes()).map_err(|e| write_failed(&path, e))?;
+        let folder = copies.first().and_then(|c| c.1.parent()).and_then(|d| d.file_name()).map(|n| n.to_string_lossy().to_string());
+        Ok(json!({"status": "exported", "name": path.file_name().map(|n| n.to_string_lossy().to_string()), "copied": copies.len(), "folder": folder, "placeholders": body.placeholders.len()}))
+    })
+    .await
+    .map_err(CmdError::internal)?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn relative_urls_and_free_names() {
+        let dir = Path::new("C:\\out");
+        assert_eq!(relative_url(Path::new("C:\\out\\images\\a b.png"), dir).as_deref(), Some("images/a%20b.png"));
+        assert_eq!(relative_url(Path::new("C:\\other\\a.png"), dir), None);
+        let taken = vec![PathBuf::from("C:\\definitely-not-here-mdedit\\x_files\\a.png")];
+        assert_eq!(free_in(Path::new("C:\\definitely-not-here-mdedit\\x_files"), "a.png", &taken), PathBuf::from("C:\\definitely-not-here-mdedit\\x_files\\a-1.png"));
+        assert_eq!(suggested_name("notes.md", Format::Docx), "notes.docx");
+        assert_eq!(protocol_url("images/a b.png"), "http://mdimg.localhost/local?src=images%2Fa%20b.png");
+        assert_eq!(protocol_url("https://x.example/a.png"), "http://mdimg.localhost/remote?u=https%3A%2F%2Fx.example%2Fa.png");
+    }
+}

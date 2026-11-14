@@ -8,8 +8,7 @@
 // `cm/raw.ts` / `cm/format.ts` in raw view, run through the `DocController` — the same functions the
 // contract runner drives (BRIEF §4).
 //
-// Commands that a later milestone builds (export, print, images, math, …) are listed with `later`
-// and stay disabled.
+// Commands that a later milestone builds are listed with `later` and stay disabled.
 
 import { selectAll as rawSelectAll } from "@codemirror/commands";
 import { selectAll } from "prosemirror-commands";
@@ -52,6 +51,10 @@ export interface ShellApi {
   editLink(): Promise<void>;
   openLink(): Promise<void>;
   settingsDialog(): Promise<void>;
+  /** File > Export > HTML / PDF / DOCX, File > Print, File > Page Setup (§10). */
+  exportAs(format: "html" | "pdf" | "docx"): Promise<void>;
+  print(): Promise<void>;
+  pageSetupDialog(): Promise<void>;
   shortcutsDialog(): Promise<void>;
   aboutDialog(): Promise<void>;
   readonly settings: UiSettings;
@@ -85,6 +88,9 @@ export type UiSettings = {
   imagesFolder: string;
   /** Always load remote images (IMG-6). */
   alwaysLoadRemote: boolean;
+  /** Page Setup (EX-2, EX-4): paper, orientation, margins in mm (top, right, bottom, left), the title
+   *  at the top and the page number at the bottom of each page. */
+  pageSetup: { size: "a4" | "letter"; landscape: boolean; margins: [number, number, number, number]; header: boolean; footer: boolean };
 };
 
 /** What a right-click was on (formatted view). */
@@ -187,11 +193,11 @@ const SPECS: Record<string, Spec> = {
   "file.open": { label: "menu.file.open", keys: ["Ctrl+O"], run: (s) => s.files.open() },
   "file.save": { label: "menu.file.save", keys: ["Ctrl+S"], run: (s) => s.files.save() },
   "file.saveAs": { label: "menu.file.saveAs", keys: ["Ctrl+Shift+S"], run: (s) => s.files.saveAs() },
-  "file.exportHtml": later("cmd.export.html", 8),
-  "file.exportPdf": later("cmd.export.pdf", 8),
-  "file.exportDocx": later("cmd.export.docx", 8),
-  "file.pageSetup": later("cmd.file.pageSetup", 8),
-  "file.print": later("cmd.file.print", 8, ["Ctrl+P"]),
+  "file.exportHtml": { label: "cmd.export.html", run: (s) => s.exportAs("html") },
+  "file.exportPdf": { label: "cmd.export.pdf", run: (s) => s.exportAs("pdf") },
+  "file.exportDocx": { label: "cmd.export.docx", run: (s) => s.exportAs("docx") },
+  "file.pageSetup": { label: "cmd.file.pageSetup", run: (s) => s.pageSetupDialog() },
+  "file.print": { label: "cmd.file.print", keys: ["Ctrl+P"], run: (s) => s.print() },
   "file.settings": { label: "cmd.file.settings", run: (s) => s.settingsDialog() },
   "file.close": { label: "menu.file.close", keys: ["Alt+F4"], native: true, run: (s) => s.files.close() },
   "file.exit": { label: "menu.file.exit", run: (s) => s.files.exit() },

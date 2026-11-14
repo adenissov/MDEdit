@@ -1,0 +1,61 @@
+// Export and print on the page side (ARCHITECTURE §10): the print style from Page Setup, the
+// overlay's sanitizer, code colours for exports.
+
+import { JSDOM } from "jsdom";
+import { describe, expect, it } from "vitest";
+import { makePrintSanitizer, printCss } from "./app/export";
+import { codeHtml } from "./render/jobs";
+
+const page = { size: "a4" as const, landscape: false, margins: [20, 15, 25, 10] as [number, number, number, number], header: true, footer: true };
+
+describe("print style (§10.3)", () => {
+  it("takes paper, orientation, margins, header and footer from Page Setup", () => {
+    const css = printCss(page, 'My "doc" \\ end');
+    expect(css).toContain("size: 210mm 297mm");
+    expect(css).toContain("margin: 20mm 15mm 25mm 10mm");
+    expect(css).toContain('@top-center { content: "My \\"doc\\" \\\\ end"');
+    expect(css).toContain('@bottom-center { content: counter(page) " / " counter(pages)');
+    const land = printCss({ ...page, size: "letter", landscape: true, header: false, footer: false }, "t");
+    expect(land).toContain("size: 279.4mm 215.9mm");
+    expect(land).not.toContain("@top-center");
+    expect(land).not.toContain("@bottom-center");
+  });
+
+  it("is light and shows only the overlay when printing", () => {
+    const css = printCss(page, "t");
+    expect(css).toContain("body > :not(#print-root) { display: none !important; }");
+    expect(css).toContain("@media screen { #print-root { display: none !important; } }");
+    expect(css).toContain("color-scheme: light");
+    // GitHub's light sheet, scoped to the overlay instead of `.markdown-body` (so the dark one never applies).
+    expect(css).not.toContain(".markdown-body");
+    expect(css).toMatch(/#print-root\s*\{\s*color-scheme:\s*light;/);
+    expect(css).toContain("#print-root .pl-k");
+  });
+});
+
+describe("the overlay's sanitizer (§10.3 step 2)", () => {
+  const win = new JSDOM("").window as unknown as Window & typeof globalThis;
+  const clean = makePrintSanitizer(win);
+  it("keeps KaTeX's classes and styles, the diagrams' SVG and the task boxes", () => {
+    const out = clean('<span class="katex"><span style="height:1em">x</span></span><svg id="d"><style>#d .n{fill:red}</style><path d="M0 0"/></svg><input type="checkbox" disabled checked>');
+    expect(out).toContain('class="katex"');
+    expect(out).toContain('style="height:1em"');
+    expect(out).toContain("<svg");
+    expect(out).toContain("<path");
+    expect(out).toContain('type="checkbox"');
+  });
+  it("removes what could run", () => {
+    const out = clean('<svg onload="x()"><foreignObject><img src=x onerror=y()></foreignObject></svg><script>z()</script><iframe src="https://x"></iframe><a href="javascript:q()">a</a>');
+    for (const bad of ["onload", "foreignObject", "onerror", "<script", "<iframe", "javascript:"]) expect(out).not.toContain(bad);
+  });
+});
+
+describe("code colours for exports", () => {
+  it("are GitHub's pl- classes around escaped text", async () => {
+    const html = await codeHtml('fn main() { let s = "<b>"; }', "rust");
+    expect(html).toContain('<span class="pl-k">fn</span>');
+    expect(html).toContain("&lt;b&gt;");
+    expect(html).not.toContain("<b>");
+    expect(await codeHtml("x", "no-such-language")).toBeNull();
+  });
+});

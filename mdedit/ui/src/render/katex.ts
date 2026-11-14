@@ -21,3 +21,9 @@ export async function renderTex(el: HTMLElement, tex: string, display: boolean):
     return e instanceof Error ? e.message : String(e);
   }
 }
+
+/** The formula as KaTeX's HTML and MathML (exports, §10.1); errors are drawn in red, as in the view. */
+export async function texToString(tex: string, display: boolean): Promise<string> {
+  const k = await load();
+  return k.renderToString(tex, { displayMode: display, throwOnError: false, trust: false, output: "htmlAndMathml", strict: "ignore", maxExpand: 1000, maxSize: 50 });
+}

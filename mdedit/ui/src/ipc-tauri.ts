@@ -222,4 +222,26 @@ export class TauriCore implements Core {
   windowReady(): Promise<void> {
     return invoke("window_ready");
   }
+
+  // ---- export and print (§10) ---------------------------------------------------------
+
+  /** The Save dialog of an export; the file stays in Rust, `target` names it. */
+  exportDialog(format: "html" | "pdf" | "docx"): Promise<{ target: string; name: string | null } | null> {
+    return invoke("export_dialog", { request: { format } });
+  }
+
+  /** The document as a save would write it now, ready to export: the fragments the page renders. */
+  exportPrepare(snapshot: Snapshot, format: string, target?: string): Promise<{ id: string; jobs: import("./render/jobs.ts").Job[]; raster: boolean; title: string }> {
+    return invoke("export_prepare", { request: { snapshot, format, target } });
+  }
+
+  /** HTML and DOCX are written; PDF and print get the overlay's body. */
+  exportFinish(id: string, results: import("./render/jobs.ts").JobResult[]): Promise<unknown> {
+    return invoke("export_finish", { request: { id, results } });
+  }
+
+  /** Prints the page with its overlay: to the PDF file chosen (`target`), or through the print dialog. */
+  printRun(mode: "pdf" | "dialog", target?: string): Promise<{ status: "printed" | "shown" }> {
+    return invoke("print_run", { request: { mode, target } });
+  }
 }

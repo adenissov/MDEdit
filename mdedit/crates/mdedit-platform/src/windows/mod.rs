@@ -5,6 +5,7 @@
 pub mod clipboard;
 pub mod contextmenu;
 pub mod dialogs;
+pub mod print;
 
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2Controller, ICoreWebView2Settings3, ICoreWebView2Settings4, COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC, COREWEBVIEW2_PROCESS_FAILED_KIND,

@@ -28,7 +28,47 @@ pub fn ui_settings(s: &Settings) -> Value {
         "convertTyping": flag(s.get("convertTyping"), true),
         "imagesFolder": s.get("imagesFolder").and_then(Value::as_str).and_then(crate::images::valid_images_folder).unwrap_or_else(|| "images".into()),
         "alwaysLoadRemote": flag(s.get("alwaysLoadRemote"), false),
+        "pageSetup": page_setup(s.get("pageSetup")),
     })
+}
+
+/// Paper sizes of Page Setup (EX-2, EX-4), portrait width and height in millimetres.
+pub const PAPER: [(&str, f64, f64); 2] = [("a4", 210.0, 297.0), ("letter", 215.9, 279.4)];
+
+/// The paper size of the user's locale: Letter where Windows says so, otherwise A4 (§10.3).
+pub fn default_paper() -> &'static str {
+    #[cfg(windows)]
+    if mdedit_platform::windows::print::locale_uses_letter() {
+        return "letter";
+    }
+    "a4"
+}
+
+/// Page Setup as stored, checked, with its defaults: `{size, landscape, margins: [top, right,
+/// bottom, left] in mm, header, footer}`. The header prints the document's title, the footer the page
+/// number.
+pub fn page_setup(v: Option<&Value>) -> Value {
+    let v = v.cloned().unwrap_or(json!({}));
+    let size: String = v.get("size").and_then(Value::as_str).filter(|s| PAPER.iter().any(|p| p.0 == *s)).map(String::from).unwrap_or_else(|| default_paper().to_string());
+    let given: Option<Vec<Value>> = v.get("margins").and_then(Value::as_array).cloned();
+    let margins: Vec<f64> = match given {
+        Some(m) if m.len() == 4 && m.iter().all(|x| x.as_f64().is_some_and(|x| x.is_finite())) => m.iter().map(|x| clamp_margin(x.as_f64().unwrap_or(20.0))).collect(),
+        _ => vec![20.0; 4],
+    };
+    let flag = |k: &str, d: bool| v.get(k).and_then(Value::as_bool).unwrap_or(d);
+    let (landscape, header, footer) = (flag("landscape", false), flag("header", false), flag("footer", true));
+    json!({
+        "size": size,
+        "landscape": landscape,
+        "margins": margins,
+        "header": header,
+        "footer": footer,
+    })
+}
+
+/// Margins are 0–60 mm, to a tenth of a millimetre.
+pub fn clamp_margin(mm: f64) -> f64 {
+    (mm.clamp(0.0, 60.0) * 10.0).round() / 10.0
 }
 
 pub fn clamp_zoom(z: f64) -> f64 {
@@ -59,6 +99,21 @@ pub fn validate(patch: &Value) -> Result<Vec<(&'static str, Value)>, String> {
             }
             // A folder inside the document's folder (IMG-2); never a path elsewhere.
             "imagesFolder" => out.push(("imagesFolder", json!(v.as_str().and_then(crate::images::valid_images_folder).ok_or("the images folder must be a folder name inside the document's folder")?))),
+            "pageSetup" => {
+                let o = v.as_object().ok_or("pageSetup must be an object")?;
+                for (pk, pv) in o {
+                    let ok = match pk.as_str() {
+                        "size" => pv.as_str().is_some_and(|s| PAPER.iter().any(|p| p.0 == s)),
+                        "landscape" | "header" | "footer" => pv.is_boolean(),
+                        "margins" => pv.as_array().is_some_and(|m| m.len() == 4 && m.iter().all(|x| x.as_f64().is_some_and(|x| x.is_finite()))),
+                        _ => return Err(format!("unknown setting pageSetup.{pk}")),
+                    };
+                    if !ok {
+                        return Err(format!("bad value for pageSetup.{pk}"));
+                    }
+                }
+                out.push(("pageSetup", v.clone()));
+            }
             "raw" => {
                 let r = v.as_object().ok_or("raw must be an object")?;
                 let mut m = Map::new();
@@ -99,7 +154,11 @@ pub fn settings_set(app: AppHandle, patch: Value) -> CmdResult<Value> {
         // One write of the file for the whole patch (the Settings dialog's OK).
         let mut out = Vec::new();
         for (k, v) in values {
-            if k == "raw" {
+            if k == "pageSetup" {
+                let mut page = page_setup(s.get("pageSetup")).as_object().cloned().unwrap_or_default();
+                page.extend(v.as_object().cloned().unwrap_or_default());
+                out.push(("pageSetup".to_string(), page_setup(Some(&Value::Object(page)))));
+            } else if k == "raw" {
                 let mut raw = s.get("raw").and_then(Value::as_object).cloned().unwrap_or_default();
                 raw.extend(v.as_object().cloned().unwrap_or_default());
                 out.push(("raw".to_string(), Value::Object(raw)));
@@ -142,6 +201,18 @@ mod tests {
     #[test]
     fn defaults_and_stored_values() {
         let s = Settings::load(None);
-        assert_eq!(ui_settings(&s), json!({"theme": "system", "zoom": 1.0, "showToolbar": true, "showStatusBar": true, "raw": {"lineNumbers": false, "wordWrap": true}, "convertTyping": true, "imagesFolder": "images", "alwaysLoadRemote": false}));
+        let page = json!({"size": default_paper(), "landscape": false, "margins": [20.0, 20.0, 20.0, 20.0], "header": false, "footer": true});
+        assert_eq!(ui_settings(&s), json!({"theme": "system", "zoom": 1.0, "showToolbar": true, "showStatusBar": true, "raw": {"lineNumbers": false, "wordWrap": true}, "convertTyping": true, "imagesFolder": "images", "alwaysLoadRemote": false, "pageSetup": page}));
+    }
+
+    #[test]
+    fn page_setup_is_checked_and_clamped() {
+        assert!(validate(&json!({"pageSetup": {"size": "a4", "landscape": true, "margins": [10, 10, 10, 10], "header": true}})).is_ok());
+        for bad in [json!({"pageSetup": {"size": "a3"}}), json!({"pageSetup": {"margins": [1, 2]}}), json!({"pageSetup": {"x": 1}}), json!({"pageSetup": {"header": "on"}}), json!({"pageSetup": 3})] {
+            assert!(validate(&bad).is_err(), "{bad}");
+        }
+        let p = page_setup(Some(&json!({"size": "letter", "margins": [-5, 100, 12.34, 0]})));
+        assert_eq!(p["size"], "letter");
+        assert_eq!(p["margins"], json!([0.0, 60.0, 12.3, 0.0]));
     }
 }

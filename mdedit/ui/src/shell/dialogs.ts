@@ -132,6 +132,75 @@ export function validImagesFolder(v: string): string | null {
   return s.split("/").some(bad) ? null : s;
 }
 
+/** File > Page Setup (EX-2, EX-4): paper size, orientation, margins in millimetres, and the title
+ *  (header) and page number (footer) on every page. Used by PDF, print and DOCX. */
+export async function pageSetupDialog(current: UiSettings["pageSetup"]): Promise<UiSettings["pageSetup"] | null> {
+  const form = document.createElement("div");
+  form.className = "form page-setup";
+  const size = document.createElement("select");
+  for (const v of ["a4", "letter"] as const) {
+    const o = document.createElement("option");
+    o.value = v;
+    o.textContent = plain(`pageSetup.size.${v}`);
+    size.append(o);
+  }
+  size.value = current.size;
+  field(form, "pageSetup.size", size);
+  const orientation = document.createElement("select");
+  for (const v of ["portrait", "landscape"] as const) {
+    const o = document.createElement("option");
+    o.value = v;
+    o.textContent = plain(`pageSetup.${v}`);
+    orientation.append(o);
+  }
+  orientation.value = current.landscape ? "landscape" : "portrait";
+  field(form, "pageSetup.orientation", orientation);
+  const margins = (["top", "right", "bottom", "left"] as const).map((side, i) => {
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = "0";
+    input.max = "60";
+    input.step = "1";
+    input.value = String(current.margins[i]);
+    input.dataset.side = side;
+    field(form, `pageSetup.margin.${side}`, input);
+    return input;
+  });
+  const header = check(form, "pageSetup.header", current.header);
+  const footer = check(form, "pageSetup.footer", current.footer);
+  fieldKeys(form);
+  const value = (i: HTMLInputElement) => Number(i.value);
+  const a = await ask({
+    title: plain("pageSetup.title"),
+    text: "",
+    body: form,
+    focus: size,
+    buttons: [{ id: "ok", key: "button.ok", primary: true }, { id: "cancel", key: "button.cancel" }],
+    cancel: "cancel",
+    check: (choice) => {
+      if (choice !== "ok") return true;
+      for (const m of margins) {
+        const ok = m.value.trim() !== "" && Number.isFinite(value(m)) && value(m) >= 0 && value(m) <= 60;
+        m.setCustomValidity(ok ? "" : plain("pageSetup.marginBad"));
+        if (!ok) {
+          m.reportValidity();
+          m.focus();
+          return false;
+        }
+      }
+      return true;
+    },
+  });
+  if (a !== "ok") return null;
+  return {
+    size: size.value as "a4" | "letter",
+    landscape: orientation.value === "landscape",
+    margins: margins.map(value) as [number, number, number, number],
+    header: header.checked,
+    footer: footer.checked,
+  };
+}
+
 export const ZOOM_STEPS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4];
 
 /** Insert > Link (Ctrl+K) and the link's Edit…: the text and the address. */

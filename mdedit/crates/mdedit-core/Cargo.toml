@@ -17,7 +17,11 @@ similar.workspace = true
 unicode-width.workspace = true
 smol_str.workspace = true
 ts-rs.workspace = true
-# Added with export (milestone 8): ammonia 4.2.4, docx-rs 0.4.22, image 0.25.10.
+# Export (milestone 8, §10): the HTML sanitizer of exports, and the DOCX package (a ZIP archive).
+ammonia = "4.2.5"
+flate2 = "1.1"
+crc32fast = "1.5"
+base64 = "0.22"
 
 [dev-dependencies]
 # Test oracles (ARCHITECTURE §13.2): comrak, insta, proptest. Added when the first tests need them.

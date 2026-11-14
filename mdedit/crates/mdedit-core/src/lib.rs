@@ -129,11 +129,7 @@ pub struct Unmappable {
     pub chars: Vec<char>,
 }
 
-pub struct HtmlOptions {}
-pub struct RenderJob {}
-pub struct Rendered {}
-pub struct PageSetup {}
-pub trait ImageSource {}
+pub use export::html::{HtmlOptions, JobKind, RenderJob};
 
 // ---- The whole service surface of the core (§7.2) ------------------------
 
@@ -183,10 +179,12 @@ pub fn expected_tree(arena: &SliceArena, delta: &Delta) -> DocNode {
     guard::expected_tree(arena, delta)
 }
 
-pub fn export_html_body(_doc: &DocNode, _opts: &HtmlOptions) -> (String, Vec<RenderJob>) {
-    todo!("milestone 8: export")
+/// The document's export body and its render jobs (§10.1).
+pub fn export_html_body<'a>(doc: &'a DocNode, opts: &'a HtmlOptions<'a>) -> export::html::Body {
+    export::html::body(doc, opts)
 }
 
-pub fn export_docx(_doc: &DocNode, _rendered: &Rendered, _images: &dyn ImageSource, _page: &PageSetup) -> Vec<u8> {
-    todo!("milestone 8: export")
+/// The document as a DOCX package (§10.4).
+pub fn export_docx(doc: &DocNode, assets: &dyn export::docx::Assets, opts: &export::docx::Options) -> Vec<u8> {
+    export::docx::docx(doc, assets, opts)
 }

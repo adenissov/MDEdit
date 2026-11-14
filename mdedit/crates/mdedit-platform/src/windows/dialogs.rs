@@ -27,6 +27,7 @@ pub struct SaveAs<'a> {
     /// The filter selected first (zero-based).
     pub filter: usize,
     pub default_extension: &'a str,
+    /// The label and items of the dialog's one combo box (none when `encodings` is empty).
     pub encoding_label: &'a str,
     pub encodings: &'a [String],
     /// The encoding selected first (an index into `encodings`).
@@ -118,20 +119,24 @@ pub fn save_as(opts: &SaveAs) -> Result<Option<(PathBuf, usize)>, String> {
             let custom: IFileDialogCustomize = dialog.cast()?;
             const GROUP: u32 = 1;
             const COMBO: u32 = 2;
-            keep.push(wide(&enc_label));
-            custom.StartVisualGroup(GROUP, PCWSTR(keep.last().unwrap().as_ptr()))?;
-            custom.AddComboBox(COMBO)?;
-            for (i, e) in encodings.iter().enumerate() {
-                keep.push(wide(e));
-                custom.AddControlItem(COMBO, i as u32, PCWSTR(keep.last().unwrap().as_ptr()))?;
+            // The combo box (encodings for Save As, the images choice for an HTML export); none
+            // without items.
+            if !encodings.is_empty() {
+                keep.push(wide(&enc_label));
+                custom.StartVisualGroup(GROUP, PCWSTR(keep.last().unwrap().as_ptr()))?;
+                custom.AddComboBox(COMBO)?;
+                for (i, e) in encodings.iter().enumerate() {
+                    keep.push(wide(e));
+                    custom.AddControlItem(COMBO, i as u32, PCWSTR(keep.last().unwrap().as_ptr()))?;
+                }
+                custom.SetSelectedControlItem(COMBO, encoding as u32)?;
+                custom.EndVisualGroup()?;
             }
-            custom.SetSelectedControlItem(COMBO, encoding as u32)?;
-            custom.EndVisualGroup()?;
             if let Err(e) = base.Show(owner(owner_h)) {
                 return if cancelled(&e) { Ok(None) } else { Err(e) };
             }
             let path = path_of(&base.GetResult()?)?;
-            let chosen = custom.GetSelectedControlItem(COMBO).unwrap_or(encoding as u32) as usize;
+            let chosen = if encodings.is_empty() { 0 } else { custom.GetSelectedControlItem(COMBO).unwrap_or(encoding as u32) as usize };
             Ok(Some((path, chosen)))
         };
         run().map_err(|e| e.message())

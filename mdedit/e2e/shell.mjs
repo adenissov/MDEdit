@@ -178,6 +178,10 @@ async function prepare(app, id) {
   const inPm = (await app.eval("window.mdedit.controller.active")) === "pm";
   if (id === "file.open") return app.invoke("e2e_dialog_answer", { answer: { paths: [] } });
   if (id === "file.saveAs") return app.invoke("e2e_dialog_answer", { answer: { cancel: true } });
+  // Milestone 8: the export dialogs are answered "cancel"; Print is replaced by a stand-in, so the
+  // walk never shows the print dialog (the export suite, run8.mjs, prints for real).
+  if (/^file\.export/.test(id)) return app.invoke("e2e_dialog_answer", { answer: { cancel: true } });
+  if (id === "file.print") return app.eval("(() => { window.mdedit.shell.exporter.print = async () => { window.__printed = (window.__printed ?? 0) + 1; return true; }; return true; })()");
   if (id === "view.zoomReset") return keys(app, chord("Ctrl+="), 400);
   if (!inPm) return;
   if (id === "edit.cut") return select(app, "CUTME");
@@ -298,10 +302,8 @@ export async function keyboard(work, log, shots) {
         check(results, `shortcut ${k}: ${m.id}${effect ? ` (${effect})` : ""}`, ok === m.id, `ran ${ok}`);
       }
     }
-    // Print is not built (milestone 8): Ctrl+P runs nothing and opens no print dialog.
-    const n0 = await ran(app);
-    await keys(app, chord("Ctrl+P"), 400);
-    check(results, "shortcut Ctrl+P: nothing until milestone 8 (no browser print dialog)", (await ran(app)) === n0 && (await app.windows()).length === 1);
+    // Milestone 8: Ctrl+P is File > Print (checked above with the stand-in); no second window.
+    check(results, "shortcut Ctrl+P: File > Print ran (the stand-in), no other window", (await app.eval("window.__printed ?? 0")) >= 2 && (await app.windows()).length === 1, await app.eval("window.__printed ?? 0"));
 
     // The editors' own keys, shown in the menus: Ctrl+A, Ctrl+C / Ctrl+V, Ctrl+X, Ctrl+Shift+V, Tab / Shift+Tab.
     await settle(app);

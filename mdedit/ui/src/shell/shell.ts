@@ -28,7 +28,8 @@ import { schema } from "../pm/schema.ts";
 import { errorText, isCoreError, label, plain, t } from "../strings/index.ts";
 import { ask, dialogOpen } from "./dialog.ts";
 import { codeBlockDialog, dropDialog, imageDialog, tableDialog } from "./insertdialogs.ts";
-import { aboutDialog, linkDialog, settingsDialog, shortcutsDialog, ZOOM_STEPS } from "./dialogs.ts";
+import { aboutDialog, linkDialog, pageSetupDialog, settingsDialog, shortcutsDialog, ZOOM_STEPS } from "./dialogs.ts";
+import { Exporter } from "../app/export.ts";
 import { FindBar } from "./findbar.ts";
 import type { FindTarget, Query, Range } from "./findbar.ts";
 import { closeMenus, menuOpen, openMenu, setChromeZoom } from "./menu.ts";
@@ -66,6 +67,8 @@ export class Shell implements ShellApi {
   readonly toolbar: Toolbar;
   readonly status: StatusBar;
   readonly findbar: FindBar;
+  /** Export and print (§10). */
+  readonly exporter: Exporter;
   /** The commands run, in order: end-to-end builds only (review F12). */
   readonly ran: string[] = [];
   private refreshQueued = false;
@@ -84,6 +87,7 @@ export class Shell implements ShellApi {
     private readonly parts: ShellParts,
   ) {
     this.settings = info.settings;
+    this.exporter = new Exporter(editor, core, editor.bars, () => this.settings.pageSetup);
     this.menubar = new MenuBar(parts.menubar, MENUS, (m) => this.itemsFor(m));
     this.toolbar = new Toolbar(parts.toolbar, this, (id) => void this.run(id));
     this.status = new StatusBar(parts.status);
@@ -254,6 +258,20 @@ export class Shell implements ShellApi {
   async settingsDialog(): Promise<void> {
     const r = await settingsDialog(this.settings);
     if (r) await this.setSettings(r);
+  }
+
+  async exportAs(format: "html" | "pdf" | "docx"): Promise<void> {
+    await this.exporter.exportAs(format);
+  }
+
+  async print(): Promise<void> {
+    await this.exporter.print();
+  }
+
+  /** File > Page Setup (EX-2, EX-4): stored in the settings, used by PDF, print and DOCX. */
+  async pageSetupDialog(): Promise<void> {
+    const r = await pageSetupDialog(this.settings.pageSetup);
+    if (r) await this.setSettings({ pageSetup: r });
   }
 
   shortcutsDialog(): Promise<void> {

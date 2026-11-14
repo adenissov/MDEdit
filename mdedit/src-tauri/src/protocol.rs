@@ -61,19 +61,10 @@ pub fn handle(app: &AppHandle, label: &str, request: &Request<Vec<u8>>) -> Respo
             let Ok((dir, allowed)) = slot.with(|s| (s.path.as_ref().and_then(|p| p.parent()).map(Path::to_path_buf), remote_allowed(app, s))) else {
                 return status(StatusCode::NOT_FOUND);
             };
-            let path = match images::resolve(&src, dir.as_deref()) {
-                Source::Local(p) => {
-                    #[cfg(windows)]
-                    if mdedit_platform::windows::is_remote_drive(&p) && !images::same_drive(&p, dir.as_deref()) && !allowed {
-                        return status(StatusCode::FORBIDDEN);
-                    }
-                    p
-                }
-                Source::Network(p) if images::same_share(&p, dir.as_deref()) || allowed => p,
-                Source::Network(_) | Source::Refused => return status(StatusCode::FORBIDDEN),
-                Source::NoBase => return status(StatusCode::NOT_FOUND),
-            };
-            serve_file(&path)
+            match local_path(&src, dir.as_deref(), allowed) {
+                Ok(path) => serve_file(&path),
+                Err(code) => status(code),
+            }
         }
         "/remote" => {
             let Some(url) = query(request, "u") else { return status(StatusCode::BAD_REQUEST) };
@@ -104,8 +95,60 @@ pub fn handle(app: &AppHandle, label: &str, request: &Request<Vec<u8>>) -> Respo
     }
 }
 
+/// The file a local image source names, by the rules of `/local`: 403 for refused sources and for
+/// network locations not allowed, 404 for a relative source without a document folder.
+pub fn local_path(src: &str, dir: Option<&Path>, allowed: bool) -> Result<PathBuf, StatusCode> {
+    match images::resolve(src, dir) {
+        Source::Local(p) => {
+            #[cfg(windows)]
+            if mdedit_platform::windows::is_remote_drive(&p) && !images::same_drive(&p, dir) && !allowed {
+                return Err(StatusCode::FORBIDDEN);
+            }
+            Ok(p)
+        }
+        Source::Network(p) if images::same_share(&p, dir) || allowed => Ok(p),
+        Source::Network(_) | Source::Refused => Err(StatusCode::FORBIDDEN),
+        Source::NoBase => Err(StatusCode::NOT_FOUND),
+    }
+}
+
+/// An image of the document for an export (§10): local files by the protocol's rules, remote images
+/// only when allowed (IMG-6), from the session's cache or fetched (and kept). `None` when the image
+/// cannot be shown, exactly where the view shows its placeholder.
+pub fn load_image(slot: &crate::session::Slot, src: &str, dir: Option<&Path>, allowed: bool) -> Option<(&'static str, Arc<Vec<u8>>, Option<PathBuf>)> {
+    let s = src.trim();
+    let lower = s.to_ascii_lowercase();
+    if lower.starts_with("http://") || lower.starts_with("https://") {
+        if !allowed || s.chars().any(char::is_control) {
+            return None;
+        }
+        if let Ok(Some((ct, bytes))) = slot.with(|x| x.images.remote.get(s).cloned()) {
+            let _ = ct;
+            return images::sniff(&bytes).map(|c| (c, bytes, None));
+        }
+        let (ct, bytes) = fetch(s)?;
+        let bytes = Arc::new(bytes);
+        let _ = slot.with(|x| x.images.remote.insert(s.to_string(), (ct.to_string(), bytes.clone())));
+        return Some((ct, bytes, None));
+    }
+    // Other schemes (and `data:`) are not shown by the view either.
+    let scheme = s.find(':').map(|i| &s[..i]).filter(|p| p.len() > 1 && p.chars().all(|c| c.is_ascii_alphanumeric() || "+.-".contains(c)));
+    if scheme.is_some() && !lower.starts_with("file:") {
+        return None;
+    }
+    let path = local_path(s, dir, allowed).ok()?;
+    let file = std::fs::File::open(&path).ok()?;
+    let meta = file.metadata().ok()?;
+    if !meta.is_file() || meta.len() > images::MAX_LOCAL_BYTES {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    file.take(images::MAX_LOCAL_BYTES).read_to_end(&mut bytes).ok()?;
+    images::sniff(&bytes).map(|ct| (ct, Arc::new(bytes), Some(path)))
+}
+
 /// "Load remote images" for this document, or the setting "Always load remote images" (IMG-6).
-fn remote_allowed(app: &AppHandle, s: &crate::session::DocSession) -> bool {
+pub fn remote_allowed(app: &AppHandle, s: &crate::session::DocSession) -> bool {
     s.images.allow_remote || app.state::<AppState>().settings.lock().ok().and_then(|st| st.get("alwaysLoadRemote").and_then(serde_json::Value::as_bool)).unwrap_or(false)
 }
 

@@ -7,6 +7,7 @@
   import { TauriCore } from "./ipc-tauri";
   import { Shell } from "./shell/shell";
   import { errorText, plain, t } from "./strings/index";
+  import { sanitize } from "./render/sanitize";
 
   let menubar: HTMLElement;
   let toolbar: HTMLElement;
@@ -34,7 +35,11 @@
         if (info.file.lossy) editor.bars.show("lossy", t("bar.lossy", { name: info.file.name, encoding: info.file.encoding }));
         await files.applyRestored(info);
         // For the end-to-end tests only (an e2e build; review F12); holds no capability the page does not have.
-        if (import.meta.env.VITE_MDEDIT_E2E === "1") (window as unknown as { mdedit: AppEditor }).mdedit = editor;
+        if (import.meta.env.VITE_MDEDIT_E2E === "1") {
+          (window as unknown as { mdedit: AppEditor }).mdedit = editor;
+          // Milestone 8: the view's sanitizer, so the tests compare it with the export's.
+          (window as unknown as { mdeditSanitize: (h: string) => string }).mdeditSanitize = sanitize;
+        }
         await c.windowReady();
         await files.recoveryDialog(info.recoveryOffers);
       } catch (e) {

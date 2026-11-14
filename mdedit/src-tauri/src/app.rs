@@ -1,6 +1,6 @@
 //! Application set-up (§7.6, §12.3): single instance, command line, windows, the close sequence.
 
-use crate::commands::{doc, files, images, settings as settings_cmd, shell};
+use crate::commands::{doc, export, files, images, settings as settings_cmd, shell};
 use crate::docwin::{self, Opening};
 use crate::files::{recovery, watch};
 use crate::session::Sessions;
@@ -183,7 +183,11 @@ macro_rules! commands {
             images::image_save_pasted,
             images::image_paste_clipboard,
             images::images_allow_remote,
-            images::link_open_file
+            images::link_open_file,
+            export::export_dialog,
+            export::export_prepare,
+            export::export_finish,
+            export::print_run
             $(, $extra)*
         ]
     };

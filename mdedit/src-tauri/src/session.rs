@@ -70,6 +70,10 @@ pub struct DocSession {
     /// names a file, review F5 of milestone 5), the "Load remote images" permission (IMG-6) and the
     /// remote images fetched so far.
     pub images: crate::images::SessionImages,
+    /// The file the last export dialog chose, named by a token (§10).
+    pub export_target: Option<crate::commands::export::ExportTarget>,
+    /// An export between `export_prepare` and `export_finish`.
+    pub export: Option<crate::commands::export::Prepared>,
 }
 
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
@@ -106,6 +110,8 @@ impl DocSession {
             save_targets: 0,
             checkpoint_floor: 0,
             images: Default::default(),
+            export_target: None,
+            export: None,
         }
     }
 

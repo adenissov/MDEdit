@@ -1,3 +1,56 @@
+// Tauri's build step, and the style sheets of HTML exports (ARCHITECTURE §10.2): KaTeX's style sheet
+// with its WOFF2 fonts embedded as `data:` URLs (the other font formats dropped), so an exported file
+// with formulas needs nothing beside it.
+
+use std::path::Path;
+
+fn base64(bytes: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let b = [chunk[0], *chunk.get(1).unwrap_or(&0), *chunk.get(2).unwrap_or(&0)];
+        let n = ((b[0] as u32) << 16) | ((b[1] as u32) << 8) | b[2] as u32;
+        for i in 0..4 {
+            if i <= chunk.len() {
+                out.push(T[((n >> (18 - 6 * i)) & 63) as usize] as char);
+            } else {
+                out.push('=');
+            }
+        }
+    }
+    out
+}
+
+fn katex_css() {
+    let dist = Path::new("../ui/node_modules/katex/dist");
+    let css_path = dist.join("katex.min.css");
+    println!("cargo:rerun-if-changed={}", css_path.display());
+    let out = Path::new(&std::env::var("OUT_DIR").expect("OUT_DIR")).join("katex-embedded.css");
+    let Ok(css) = std::fs::read_to_string(&css_path) else {
+        // Without the frontend's packages (a core-only checkout) exports have no formula fonts.
+        std::fs::write(&out, "").expect("OUT_DIR is writable");
+        return;
+    };
+    let mut result = String::with_capacity(css.len() + 400_000);
+    let mut rest = css.as_str();
+    // Each `src:url(fonts/X.woff2) format("woff2"),url(…woff) …,url(…ttf) …` becomes one data URL.
+    while let Some(i) = rest.find("src:url(fonts/") {
+        result.push_str(&rest[..i]);
+        let after = &rest[i + "src:url(fonts/".len()..];
+        let name_end = after.find(')').expect("a closing parenthesis");
+        let name = &after[..name_end];
+        let decl_end = after.find(['}', ';']).unwrap_or(after.len());
+        let font = dist.join("fonts").join(name);
+        println!("cargo:rerun-if-changed={}", font.display());
+        let bytes = std::fs::read(&font).expect("a KaTeX font");
+        result.push_str(&format!("src:url(data:font/woff2;base64,{}) format(\"woff2\")", base64(&bytes)));
+        rest = &after[decl_end..];
+    }
+    result.push_str(rest);
+    std::fs::write(&out, result).expect("OUT_DIR is writable");
+}
+
 fn main() {
+    katex_css();
     tauri_build::build()
 }
