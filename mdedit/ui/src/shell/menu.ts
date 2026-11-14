@@ -42,6 +42,12 @@ type Popup = { el: HTMLElement; close: (how: "cancel" | "chosen" | "other", rest
 
 const stack: Popup[] = [];
 
+/** Where the pointer last was (screen pixels). A menu that opens under a pointer that has not moved
+ *  must not select the item under it (Chromium sends the page a mouse event when content appears
+ *  under the pointer). */
+const pointer = { x: NaN, y: NaN };
+document.addEventListener("pointermove", (e) => ((pointer.x = e.screenX), (pointer.y = e.screenY)), true);
+
 /** The CSS zoom of the chrome (1 / the document's zoom factor); set by the shell. */
 let chromeZoom = 1;
 export function setChromeZoom(z: number): void {
@@ -82,6 +88,8 @@ export function openMenu(anchor: HTMLElement, items: MenuItem[], o: MenuOptions 
   if (o.name) menu.setAttribute("aria-label", o.name);
   type Entry = { el: HTMLElement; key: string | null; text: string; activate: () => void; sub: boolean };
   const entries: Entry[] = [];
+  const openedAt = { ...pointer };
+  const moved = (e: MouseEvent) => e.screenX !== openedAt.x || e.screenY !== openedAt.y;
   for (const item of items) {
     if ("separator" in item) {
       const s = document.createElement("div");
@@ -142,7 +150,8 @@ export function openMenu(anchor: HTMLElement, items: MenuItem[], o: MenuOptions 
     el.onclick = activate;
     // Keep the editor's selection: a click in the menu must not move it.
     el.onmousedown = (e) => e.preventDefault();
-    el.onmouseenter = () => {
+    el.onmouseenter = (e) => {
+      if (!moved(e)) return;
       el.focus();
       while (stack.length > level + 1) stack[stack.length - 1].close("other");
       if (sub && !item.disabled) activate();

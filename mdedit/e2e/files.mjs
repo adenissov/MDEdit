@@ -125,11 +125,13 @@ async function typeAtWord(app, word, n, text) {
 /** Real clicks: the element `anchor`, then each menu item by its text, in order. */
 async function menuPick(app, anchor, texts) {
   await (await app.browser.$(anchor)).click();
+  const bare = (s) => s.trim().replace(/…$/, "");
   for (const text of texts) {
     await sleep(150);
-    const items = await app.browser.$$(".menu [role=menuitem]");
+    // Milestone 6: an item holds a check mark, its text and its shortcut or sub-menu arrow.
+    const items = await app.browser.$$(".menu [role^=menuitem] .text");
     let hit = null;
-    for (const it of items) if ((await it.getText()).trim() === text) hit = it;
+    for (const it of items) if (bare(await it.getText()) === bare(text)) hit = it;
     if (!hit) throw new Error(`no menu item "${text}"`);
     await hit.click();
   }

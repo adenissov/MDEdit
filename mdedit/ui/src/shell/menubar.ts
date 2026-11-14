@@ -133,9 +133,10 @@ export class MenuBar {
 
   /**
    * The window's key handler (capture phase), before the editor: Alt / F10 alone on key-up toggle the
-   * menu bar; Alt+letter opens a menu. True when the key was the menu bar's.
+   * menu bar; Alt+letter opens a menu (unless `menus` is false: the key is the find bar's). True when
+   * the key was the menu bar's.
    */
-  onKey(e: KeyboardEvent): boolean {
+  onKey(e: KeyboardEvent, menus = true): boolean {
     if (e.type === "keydown") {
       if (e.key === "Alt") {
         this.altDown = true;
@@ -148,10 +149,12 @@ export class MenuBar {
         e.preventDefault();
         return true;
       }
-      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.length === 1) {
+      if (menus && e.altKey && !e.ctrlKey && !e.metaKey && e.key.length === 1) {
         const j = this.keys.indexOf(e.key.toLowerCase());
         if (j >= 0) {
           e.preventDefault();
+          // The menu opens at once (its items are ready in a microtask): this key must not reach it.
+          e.stopPropagation();
           this.altCombo = true;
           void this.open(j, true);
           return true;

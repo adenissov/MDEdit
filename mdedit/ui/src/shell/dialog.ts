@@ -133,7 +133,8 @@ function show(o: AskOptions): Promise<string> {
       const control = (e.target as HTMLElement | null)?.matches?.("input, select") ?? false;
       if (e.key !== "Enter" && e.key !== " " && !e.key.startsWith("Arrow") && !control) {
         e.preventDefault();
-        e.stopPropagation();
+        // Alt+letter may still be a field's access key (the form handles it).
+        if (!e.altKey) e.stopPropagation();
       }
     }
     document.addEventListener("keydown", onKey, true);

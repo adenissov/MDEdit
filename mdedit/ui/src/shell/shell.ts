@@ -20,7 +20,7 @@ import type { FileOps } from "../app/files.ts";
 import type { SessionInfo, TauriCore } from "../ipc-tauri.ts";
 import { showMatches } from "../pm/find.ts";
 import { schema } from "../pm/schema.ts";
-import { errorText, plain, t } from "../strings/index.ts";
+import { errorText, label, plain, t } from "../strings/index.ts";
 import { dialogOpen } from "./dialog.ts";
 import { aboutDialog, linkDialog, settingsDialog, shortcutsDialog, ZOOM_STEPS } from "./dialogs.ts";
 import { FindBar } from "./findbar.ts";
@@ -86,7 +86,8 @@ export class Shell implements ShellApi {
     window.addEventListener("wheel", (e) => this.onWheel(e), { capture: true, passive: false });
     document.addEventListener("contextmenu", (e) => this.onContextMenu(e), true);
     const me = getCurrentWebviewWindow();
-    void me.listen<{ id: string }>("command", (e) => void this.run(e.payload.id));
+    // A chosen item of the native context menu: it acts on what was under the pointer.
+    void me.listen<{ id: string }>("command", (e) => void this.run(e.payload.id, true));
     void me.listen<{ settings: UiSettings }>("settings-changed", (e) => this.applySettings(e.payload.settings));
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => this.applyTheme());
     this.applySettings(this.settings);
@@ -265,9 +266,11 @@ export class Shell implements ShellApi {
   // ---- running commands -------------------------------------------------------------
 
   /** Runs a registry command (menus, toolbar, keys, context menu). Disabled commands do nothing. */
-  async run(id: string): Promise<void> {
+  async run(id: string, fromContextMenu = false): Promise<void> {
     const c = COMMANDS.get(id);
-    if (!c || this.editor.busy || !isEnabled(c, this)) return;
+    if (!c || this.editor.busy) return;
+    if (!fromContextMenu) this.target = this.caretTarget();
+    if (!isEnabled(c, this)) return;
     this.ran.push(id);
     try {
       await c.run(this);
@@ -339,7 +342,27 @@ export class Shell implements ShellApi {
   }
 
   async itemsFor(menu: Menu): Promise<MenuItem[]> {
+    this.target = this.caretTarget();
     return this.entries(menu.items);
+  }
+
+  /**
+   * Every command of the menus with the access keys that reach it (menu, sub-menu, item) and its
+   * shortcuts: the Keyboard Shortcuts dialog's data, and the end-to-end walk of UI-7.
+   */
+  keyboardMap(): { id: string; path: string[]; keys: string[]; native: boolean; later: number | null }[] {
+    const out: { id: string; path: string[]; keys: string[]; native: boolean; later: number | null }[] = [];
+    const walk = (items: MenuEntry[], path: string[]) => {
+      for (const e of items) {
+        if (e === "-") continue;
+        if (typeof e === "string") {
+          const c = command(e);
+          out.push({ id: e, path: [...path, label(c.label).key ?? ""], keys: c.keys ?? [], native: !!c.native, later: c.later ?? null });
+        } else if ("submenu" in e) walk(e.items, [...path, label(e.label).key ?? ""]);
+      }
+    };
+    for (const m of MENUS) walk(m.items, [label(m.label).key ?? ""]);
+    return out;
   }
 
   private eolMenu(anchor: HTMLElement): void {
@@ -350,7 +373,8 @@ export class Shell implements ShellApi {
 
   private onKey(e: KeyboardEvent): void {
     if (e.isComposing || dialogOpen()) return;
-    if (this.menubar.onKey(e)) return;
+    // In the find bar, Alt+letter is the bar's own access key first (Alt+E is Replace there).
+    if (this.menubar.onKey(e, !this.findbar.ownsKey(e))) return;
     if (e.type !== "keydown" || menuOpen()) return;
     const key = e.key;
     const ctrl = e.ctrlKey || e.metaKey;
@@ -426,6 +450,28 @@ export class Shell implements ShellApi {
     return { id, label: t(c.label), kind: c.kind ?? "command", enabled: isEnabled(c, this), checked: isActive(c, this) };
   }
 
+  /** The table cell, the link and the top-level alert at a position of the formatted view. */
+  private targetAt(pos: number): Target {
+    const doc = this.editor.controller.pm!.doc;
+    const target: Target = {};
+    const $pos = doc.resolve(Math.max(0, Math.min(pos, doc.content.size)));
+    const link = linkAt(doc, $pos.pos);
+    if (link) target.link = { from: link.from, to: link.to, href: link.mark.attrs.href };
+    for (let d = $pos.depth; d > 0; d--) {
+      if ($pos.node(d).type === nodes.table) {
+        target.table = { pos: $pos.before(d), row: $pos.index(d) + 1, col: d + 1 <= $pos.depth ? $pos.index(d + 1) + 1 : 1 };
+        break;
+      }
+    }
+    if ($pos.depth >= 1 && $pos.node(1).type === nodes.alert) target.alert = $pos.before(1);
+    return target;
+  }
+
+  /** The target of a command from the menu bar, the toolbar or a key: what is at the caret. */
+  private caretTarget(): Target {
+    return this.view === "pm" && this.editor.controller.pm ? this.targetAt(this.editor.controller.pm.selection.from) : {};
+  }
+
   /** What the menu offers at this point, after WebView2's spelling items and Cut / Copy / Paste. */
   contextItems(e: { clientX: number; clientY: number; target: EventTarget | null }): SpecItem[] {
     const el = e.target as HTMLElement | null;
@@ -439,20 +485,12 @@ export class Shell implements ShellApi {
     const doc = v.state.doc;
     const $pos = doc.resolve(hit.pos);
     const sep = (): SpecItem => ({ id: "", label: "", kind: "separator" });
-    const link = linkAt(doc, hit.pos);
-    if (link) {
-      this.target.link = { from: link.from, to: link.to, href: link.mark.attrs.href };
-      items.push(sep(), this.item("link.edit"), this.item("link.open"), this.item("link.remove"));
-    }
+    this.target = this.targetAt(hit.pos);
+    if (this.target.link) items.push(sep(), this.item("link.edit"), this.item("link.open"), this.item("link.remove"));
     const atom = hit.inside >= 0 ? doc.nodeAt(hit.inside) : null;
     if (atom?.type === nodes.image || $pos.nodeAfter?.type === nodes.image) items.push(sep(), this.item("image.properties"));
-    for (let d = $pos.depth; d > 0; d--) {
-      const n = $pos.node(d);
-      if (n.type === nodes.table) {
-        const row = $pos.index(d) + 1;
-        const col = d + 1 <= $pos.depth ? $pos.index(d + 1) + 1 : 1;
-        this.target.table = { pos: $pos.before(d), row, col };
-        items.push(
+    if (this.target.table) {
+      items.push(
           sep(),
           this.item("table.rowAbove"),
           this.item("table.rowBelow"),
@@ -465,11 +503,8 @@ export class Shell implements ShellApi {
           sep(),
           this.item("table.delete"),
         );
-        break;
-      }
     }
-    if ($pos.depth >= 1 && $pos.node(1).type === nodes.alert) {
-      this.target.alert = $pos.before(1);
+    if (this.target.alert !== undefined) {
       items.push(sep(), { id: "menu.alert", label: t("menu.alert.type"), kind: "submenu", children: ["note", "tip", "important", "warning", "caution"].map((k) => this.item(`alert.${k}`)) });
     }
     return items;

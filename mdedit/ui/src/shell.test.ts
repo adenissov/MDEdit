@@ -45,6 +45,13 @@ describe("menus (UI-1, UI-7)", () => {
     for (const [k, v] of Object.entries(strings)) expect(typeof v === "string" && v.length > 0, k).toBe(true);
   });
 
+  it("give the context menu's items access keys that clash neither with each other nor with WebView2's Cut, Copy, Paste", () => {
+    const ids = ["edit.pastePlain", "link.edit", "link.open", "link.remove", "image.properties", "table.rowAbove", "table.rowBelow", "table.colLeft", "table.colRight", "table.deleteRow", "table.deleteCol", "table.delete"];
+    const keys = [...ids.map((id) => label(COMMANDS.get(id)!.label).key), label("menu.table.align").key, label("menu.alert.type").key];
+    expect(keys.every((k) => k !== null)).toBe(true);
+    expect(new Set([...keys, "t", "c", "p"]).size, String(keys)).toBe(keys.length + 3);
+  });
+
   it("show shortcuts that do not collide", () => {
     const seen = new Map<string, string>();
     for (const c of COMMANDS.values()) {

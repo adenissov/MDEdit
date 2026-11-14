@@ -100,6 +100,8 @@ export class App {
   }
 
   async close() {
+    if (this.closed) return;
+    this.closed = true;
     try {
       await this.browser.deleteSession();
     } catch {}

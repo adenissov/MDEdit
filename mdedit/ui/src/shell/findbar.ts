@@ -127,6 +127,13 @@ export class FindBar {
     return b;
   }
 
+  /** Alt+letter inside the bar that names one of its own buttons. */
+  ownsKey(e: KeyboardEvent): boolean {
+    if (!this.isOpen || !e.altKey || e.ctrlKey || e.key.length !== 1 || !this.el.contains(e.target as Node)) return false;
+    const k = e.key.toLowerCase();
+    return [...this.el.querySelectorAll<HTMLButtonElement>("button")].some((b) => !b.closest("[hidden]") && (b.dataset.key === k || (b.dataset.action && label(b.dataset.action).key === k)));
+  }
+
   get isOpen(): boolean {
     return !this.el.hidden;
   }
