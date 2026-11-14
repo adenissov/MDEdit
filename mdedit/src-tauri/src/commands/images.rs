@@ -219,14 +219,18 @@ pub fn e2e_drop(window: WebviewWindow, paths: Vec<String>, x: f64, y: f64) -> Cm
     Ok(())
 }
 
-/// Ctrl+click on a relative link to a Markdown or text file (§9.3): opened in a window of its own.
-/// The link is resolved against the document's folder; anything else is refused.
+/// Ctrl+click on a link to a Markdown or text file (§9.3): opened in a window of its own. Accepted
+/// forms (review F14): a path relative to the document's folder, an absolute local path or a
+/// `file:///` URL (a click is the user's own gesture, as in a browser), and a path on the share the
+/// document itself is on. Other network locations, device paths and other schemes are refused.
 #[tauri::command]
 pub async fn link_open_file(window: WebviewWindow, href: String) -> CmdResult<()> {
     let path = with_session(&window, move |s| {
         let dir = s.path.as_ref().and_then(|p| p.parent()).map(Path::to_path_buf);
         match images::resolve(&href, dir.as_deref()) {
             images::Source::Local(p) if crate::app::is_document(&p) && p.is_file() => Ok(p),
+            // A document on a share opens its own relative links there (review F14); other shares are refused.
+            images::Source::Network(p) if images::same_share(&p, dir.as_deref()) && crate::app::is_document(&p) && p.is_file() => Ok(p),
             images::Source::NoBase => Err(CmdError::new("needs-path", json!({}))),
             _ => Err(CmdError::new("not-document", json!({"href": href}))),
         }

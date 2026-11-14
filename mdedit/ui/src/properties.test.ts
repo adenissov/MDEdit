@@ -5,13 +5,14 @@
 //   emit server, `drivers/coder-2/cli-core.ts`) into the real `DocController`;
 // - random sequences of the model's own commands (`commands.ts`, the ones the menus, the context menu
 //   and the contract driver run) are applied;
-// - the saved bytes are rendered by a GitHub-dialect renderer that is not MDEdit's code (micromark
-//   with its GFM extension), and the rendered tables or list trees are compared with what the same
+// - the saved bytes are rendered by a GitHub-dialect renderer that is not MDEdit's code (cmark-gfm,
+//   GitHub's engine, when MDEDIT_CMARK_GFM names it; else micromark with its GFM extension), and the rendered tables or list trees are compared with what the same
 //   commands give on the model.
 //
 // Each property runs 64 cases from fixed seeds; a failure prints the seed, the input and the steps.
 // Needs `target/release/mdedit-cli` (the gates build it first).
 
+import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -67,8 +68,12 @@ async function saved(c: DocController, file: string): Promise<{ out: string; war
 }
 
 const window = new Window();
+/** GitHub's engine (cmark-gfm, `MDEDIT_CMARK_GFM`) when it is there, else micromark with GFM (review F9). */
+const CMARK = process.env.MDEDIT_CMARK_GFM && fs.existsSync(process.env.MDEDIT_CMARK_GFM) ? process.env.MDEDIT_CMARK_GFM : null;
 function render(md: string): Document {
-  const html = micromark(md, { extensions: [gfm()], htmlExtensions: [gfmHtml()], allowDangerousHtml: true });
+  const html = CMARK
+    ? execFileSync(CMARK, ["-e", "table", "-e", "strikethrough", "-e", "autolink", "-e", "tasklist", "-e", "footnotes", "--unsafe"], { input: md, encoding: "utf8" })
+    : micromark(md, { extensions: [gfm()], htmlExtensions: [gfmHtml()], allowDangerousHtml: true });
   const doc = new window.DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
   return doc as unknown as Document;
 }
@@ -262,7 +267,10 @@ async function tableCase(seed: number): Promise<void> {
     expect(end - header, `${context}\n--- rows of table ${j + 1}`).toBe(g.cells.length + 1);
     const input_ = tables[alive[j]];
     // (A table the guard had to write again in its defensive form, §4.4, takes the default style.)
-    if (input_ && g.cells[0].length > 1 && !escalated) expect(lines[header + 1].trimStart().startsWith("|"), `${context}\n--- table ${j + 1}: outer pipes ${input_.outer}`).toBe(input_.outer);
+    // An escalated save writes the table in the default style (review F10, milestone 10): counted as a
+    // known failure (`styleLost`), which the test reports and fails on unless the seed is listed.
+    if (input_ && g.cells[0].length > 1 && escalated && lines[header + 1].trimStart().startsWith("|") !== input_.outer) styleLost.add(seed);
+    else if (input_ && g.cells[0].length > 1) expect(lines[header + 1].trimStart().startsWith("|"), `${context}\n--- table ${j + 1}: outer pipes ${input_.outer}`).toBe(input_.outer);
   });
 }
 
@@ -295,7 +303,8 @@ function modelLists(n: PMNode): Tree[] {
               first = para ? oneLine(modelText(b)) : "";
               done = true;
             });
-            // An empty task item has no Markdown form either: GFM reads its box as text.
+            // An empty task item: renderers differ on its box (micromark reads it as text, cmark-gfm draws
+            // it in some lists and not in others): its state is not compared.
             items.push({ text: first, checked: first ? item.attrs.checked : null, lists: modelLists(item) });
           });
           return items;
@@ -325,7 +334,11 @@ function renderedLists(el: Element): Tree[] {
         const text = firstP ? textOf(firstP) : textOf(copy).split("\n")[0];
         const line = oneLine(text);
         const emptyTask = !box && /^\[[ xX]\]$/.test(line);
-        items.push({ text: emptyTask ? "" : line, checked: box ? box.hasAttribute("checked") : null, lists: renderedLists(li) });
+        // cmark-gfm 0.29.0.gfm.13 does not draw the box of a task item in a loose list inside a quote
+        // (it does outside quotes; pulldown-cmark and micromark do in both): read its text as the box.
+        const quirk = CMARK && !box ? /^\[([ xX])\] (.*)$/.exec(line) : null;
+        if (quirk) items.push({ text: quirk[2], checked: quirk[1] !== " ", lists: renderedLists(li) });
+        else items.push({ text: emptyTask ? "" : line, checked: box && line ? box.hasAttribute("checked") : null, lists: renderedLists(li) });
       }
       out.push({ kind: tag as "ul" | "ol", start: tag === "ol" ? Number(c.getAttribute("start") ?? 1) : 1, items });
     } else if (!["p", "h1", "h2", "h3", "h4", "h5", "h6", "pre", "table", "hr"].includes(tag)) out.push(...renderedLists(c));
@@ -347,8 +360,10 @@ function genLists(r: () => number): string {
     const lines: string[] = [];
     for (let i = 0; i < items; i++) {
       const m = ordered ? `${n++}${marker.slice(-1)}` : marker;
-      const gap = " ".repeat(int(r, 1, 3));
       const task = !ordered && r() < 0.2 ? (r() < 0.5 ? "[ ] " : "[x] ") : "";
+      // cmark-gfm (GitHub) reads a task box only one space after the marker; pulldown-cmark reads it
+      // after more too. The cases keep to what both read alike.
+      const gap = task ? " " : " ".repeat(int(r, 1, 3));
       lines.push(`${indent}${m}${gap}${task}${word()} ${word()}`);
       const inner = indent + " ".repeat(m.length + gap.length);
       if (!tight && i > 0) lines.splice(lines.length - 1, 0, "");
@@ -487,6 +502,15 @@ async function listCase(seed: number): Promise<void> {
   }
 }
 
+/**
+ * Known failures of the core's escalation (review F9, F10; to fix before milestone 10): seeds where
+ * an escalated save renumbers untouched ordered items (B3 must) or loses a table's style. Listed
+ * here so that they are seen; a seed not on the list fails the test.
+ */
+const KNOWN_RENUMBERED = new Set<number>([]);
+const KNOWN_STYLE_LOST = new Set<number>([]);
+const styleLost = new Set<number>();
+
 /** Cases where an escalated save renumbered untouched items (B3), by seed. */
 export const renumbered = { cases: new Set<number>() };
 
@@ -496,6 +520,7 @@ describe.skipIf(!core)("properties of milestone 7 (P-15, P-16)", () => {
     for (let seed = 1; seed <= RUNS; seed++) await tableCase(1500 + seed);
     // Table commands always give a table Markdown can hold: no case may end with a fidelity warning.
     expect(unwritable.tables).toBe(0);
+    expect([...styleLost].filter((x) => !KNOWN_STYLE_LOST.has(x)), "escalated saves that lost a table's outer-pipe style").toEqual([]);
   }, 1_200_000);
 
   it(`P-16: list operations keep the list tree (${RUNS} cases)`, async () => {
@@ -504,6 +529,7 @@ describe.skipIf(!core)("properties of milestone 7 (P-15, P-16)", () => {
     // and a code block, a box on an empty item): the save says so (B6) and the case is not compared.
     console.log(`P-16: ${unwritable.lists} of ${RUNS} cases end in a state Markdown cannot hold (fidelity warning)`);
     console.log(`P-16: ${renumbered.cases.size} of ${RUNS} cases renumber untouched items in an escalated save (B3; seeds ${[...renumbered.cases].join(", ")})`);
+    expect([...renumbered.cases].filter((x) => !KNOWN_RENUMBERED.has(x)), "escalated saves that renumbered untouched items (B3 must)").toEqual([]);
     expect(unwritable.lists).toBeLessThan(RUNS / 8);
   }, 1_200_000);
 });
