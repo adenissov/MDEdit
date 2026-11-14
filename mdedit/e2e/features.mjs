@@ -1130,7 +1130,9 @@ export async function sequences(work, log) {
     await keys(app, ["Down"]);
     await app.type("After table");
     s = await saveNow(app, file);
-    check(results, "review F2: ArrowDown leaves a table from its last row; the text typed then is a paragraph, not a cell", /\| x +\| +\|\r\n\| -+ +\| -+ +\|\r\n\| +\| +\|\r\n\r\nAfter table/.test(s) && !/After table *\|/.test(s), s);
+    // The table stays two rows of two cells; the caret goes down a row, then out to the start of the
+    // text below (the list's first item, as in other editors), never into a new cell.
+    check(results, "review F2: ArrowDown moves down a row and out of the table from its last row; the text typed then is outside the table", /\| x +\| +\|\r\n\| -+ +\| -+ +\|\r\n\| +\| +\|\r\n\r\n- After tablea\r\n/.test(s) && !/After table *\|/.test(s), s);
     for (let i = 0; i < 4; i++) await keys(app, chord("Ctrl+Z"));
     // Typing rules: **x** converts; Backspace takes the conversion back (undoInputRule).
     await caretAfter(app, "Last paragraph.", true);
