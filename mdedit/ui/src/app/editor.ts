@@ -19,8 +19,13 @@ import type { TauriCore } from "../ipc-tauri.ts";
 
 export type Parts = { pmHost: HTMLElement; cmHost: HTMLElement; mode: HTMLElement; bar: HTMLElement };
 
-/** Where a position of the active view stands on screen: its offset from the scroller's top. */
-type Anchor = { pos: number; offset: number };
+/**
+ * Where a position of the active view stands on screen: its offset from the scroller's top. When the
+ * top of the viewport is inside a block without text (a source block, an HTML block, definitions),
+ * the anchor is that block, from `pos` to `end`, with the `fraction` of it scrolled out: block heights
+ * differ between the views, so the fraction is re-applied to the block's height in the other view.
+ */
+type Anchor = { pos: number; offset: number; end?: number; fraction?: number };
 
 const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 
@@ -65,6 +70,7 @@ export class AppEditor {
     if (this.controller.cm) this.createCmView();
     this.showActive();
     window.addEventListener("keydown", (e) => this.onKey(e), true);
+    for (const host of [parts.pmHost, parts.cmHost]) host.addEventListener("pointerdown", () => (this.touched = true));
     parts.mode.addEventListener("click", () => void this.toggle());
   }
 
@@ -108,6 +114,10 @@ export class AppEditor {
     document.documentElement.dataset.view = raw ? "raw" : "formatted";
   }
 
+  /** The user has clicked or typed into an editor at least once (prototype P4: before that, no
+   *  programmatic focus, or the open document is never spell-checked). */
+  private touched = false;
+
   private hasFocus(): boolean {
     const el = document.activeElement;
     return !!el && (this.parts.pmHost.contains(el) || this.parts.cmHost.contains(el));
@@ -116,8 +126,17 @@ export class AppEditor {
   // ---- keys -------------------------------------------------------------------
 
   private onKey(e: KeyboardEvent): void {
-    if (e.isComposing || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (e.isComposing) return;
     const key = e.key.toLowerCase();
+    // Browser keys that would reload, print or search the page (§9.4): Rust turns WebView2's browser
+    // accelerator keys off; this is the fallback (review F1). Find and print come with milestones 6 and 8.
+    const ctrl = e.ctrlKey || e.metaKey;
+    if (key === "f5" || (ctrl && !e.altKey && (key === "r" || key === "p" || key === "f"))) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    if (!ctrl || e.altKey) return;
     let action: (() => void) | null = null;
     if (key === "/" || e.code === "Slash") action = () => void this.toggle();
     else if (key === "s" && !e.shiftKey) action = () => void this.save();
@@ -149,9 +168,20 @@ export class AppEditor {
       const head = view.state.selection.head;
       const at = view.coordsAtPos(head);
       if (at.top >= box.top && at.bottom <= box.bottom) return { pos: head, offset: at.top - box.top };
+      // The first character at the top of the viewport: at the left edge of the text, or further right
+      // when the left edge is a quote's or alert's border, a list marker or a title (no text there).
       const left = view.dom.getBoundingClientRect().left + parseFloat(getComputedStyle(view.dom).paddingLeft) + 2;
-      const hit = view.posAtCoords({ left, top: box.top + 2 }) ?? view.posAtCoords({ left: box.left + box.width / 2, top: box.top + 8 });
-      const pos = hit?.pos ?? 0;
+      const xs = [left, left + 48, box.left + box.width / 2];
+      const hits = xs.map((x) => view.posAtCoords({ left: x, top: box.top + 2 })).filter((h) => h !== null);
+      const inText = hits.find((h) => view.state.doc.resolve(h.pos).parent.inlineContent);
+      const pos = (inText ?? hits[0])?.pos ?? 0;
+      const block = inText ? null : view.state.doc.resolve(pos).nodeAfter;
+      const dom = block?.isAtom ? (view.nodeDOM(pos) as HTMLElement | null) : null;
+      if (block && dom?.getBoundingClientRect) {
+        const r = dom.getBoundingClientRect();
+        const fraction = r.height > 0 ? Math.max(0, Math.min(1, (box.top - r.top) / r.height)) : 0;
+        return { pos, offset: 0, end: pos + block.nodeSize, fraction };
+      }
       return { pos, offset: view.coordsAtPos(pos).top - box.top };
     }
     const view = this.cmView!;
@@ -160,18 +190,38 @@ export class AppEditor {
     const at = view.coordsAtPos(head);
     if (at && at.top >= box.top && at.bottom <= box.bottom) return { pos: head, offset: at.top - box.top };
     const left = view.contentDOM.getBoundingClientRect().left + 34;
-    const pos = view.posAtCoords({ x: left, y: box.top + 2 }) ?? view.lineBlockAtHeight(box.top - view.documentTop).from;
+    let pos = view.posAtCoords({ x: left, y: box.top + 2 }) ?? view.lineBlockAtHeight(box.top - view.documentTop).from;
+    // A line of syntax only (a fence, a table's delimiter row, a blank line) has no position of its own
+    // in the formatted view: anchor at the first letter or digit at or below it instead.
+    const doc = view.state.doc;
+    for (let i = 0, at = pos; i < 6; i++) {
+      const line = doc.lineAt(at);
+      const m = /[\p{L}\p{N}]/u.exec(line.text.slice(at - line.from));
+      if (m) {
+        pos = at + m.index;
+        break;
+      }
+      if (line.number === doc.lines) break;
+      at = doc.line(line.number + 1).from;
+    }
     const top = view.coordsAtPos(pos)?.top ?? view.documentTop + view.lineBlockAt(pos).top;
     return { pos, offset: top - box.top };
   }
 
-  /** Scrolls the active view so that `pos` stands `offset` pixels below the top of the viewport. */
-  private async restore(pos: number, offset: number): Promise<void> {
+  /**
+   * Scrolls the active view so that `pos` stands `offset` pixels below the top of the viewport; with
+   * `end` and `fraction`, so that that fraction of the block from `pos` to `end` is above the top.
+   */
+  private async restore(pos: number, offset: number, end?: number, fraction?: number): Promise<void> {
     if (this.controller.active === "pm") {
       const view = this.pmView!;
       const scroller = this.parts.pmHost;
+      const y = () => {
+        const top = view.coordsAtPos(pos).top;
+        return end === undefined || fraction === undefined ? top : top + fraction * (view.coordsAtPos(end).top - top);
+      };
       for (let i = 0; i < 4; i++) {
-        const delta = view.coordsAtPos(pos).top - scroller.getBoundingClientRect().top - offset;
+        const delta = y() - scroller.getBoundingClientRect().top - offset;
         if (Math.abs(delta) < 1) break;
         scroller.scrollTop += delta;
         await frame();
@@ -182,6 +232,7 @@ export class AppEditor {
     view.requestMeasure();
     view.dispatch({ effects: rawModule!.scrollTo(pos, "start") });
     await frame();
+    const lineTop = (p: number) => view.documentTop + view.lineBlockAt(p).top;
     for (let i = 0; i < 4; i++) {
       const at = view.coordsAtPos(pos);
       if (!at) {
@@ -189,7 +240,8 @@ export class AppEditor {
         await frame();
         continue;
       }
-      const delta = at.top - view.scrollDOM.getBoundingClientRect().top - offset;
+      const y = end === undefined || fraction === undefined ? at.top : at.top + fraction * (lineTop(end) - lineTop(pos));
+      const delta = y - view.scrollDOM.getBoundingClientRect().top - offset;
       if (Math.abs(delta) < 1) break;
       view.scrollDOM.scrollTop += delta;
       await frame();
@@ -207,14 +259,16 @@ export class AppEditor {
       this.message(`The raw view could not be loaded: ${String((e as Error)?.message ?? e)}`);
       return;
     }
-    const focused = this.hasFocus();
+    // The new view takes the focus if the old one had it, or once the user has been in an editor
+    // (a toggle from the status-bar field would otherwise leave the focus on the field).
+    const focused = this.hasFocus() || this.touched;
     const from = this.controller.active;
     const a = this.anchor();
     // The old view takes no input while Rust works, so no keystroke is lost (V-5).
     if (from === "pm") this.pmView!.setProps({});
     else this.setRawEditable(false);
     try {
-      const r = await this.controller.toggleWith([a.pos]);
+      const r = await this.controller.toggleWith(a.end === undefined ? [a.pos] : [a.pos, a.end]);
       if (this.controller.active === "cm") {
         // The language follows the text: plain text when a paragraph is very long (§6.9).
         const plain = plainTextFor(this.controller.cm!.doc);
@@ -228,7 +282,8 @@ export class AppEditor {
       this.pmView?.setProps({});
       this.showActive();
       if (focused) (this.controller.active === "pm" ? this.pmView : this.cmView)?.focus();
-      await this.restore(r.anchors[0] ?? 0, a.offset);
+      await this.restore(r.anchors[0] ?? 0, a.offset, r.anchors[1], a.fraction);
+      if (from === "cm" && this.plain) this.message("This document has a very long paragraph: typing in the formatted view will be slow. Ctrl+/ returns to the raw view.");
       if (r.warnings.length > 0) this.message(`Some content cannot be written exactly as shown (${r.warnings.length} block${r.warnings.length > 1 ? "s" : ""}).`);
     } catch (e) {
       // All-or-nothing: the old view stays active (§5.1).

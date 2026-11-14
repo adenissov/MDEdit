@@ -161,4 +161,17 @@ describe("the selection across a toggle (§5.2)", () => {
     c.undo();
     expect(c.pm!.doc.textContent).toBe("onetwo");
   });
+
+  it("undoing a raw-view visit leaves the caret at the undone change (review F7)", async () => {
+    const { c } = setup();
+    selectPm(c, 1);
+    await c.toggle();
+    c.runRaw(replaceText("two", "TWO"));
+    await c.toggle();
+    selectPm(c, 2);
+    c.undo();
+    expect(c.pm!.doc.textContent).toBe("onetwo");
+    // "two" is the second paragraph (positions 6..9), not the caret before the visit (1).
+    expect(c.pm!.selection.head).toBe(6);
+  });
 });

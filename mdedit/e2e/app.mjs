@@ -3,22 +3,34 @@
 // WebDriver actions — trusted key and pointer events delivered into the webview, not OS input, so no
 // other window can receive them; state is read from the page with `execute`.
 //
-// Build the e2e executable first (target/e2e; the shipped target/release/mdedit.exe is untouched):
-//   cd mdedit && CARGO_TARGET_DIR=target/e2e node ui/scripts/tauri.mjs build --no-bundle --features e2e
+// Setup, once: `cargo install tauri-driver --locked` (or set MDEDIT_TAURI_DRIVER), `npm install` here.
+// Then: `node e2e/build.mjs` (the e2e executable, into mdedit/target/e2e) and `node e2e/run.mjs`.
 
 import { spawn, execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { remote } from "webdriverio";
 import { edgeDriver, tauriDriver } from "./drivers.mjs";
+import { EXE, ROOT } from "./paths.mjs";
 
-export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-export const EXE = process.env.MDEDIT_E2E_EXE ?? join(ROOT, "target", "e2e", "release", "mdedit.exe");
+export { EXE, ROOT };
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const KEY = { Enter: "", Backspace: "", Delete: "", Control: "", Shift: "", Home: "", End: "" };
+
+/** Removes a folder, retrying while WebView2 still holds files in it. */
+export async function removeDir(dir) {
+  for (let i = 0; i < 20; i++) {
+    await sleep(250);
+    try {
+      rmSync(dir, { recursive: true, force: true });
+      if (!existsSync(dir)) return true;
+    } catch {}
+  }
+  console.error(`could not remove ${dir}`);
+  return false;
+}
 
 /** A tauri-driver for one application session. */
 export class Driver {
@@ -46,10 +58,7 @@ export class Driver {
     try {
       execFileSync("taskkill", ["/PID", String(this.child.pid), "/T", "/F"], { stdio: "ignore" });
     } catch {}
-    await sleep(500);
-    try {
-      rmSync(this.data, { recursive: true, force: true });
-    } catch {}
+    await removeDir(this.data);
   }
 }
 
@@ -57,7 +66,9 @@ export class App {
   /** Starts the application on `file` (with `args`) in a WebDriver session. */
   static async launch(file, { args = [] } = {}) {
     if (!existsSync(EXE)) throw new Error(`build the e2e executable first: ${EXE}`);
-    const driver = await Driver.start([...args, file]);
+    const driver = await Driver.start([...args, file]).catch((e) => {
+      throw new Error(`tauri-driver did not start: ${e.message}`);
+    });
     let browser;
     try {
       browser = await remote({ hostname: "127.0.0.1", port: driver.port, logLevel: "error", capabilities: { "tauri:options": { application: EXE } } });

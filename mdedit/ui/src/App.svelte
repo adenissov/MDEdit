@@ -18,7 +18,7 @@
         const opened = await core.payload();
         const editor = await AppEditor.create(core, opened, { pmHost, cmHost, mode, bar });
         if (info.error) editor.message(`The file could not be opened: ${info.error}`);
-        if (info.rawReason === "large") editor.message("This file is larger than 2 MB and opened in raw view. Ctrl+/ switches to the formatted view.");
+        if (info.rawReason === "large") editor.message("This file is larger than 2 MB and opened in raw view. Ctrl+/ switches to the formatted view, but typing there will be slow.");
         // For the end-to-end tests and for diagnosis; holds no capability the page does not have.
         (window as unknown as { mdedit: AppEditor }).mdedit = editor;
       } catch (e) {

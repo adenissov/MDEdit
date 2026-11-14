@@ -5,6 +5,7 @@
   "type": "module",
   "description": "End-to-end tests of the MDEdit window (ARCHITECTURE §13.5): WebdriverIO over tauri-driver and Microsoft Edge WebDriver.",
   "scripts": {
+    "build": "node build.mjs",
     "test": "node run.mjs"
   },
   "devDependencies": {

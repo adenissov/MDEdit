@@ -11,7 +11,7 @@ import { EditorSelection, Text, Transaction as RawTransaction } from "@codemirro
 import type { Extension, EditorState as RawState, TransactionSpec } from "@codemirror/state";
 import { closeHistory, isHistoryTransaction, redo, undo, undoDepth } from "prosemirror-history";
 import { Fragment, Mark, Node as PMNode, Slice } from "prosemirror-model";
-import { EditorState } from "prosemirror-state";
+import { EditorState, Selection } from "prosemirror-state";
 import type { Command, Transaction } from "prosemirror-state";
 import { eolField, exceptionsOf, marksFor, sameEol } from "../cm/eol.ts";
 import type { Eol, EolState } from "../cm/eol.ts";
@@ -352,8 +352,15 @@ export class DocController {
     else if (prefix + suffix === old.childCount) to = from;
     const middle: PMNode[] = [];
     for (let j = prefix; j < next.childCount - suffix; j++) middle.push(next.child(j));
+    const changes = from !== to || middle.length > 0;
+    if (changes) {
+      // The history event remembers the selection before it: put the caret where the change starts,
+      // so undoing the visit leaves it at the undone change (review F7). Not an undo entry itself.
+      const caret = Selection.near(old.resolve(Math.min(from + 1, old.content.size)));
+      this.applyPm(this._pm!.tr.setSelection(caret).setMeta("addToHistory", false));
+    }
     const tr = this._pm!.tr.step(new BatchAttrStep(entries));
-    if (from !== to || middle.length > 0) tr.replace(from, to, new Slice(Fragment.from(middle), 0, 0));
+    if (changes) tr.replace(from, to, new Slice(Fragment.from(middle), 0, 0));
     if (old.attrs.eol !== eol) tr.setDocAttribute("eol", eol);
     this.applyPm(closeHistory(tr));
     this.afterCommand = false;
