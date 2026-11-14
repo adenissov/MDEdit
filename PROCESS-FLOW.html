@@ -1,0 +1,350 @@
+<title>MDEdit Build Process</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one centred column; each phase is a band holding a vertical flow of nodes; contests fork into two lanes and merge into a judge. */
+:root {
+  --bg: #f4f6f8; --panel: #ffffff; --ink: #18212b; --muted: #586474; --line: #b9c2cd; --rule: #dde2e8;
+  --opus: #0e6f66; --opus-bg: #e3f2ef; --fable: #9c4a17; --fable-bg: #f7eadf;
+  --you: #34468a; --you-bg: #e9edf9; --coord: #4a5563; --coord-bg: #eceff2;
+  --done: #2e7a35; --run: #a8700f; --pend: #6b7480;
+  --f-head: "IBM Plex Sans Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1318; --panel: #161d25; --ink: #e3e8ee; --muted: #98a4b2; --line: #3a4656; --rule: #263039;
+  --opus: #5cc6b8; --opus-bg: #0f2e2a; --fable: #e6a06c; --fable-bg: #352214;
+  --you: #a5b4f2; --you-bg: #1c2344; --coord: #b3bcc7; --coord-bg: #212a33;
+  --done: #6cc074; --run: #e0b04f; --pend: #8f99a5; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0e1318; --panel: #161d25; --ink: #e3e8ee; --muted: #98a4b2; --line: #3a4656; --rule: #263039;
+  --opus: #5cc6b8; --opus-bg: #0f2e2a; --fable: #e6a06c; --fable-bg: #352214;
+  --you: #a5b4f2; --you-bg: #1c2344; --coord: #b3bcc7; --coord-bg: #212a33;
+  --done: #6cc074; --run: #e0b04f; --pend: #8f99a5; color-scheme: dark; }
+
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; }
+.wrap { max-width: 920px; margin: 0 auto; display: grid; gap: 28px; }
+h1, h2, h3, h4 { font-family: var(--f-head); text-wrap: balance; margin: 0; line-height: 1.2; }
+h1 { font-size: 2.1rem; font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.45rem; font-weight: 700; }
+h3 { font-size: 1.15rem; font-weight: 600; }
+h4 { font-size: 1.02rem; font-weight: 600; }
+p { margin: 0; }
+code, .mono { font-family: var(--f-mono); font-size: 0.86em; }
+.lede { color: var(--muted); max-width: 68ch; margin-top: 8px; }
+.eyebrow { font: 600 0.72rem/1 var(--f-head); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+
+/* legend */
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-size: 0.85rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 14px; border-radius: 3px; border: 2px solid; display: inline-block; }
+
+/* chips */
+.chip { font: 500 0.72rem/1 var(--f-mono); padding: 4px 7px; border-radius: 4px; white-space: nowrap; border: 1px solid transparent; }
+.m-opus { color: var(--opus); background: var(--opus-bg); border-color: var(--opus); }
+.m-fable { color: var(--fable); background: var(--fable-bg); border-color: var(--fable); }
+.m-you { color: var(--you); background: var(--you-bg); border-color: var(--you); }
+.m-coord { color: var(--coord); background: var(--coord-bg); border-color: var(--coord); }
+.st { font: 600 0.68rem/1 var(--f-head); letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 7px; border-radius: 999px; border: 1px solid currentColor; }
+.st.done { color: var(--done); } .st.run { color: var(--run); } .st.pend { color: var(--pend); }
+
+/* phase band */
+.phase { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 22px clamp(14px, 3vw, 28px) 26px; display: grid; gap: 18px; }
+.phase > header { display: grid; gap: 4px; }
+.phase > header p { color: var(--muted); max-width: 70ch; }
+.between { display: flex; justify-content: center; }
+
+/* flow */
+.flow { display: grid; justify-items: center; }
+.node { width: min(100%, 560px); background: var(--panel); border: 2px solid var(--line); border-radius: 8px; padding: 12px 14px 13px; display: grid; gap: 7px; min-width: 0; }
+.node.opus { border-color: var(--opus); }
+.node.fable { border-color: var(--fable); }
+.node.coord { border-color: var(--coord); border-style: solid; }
+.node.you { border-color: var(--you); border-style: dashed; background: var(--you-bg); }
+.node.judge { box-shadow: 0 0 0 4px var(--bg), 0 0 0 5px var(--line); }
+.nh { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.nh h4 { margin-right: auto; }
+.sid { font: 600 0.75rem/1 var(--f-mono); color: var(--muted); }
+.node p { font-size: 0.92rem; }
+.out { font: 0.78rem/1.4 var(--f-mono); color: var(--muted); border-top: 1px dashed var(--rule); padding-top: 6px; overflow-wrap: anywhere; }
+.node ul { margin: 0; padding-left: 18px; font-size: 0.9rem; display: grid; gap: 2px; }
+
+.arrow { width: 2px; height: 30px; background: var(--line); position: relative; }
+.arrow::after { content: ""; position: absolute; bottom: -1px; left: -5px; border: 6px solid transparent; border-top: 8px solid var(--line); border-bottom: 0; }
+.arrow.long { height: 40px; }
+
+/* fork: two independent lanes */
+.fork { width: 100%; position: relative; padding-block: 22px; }
+.fork::before, .fork::after { content: ""; position: absolute; left: 25%; right: 25%; height: 22px; border: 2px solid var(--line); }
+.fork::before { top: 0; border-bottom: 0; border-radius: 8px 8px 0 0; }
+.fork::after { bottom: 0; border-top: 0; border-radius: 0 0 8px 8px; }
+.lanes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.lanes .node { width: 100%; }
+.wall { text-align: center; font: 600 0.7rem/1 var(--f-head); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.fork-cap { position: absolute; left: 50%; transform: translateX(-50%); bottom: -1px; width: 2px; height: 0; }
+
+/* tables */
+.tbl { overflow-x: auto; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; min-width: 640px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--rule); }
+th { font: 600 0.78rem/1.3 var(--f-head); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); background: var(--bg); }
+tr:last-child td { border-bottom: 0; }
+td.num { font-variant-numeric: tabular-nums; }
+
+.lessons { display: grid; gap: 14px; }
+.lesson { display: grid; grid-template-columns: 7.5rem 1fr; gap: 4px 16px; padding-block: 12px; border-top: 1px solid var(--rule); }
+.lesson:first-child { border-top: 0; }
+.lesson .tag { font: 600 0.72rem/1.5 var(--f-head); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.lesson p + p { margin-top: 6px; }
+.lesson .alt { color: var(--muted); }
+.lesson .alt b { color: var(--ink); font-weight: 600; }
+
+@media (max-width: 640px) {
+  h1 { font-size: 1.7rem; }
+  .lanes { grid-template-columns: 1fr; }
+  .fork::before, .fork::after { left: calc(50% - 1px); right: auto; width: 0; border-width: 0 0 0 2px; border-radius: 0; }
+  .lesson { grid-template-columns: 1fr; }
+}
+</style>
+
+<div class="wrap">
+
+<header style="display:grid;gap:10px">
+  <div class="eyebrow">MDEdit · Windows Markdown editor in Rust · 2026-11-11 to 2026-11-12</div>
+  <h1>How MDEdit is being built</h1>
+  <p class="lede">The process from the first request to the core contest. Where design choices really differ (architecture, tests, the document core), two agents work independently under opposite stances and a third agent judges them. Elsewhere one agent does the work. The coordinator (the main Claude Code session) writes the briefs, launches the agents and commits. You make every product decision.</p>
+  <div class="legend" aria-label="Legend">
+    <span><i class="sw" style="border-color:var(--fable);background:var(--fable-bg)"></i>Fable 5.2 agent</span>
+    <span><i class="sw" style="border-color:var(--opus);background:var(--opus-bg)"></i>Opus 5.5 agent</span>
+    <span><i class="sw" style="border-color:var(--coord);background:var(--coord-bg)"></i>Coordinator</span>
+    <span><i class="sw" style="border-color:var(--you);background:var(--you-bg);border-style:dashed"></i>Your decision</span>
+    <span><i class="sw" style="border-color:var(--line);box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--line)"></i>Judge</span>
+    <span>Lane bracket = independent agents, neither sees the other</span>
+  </div>
+</header>
+
+<section aria-labelledby="glance">
+  <h2 id="glance" style="margin-bottom:12px">The three contests at a glance</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Contest</th><th>Competitors and stances</th><th>Judge</th><th>Blinding</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td><b>Architecture</b><br><span class="mono">2-architecture/</span></td>
+        <td>A: "Rust owns the document" <span class="chip m-fable">Fable 5.2</span><br>B: "the editor owns the document" <span class="chip m-fable">Fable 5.2</span></td>
+        <td><span class="chip m-fable">Fable 5.2</span> 7 weighted criteria, own experiments, web checks</td>
+        <td>Same brief; no sight of the other plan</td>
+        <td class="num">B wins 7.50 vs 5.85; grafts from A; 3 emitter defects and 1 parser trap fixed by the judge</td></tr>
+      <tr><td><b>Tests</b><br><span class="mono">3-tests/</span></td>
+        <td>Conformance (systematic) <span class="chip m-opus">Opus 5.5</span><br>Adversarial (hazard-driven) <span class="chip m-fable">Fable 5.2</span></td>
+        <td><span class="chip m-opus">Opus 5.5</span> validator plus comrak as reference parser; merges both</td>
+        <td>Authors read the contract and requirements, never the architecture</td>
+        <td class="num">250 + 250 cases merged into 386; 26 questions for you</td></tr>
+      <tr><td><b>Core code</b><br><span class="mono">contest/coder-1, -2</span></td>
+        <td>Coder 1: "simplest design that passes" <span class="chip m-opus">Opus 5.5 xhigh</span><br>Coder 2: "defensive, guard-first" <span class="chip m-fable">Fable 5.2 high</span></td>
+        <td><span class="chip m-opus">Opus 5.5 high</span> neutral runner, 82 hidden cases, fuzzing, speed, code review</td>
+        <td>Separate git worktrees; 20% of cases hidden; no access to the test authors' sets or judgement</td>
+        <td class="num">Tie 8.50 vs 8.48; coder 2 chosen (hidden must 193/193 vs 192/193, better base); 3 ports from coder 1; 3 runner generator defects found</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============ PHASE 1 ============ -->
+<section class="phase" aria-labelledby="p1">
+  <header><span class="eyebrow">Phase 1 · one author, many question rounds</span><h2 id="p1">Requirements</h2>
+    <p>No contest. Requirements are your decisions; the coordinator's job is to ask the right questions and to review the draft against technical facts and common practice.</p></header>
+  <div class="flow">
+    <div class="node you"><div class="nh"><span class="sid">1.0</span><h4>Product request</h4><span class="chip m-you">You</span></div>
+      <p>A Rust desktop Markdown editor for Windows: WYSIWYG by default, raw view on Ctrl+/, full Markdown, open and save .md and .txt. Private use first.</p></div>
+    <div class="arrow"></div>
+    <div class="node coord"><div class="nh"><span class="sid">1.1</span><h4>Draft and three question rounds</h4><span class="chip m-fable">Fable 5.2</span></div>
+      <p>Coordinator drafts the specification and asks multiple-choice questions.</p>
+      <div class="out">REQUIREMENTS.md v0.1 · commit 890fb3b</div></div>
+    <div class="arrow"></div>
+    <div class="node you"><div class="nh"><span class="sid">1.2</span><h4>Interview 1 answers</h4><span class="chip m-you">You</span></div>
+      <p>Written answers to the open questions.</p><div class="out">1-requirements/Interview1.txt</div></div>
+    <div class="arrow"></div>
+    <div class="node coord"><div class="nh"><span class="sid">1.3</span><h4>Technical review and common-practice review</h4><span class="chip m-fable">Fable 5.2</span></div>
+      <ul><li>v0.2: answers applied; review corrects several requirements; rejected and postponed features recorded.</li>
+      <li>v0.3: working name MDEdit, line-ending rule, HTML-based commands (underline, sub/superscript, image width).</li></ul></div>
+    <div class="arrow"></div>
+    <div class="node you"><div class="nh"><span class="sid">1.4</span><h4>Interview 2 and UI choice</h4><span class="chip m-you">You</span></div>
+      <p>GitHub patterns over WordPad ones; menu bar plus one compact toolbar instead of a ribbon; alerts, math blocks, GitHub shortcuts, crash recovery.</p>
+      <div class="out">REQUIREMENTS.md v0.4 · commit ed7eae4</div></div>
+  </div>
+</section>
+
+<div class="between"><div class="arrow long"></div></div>
+
+<!-- ============ PHASE 2 ============ -->
+<section class="phase" aria-labelledby="p2">
+  <header><span class="eyebrow">Phase 2 · contest</span><h2 id="p2">Architecture</h2>
+    <p>Two architects write complete plans under opposite ownership models. The brief forces each to keep its stance even where it hurts and to name the weakness. A judge compares them and writes the final architecture.</p></header>
+  <div class="flow">
+    <div class="node coord"><div class="nh"><span class="sid">2.0</span><h4>Architecture brief and judge brief</h4><span class="chip m-fable">Fable 5.2</span></div>
+      <p>Binding: every requirement ID, the two guiding rules, the stance. Required sections include risks and rejected alternatives (the other ownership model, a text-only "live preview", a pure-Rust UI).</p>
+      <div class="out">2-architecture/BRIEF.md · JUDGE-BRIEF.md</div></div>
+    <div class="arrow"></div>
+    <div class="fork"><div class="wall">Independent, parallel</div><div class="lanes">
+      <div class="node fable"><div class="nh"><span class="sid">2.1</span><h4>Architect A</h4><span class="chip m-fable">Fable 5.2</span></div>
+        <p><b>"Rust owns the document."</b> ProseMirror is a projection, synced per keystroke batch; one undo history in Rust.</p><div class="out">plan-A.md</div></div>
+      <div class="node fable"><div class="nh"><span class="sid">2.2</span><h4>Architect B</h4><span class="chip m-fable">Fable 5.2</span></div>
+        <p><b>"The editor owns the document."</b> Rust keeps immutable parse generations and serializes; nothing crosses IPC per keystroke.</p><div class="out">plan-B.md</div></div>
+    </div></div>
+    <div class="arrow"></div>
+    <div class="node fable judge"><div class="nh"><span class="sid">2.3</span><h4>Architecture judge</h4><span class="chip m-fable">Fable 5.2</span></div>
+      <ul><li>18 contradictions resolved, each with evidence (web checks or own experiments JE-1, JE-2).</li>
+      <li>Round-trip attack cases, coverage audit, weighted scores: <b>A 5.85, B 7.50</b>.</li>
+      <li>B is the base; grafts taken from A; 3 emitter defects and 1 parser trap that both plans missed are fixed.</li>
+      <li>Interrupted once by the usage limit (HTTP 429) and relaunched after the reset.</li></ul>
+      <div class="out">JUDGEMENT.md · ARCHITECTURE.md · commit 33c6c4f</div></div>
+    <div class="arrow"></div>
+    <div class="node coord"><div class="nh"><span class="sid">2.4</span><h4>Toolchain update</h4><span class="chip m-coord">Coordinator</span></div>
+      <p>The judge found that Tauri 2.12.5 needs Rust 1.90; the installed 1.84.1 was updated.</p></div>
+  </div>
+</section>
+
+<div class="between"><div class="arrow long"></div></div>
+
+<!-- ============ PHASE 3 ============ -->
+<section class="phase" aria-labelledby="p3">
+  <header><span class="eyebrow">Phase 3 · contest</span><h2 id="p3">Tests</h2>
+    <p>Tests are written before any code, by authors who never read the architecture, so they test behaviour and not one design. Two authors with opposite styles; a judge validates, merges and turns every disagreement into a question for you.</p></header>
+  <div class="flow">
+    <div class="node coord"><div class="nh"><span class="sid">3.0</span><h4>Test contract v1.0 and test brief</h4><span class="chip m-coord">Coordinator</span></div>
+      <p>Binding behaviour rules (B-rules), the case format, step operations and checks with <code>must</code> / <code>should</code> strength.</p>
+      <div class="out">3-tests/TEST-CONTRACT.md · BRIEF.md · JUDGE-BRIEF.md</div></div>
+    <div class="arrow"></div>
+    <div class="fork"><div class="wall">Independent, parallel</div><div class="lanes">
+      <div class="node opus"><div class="nh"><span class="sid">3.1</span><h4>Conformance set</h4><span class="chip m-opus">Opus 5.5</span></div>
+        <p>Systematic: every construct and command, spec examples, the defaults one by one.</p><div class="out">250 cases · 14 properties</div></div>
+      <div class="node fable"><div class="nh"><span class="sid">3.2</span><h4>Adversarial set</h4><span class="chip m-fable">Fable 5.2</span></div>
+        <p>Hazards: text that turns into syntax, lazy lines, accidental front matter, odd encodings, undo across views.</p><div class="out">250 cases · 14 properties</div></div>
+    </div></div>
+    <div class="arrow"></div>
+    <div class="node opus judge"><div class="nh"><span class="sid">3.3</span><h4>Test judge</h4><span class="chip m-opus">Opus 5.5</span></div>
+      <ul><li>Own validator; every reference checked against comrak, a second Markdown parser used only as an oracle.</li>
+      <li>Fixed 3 wrong targets, 38 too-strict and 24 can-never-fail checks, 1 invalid input.</li>
+      <li>Merged into <b>386 cases, 17 properties</b> (713 must, 204 should); 116 conformance cases absorbed as duplicates.</li>
+      <li>26 specification questions, each with a recommendation.</li></ul>
+      <div class="out">3-tests/suite/ · TEST-JUDGEMENT.md · commit 439c997</div></div>
+    <div class="arrow"></div>
+    <div class="node you"><div class="nh"><span class="sid">3.4</span><h4>Interview 3</h4><span class="chip m-you">You</span></div>
+      <p>"Accept all recommendations" for the 26 questions.</p><div class="out">1-requirements/Interview3.txt</div></div>
+  </div>
+</section>
+
+<div class="between"><div class="arrow long"></div></div>
+
+<!-- ============ PHASE 4 ============ -->
+<section class="phase" aria-labelledby="p4">
+  <header><span class="eyebrow">Phase 4 · single agents, then a contest for the core</span><h2 id="p4">Build</h2>
+    <p>Steps that only apply decisions or measure facts get one agent. The document core, where a design really can be done in different ways, is a contest judged mostly on cases the coders never see. The plan and the rules are in <code>PROCESS.md</code>.</p></header>
+  <div class="flow">
+    <div class="fork"><div class="wall">Parallel (independent work, not a contest)</div><div class="lanes">
+      <div class="node opus"><div class="nh"><span class="sid">Step 1</span><h4>Close the test phase</h4><span class="chip m-opus">Opus 5.5 high</span></div>
+        <p>The 26 answers applied: requirements v0.5, contract v1.2, 22 new cases (408). A second agent then aligned the architecture (66 fixes, 9 design changes).</p>
+        <div class="out">commits c88f578 · 57991db</div></div>
+      <div class="node opus"><div class="nh"><span class="sid">Step 3</span><h4>Measurement prototype</h4><span class="chip m-opus">Opus 5.5 high</span></div>
+        <p>Throwaway WebView2 window. Opening, raw view, CSP, Mermaid, start-up, size: pass. Typing in table-heavy 500 KB documents and spell check: adjust.</p>
+        <div class="out">4-prototype/RESULTS.md · commit 73b149b</div></div>
+    </div></div>
+    <div class="arrow"></div>
+    <div class="node opus"><div class="nh"><span class="sid">Step 2</span><h4>Skeleton and neutral test runner</h4><span class="chip m-opus">Opus 5.5 high</span></div>
+      <p>Empty Tauri app and Cargo workspace; a runner that evaluates every contract check against a driver speaking a JSON-lines protocol. Its self-tests caught 132 of 132 mutated outputs and found 21 cases a do-nothing editor passes.</p>
+      <div class="out">mdedit/ · commit f397775</div></div>
+    <div class="arrow"></div>
+    <div class="node coord"><div class="nh"><span class="sid">4.0</span><h4>Hold out cases, write the contest briefs</h4><span class="chip m-coord">Coordinator</span></div>
+      <p>82 cases (20%, stratified by area, fixed seed) moved to a git-ignored folder; 326 stay visible. Briefs for the coders (honest driver, read-only files, forbidden reading) and for the judge.</p>
+      <div class="out">3-tests/holdout/ · 5-contest/ · commits 13ae5e7 · 105c14f</div></div>
+    <div class="arrow"></div>
+    <div class="node you"><div class="nh"><span class="sid">Pause</span><h4>Usage check and go-ahead</h4><span class="chip m-you">You</span></div>
+      <p>The process stopped here so you could check the Fable 5.2 usage limit. Go-ahead given with the planned models.</p></div>
+    <div class="arrow"></div>
+    <div class="fork"><div class="wall">Independent, parallel · separate git worktrees</div><div class="lanes">
+      <div class="node opus"><div class="nh"><span class="sid">Step 4a</span><h4>Coder 1</h4><span class="chip m-opus">Opus 5.5 xhigh</span><span class="st done">done</span></div>
+        <p><b>"Simplest design that passes."</b> Regenerate changed blocks first; add splicing only where a test demands it. Ended with Tier B plus a line pass; no Tier A/R, position maps or rebase. Stopped once by the 5-hour limit and resumed.</p>
+        <div class="out">branch contest/coder-1 · 792f2f4</div></div>
+      <div class="node fable"><div class="nh"><span class="sid">Step 4b</span><h4>Coder 2</h4><span class="chip m-fable">Fable 5.2 high</span><span class="st done">done</span></div>
+        <p><b>"Defensive, guard-first."</b> The guard, the byte-tiling identity and the escalation levels first; optimise after. Ended with all tiers, the rebase and a sid-preserving view handover; 20 listed deviations. Stopped once by the 5-hour limit and resumed.</p>
+        <div class="out">branch contest/coder-2 · 60605a4</div></div>
+    </div></div>
+    <div class="arrow"></div>
+    <div class="node opus judge"><div class="nh"><span class="sid">Step 4c</span><h4>Contest judge</h4><span class="chip m-opus">Opus 5.5 high</span><span class="st done">done</span></div>
+      <ul><li>Integrity and driver honesty: no violations in either build; no evidence of cross-reading.</li>
+      <li>Visible must 631/631 both; hidden must coder 1 192/193, coder 2 193/193.</li>
+      <li>Totals <b>8.50 vs 8.48</b>, a tie; <b>coder 2 chosen</b> as the better base for later milestones, with a tested one-line fix to its escalation.</li>
+      <li>Confirmed 3 defects in the neutral runner's property generators; fixing them exposed real line-ending defects in both builds.</li></ul>
+      <div class="out">5-contest/JUDGEMENT.md · commit 1b30eef</div></div>
+    <div class="arrow"></div>
+    <div class="node you"><div class="nh"><span class="sid">4.1</span><h4>Choose the winner to merge</h4><span class="chip m-you">You</span><span class="st done">done</span></div>
+      <p>Coder 2 merged; the runner's generator fix approved; B7 tie rule set to "most expected" (CRLF if among the tied endings, else LF; contract v1.3). Winner takes all; pieces of the loser are ported one at a time, each with a test that shows its value.</p>
+      <div class="out">commits 5ce7a6f · 2473734 · 3490a99</div></div>
+    <div class="arrow"></div>
+    <div class="node opus"><div class="nh"><span class="sid">4.2</span><h4>Ports and fixes</h4><span class="chip m-opus">Opus 5.5 high</span><span class="st done">done</span></div>
+      <ul><li>Port 1: no whole-document escalation (whole-file rewrites 4 → 0 in the judge's fuzz).</li>
+      <li>Fixes D1 (lone CR joining the next LF) and D4 (Shift+Enter at the end of a wrapped line).</li>
+      <li>Port 2: spaces move out of mark edges; Port 3 in part: tree written straight into the reply (opening the tables document 348–617 → 213–264 ms).</li>
+      <li>Result: 409/409 cases, 0/828 must and 0/180 should failures; all properties pass.</li></ul>
+      <div class="out">commits 4aabd14 … 558d833</div></div>
+    <div class="arrow"></div>
+    <div class="node opus"><div class="nh"><span class="sid">Step 5</span><h4>Milestones 4–10</h4><span class="chip m-opus">Opus 5.5 high</span><span class="st pend">next</span></div>
+      <p>Raw view handover, files, shell, editing features, export, Windows integration, hardening. One agent plus a reviewer per milestone. A bug Opus fails to fix twice escalates to Fable 5.2.</p>
+      <div class="out">mdedit/ · ARCHITECTURE.md §16 "ends with" per milestone</div></div>
+  </div>
+</section>
+
+<section aria-labelledby="models">
+  <h2 id="models" style="margin-bottom:12px">Models by role</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Role</th><th>Model</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Requirements, architecture plans, architecture judge</td><td><span class="chip m-fable">Fable 5.2</span></td><td>The session ran on Fable 5.2 then; the open-ended design work benefits most from the strongest model. It used up the daily limit.</td></tr>
+      <tr><td>Test authors</td><td><span class="chip m-opus">Opus 5.5</span> + <span class="chip m-fable">Fable 5.2</span></td><td>Different models as well as different styles, to reduce shared blind spots.</td></tr>
+      <tr><td>Test judge, steps 1–3, contest judge, milestones</td><td><span class="chip m-opus">Opus 5.5</span></td><td>Checkable work with a test or a measurement to stop at; cheaper.</td></tr>
+      <tr><td>Core contest</td><td><span class="chip m-opus">Opus 5.5 xhigh</span> vs <span class="chip m-fable">Fable 5.2 high</span></td><td>The hardest code; the contest also compares the two models on the same brief.</td></tr>
+      <tr><td>Escalation</td><td><span class="chip m-fable">Fable 5.2</span></td><td>Only after two failed Opus attempts.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="phase" aria-labelledby="lessons">
+  <header><span class="eyebrow">For the retrospective</span><h2 id="lessons">Observations so far, and what could change</h2>
+    <p>Facts from the record, each with a possible change to the process. To be completed after the core contest is judged.</p></header>
+  <div class="lessons">
+    <div class="lesson"><div class="tag">Stances</div><div>
+      <p>Opposite stances gave really different work. The architecture plans disagreed on 18 points; the two test sets were complementary (the adversarial set found most hazards, the conformance set covered the full command matrix).</p>
+      <p class="alt"><b>Keep.</b> Assigning a binding stance is what makes two agents worth paying for.</p></div></div>
+    <div class="lesson"><div class="tag">Judges</div><div>
+      <p>Both judges found defects that neither competitor had: 3 emitter defects and a parser trap in architecture; 38 too-strict and 24 can-never-fail checks in tests. Their own experiments and the second parser carried most of the weight.</p>
+      <p class="alt"><b>Keep;</b> require every judge to run its own experiments, not only read.</p></div></div>
+    <div class="lesson"><div class="tag">Your time</div><div>
+      <p>The test judge turned 26 disagreements into questions with recommendations; you answered them in one line. Seven rule choices made later by the step 1 agent were not put to you before use.</p>
+      <p class="alt"><b>Change:</b> any agent that has to invent a rule lists it in a "decisions to confirm" file before the next step starts.</p></div></div>
+    <div class="lesson"><div class="tag">Tests of tests</div><div>
+      <p>The neutral runner with a do-nothing driver found 21 cases that pass without any edit, which the test judge had missed. Mutating expected outputs (132 of 132 caught) showed the checks can fail.</p>
+      <p class="alt"><b>Change:</b> build the runner before the test judge finishes, so the judge sees the do-nothing results.</p></div></div>
+    <div class="lesson"><div class="tag">Order</div><div>
+      <p>The prototype ran after the contract was fixed and found a conflict: it recommends deciding raw view by rendered size, while rule B19 and a test say "above 2 MiB". It also found the typing target missed on this laptop for table-heavy files.</p>
+      <p class="alt"><b>Change:</b> measure the platform risks before the test contract is frozen.</p></div></div>
+    <div class="lesson"><div class="tag">Usage limits</div><div>
+      <p>Fable 5.2 hit the daily limit during the architecture phase, and a judge was cut off by HTTP 429 and relaunched. The plan now pauses before every Fable step, and coders keep a committed report as they go.</p>
+      <p class="alt"><b>Keep</b> the pause point and incremental reports; consider running Fable only where it competes.</p></div></div>
+    <div class="lesson"><div class="tag">Overfitting</div><div>
+      <p>For the code contest, 20% of the cases are hidden so that a gap between visible and hidden pass rates shows fitting to the tests. Result: no fitting. Both builds passed 100% of visible must checks and 99.5% / 100% of hidden ones. The single hidden failure was a real rule gap (choosing a third list marker).</p>
+      <p class="alt"><b>Keep</b> the holdout; it is what made a 100% visible score believable.</p></div></div>
+    <div class="lesson"><div class="tag">Neutral runner</div><div>
+      <p>Both coders independently blamed the same three property failures on the runner's generators; the judge confirmed them and found a third defect. With the generators fixed, the properties exposed real line-ending defects in both builds that the bad generators had hidden.</p>
+      <p class="alt"><b>Change:</b> give the runner its own adversarial review (or a second author) before a contest relies on it.</p></div></div>
+    <div class="lesson"><div class="tag">Tie</div><div>
+      <p>The weighted totals came out 8.50 vs 8.48, so the rubric did not decide; the judge chose on fit with the next milestones. The simpler build was faster and kept damage local; the defensive build followed the architecture and had the parts later milestones need.</p>
+      <p class="alt"><b>Change:</b> add a weighted criterion for "base for the next milestones", since that is what decided.</p></div></div>
+    <div class="lesson"><div class="tag">Cost</div><div>
+      <p>A contest costs about 2.5–3 times a single build. It is used three times: architecture, tests and the core, and nowhere else. Both coders hit the 5-hour usage limit at the same moment, because they ran in parallel, and were resumed after the reset.</p>
+      <p class="alt"><b>Open:</b> both builds were nearly equal, so the core contest bought confidence and three ports rather than a much better build. Decide whether that justifies a future contest. If parallel coders exhaust the limit, consider running them one after the other.</p></div></div>
+  </div>
+</section>
+
+<p style="color:var(--muted);font-size:0.85rem">Sources: <span class="mono">PROCESS.md</span>, <span class="mono">2-architecture/JUDGEMENT.md</span>, <span class="mono">3-tests/TEST-JUDGEMENT.md</span>, <span class="mono">4-prototype/RESULTS.md</span>, the git log of the project. Status as of 2026-11-13.</p>
+</div>
