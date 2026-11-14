@@ -7,7 +7,7 @@
 // once, in `mdedit-core/src/guard/normalize.rs`.
 
 import { Schema } from "prosemirror-model";
-import type { NodeSpec, MarkSpec } from "prosemirror-model";
+import type { DOMOutputSpec, MarkSpec, Node as PMNode, NodeSpec } from "prosemirror-model";
 
 const sid = { sid: { default: null } };
 const atomBlock = (attrs: NodeSpec["attrs"]): NodeSpec => ({ group: "block", atom: true, selectable: true, attrs: { ...sid, ...attrs } });
@@ -81,6 +81,75 @@ const marks: Record<string, MarkSpec> = {
   strike: { attrs: { tildes: { default: null } } },
   code: { attrs: { ticks: { default: null } } },
 };
+
+// ---- rendering in the formatted view ------------------------------------------------------------
+//
+// GitHub's HTML (`github-markdown-css` styles it). Source blocks and inline atoms show their source
+// for now; their node views (KaTeX, Mermaid, sanitized HTML, the image protocol) come with
+// milestone 7. Nothing here takes part in `Node.eq` or the JSON, so the model is the same with or
+// without a DOM. No `href` and no `src` is written: links do not navigate and images load nothing
+// until the policies of §9 exist.
+
+type Out = DOMOutputSpec;
+const noSpell = { spellcheck: "false" };
+const source = (cls: string, text: (n: PMNode) => string) => (n: PMNode): Out => ["pre", { class: `md-source ${cls}`, ...noSpell, contenteditable: "false" }, text(n)];
+
+const render: Record<string, Pick<NodeSpec, "toDOM" | "parseDOM">> = {
+  paragraph: { toDOM: () => ["p", 0], parseDOM: [{ tag: "p" }] },
+  heading: {
+    toDOM: (n) => [`h${n.attrs.level}`, 0],
+    parseDOM: [1, 2, 3, 4, 5, 6].map((level) => ({ tag: `h${level}`, attrs: { level } })),
+  },
+  blockquote: { toDOM: () => ["blockquote", 0], parseDOM: [{ tag: "blockquote" }] },
+  alert: {
+    toDOM: (n) => {
+      const kind = String(n.attrs.kind);
+      return ["div", { class: `markdown-alert markdown-alert-${kind}` }, ["p", { class: "markdown-alert-title", contenteditable: "false" }, kind[0].toUpperCase() + kind.slice(1)], ["div", 0]];
+    },
+  },
+  bullet_list: { toDOM: () => ["ul", 0], parseDOM: [{ tag: "ul" }] },
+  ordered_list: { toDOM: (n) => ["ol", n.attrs.start === 1 ? {} : { start: n.attrs.start }, 0], parseDOM: [{ tag: "ol" }] },
+  list_item: {
+    toDOM: (n) =>
+      n.attrs.checked === null
+        ? ["li", 0]
+        : ["li", { class: "task-list-item" }, ["input", { type: "checkbox", class: "task-list-item-checkbox", contenteditable: "false", disabled: "", ...(n.attrs.checked ? { checked: "" } : {}) }], ["div", { class: "md-task-body" }, 0]],
+    parseDOM: [{ tag: "li" }],
+  },
+  code_block: { toDOM: () => ["pre", noSpell, ["code", 0]], parseDOM: [{ tag: "pre", preserveWhitespace: "full" }] },
+  math_block: { toDOM: source("md-math", (n) => `$$\n${n.attrs.tex}\n$$`) },
+  diagram: { toDOM: source("md-diagram", (n) => n.attrs.src) },
+  html_block: { toDOM: source("md-html", (n) => n.attrs.src) },
+  front_matter: { toDOM: source("md-front-matter", (n) => `---\n${n.attrs.src}\n${n.attrs.close}`) },
+  link_defs: { toDOM: source("md-link-defs", (n) => n.attrs.src) },
+  raw_block: { toDOM: source("md-raw", (n) => n.attrs.src) },
+  horizontal_rule: { toDOM: () => ["div", { class: "md-hr", contenteditable: "false" }, ["hr"]], parseDOM: [{ tag: "hr" }] },
+  footnote_def: { toDOM: (n) => ["div", { class: "md-footnote" }, ["span", { class: "md-footnote-label", contenteditable: "false" }, `[^${n.attrs.label}]`], ["div", 0]] },
+  table: { toDOM: () => ["table", ["tbody", 0]], parseDOM: [{ tag: "table" }] },
+  table_row: { toDOM: () => ["tr", 0], parseDOM: [{ tag: "tr" }] },
+  table_header: { toDOM: () => ["th", 0], parseDOM: [{ tag: "th" }] },
+  table_cell: { toDOM: () => ["td", 0], parseDOM: [{ tag: "td" }] },
+  softbreak: { toDOM: () => ["span", { class: "md-softbreak" }, " "] },
+  hard_break: { toDOM: () => ["br"], parseDOM: [{ tag: "br" }] },
+  image: { toDOM: (n) => ["span", { class: "md-image", title: n.attrs.src, contenteditable: "false" }, n.attrs.alt || n.attrs.src] },
+  math_inline: { toDOM: (n) => ["code", { class: "md-math-inline", ...noSpell, contenteditable: "false" }, `$${n.attrs.tex}$`] },
+  footnote_ref: { toDOM: (n) => ["sup", { class: "md-footnote-ref", contenteditable: "false" }, `[${n.attrs.label}]`] },
+  html_inline: { toDOM: (n) => ["code", { class: "md-html-inline", ...noSpell, contenteditable: "false" }, n.attrs.src] },
+};
+for (const [name, spec] of Object.entries(render)) Object.assign(nodes[name], spec);
+
+const renderMarks: Record<string, Pick<MarkSpec, "toDOM" | "parseDOM">> = {
+  link: { toDOM: (m) => ["a", { "data-href": m.attrs.href, title: m.attrs.title }], parseDOM: [{ tag: "a[href]", getAttrs: (d) => ({ href: (d as HTMLElement).getAttribute("href") }) }] },
+  html_span: { toDOM: (m) => ["span", { class: `md-html-span md-tag-${String(m.attrs.tag).replace(/[^a-z0-9]/gi, "")}` }] },
+  underline: { toDOM: () => ["u"], parseDOM: [{ tag: "u" }, { tag: "ins" }] },
+  sub: { toDOM: () => ["sub"], parseDOM: [{ tag: "sub" }] },
+  sup: { toDOM: () => ["sup"], parseDOM: [{ tag: "sup" }] },
+  strong: { toDOM: () => ["strong"], parseDOM: [{ tag: "strong" }, { tag: "b" }] },
+  em: { toDOM: () => ["em"], parseDOM: [{ tag: "em" }, { tag: "i" }] },
+  strike: { toDOM: () => ["del"], parseDOM: [{ tag: "del" }, { tag: "s" }] },
+  code: { toDOM: () => ["code", noSpell], parseDOM: [{ tag: "code" }] },
+};
+for (const [name, spec] of Object.entries(renderMarks)) Object.assign(marks[name], spec);
 
 export const schema = new Schema({ nodes, marks });
 

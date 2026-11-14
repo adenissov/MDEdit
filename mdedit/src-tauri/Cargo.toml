@@ -11,6 +11,11 @@ publish.workspace = true
 name = "mdedit"
 path = "src/main.rs"
 
+[features]
+# End-to-end test build (ARCHITECTURE §13.5): opens the WebView2 DevTools port named by
+# MDEDIT_CDP_PORT and lets MDEDIT_WEBVIEW_DATA choose the WebView2 data folder. Never shipped.
+e2e = []
+
 [build-dependencies]
 tauri-build.workspace = true
 
@@ -18,6 +23,7 @@ tauri-build.workspace = true
 tauri.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+encoding_rs.workspace = true
 mdedit-core = { path = "../crates/mdedit-core" }
 mdedit-platform = { path = "../crates/mdedit-platform" }
 # Later milestones (§7.1): tauri-plugin-single-instance 2.5.5, tauri-plugin-dialog 2.8.4,

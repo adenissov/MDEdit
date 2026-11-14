@@ -1,5 +1,8 @@
-// MDEdit webview entry (ARCHITECTURE §7.1). Skeleton only (milestone 0).
+// MDEdit webview entry (ARCHITECTURE §7.1).
 import { mount } from "svelte";
+import "github-markdown-css/github-markdown.css";
+import "./pm/formatted.css";
+import "./app/window.css";
 import App from "./App.svelte";
 
 const target = document.getElementById("app");

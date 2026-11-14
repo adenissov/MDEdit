@@ -17,10 +17,13 @@ export type RawCommand = (target: RawTarget) => boolean;
 /** The extensions of the raw view that do not need a DOM. */
 export const rawExtensions: Extension = [history(), eolExtension];
 
-/** A raw-view state for a text (lines joined by "\n") and its line endings. */
-export function createRawState(text: string, dominant: Eol, exceptions: EolExceptions): EditorState {
+/**
+ * A raw-view state for a text (lines joined by "\n") and its line endings. `extra` gives the
+ * extensions of an `EditorView` (keymap, language, theme); without a DOM there are none.
+ */
+export function createRawState(text: string, dominant: Eol, exceptions: EolExceptions, extra?: (doc: Text) => Extension): EditorState {
   const doc = Text.of(text.split("\n"));
-  return EditorState.create({ doc, extensions: [rawExtensions, eolField.init(() => ({ dominant, marks: marksFor(doc, exceptions) }))] });
+  return EditorState.create({ doc, extensions: [extra?.(doc) ?? [], rawExtensions, eolField.init(() => ({ dominant, marks: marksFor(doc, exceptions) }))] });
 }
 
 /** What Rust needs to rebuild the text: the lines, the dominant ending and the exceptions (§3.1). */

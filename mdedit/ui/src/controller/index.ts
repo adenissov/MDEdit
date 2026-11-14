@@ -8,7 +8,7 @@
 
 import { redo as cmRedo, undo as cmUndo } from "@codemirror/commands";
 import { EditorSelection, Text, Transaction as RawTransaction } from "@codemirror/state";
-import type { EditorState as RawState } from "@codemirror/state";
+import type { Extension, EditorState as RawState, TransactionSpec } from "@codemirror/state";
 import { closeHistory, isHistoryTransaction, redo, undo, undoDepth } from "prosemirror-history";
 import { Fragment, Mark, Node as PMNode, Slice } from "prosemirror-model";
 import { EditorState } from "prosemirror-state";
@@ -76,6 +76,8 @@ export class DocController {
   host?: ViewHost;
   /** Called when the dirty flag flips (§8.7). */
   onDirty?: (dirty: boolean) => void;
+  /** Extensions of the raw view's `EditorView`, for a document (none without a DOM). */
+  private readonly rawConfig?: (doc: Text) => Extension;
   /** The raw view as it stood right after the last handover (stale-cache test, §5.1). */
   private cmAtSync?: RawSaved;
   /** What was loaded: the view that is created later starts from it, so that its history sees
@@ -91,8 +93,9 @@ export class DocController {
   private savedCm?: RawSaved;
   private wasDirty = false;
 
-  constructor(core: Core, opened: Opened) {
+  constructor(core: Core, opened: Opened, options: { rawConfig?: (doc: Text) => Extension } = {}) {
     this.core = core;
+    this.rawConfig = options.rawConfig;
     this.loaded = opened;
     this.fileEol = opened.detected.eol;
     if (opened.doc) {
@@ -100,7 +103,7 @@ export class DocController {
       this.active = "pm";
       this.savedPm = this._pm.doc;
     } else {
-      this._cm = createRawState(opened.text ?? "", opened.dominant ?? this.fileEol, opened.exceptions ?? []);
+      this._cm = createRawState(opened.text ?? "", opened.dominant ?? this.fileEol, opened.exceptions ?? [], this.rawConfig);
       this.active = "cm";
       this.loadedCm = this.savedCm = this.rawNow(this._cm);
     }
@@ -202,6 +205,12 @@ export class DocController {
     this.checkDirty();
   }
 
+  /** A change of the raw view's configuration (language, theme): no edit, not in the history. */
+  updateRaw(spec: TransactionSpec): void {
+    if (!this._cm) return;
+    this.applyCm(this._cm.update({ ...spec, annotations: RawTransaction.addToHistory.of(false) }));
+  }
+
   /** Undo in the active view (B20). False when its history is empty. */
   undo(): boolean {
     this.afterCommand &&= this.active !== "pm";
@@ -262,7 +271,7 @@ export class DocController {
     if (!this._cm) {
       // The raw view starts from the loaded text (the root sid names it, §4.3).
       const o = await this.core.toText({ type: "$keep", sid: (this.loaded.doc as { attrs: { sid: number } }).attrs.sid });
-      this.cm = createRawState(o.text, o.dominant, o.exceptions);
+      this.cm = createRawState(o.text, o.dominant, o.exceptions, this.rawConfig);
     }
     const r = await this.core.toText(toDelta(pm.doc, this.baseline), probes);
     {

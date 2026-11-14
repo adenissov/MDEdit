@@ -14,3 +14,12 @@
 .ProseMirror {
   white-space: pre-wrap;
 }
+
+/* Source blocks and inline atoms show their source until their node views exist (milestone 7). */
+.markdown-body .md-source { font-size: 85%; opacity: 0.85; white-space: pre-wrap; }
+.markdown-body .md-front-matter { border-left: 3px solid var(--border, #d1d9e0); }
+.markdown-body .md-image { padding: 0 4px; border: 1px dashed var(--border, #d1d9e0); border-radius: 4px; font-size: 90%; }
+.markdown-body .md-footnote-label { font-size: 85%; opacity: 0.7; margin-right: 4px; }
+.markdown-body .md-task-body { display: inline-block; vertical-align: top; }
+.markdown-body .md-task-body > p { margin: 0; }
+.markdown-body a[data-href] { color: var(--fgColor-accent, #0969da); text-decoration: underline; }

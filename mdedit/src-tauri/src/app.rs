@@ -1,7 +1,82 @@
-//! Application set-up (§7.6).
+//! Application set-up (§7.6): command line, the document session, the window.
+
+use crate::commands::doc;
+use crate::session::{DocSession, Sessions};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+
+/// The command line of W-3: `<exe> [--raw] [<file>]`. The full form (several windows, the
+/// single-instance forwarding) is milestone 5.
+struct Args {
+    file: Option<PathBuf>,
+    raw: bool,
+}
+
+fn args() -> Args {
+    let mut out = Args { file: None, raw: false };
+    for a in std::env::args_os().skip(1) {
+        if a == "--raw" {
+            out.raw = true;
+        } else if out.file.is_none() && !a.to_string_lossy().starts_with("--") {
+            out.file = Some(PathBuf::from(a));
+        }
+    }
+    out
+}
+
+/// The WebView2 user-data folder (§2.1): `%LOCALAPPDATA%\MDEdit\WebView2`.
+fn data_dir() -> Option<PathBuf> {
+    if let Some(dir) = std::env::var_os("MDEDIT_WEBVIEW_DATA").filter(|_| cfg!(feature = "e2e")) {
+        return Some(PathBuf::from(dir));
+    }
+    std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("MDEdit").join("WebView2"))
+}
+
+/// Browser arguments: Tauri's defaults; in an `e2e` build also the DevTools port the end-to-end
+/// tests drive the window through (§13.5). Never in the shipped executable.
+fn browser_args() -> String {
+    #[allow(unused_mut)]
+    let mut args = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection".to_string();
+    #[cfg(feature = "e2e")]
+    if let Ok(port) = std::env::var("MDEDIT_CDP_PORT") {
+        args.push_str(&format!(" --remote-debugging-port={port} --disable-renderer-backgrounding --disable-backgrounding-occluded-windows"));
+    }
+    args
+}
 
 pub fn run() {
+    let args = args();
     tauri::Builder::default()
+        .manage(Sessions::default())
+        .invoke_handler(tauri::generate_handler![
+            doc::session_init,
+            doc::doc_payload,
+            doc::doc_to_text,
+            doc::text_to_doc,
+            doc::doc_save,
+            doc::session_set_dirty,
+            doc::window_ready,
+        ])
+        .setup(move |app| {
+            // The file is read and parsed before the window exists (§7.6 does it on a worker thread
+            // while WebView2 starts; milestone 5).
+            let session = DocSession::open(args.file.clone(), args.raw, encoding_rs::WINDOWS_1252);
+            let title = session.title();
+            let label = "doc-1".to_string();
+            app.state::<Sessions>().map.lock().expect("fresh lock").insert(label.clone(), Arc::new(Mutex::new(session)));
+            let mut builder = WebviewWindowBuilder::new(app, &label, WebviewUrl::App("index.html".into()))
+                .title(title)
+                .inner_size(1000.0, 700.0)
+                .visible(false)
+                .additional_browser_args(&browser_args())
+                .on_navigation(|url| url.host_str() == Some("tauri.localhost") || url.scheme() == "tauri" || url.host_str() == Some("localhost"));
+            if let Some(dir) = data_dir() {
+                builder = builder.data_directory(dir);
+            }
+            builder.build()?;
+            Ok(())
+        })
         .run(tauri::generate_context!())
         .expect("error while running MDEdit");
 }

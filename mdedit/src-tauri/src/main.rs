@@ -1,5 +1,5 @@
-// MDEdit application entry point (ARCHITECTURE §7.1, §7.6). Skeleton only (milestone 0):
-// one empty window that loads the Svelte shell.
+// MDEdit application entry point (ARCHITECTURE §7.1, §7.6): one document window with the formatted
+// and the raw view (milestone 4).
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
