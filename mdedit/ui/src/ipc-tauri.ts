@@ -160,9 +160,48 @@ export class TauriCore implements Core {
     return invoke("settings_set", { patch });
   }
 
-  /** The clipboard's text and HTML, for Edit > Paste from a menu (§6.7). */
-  clipboardRead(): Promise<{ text: string | null; html: string | null }> {
+  /** The clipboard's text and HTML, and whether it holds a bitmap, for Edit > Paste from a menu (§6.7). */
+  clipboardRead(): Promise<{ text: string | null; html: string | null; hasImage?: boolean }> {
     return invoke("clipboard_read");
+  }
+
+  /** Copy and cut (§6.7): Rust writes the copied blocks as Markdown and puts it on the clipboard with the HTML. */
+  clipboardWrite(html: string, delta: Delta): Promise<{ text: string }> {
+    return invoke("clipboard_write", { html, delta });
+  }
+
+  async parseFragment(text: string): Promise<object[]> {
+    return ((await invoke("parse_fragment", { text })) as { nodes: object[] }).nodes;
+  }
+
+  /** Insert > Image > Browse: a token for the chosen file (the page never names a file). */
+  imagePick(): Promise<{ token: string; name: string } | null> {
+    return invoke("image_pick");
+  }
+
+  /** A chosen or dropped image, linked where it is or copied into the images folder: the source to write. */
+  imageImport(token: string, mode: "link" | "copy"): Promise<{ src: string }> {
+    return invoke("image_import", { request: { token, mode } });
+  }
+
+  /** A pasted image's bytes, saved into the images folder (IMG-2). */
+  imageSavePasted(bytes: Uint8Array): Promise<{ src: string }> {
+    return invoke("image_save_pasted", bytes);
+  }
+
+  /** Edit > Paste of a bitmap on the clipboard (IMG-2); null when there is none. */
+  imagePasteClipboard(): Promise<{ src: string } | null> {
+    return invoke("image_paste_clipboard");
+  }
+
+  /** "Load remote images" for this document (IMG-6). */
+  imagesAllowRemote(): Promise<void> {
+    return invoke("images_allow_remote");
+  }
+
+  /** Ctrl+click on a relative link to a Markdown or text file (§9.3). */
+  linkOpenFile(href: string): Promise<void> {
+    return invoke("link_open_file", { href });
   }
 
   /** A link's Open: http, https and mailto only (§9.3). */

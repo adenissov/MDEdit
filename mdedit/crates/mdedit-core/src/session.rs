@@ -224,6 +224,15 @@ impl Session {
         }
     }
 
+    /// Copy as Markdown (§6.7): a document of copied blocks (a delta without `$keep`) written in this
+    /// document's style, with `\n` line endings and no final line ending. Nothing in the session
+    /// changes.
+    pub fn fragment_text(&mut self, delta: &Delta) -> String {
+        let emitted = self.emit(delta);
+        let text = emitted.text.replace("\r\n", "\n").replace('\r', "\n");
+        text.trim_end_matches('\n').to_string()
+    }
+
     /// The save decision (§4.3, §8.1), first half: emit, guard and encode. Nothing is written lossily
     /// without an answer; content that equals the original is written as the original bytes (B1). The
     /// session is not changed: a write that fails leaves it as it was.

@@ -176,3 +176,14 @@ pub async fn window_ready(window: WebviewWindow) -> CmdResult<()> {
     let _ = reloaded;
     Ok(())
 }
+
+/// Paste of plain text (§6.7): the text parsed as Markdown into nodes without sids.
+#[tauri::command]
+pub async fn parse_fragment(text: String) -> CmdResult<Value> {
+    if text.len() > 8 * 1024 * 1024 {
+        return Err("the pasted text is too long to convert".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || std::panic::catch_unwind(|| json!({"nodes": mdedit_core::parse_fragment(&text, &Default::default())})).map_err(|_| CmdError::new("core-failed", json!({}))))
+        .await
+        .map_err(CmdError::internal)?
+}

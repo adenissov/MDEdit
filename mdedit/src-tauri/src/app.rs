@@ -1,6 +1,6 @@
 //! Application set-up (§7.6, §12.3): single instance, command line, windows, the close sequence.
 
-use crate::commands::{doc, files, settings as settings_cmd, shell};
+use crate::commands::{doc, files, images, settings as settings_cmd, shell};
 use crate::docwin::{self, Opening};
 use crate::files::{recovery, watch};
 use crate::session::Sessions;
@@ -63,7 +63,7 @@ fn open_args(app: &AppHandle, args: Args) {
     }
 }
 
-fn is_document(path: &Path) -> bool {
+pub fn is_document(path: &Path) -> bool {
     let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     path.is_file() && matches!(ext.as_str(), "md" | "markdown" | "txt")
 }
@@ -109,19 +109,7 @@ fn on_window_event(window: &Window, event: &WindowEvent) {
             let (app, label) = (window.app_handle().clone(), window.label().to_string());
             std::thread::spawn(move || watch::check(&app, &label, None, false));
         }
-        // Markdown and text files dropped on the window open by the rule of §12.3 (W-4); other files
-        // (images) are milestone 7's.
-        WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => {
-            let (app, label) = (window.app_handle().clone(), window.label().to_string());
-            let paths: Vec<PathBuf> = paths.iter().filter(|p| is_document(p)).cloned().collect();
-            tauri::async_runtime::spawn(async move {
-                for path in paths {
-                    if let Ok(docwin::Target::This) = docwin::open(&app, Some(&label), Opening::File { path, raw: false }) {
-                        let _ = app.emit_to(EventTarget::webview_window(&label), "reload-page", ());
-                    }
-                }
-            });
-        }
+        WindowEvent::DragDrop(DragDropEvent::Drop { paths, position }) => dropped(window.app_handle(), window.label(), paths.clone(), position.x, position.y),
         // The session goes with its window. A copy left by a forced close stays for the next start.
         WindowEvent::Destroyed => {
             let app = window.app_handle();
@@ -137,6 +125,23 @@ fn on_window_event(window: &Window, event: &WindowEvent) {
         }
         _ => {}
     }
+}
+
+/// Files dropped on the window (§9.2, W-4): Markdown and text files open by the rule of §12.3;
+/// image files go to the page, which asks whether to link or copy them and inserts them where they
+/// were dropped.
+pub fn dropped(app: &AppHandle, label: &str, paths: Vec<PathBuf>, x: f64, y: f64) {
+    let (app, label) = (app.clone(), label.to_string());
+    let images: Vec<PathBuf> = paths.iter().filter(|p| !is_document(p) && crate::images::has_image_extension(p) && p.is_file()).cloned().collect();
+    let documents: Vec<PathBuf> = paths.into_iter().filter(|p| is_document(p)).collect();
+    crate::commands::images::images_dropped(&app, &label, images, x, y);
+    tauri::async_runtime::spawn(async move {
+        for path in documents {
+            if let Ok(docwin::Target::This) = docwin::open(&app, Some(&label), Opening::File { path, raw: false }) {
+                let _ = app.emit_to(EventTarget::webview_window(&label), "reload-page", ());
+            }
+        }
+    });
 }
 
 /// MDEdit's commands (§7.3). The end-to-end build adds its dialog answers; the shipped build does
@@ -169,7 +174,15 @@ macro_rules! commands {
             shell::clipboard_read,
             shell::open_external,
             shell::context_menu_spec,
-            settings_cmd::settings_set
+            settings_cmd::settings_set,
+            doc::parse_fragment,
+            shell::clipboard_write,
+            images::image_pick,
+            images::image_import,
+            images::image_save_pasted,
+            images::image_paste_clipboard,
+            images::images_allow_remote,
+            images::link_open_file
             $(, $extra)*
         ]
     };
@@ -179,7 +192,7 @@ type Handler = Box<dyn Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync>
 
 fn handlers() -> Handler {
     #[cfg(feature = "e2e")]
-    return Box::new(commands!(shell::e2e_dialog_answer, shell::e2e_context_menu));
+    return Box::new(commands!(shell::e2e_dialog_answer, shell::e2e_context_menu, shell::e2e_clipboard, images::e2e_drop));
     #[cfg(not(feature = "e2e"))]
     Box::new(commands!())
 }
@@ -209,6 +222,8 @@ pub fn run() {
         temporaries: Mutex::new(Default::default()),
         #[cfg(feature = "e2e")]
         dialog_answers: Mutex::new(Default::default()),
+        #[cfg(feature = "e2e")]
+        fake_clipboard: Mutex::new((std::env::var("MDEDIT_E2E_FAKE_CLIPBOARD").as_deref() == Ok("1")).then(|| serde_json::json!({}))),
     };
     let app = tauri::Builder::default()
         // First, as its documentation requires: a later launch hands its command line over and exits.
@@ -220,6 +235,12 @@ pub fn run() {
         .manage(Sessions::default())
         .manage(state)
         .invoke_handler(handlers())
+        // Images of the document (§9.1): `http://mdimg.localhost/…` on Windows. Answered off the main
+        // thread; a remote image may take up to 10 s.
+        .register_asynchronous_uri_scheme_protocol("mdimg", |ctx, request, responder| {
+            let (app, label) = (ctx.app_handle().clone(), ctx.webview_label().to_string());
+            std::thread::spawn(move || responder.respond(crate::protocol::handle(&app, &label, &request)));
+        })
         .setup(move |app| {
             crate::timing::mark("setup", "");
             // Copies of documents a crashed process left behind; the first window offers them.

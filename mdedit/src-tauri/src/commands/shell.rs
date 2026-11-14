@@ -74,17 +74,103 @@ pub fn e2e_dialog_answer(app: AppHandle, answer: Value) -> CmdResult<()> {
     Ok(())
 }
 
-/// Edit > Paste and Paste as Plain Text from a menu (§6.7): the clipboard's text and HTML. The page
-/// feeds them to the editor's own paste handling.
+/// End-to-end builds started with `MDEDIT_E2E_FAKE_CLIPBOARD=1`: the clipboard commands use a store
+/// of the application instead of the system clipboard, which is the user's (BRIEF §4). Always `None`
+/// in the shipped build.
+pub fn fake_clipboard(app: &AppHandle) -> Option<Value> {
+    #[cfg(feature = "e2e")]
+    return app.state::<AppState>().fake_clipboard.lock().ok().and_then(|c| c.clone());
+    #[cfg(not(feature = "e2e"))]
+    {
+        let _ = app;
+        None
+    }
+}
+
+/// Standard base64 (the fake clipboard's bitmap).
+pub fn base64_decode(s: &str) -> Option<Vec<u8>> {
+    let val = |c: u8| -> Option<u32> {
+        Some(match c {
+            b'A'..=b'Z' => c - b'A',
+            b'a'..=b'z' => c - b'a' + 26,
+            b'0'..=b'9' => c - b'0' + 52,
+            b'+' => 62,
+            b'/' => 63,
+            _ => return None,
+        } as u32)
+    };
+    let bytes: Vec<u8> = s.bytes().filter(|c| !c.is_ascii_whitespace() && *c != b'=').collect();
+    let mut out = Vec::with_capacity(bytes.len() * 3 / 4);
+    for chunk in bytes.chunks(4) {
+        let mut n = 0u32;
+        for (i, &c) in chunk.iter().enumerate() {
+            n |= val(c)? << (18 - 6 * i);
+        }
+        let take = match chunk.len() {
+            4 => 3,
+            3 => 2,
+            2 => 1,
+            _ => return None,
+        };
+        out.extend_from_slice(&n.to_be_bytes()[1..1 + take]);
+    }
+    Some(out)
+}
+
+/// Edit > Paste and Paste as Plain Text from a menu (§6.7): the clipboard's text and HTML, and
+/// whether it holds a bitmap. The page feeds them to the editor's own paste handling.
 #[tauri::command]
-pub async fn clipboard_read() -> CmdResult<Value> {
+pub async fn clipboard_read(app: AppHandle) -> CmdResult<Value> {
+    if let Some(fake) = fake_clipboard(&app) {
+        return Ok(json!({"text": fake.get("text"), "html": fake.get("html"), "hasImage": fake.get("dib").is_some()}));
+    }
     #[cfg(windows)]
     {
         let c = tauri::async_runtime::spawn_blocking(mdedit_platform::windows::clipboard::read).await.map_err(CmdError::internal)?.map_err(|e| CmdError::new("clipboard", json!({"detail": e})))?;
-        Ok(json!({"text": c.text, "html": c.html}))
+        Ok(json!({"text": c.text, "html": c.html, "hasImage": c.has_image}))
     }
     #[cfg(not(windows))]
-    Ok(json!({"text": null, "html": null}))
+    Ok(json!({"text": null, "html": null, "hasImage": false}))
+}
+
+/// Copy and cut in the formatted view (§6.7): `{html, delta}` — the editor's HTML of the selection and
+/// the selection as a document delta. Rust writes the delta as Markdown in the document's style and
+/// puts both on the clipboard, so a plain-text program receives Markdown. Line endings are CRLF.
+#[tauri::command]
+pub async fn clipboard_write(window: WebviewWindow, html: String, delta: Value) -> CmdResult<Value> {
+    let delta = mdedit_core::Delta::from_json(&delta)?;
+    let markdown = crate::commands::doc::with_session(&window, move |s| Ok(s.core.fragment_text(&delta))).await?;
+    let text = markdown.replace('\n', "\r\n");
+    #[cfg(feature = "e2e")]
+    if let Some(store) = window.state::<AppState>().fake_clipboard.lock().ok().as_mut().and_then(|c| c.as_mut()) {
+        *store = json!({"text": text, "html": html});
+        return Ok(json!({"text": markdown}));
+    }
+    #[cfg(windows)]
+    {
+        let t = text.clone();
+        tauri::async_runtime::spawn_blocking(move || mdedit_platform::windows::clipboard::write(&t, Some(&html)))
+            .await
+            .map_err(CmdError::internal)?
+            .map_err(|e| CmdError::new("clipboard", json!({"detail": e})))?;
+    }
+    #[cfg(not(windows))]
+    let _ = (html, text);
+    Ok(json!({"text": markdown}))
+}
+
+/// End-to-end builds only: the fake clipboard's content; with `set`, replaces it first
+/// (`{text?, html?, dib?: base64}`).
+#[cfg(feature = "e2e")]
+#[tauri::command]
+pub fn e2e_clipboard(app: AppHandle, set: Option<Value>) -> CmdResult<Value> {
+    let state = app.state::<AppState>();
+    let mut c = state.fake_clipboard.lock().map_err(|_| CmdError::internal("poisoned"))?;
+    let Some(store) = c.as_mut() else { return Err(CmdError::internal("the fake clipboard is off (MDEDIT_E2E_FAKE_CLIPBOARD)")) };
+    if let Some(v) = set {
+        *store = v;
+    }
+    Ok(store.clone())
 }
 
 /// A link's "Open" (§9.3): `http`, `https` and `mailto` only, in the user's browser or mail program.

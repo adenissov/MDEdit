@@ -7,6 +7,7 @@ mod commands;
 mod docwin;
 mod error;
 mod files;
+mod images;
 mod protocol;
 mod recent;
 mod session;

@@ -107,3 +107,23 @@ pub fn process_uptime_ms() -> f64 {
         ticks(now).saturating_sub(ticks(created)) as f64 / 10_000.0
     }
 }
+
+/// Whether `path` lies on a network drive (`GetDriveTypeW` = `DRIVE_REMOTE`, §9.1): a mapped drive
+/// letter. UNC paths are recognised by their form before this is asked; nothing here opens the file.
+pub fn is_remote_drive(path: &std::path::Path) -> bool {
+    use ::windows::Win32::Storage::FileSystem::GetDriveTypeW;
+    let s = path.to_string_lossy();
+    let b = s.as_bytes();
+    if b.len() < 2 || b[1] != b':' || !b[0].is_ascii_alphabetic() {
+        return false;
+    }
+    let root: Vec<u16> = format!("{}:\\", b[0] as char).encode_utf16().chain(Some(0)).collect();
+    // DRIVE_REMOTE = 4.
+    unsafe { GetDriveTypeW(::windows::core::PCWSTR(root.as_ptr())) == 4 }
+}
+
+/// The local date and time as `YYYYMMDD-HHMMSS` (names of pasted images, §9.2).
+pub fn local_timestamp() -> String {
+    let t = unsafe { ::windows::Win32::System::SystemInformation::GetLocalTime() };
+    format!("{:04}{:02}{:02}-{:02}{:02}{:02}", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond)
+}

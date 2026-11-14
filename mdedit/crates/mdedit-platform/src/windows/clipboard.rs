@@ -1,38 +1,111 @@
 //! Reading the clipboard (§6.7: Edit > Paste from the menu has no paste event, so the page asks Rust
-//! for the clipboard's text and HTML) and opening links in the user's browser (§9.3 `open_external`).
+//! for the clipboard's text and HTML), writing it (copy as Markdown, §6.7: the Markdown as text and
+//! the editor's HTML as "HTML Format") and opening links in the user's browser (§9.3 `open_external`).
 
-use ::windows::Win32::Foundation::{HANDLE, HGLOBAL};
-use ::windows::Win32::System::DataExchange::{CloseClipboard, GetClipboardData, IsClipboardFormatAvailable, OpenClipboard, RegisterClipboardFormatW};
-use ::windows::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};
+use ::windows::Win32::Foundation::{GlobalFree, HANDLE, HGLOBAL};
+use ::windows::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, GetClipboardData, IsClipboardFormatAvailable, OpenClipboard, RegisterClipboardFormatW, SetClipboardData};
+use ::windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock, GMEM_MOVEABLE};
 use ::windows::core::w;
 
 const CF_UNICODETEXT: u32 = 13;
+const CF_DIB: u32 = 8;
 
 /// What the clipboard holds as text and as HTML (the fragment of the "HTML Format" entry).
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct ClipboardContent {
     pub text: Option<String>,
     pub html: Option<String>,
+    /// A bitmap is on the clipboard (a screenshot): Edit > Paste saves it as an image (IMG-2).
+    pub has_image: bool,
 }
 
-/// Reads the clipboard; another program may hold it open for a moment, so this tries a few times.
+/// Another program may hold the clipboard open for a moment, so this tries a few times.
+fn open_clipboard() -> Result<(), String> {
+    for _ in 0..10 {
+        if unsafe { OpenClipboard(None) }.is_ok() {
+            return Ok(());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    Err("the clipboard is in use".into())
+}
+
+/// Reads the clipboard's text and HTML, and whether it holds a bitmap.
 pub fn read() -> Result<ClipboardContent, String> {
+    open_clipboard()?;
     unsafe {
-        let mut opened = false;
-        for _ in 0..10 {
-            if OpenClipboard(None).is_ok() {
-                opened = true;
-                break;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(20));
-        }
-        if !opened {
-            return Err("the clipboard is in use".into());
-        }
-        let out = ClipboardContent { text: data(CF_UNICODETEXT).map(|b| utf16_text(&b)), html: data(RegisterClipboardFormatW(w!("HTML Format"))).and_then(|b| html_fragment(&b)) };
+        let out = ClipboardContent {
+            text: data(CF_UNICODETEXT).map(|b| utf16_text(&b)),
+            html: data(RegisterClipboardFormatW(w!("HTML Format"))).and_then(|b| html_fragment(&b)),
+            has_image: IsClipboardFormatAvailable(CF_DIB).is_ok(),
+        };
         let _ = CloseClipboard();
         Ok(out)
     }
+}
+
+/// Puts `text` (CF_UNICODETEXT) and, when given, `html` (the "HTML Format" entry) on the clipboard,
+/// replacing what was there (copy and cut, §6.7).
+pub fn write(text: &str, html: Option<&str>) -> Result<(), String> {
+    open_clipboard()?;
+    let result = unsafe {
+        (|| -> Result<(), String> {
+            EmptyClipboard().map_err(|e| e.message())?;
+            let wide: Vec<u8> = text.encode_utf16().chain(Some(0)).flat_map(|u| u.to_le_bytes()).collect();
+            set(CF_UNICODETEXT, &wide)?;
+            if let Some(html) = html {
+                let format = RegisterClipboardFormatW(w!("HTML Format"));
+                if format != 0 {
+                    let mut bytes = html_format(html).into_bytes();
+                    bytes.push(0);
+                    set(format, &bytes)?;
+                }
+            }
+            Ok(())
+        })()
+    };
+    let _ = unsafe { CloseClipboard() };
+    result
+}
+
+unsafe fn set(format: u32, bytes: &[u8]) -> Result<(), String> {
+    unsafe {
+        let global = GlobalAlloc(GMEM_MOVEABLE, bytes.len()).map_err(|e| e.message())?;
+        let ptr = GlobalLock(global) as *mut u8;
+        if ptr.is_null() {
+            let _ = GlobalFree(Some(global));
+            return Err("GlobalLock failed".into());
+        }
+        std::ptr::copy_nonoverlapping(bytes.as_ptr(), ptr, bytes.len());
+        let _ = GlobalUnlock(global);
+        // The clipboard owns the memory once SetClipboardData succeeds.
+        if let Err(e) = SetClipboardData(format, Some(HANDLE(global.0))) {
+            let _ = GlobalFree(Some(global));
+            return Err(e.message());
+        }
+        Ok(())
+    }
+}
+
+/// The "HTML Format" entry for a fragment: a header of byte offsets, then the fragment between the
+/// start and end comments.
+pub fn html_format(fragment: &str) -> String {
+    let before = "<html><body>\r\n<!--StartFragment-->";
+    let after = "<!--EndFragment-->\r\n</body></html>";
+    let head_len = "Version:0.9\r\nStartHTML:0000000000\r\nEndHTML:0000000000\r\nStartFragment:0000000000\r\nEndFragment:0000000000\r\n".len();
+    let start_fragment = head_len + before.len();
+    let end_fragment = start_fragment + fragment.len();
+    let end_html = end_fragment + after.len();
+    format!("Version:0.9\r\nStartHTML:{head_len:010}\r\nEndHTML:{end_html:010}\r\nStartFragment:{start_fragment:010}\r\nEndFragment:{end_fragment:010}\r\n{before}{fragment}{after}")
+}
+
+/// The clipboard's bitmap as a DIB (header, masks, colour table, pixels), for Edit > Paste of a
+/// screenshot (IMG-2); the application turns it into a PNG file.
+pub fn read_dib() -> Result<Option<Vec<u8>>, String> {
+    open_clipboard()?;
+    let dib = unsafe { data(CF_DIB) };
+    let _ = unsafe { CloseClipboard() };
+    Ok(dib)
 }
 
 unsafe fn data(format: u32) -> Option<Vec<u8>> {
@@ -121,6 +194,12 @@ mod tests {
         for bad in ["file:///C:/Windows/notepad.exe", "C:\\Windows\\notepad.exe", "javascript:alert(1)", "ms-settings:", "https://x\"y", "http://a\nb", "calc"] {
             assert!(!is_external_url(bad), "{bad}");
         }
+    }
+
+    #[test]
+    fn html_format_offsets_name_the_fragment() {
+        let data = html_format("<b>fett</b> ü");
+        assert_eq!(html_fragment(data.as_bytes()).as_deref(), Some("<b>fett</b> ü"));
     }
 
     #[test]

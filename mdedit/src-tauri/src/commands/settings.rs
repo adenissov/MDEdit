@@ -25,6 +25,9 @@ pub fn ui_settings(s: &Settings) -> Value {
         "showToolbar": flag(s.get("showToolbar"), true),
         "showStatusBar": flag(s.get("showStatusBar"), true),
         "raw": {"lineNumbers": flag(raw.get("lineNumbers"), false), "wordWrap": flag(raw.get("wordWrap"), true)},
+        "convertTyping": flag(s.get("convertTyping"), true),
+        "imagesFolder": s.get("imagesFolder").and_then(Value::as_str).and_then(crate::images::valid_images_folder).unwrap_or_else(|| "images".into()),
+        "alwaysLoadRemote": flag(s.get("alwaysLoadRemote"), false),
     })
 }
 
@@ -44,10 +47,18 @@ pub fn validate(patch: &Value) -> Result<Vec<(&'static str, Value)>, String> {
                 _ => return Err(format!("bad theme {v}")),
             },
             "zoom" => out.push(("zoom", json!(clamp_zoom(v.as_f64().ok_or("zoom must be a number")?)))),
-            "showToolbar" | "showStatusBar" => {
+            "showToolbar" | "showStatusBar" | "convertTyping" | "alwaysLoadRemote" => {
                 let b = v.as_bool().ok_or("must be true or false")?;
-                out.push((if k == "showToolbar" { "showToolbar" } else { "showStatusBar" }, json!(b)));
+                let key = match k.as_str() {
+                    "showToolbar" => "showToolbar",
+                    "showStatusBar" => "showStatusBar",
+                    "convertTyping" => "convertTyping",
+                    _ => "alwaysLoadRemote",
+                };
+                out.push((key, json!(b)));
             }
+            // A folder inside the document's folder (IMG-2); never a path elsewhere.
+            "imagesFolder" => out.push(("imagesFolder", json!(v.as_str().and_then(crate::images::valid_images_folder).ok_or("the images folder must be a folder name inside the document's folder")?))),
             "raw" => {
                 let r = v.as_object().ok_or("raw must be an object")?;
                 let mut m = Map::new();
@@ -119,7 +130,8 @@ mod tests {
         assert!(v.contains(&("zoom", json!(4.0))));
         assert!(v.contains(&("raw", json!({"wordWrap": false}))));
         assert_eq!(validate(&json!({"zoom": 0.1})).unwrap(), vec![("zoom", json!(0.5))]);
-        for bad in [json!({"theme": "blue"}), json!({"recent": []}), json!({"raw": {"x": true}}), json!({"showToolbar": 1}), json!([])] {
+        assert_eq!(validate(&json!({"imagesFolder": "assets\\img", "convertTyping": false, "alwaysLoadRemote": true})).unwrap(), vec![("alwaysLoadRemote", json!(true)), ("convertTyping", json!(false)), ("imagesFolder", json!("assets/img"))]);
+        for bad in [json!({"theme": "blue"}), json!({"recent": []}), json!({"raw": {"x": true}}), json!({"showToolbar": 1}), json!([]), json!({"imagesFolder": "..\\x"}), json!({"imagesFolder": "C:\\x"}), json!({"imagesFolder": 3}), json!({"alwaysLoadRemote": "yes"})] {
             assert!(validate(&bad).is_err(), "{bad}");
         }
     }
@@ -127,6 +139,6 @@ mod tests {
     #[test]
     fn defaults_and_stored_values() {
         let s = Settings::load(None);
-        assert_eq!(ui_settings(&s), json!({"theme": "system", "zoom": 1.0, "showToolbar": true, "showStatusBar": true, "raw": {"lineNumbers": false, "wordWrap": true}}));
+        assert_eq!(ui_settings(&s), json!({"theme": "system", "zoom": 1.0, "showToolbar": true, "showStatusBar": true, "raw": {"lineNumbers": false, "wordWrap": true}, "convertTyping": true, "imagesFolder": "images", "alwaysLoadRemote": false}));
     }
 }

@@ -29,6 +29,9 @@ mdedit-platform = { path = "../crates/mdedit-platform" }
 tauri-plugin-single-instance = "2.5.5"
 notify = "8.2.2"
 notify-debouncer-full = "0.7.0"
+# Images (§9): pasted screenshots are written as PNG; remote images are fetched only when allowed (IMG-6).
+png = "0.18.1"
+ureq = "3.5.2"
 # Later milestones (§7.1): tauri-plugin-single-instance 2.5.5, tauri-plugin-dialog 2.8.4,
 # webview2-com 0.39, windows 0.62, windows-registry 0.6, notify 8.2.2,
 # notify-debouncer-full 0.7.0, tempfile 3.27.0, arboard 3.7.0, ureq 3.5.1.

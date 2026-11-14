@@ -23,6 +23,10 @@ pub struct AppState {
     /// (§13.5: native dialogs cannot be driven through WebDriver). Not in the shipped build (review F6).
     #[cfg(feature = "e2e")]
     pub dialog_answers: Mutex<std::collections::VecDeque<Value>>,
+    /// End-to-end builds only: with `MDEDIT_E2E_FAKE_CLIPBOARD=1` the clipboard commands use this
+    /// store instead of the user's clipboard (BRIEF §4).
+    #[cfg(feature = "e2e")]
+    pub fake_clipboard: Mutex<Option<Value>>,
 }
 
 impl AppState {

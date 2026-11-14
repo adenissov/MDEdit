@@ -140,6 +140,16 @@ impl Server {
                 Ok(json!({"ok": true, "probes": mapped}).into())
             }
             "save" => self.save(request).map(Reply::from),
+            // Paste (§6.7): Markdown text parsed into nodes without sids.
+            "parse_fragment" => {
+                let nodes = mdedit_core::parse_fragment(str_of("text").ok_or("parse_fragment needs the text")?, &Default::default());
+                Ok(json!({"ok": true, "nodes": nodes}).into())
+            }
+            // Copy as Markdown (§6.7): copied blocks written in the document's style.
+            "fragment_markdown" => {
+                let delta = Delta::from_json(request.get("delta").ok_or("fragment_markdown needs a delta")?)?;
+                Ok(json!({"ok": true, "text": self.session()?.fragment_text(&delta)}).into())
+            }
             other => Err(format!("unknown command '{other}'")),
         }
     }

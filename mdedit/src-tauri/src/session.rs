@@ -66,6 +66,10 @@ pub struct DocSession {
     /// Checkpoints with a lower number than this were sent before the last save and are dropped
     /// (review F9: one still in flight must not bring back a copy the save deleted).
     checkpoint_floor: u64,
+    /// Images for this document (§9): files chosen or dropped, named by token (the page never
+    /// names a file, review F5 of milestone 5), the "Load remote images" permission (IMG-6) and the
+    /// remote images fetched so far.
+    pub images: crate::images::SessionImages,
 }
 
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
@@ -101,6 +105,7 @@ impl DocSession {
             save_target: None,
             save_targets: 0,
             checkpoint_floor: 0,
+            images: Default::default(),
         }
     }
 
