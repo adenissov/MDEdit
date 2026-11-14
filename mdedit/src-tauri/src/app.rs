@@ -46,6 +46,11 @@ fn data_dir() -> Option<PathBuf> {
 /// WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS, which WebView2 applies as well.)
 const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection";
 
+/// Navigation stays inside the app's own pages (§9.4); the Vite dev server only in a debug build.
+fn may_navigate(url: &tauri::Url) -> bool {
+    url.host_str() == Some("tauri.localhost") || url.scheme() == "tauri" || (cfg!(debug_assertions) && url.host_str() == Some("localhost"))
+}
+
 pub fn run() {
     let args = args();
     tauri::Builder::default()
@@ -71,11 +76,24 @@ pub fn run() {
                 .inner_size(1000.0, 700.0)
                 .visible(false)
                 .additional_browser_args(BROWSER_ARGS)
-                .on_navigation(|url| url.host_str() == Some("tauri.localhost") || url.scheme() == "tauri" || url.host_str() == Some("localhost"));
+                .on_navigation(may_navigate);
             if let Some(dir) = data_dir() {
                 builder = builder.data_directory(dir);
             }
-            builder.build()?;
+            let window = builder.build()?;
+            // F5, Ctrl+R and the other browser keys would reload the page and drop the document
+            // (§9.4; review F1).
+            #[cfg(windows)]
+            window.with_webview(|wv| {
+                if let Err(e) = mdedit_platform::windows::disable_browser_accelerator_keys(&wv.controller()) {
+                    eprintln!("MDEdit: browser accelerator keys stay on: {e}");
+                }
+            })?;
+            // The end-to-end tests read the window title (never in the shipped executable).
+            #[cfg(feature = "e2e")]
+            app.add_capability(r#"{"identifier": "e2e", "windows": ["doc-*"], "permissions": ["core:window:allow-title"]}"#)?;
+            #[cfg(not(windows))]
+            let _ = window;
             Ok(())
         })
         .run(tauri::generate_context!())

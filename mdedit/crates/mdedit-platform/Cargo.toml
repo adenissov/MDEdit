@@ -9,4 +9,8 @@ publish.workspace = true
 
 [dependencies]
 encoding_rs.workspace = true
-# Windows implementation (milestone 9): windows 0.62, windows-registry 0.6, webview2-com 0.39.
+
+[target.'cfg(windows)'.dependencies]
+# The versions tauri and wry use (§7.1). More of the Windows implementation comes with milestone 9.
+webview2-com = "0.39"
+windows-core = "0.62"

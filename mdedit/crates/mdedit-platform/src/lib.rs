@@ -10,6 +10,7 @@ use std::path::PathBuf;
 #[cfg(windows)]
 pub mod windows;
 pub mod unsupported;
+pub mod fs;
 
 pub trait Platform: Send + Sync {
     /// AppUserModelID (§12.2).

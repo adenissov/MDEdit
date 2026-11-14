@@ -52,14 +52,35 @@ pub struct SaveOptions {
     pub raw_dominant: Option<Eol>,
 }
 
+/// The first half of a save (§8.3): what to write. Nothing in the session has changed yet; the
+/// host writes `bytes` and, only if the write succeeded, calls `Session::commit_save`.
 pub enum SaveOutcome {
-    /// The complete bytes to write.
-    /// `rebase`: the new sid and the type of every block, in document order, the document first.
-    /// `passes`: emission passes the guard needed (1 = accepted at level 0; 0 = nothing was emitted).
-    /// `evicted`: generations the arena dropped to make room (the webview forgets their sids, §3.4).
-    Saved { bytes: Vec<u8>, warnings: Vec<FidelityWarning>, rebase: Option<Vec<(Sid, String)>>, passes: u8, evicted: Vec<u32> },
+    Ready(PreparedSave),
     NeedsEncodingChoice { chars: Vec<char> },
     NeedsLossyConfirm,
+}
+
+pub struct PreparedSave {
+    /// The complete bytes to write.
+    pub bytes: Vec<u8>,
+    pub warnings: Vec<FidelityWarning>,
+    /// Emission passes the guard needed (1 = accepted at level 0; 0 = nothing was emitted).
+    pub passes: u8,
+    /// The state the session takes once the bytes are on disk.
+    text: Arc<str>,
+    encoding: EncodingSpec,
+    lossy: bool,
+    /// The guard's parse of `text`, which becomes the next generation (the rebase); none after a
+    /// raw-view save or a fidelity warning.
+    generation: Option<Arc<Generation>>,
+}
+
+/// The second half of a save.
+pub struct Committed {
+    /// The new sid and the type of every block, in document order, the document first.
+    pub rebase: Option<Vec<(Sid, String)>>,
+    /// Generations the arena dropped to make room (the webview forgets their sids, §3.4).
+    pub evicted: Vec<u32>,
 }
 
 pub struct TextOut {
@@ -176,9 +197,10 @@ impl Session {
         self.last_emit.as_ref().map(|g| guarded(|| posmap::map_to_doc(g, probes)))
     }
 
-    /// The save decision (§4.3, §8.1). Nothing is written lossily without an answer; content that
-    /// equals the original is written as the original bytes (B1).
-    pub fn save(&mut self, snapshot: &Snapshot, opts: &SaveOptions) -> SaveOutcome {
+    /// The save decision (§4.3, §8.1), first half: emit, guard and encode. Nothing is written lossily
+    /// without an answer; content that equals the original is written as the original bytes (B1). The
+    /// session is not changed: a write that fails leaves it as it was.
+    pub fn prepare_save(&mut self, snapshot: &Snapshot, opts: &SaveOptions) -> SaveOutcome {
         let (text, warnings, emitted): (Arc<str>, _, _) = match snapshot {
             Snapshot::Delta { delta } => {
                 let e = self.emit(delta);
@@ -204,25 +226,43 @@ impl Session {
                 }
             }
         };
-        // The saved state becomes the original.
-        self.lossy &= unchanged && target == self.encoding;
-        self.encoding = target;
-        self.original_bytes = Some(bytes.clone());
+        let lossy = self.lossy && unchanged && target == self.encoding;
+        let passes = emitted.as_ref().map_or(0, |e| e.passes);
+        let generation = emitted.filter(|e| e.warnings.is_empty()).map(|e| e.generation);
+        SaveOutcome::Ready(PreparedSave { bytes, warnings, passes, text, encoding: target, lossy, generation })
+    }
+
+    /// Second half: the bytes of `prepared` are on disk, so the saved state becomes the original.
+    pub fn commit_save(&mut self, prepared: PreparedSave) -> Committed {
+        let PreparedSave { bytes, text, encoding, lossy, generation, .. } = prepared;
+        self.lossy = lossy;
+        self.encoding = encoding;
+        self.original_bytes = Some(bytes);
         self.original_text = text.clone();
         let stats = EolStats::of(&text);
         self.dominant = if stats == EolStats::default() { self.dominant } else { stats.dominant() };
         self.mixed_eol = stats.mixed();
-        let passes = emitted.as_ref().map_or(0, |e| e.passes);
         // Rebase (§4.4 step 4): the guard's parse becomes the next generation.
         let mut evicted = Vec::new();
-        let rebase = emitted.filter(|e| e.warnings.is_empty()).map(|e| {
-            if self.arena.get(e.generation.id).is_none() {
-                evicted = self.arena.adopt(e.generation.clone());
+        let rebase = generation.map(|g| {
+            if self.arena.get(g.id).is_none() {
+                evicted = self.arena.adopt(g.clone());
             }
             let mut blocks = Vec::new();
-            sid_types(&e.generation.doc, &mut blocks);
+            sid_types(&g.doc, &mut blocks);
             blocks
         });
-        SaveOutcome::Saved { bytes, warnings, rebase, passes, evicted }
+        Committed { rebase, evicted }
+    }
+
+    /// `prepare_save` and `commit_save` for hosts whose write cannot fail (tests).
+    pub fn save_in_memory(&mut self, snapshot: &Snapshot, opts: &SaveOptions) -> Result<(Vec<u8>, Committed), SaveOutcome> {
+        match self.prepare_save(snapshot, opts) {
+            SaveOutcome::Ready(p) => {
+                let bytes = p.bytes.clone();
+                Ok((bytes, self.commit_save(p)))
+            }
+            other => Err(other),
+        }
     }
 }

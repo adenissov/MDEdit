@@ -42,8 +42,11 @@ export class TauriCore implements Core {
     return invoke<SaveResult>("doc_save", { request: { snapshot, saveAs: options.saveAs, utf8: options.utf8, overwrite: options.overwrite } });
   }
 
+  /** Numbers the flips, so Rust can drop one that overtakes a newer one (review F8). */
+  private dirtySeq = 0;
+
   setDirty(dirty: boolean): void {
-    void invoke("session_set_dirty", { dirty });
+    void invoke("session_set_dirty", { dirty, seq: ++this.dirtySeq });
   }
 
   windowReady(): Promise<void> {

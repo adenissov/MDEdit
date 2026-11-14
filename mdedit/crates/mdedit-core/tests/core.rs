@@ -319,3 +319,22 @@ fn b4_bold_across_the_edge_of_italic_text() {
     });
     assert_eq!(out, "**Begin *with*** *italic words* end.\n");
 }
+
+#[test]
+fn f3_a_save_that_was_not_written_changes_nothing() {
+    use mdedit_core::session::{SaveOptions, SaveOutcome, Session};
+    use mdedit_core::Snapshot;
+    let (mut s, _) = Session::open(b"# T\n\ntext\n", encoding_rs::WINDOWS_1252, None);
+    let edited = || Snapshot::Text { text: "# T\n\nedited\n".into(), eol_exceptions: vec![] };
+    // Save As UTF-16 is prepared, but the host's write fails: no commit.
+    let utf16 = SaveOptions { save_as: EncodingSpec::for_save_as("utf-16le"), ..Default::default() };
+    let SaveOutcome::Ready(p) = s.prepare_save(&edited(), &utf16) else { panic!("not ready") };
+    assert_eq!(&p.bytes[..2], b"\xff\xfe");
+    drop(p);
+    assert_eq!(s.encoding, EncodingSpec::Utf8 { bom: false });
+    assert_eq!(s.original_bytes.as_deref(), Some(&b"# T\n\ntext\n"[..]));
+    // The next plain save writes UTF-8, and only its commit makes it the original.
+    let (bytes, _) = s.save_in_memory(&edited(), &SaveOptions::default()).ok().expect("saved");
+    assert_eq!(bytes, b"# T\n\nedited\n");
+    assert_eq!(&*s.original_text, "# T\n\nedited\n");
+}

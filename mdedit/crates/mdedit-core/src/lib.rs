@@ -13,6 +13,7 @@ pub mod parse;
 pub mod posmap;
 pub mod session;
 pub mod text;
+pub mod wire;
 
 use std::sync::Arc;
 

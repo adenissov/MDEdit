@@ -15,8 +15,10 @@
 //! Probes (§5.2): document positions `{path, offset}`, text positions `{line, col}`.
 
 use mdedit_core::Generation;
-use mdedit_core::session::{SaveOptions, SaveOutcome, Session};
-use mdedit_core::{Delta, DocProbe, EncodingSpec, Eol, FidelityWarning, Snapshot, TextProbe};
+use mdedit_core::session::Session;
+use mdedit_core::wire::{self, eol_exceptions, exceptions_json, warnings_json};
+use mdedit_platform::fs::write_atomically;
+use mdedit_core::{Delta, EncodingSpec, Eol};
 use serde_json::{json, Value};
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
@@ -81,23 +83,6 @@ impl Reply {
     }
 }
 
-fn eol_exceptions(v: Option<&Value>) -> Vec<(u32, Eol)> {
-    let items = v.and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
-    items.iter().filter_map(|e| Some((e.get(0)?.as_u64()? as u32, Eol::from_name(e.get(1)?.as_str()?)?))).collect()
-}
-
-fn exceptions_json(exceptions: &[(u32, Eol)]) -> Value {
-    exceptions.iter().map(|(line, eol)| json!([line, eol.name()])).collect()
-}
-
-fn probes<T: serde::de::DeserializeOwned>(v: Option<&Value>) -> Result<Vec<T>, String> {
-    v.map_or(Ok(Vec::new()), |v| serde_json::from_value(v.clone()).map_err(|e| format!("bad probes: {e}")))
-}
-
-fn warnings_json(warnings: &[FidelityWarning]) -> Value {
-    warnings.iter().map(|w| json!({"block_path": w.block_path, "reason": w.reason})).collect()
-}
-
 impl Server {
     fn session(&mut self) -> Result<&mut Session, String> {
         self.session.as_mut().ok_or_else(|| "no document is open".to_string())
@@ -138,19 +123,19 @@ impl Server {
             }
             "to_text" => {
                 let delta = Delta::from_json(request.get("delta").ok_or("to_text needs a delta")?)?;
-                let probes: Vec<DocProbe> = probes(request.get("probes"))?;
+                let probes = wire::doc_probes(request.get("probes"))?;
                 let out = self.session()?.to_text(&delta, &probes);
                 Ok(json!({"ok": true, "text": out.text, "dominant": out.dominant.name(), "exceptions": exceptions_json(&out.exceptions), "warnings": warnings_json(&out.warnings), "probes": out.probes}).into())
             }
             "to_doc" => {
                 let text = str_of("text").ok_or("to_doc needs the text")?;
                 let dominant = str_of("dominant").and_then(Eol::from_name).ok_or("to_doc needs the dominant line ending")?;
-                let probes: Vec<TextProbe> = probes(request.get("probes"))?;
+                let probes = wire::text_probes(request.get("probes"))?;
                 let out = self.session()?.to_doc(text, &eol_exceptions(request.get("exceptions")), dominant, &probes);
                 Ok(Reply::with_doc(json!({"ok": true, "probes": out.probes, "evicted": out.evicted}), out.generation))
             }
             "map_unchanged" => {
-                let probes: Vec<TextProbe> = probes(request.get("probes"))?;
+                let probes = wire::text_probes(request.get("probes"))?;
                 let mapped = self.session()?.map_unchanged(&probes).ok_or("no text was sent to the raw view")?;
                 Ok(json!({"ok": true, "probes": mapped}).into())
             }
@@ -160,48 +145,11 @@ impl Server {
     }
 
     fn save(&mut self, request: &Value) -> Result<Value, String> {
-        let snap = request.get("snapshot").ok_or("save needs a snapshot")?;
-        let snapshot = match snap.get("kind").and_then(Value::as_str) {
-            Some("delta") => Snapshot::Delta { delta: Delta::from_json(snap.get("delta").ok_or("snapshot without delta")?)? },
-            Some("text") => Snapshot::Text {
-                text: snap.get("text").and_then(Value::as_str).ok_or("snapshot without text")?.to_string(),
-                eol_exceptions: eol_exceptions(snap.get("exceptions")),
-            },
-            _ => return Err("unknown snapshot kind".into()),
-        };
-        let flag = |key: &str| request.get(key).and_then(Value::as_bool).unwrap_or(false);
-        let save_as = match request.get("save_as").and_then(Value::as_str) {
-            Some(label) => Some(EncodingSpec::for_save_as(label).ok_or("unknown encoding")?),
-            None => None,
-        };
-        let opts = SaveOptions {
-            save_as,
-            unmappable_as_utf8: flag("utf8"),
-            confirm_lossy: flag("overwrite"),
-            raw_dominant: snap.get("dominant").and_then(Value::as_str).and_then(Eol::from_name),
-        };
         let path = self.path.clone();
-        let session = self.session()?;
-        match session.save(&snapshot, &opts) {
-            SaveOutcome::NeedsEncodingChoice { chars } => Ok(json!({"ok": true, "status": "needs-encoding-choice", "chars": chars.iter().map(char::to_string).collect::<Vec<_>>()})),
-            SaveOutcome::NeedsLossyConfirm => Ok(json!({"ok": true, "status": "needs-lossy-confirm"})),
-            SaveOutcome::Saved { bytes, warnings, rebase, passes, evicted } => {
-                write_atomically(&path, &bytes)?;
-                Ok(json!({"ok": true, "status": "saved", "encoding": session.encoding.label(), "bom": session.encoding.has_bom(),
-                    "eol": session.dominant.name(), "warnings": warnings_json(&warnings), "passes": passes, "evicted": evicted,
-                    "rebase": rebase.map(|blocks| blocks.iter().map(|(sid, ty)| json!([sid.0, ty])).collect::<Vec<_>>())}))
-            }
-        }
+        let mut reply = wire::save(self.session()?, request, |bytes| write_atomically(&path, bytes))?;
+        reply["ok"] = json!(true);
+        Ok(reply)
     }
-}
-
-/// NF-4 in small: write a temporary file next to the target, then replace the target.
-fn write_atomically(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
-    let tmp = path.with_extension("~mdedit.tmp");
-    std::fs::write(&tmp, bytes).and_then(|_| std::fs::rename(&tmp, path)).map_err(|e| {
-        let _ = std::fs::remove_file(&tmp);
-        e.to_string()
-    })
 }
 
 #[cfg(test)]
@@ -221,5 +169,47 @@ mod tests {
         expected["doc"] = serde_json::to_value(&g.doc).unwrap();
         assert_eq!(serde_json::from_str::<Value>(&line).unwrap(), expected);
         assert_eq!(Reply::from(json!({"ok": false})).to_line(), "{\"ok\":false}\n");
+    }
+
+    #[test]
+    fn a_failed_write_leaves_the_session_as_it_was() {
+        // Review F3: a Save As UTF-16 that cannot be written must not make the next plain save UTF-16.
+        let dir = std::env::temp_dir().join(format!("mdedit-cli-f3-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("a.md");
+        std::fs::write(&file, b"# T
+
+text
+").unwrap();
+        let mut server = Server { session: None, path: PathBuf::new(), ansi: encoding_rs::WINDOWS_1252 };
+        let open = json!({"cmd": "open", "path": file.to_string_lossy(), "ansi": "windows-1252"});
+        assert!(server.handle(&open).unwrap().fields["ok"].as_bool().unwrap());
+        let set_readonly = |on: bool| {
+            let mut p = std::fs::metadata(&file).unwrap().permissions();
+            #[allow(clippy::permissions_set_readonly_false)]
+            p.set_readonly(on);
+            std::fs::set_permissions(&file, p).unwrap();
+        };
+        let edited = json!({"kind": "text", "text": "# T
+
+edited
+", "dominant": "LF", "exceptions": []});
+        set_readonly(true);
+        let failed = server.handle(&json!({"cmd": "save", "snapshot": edited, "save_as": "utf-16le"})).unwrap().fields;
+        assert_eq!(failed["status"], "error");
+        assert_eq!(std::fs::read(&file).unwrap(), b"# T
+
+text
+");
+        set_readonly(false);
+        let saved = server.handle(&json!({"cmd": "save", "snapshot": edited})).unwrap().fields;
+        assert_eq!(saved["status"], "saved");
+        assert_eq!(saved["encoding"], "utf-8");
+        assert_eq!(std::fs::read(&file).unwrap(), b"# T
+
+edited
+");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

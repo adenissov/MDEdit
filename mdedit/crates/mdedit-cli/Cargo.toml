@@ -9,6 +9,6 @@ publish.workspace = true
 
 [dependencies]
 mdedit-core = { path = "../mdedit-core" }
-serde.workspace = true
+mdedit-platform = { path = "../mdedit-platform" }
 serde_json.workspace = true
 encoding_rs.workspace = true
