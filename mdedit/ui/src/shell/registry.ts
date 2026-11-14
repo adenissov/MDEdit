@@ -20,7 +20,7 @@ import { rawCodeBlock, rawEmphasis, rawIndent, rawInsertLines, rawLinePrefix, ra
 import type { RawCommand } from "../cm/raw.ts";
 import type { Eol } from "../cm/eol.ts";
 import { schema } from "../pm/schema.ts";
-import { shortcutLetter } from "./keys.ts";
+import { keyText, shortcutLetter } from "./keys.ts";
 
 const { nodes, marks } = schema;
 
@@ -445,9 +445,8 @@ export function commandForKey(e: KeyboardEvent): Command | null {
   return null;
 }
 
-/** "Ctrl+=" is shown as "Ctrl+Plus", as Windows programs do. */
+/** The first shortcut as menus show it ("Ctrl+=" is "Ctrl+Plus", as Windows programs do). */
 export function shortcutText(c: Command): string | undefined {
   const k = c.keys?.[0];
-  if (!k) return undefined;
-  return k.replace(/\+=$/, "+Plus").replace(/\+-$/, "+Minus");
+  return k ? keyText(k) : undefined;
 }

@@ -85,15 +85,18 @@ pub fn settings_set(app: AppHandle, patch: Value) -> CmdResult<Value> {
     let state = app.state::<AppState>();
     let ui = {
         let mut s = state.settings.lock().map_err(|_| CmdError::internal("settings poisoned"))?;
+        // One write of the file for the whole patch (the Settings dialog's OK).
+        let mut out = Vec::new();
         for (k, v) in values {
             if k == "raw" {
                 let mut raw = s.get("raw").and_then(Value::as_object).cloned().unwrap_or_default();
                 raw.extend(v.as_object().cloned().unwrap_or_default());
-                s.set("raw", Value::Object(raw));
+                out.push(("raw".to_string(), Value::Object(raw)));
             } else {
-                s.set(k, v);
+                out.push((k.to_string(), v));
             }
         }
+        s.set_many(out);
         ui_settings(&s)
     };
     for label in app.state::<Sessions>().labels() {

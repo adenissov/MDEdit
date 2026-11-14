@@ -29,6 +29,7 @@
         editor.shell = shell;
         editor.showStatus();
         if (info.error) editor.message(errorText(info.error));
+        if (info.settingsNotice) editor.bars.show("settings", t(`bar.settings.${info.settingsNotice.kind}`, { path: info.settingsNotice.path }), [], "warning");
         if (info.rawReason === "large") editor.bars.show("large", plain("bar.large"));
         if (info.file.lossy) editor.bars.show("lossy", t("bar.lossy", { name: info.file.name, encoding: info.file.encoding }));
         await files.applyRestored(info);

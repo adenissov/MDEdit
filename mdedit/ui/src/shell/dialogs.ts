@@ -1,12 +1,12 @@
 // The shell's own dialogs (ARCHITECTURE §11.4): Settings, Insert / Edit Link, Keyboard Shortcuts,
 // About. Modal HTML dialogs through `ask` (focus kept inside, Esc cancels, access keys).
 
-import { isAccessKey } from "./keys.ts";
+import { isAccessKey, keyText } from "./keys.ts";
 import { label, plain, t } from "../strings/index.ts";
 import { ask } from "./dialog.ts";
 import { renderLabel } from "./menu.ts";
 import { MENUS, menuCommands } from "./menus.ts";
-import { COMMANDS, command, shortcutText } from "./registry.ts";
+import { COMMANDS, command } from "./registry.ts";
 import type { UiSettings } from "./registry.ts";
 
 let fieldSeq = 0;
@@ -70,10 +70,17 @@ export async function settingsDialog(current: UiSettings): Promise<Partial<UiSet
   for (const z of ZOOM_STEPS) {
     const o = document.createElement("option");
     o.value = String(z);
-    o.textContent = `${Math.round(z * 100)} %`;
+    o.textContent = t("zoom.percent", { percent: Math.round(z * 100) });
     zoom.append(o);
   }
-  zoom.value = String(ZOOM_STEPS.includes(current.zoom) ? current.zoom : 1);
+  // A zoom between the steps (set by hand in the file) stays what it is (review F7).
+  if (!ZOOM_STEPS.includes(current.zoom)) {
+    const o = document.createElement("option");
+    o.value = String(current.zoom);
+    o.textContent = t("zoom.percent", { percent: Math.round(current.zoom * 100) });
+    zoom.prepend(o);
+  }
+  zoom.value = String(current.zoom);
   field(form, "settings.zoom", zoom);
   const toolbar = check(form, "settings.toolbar", current.showToolbar);
   const status = check(form, "settings.statusBar", current.showStatusBar);
@@ -147,7 +154,7 @@ export async function shortcutsDialog(): Promise<void> {
       const name = document.createElement("td");
       name.textContent = plain(c.label);
       const keys = document.createElement("td");
-      keys.textContent = (c.keys ?? []).map((k) => k.replace(/\+=$/, "+Plus").replace(/\+-$/, "+Minus")).join(", ");
+      keys.textContent = (c.keys ?? []).map(keyText).join(", ");
       tr.append(name, keys);
       table.append(tr);
     }

@@ -5,7 +5,7 @@
 // toggle. Matching and replacing are the editor model's own (`findRanges` / `findReplace` in formatted
 // view, `rawMatches` / `findReplace` in raw view), the functions the contract runner uses.
 
-import { isAccessKey } from "./keys.ts";
+import { isAccessKey, keyText } from "./keys.ts";
 import { label, plain, t } from "../strings/index.ts";
 import { renderLabel } from "./menu.ts";
 
@@ -98,7 +98,7 @@ export class FindBar {
     b.className = "find-toggle";
     b.textContent = face;
     const l = label(key);
-    b.title = `${l.text}${l.key ? ` (Alt+${l.key.toUpperCase()})` : ""}`;
+    b.title = l.key ? t("find.toggleTitle", { name: l.text, keys: keyText("Alt+" + l.key.toUpperCase()) }) : l.text;
     b.setAttribute("aria-label", l.text);
     b.setAttribute("aria-pressed", "false");
     b.dataset.key = l.key ?? "";

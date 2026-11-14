@@ -35,6 +35,8 @@ export type SessionInfo = {
   recoveryOffers: RecoveryOffer[];
   /** The settings the page knows (§11.5). */
   settings: UiSettings;
+  /** The settings file could not be read: kept aside (`kept`) or left alone and not written (`unwritable`). */
+  settingsNotice?: { kind: "kept" | "unwritable"; path: string } | null;
   version?: string;
   webview?: string;
 };
