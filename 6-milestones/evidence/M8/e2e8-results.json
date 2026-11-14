@@ -232,7 +232,7 @@
         "detail": ""
       }
     ],
-    "ms": 21076
+    "ms": 18357
   },
   "word": {
     "results": [
@@ -240,9 +240,14 @@
         "name": "Word 12.0 opens the DOCX: headings, 8 list paragraphs, 1 table, 6 pictures, 1 footnote, 2 links, 2 pages",
         "ok": true,
         "detail": ""
+      },
+      {
+        "name": "Word opens a DOCX with a space, a stray %, a UNC path and non-ASCII in its links (5 links; the UNC and //host ones are text; review F1)",
+        "ok": true,
+        "detail": ""
       }
     ],
-    "ms": 8799
+    "ms": 18105
   },
   "sequences": {
     "results": [
@@ -322,7 +327,7 @@
         "detail": ""
       }
     ],
-    "ms": 23454
+    "ms": 23119
   },
   "menus": {
     "results": [
@@ -397,7 +402,7 @@
         "detail": ""
       }
     ],
-    "ms": 20706
+    "ms": 23429
   },
   "sanitize": {
     "results": [
@@ -412,7 +417,7 @@
         "detail": ""
       }
     ],
-    "ms": 5559
+    "ms": 6745
   },
   "images": {
     "results": [
@@ -467,7 +472,7 @@
         "detail": ""
       }
     ],
-    "ms": 5744
+    "ms": 6076
   },
   "corpus": {
     "results": [
@@ -477,7 +482,7 @@
         "detail": ""
       },
       {
-        "name": "katex--katex--readme.md: HTML (no scripts), DOCX (well-formed XML), PDF (4 pages, fonts embedded)",
+        "name": "katex--katex--readme.md: HTML (no scripts), DOCX (well-formed XML), PDF (3 pages, fonts embedded)",
         "ok": true,
         "detail": ""
       },
@@ -497,19 +502,19 @@
         "detail": ""
       }
     ],
-    "ms": 29363
+    "ms": 28944
   },
   "pages": {
     "results": [
       {
-        "name": "PDF: all 14 columns of a wide table and the end of a long code line are on the page (review F3)",
-        "ok": false,
-        "detail": "missing R3C00unbreakabletoken, R3C01unbreakabletoken, R3C02unbreakabletoken, R3C03unbreakabletoken, R3C04unbreakabletoken, R3C05unbreakabletoken (14); 307 528.5 527.5"
+        "name": "PDF: all 14 columns of a wide table, the end of a long code line and of a code block taller than a page are on the pages (review F3)",
+        "ok": true,
+        "detail": ""
       },
       {
-        "name": "as the print dialog prints it: all 14 columns of a wide table and the end of a long code line are on the page (review F3)",
-        "ok": false,
-        "detail": "missing R3C00unbreakabletoken, R3C01unbreakabletoken, R3C02unbreakabletoken, R3C03unbreakabletoken, R3C04unbreakabletoken, R3C05unbreakabletoken (14); 307 528.5 527.5"
+        "name": "as the print dialog prints it: all 14 columns of a wide table, the end of a long code line and of a code block taller than a page are on the pages (review F3)",
+        "ok": true,
+        "detail": ""
       },
       {
         "name": "code about url(), @import and javascript: keeps its colours; such a diagram label keeps the diagram (review F4)",
@@ -522,6 +527,6 @@
         "detail": ""
       }
     ],
-    "ms": 7043
+    "ms": 6499
   }
 }

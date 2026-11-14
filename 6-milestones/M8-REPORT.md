@@ -142,3 +142,43 @@ Each is also in ARCHITECTURE §10.5, marked "(milestone 8, 2026-11-14)".
 ## 8. Blocking issues
 
 None.
+
+## 9. Review fixes (2026-11-14)
+
+The review (`6-milestones/M8-REVIEW.md`, "accept with fixes": 0 blockers, 3 majors, 11 minors) is
+answered on `main` from `23cee99` to this report's commit. Each major has a test that fails on the
+old code.
+
+| Finding | Fix | Test |
+|---|---|---|
+| **F1** (major) a link target that is not a URI made Word refuse the DOCX | `export_href`: link targets in every export are URI references, written as GitHub writes them (`\` as `/`; spaces, non-ASCII, other non-URI characters, a `%` without two hex digits and a second `#` percent-encoded). Used for DOCX relationships and for HTML `href`s (Markdown links and HTML blocks). | Rust: the reviewer's examples (`my notes.md`, `100%`, a space in a URL, UNC, `//host`, `docs\spec.md`, `café.md`) give valid targets or no link; every external target of the C1 and C5 exports is a URI reference. e2e `word`: Word 2007 opens a DOCX with these links (5 hyperlinks). |
+| **F2** (major) the print dialog added the browser's header (date, time, "MDEdit") | The overlay writes all six page-margin boxes, empty where Page Setup shows nothing: Chromium then leaves the margins to the page. The window's title is the export's title while the overlay is up. | e2e `formats`: the PDF printed **with the browser's header and footer switched on** (as the dialog has them by default; `browserHeaderFooter`, e2e builds only) holds no date, time, window title or address, only Page Setup's title and page numbers, for header off / footer on and header on / footer off. Checked against the old style sheet (empty boxes removed): that PDF had the date and time and the title in its top margin. `print-dialog.png` now shows an empty top margin. |
+| **F3** (major) wide tables cut off in PDF and print, with a scrollbar | Print style: a table is a table again (`display: table`, as wide as the text, cells wrap inside long words); code in `pre` wraps (`pre code` too: GitHub's sheet keeps it `pre`); formulas are not clipped; tables and code blocks may run over pages (kept whole, one taller than a page was cut); rows, pictures, diagrams and formulas stay whole. Choice: **wrap**, as GitHub's printed pages and Typora do, rather than scale the page. | e2e `pages`: a 14-column table of unbreakable tokens, a 400-character code line and a 121-line code block: every token, the line's end and the block's last line are in the PDF and in the dialog-like PDF, nothing beyond the page. |
+| **F4** the fragment check judged text | `export/inert.rs`: fragments are read by structure (elements, attributes with entities decoded, CSS of `<style>` and `style=`); text is ignored; CSS escapes, `image-set()`, `@import`, `expression()` and `url()` other than `url(#…)` are refused. | Rust: harmless code and labels pass, escapes and `image-set` fail. e2e `pages`: CSS and JS code about `url(`, `@import`, `javascript:` keep their colours; a diagram labelled `javascript:` keeps its picture. e2e `corpus`: no diagram or formula of the Mermaid and KaTeX READMEs falls back to source. |
+| **F5** the PDF title was "MDEdit" | With F2: `document.title` is the export's title while the overlay is up. | e2e: the PDF's title is "Feature tour". |
+| **F6** re-exports piled up `-1` copies | A file in `<name>_files` with the same bytes is reused (and not rewritten); a file with other bytes is never overwritten. | Rust `free_in`; e2e `images`: a second export reuses `in.png` and `out.png`; a foreign `in.png` stays and the copy becomes `in-1.png`. |
+| **F7** `pPr` children out of schema order | `ppr` writes pStyle, keepNext, numPr, pBdr, spacing, ind, jc in that order. | Rust `check::schema_order` over the unit documents and every C1 / C5 DOCX (`pPr` and `rPr`). |
+| **F8** network links live in exports | `\\host\…` and `//host/…` targets are not links in HTML or DOCX (the text stays). Choice: drop the link (GitHub would keep `//host` as a protocol-relative link; from a local file that is SMB). | Rust (with F1); e2e `word`. |
+| **F9** an export could replace the open document | `export_dialog` refuses a file that is open in any MDEdit window ("… is open in MDEdit. Choose another file name …"). | e2e `menus`: an export over the open file is refused, the file unchanged. |
+| **F10** 23 files turned CRLF | They are LF again (`23cee99`, no other change); `mdedit/.gitattributes` has `* text=auto eol=lf` before the exact-byte rules. Cause: the edit scripts wrote in text mode; they now keep line endings. | `git ls-files --eol`: no `i/crlf` in `mdedit/` outside the corpus. |
+| **F11** DOCX nits | Page Setup's header (title) and footer ("n / N" with PAGE and NUMPAGES fields) are written; nested ordered lists use decimal, lower-roman, lower-alpha by ordered depth (GitHub); two code blocks in a row are separated by a thin empty line; an HTML block keeps its text and pictures in order; line breaks in alt text are `&#10;`. HTML: `lang` only from the front matter's `lang`. | Rust `header_footer_numbering_code_blocks_html_blocks_alt_text`. |
+| **F12** the e2e print path took any printer name | Only "Microsoft Print to PDF" and "Microsoft XPS Document Writer"; an empty or other name is refused before WebView2 sees it. | Rust `the_test_print_path_takes_only_printers_that_write_files` (deliberately not exercised end to end with a bad name, so a defect could never reach the physical printer). |
+| **F13** the user's name in evidence | `e2e/pdfclean.py` removes Author, Creator, Keywords, Subject and XMP and rewrites the file; every print in the suite is cleaned at once; the committed `feature-tour.printed.pdf` is clean and no committed file holds the name. **Not done:** the name stays in the git history of that file's earlier versions (`5068f26`, `74f5976`); removing it needs a history rewrite, which is the user's call. | The evidence files read back with an empty Author. |
+| **F14** a 2.5 MiB PDF left the window unresponsive | Measured (2,550,236 bytes, 18,000 sections, raw view): HTML 9.4 s; PDF 204 s for 6,001 pages, of which render jobs 5.5 s, overlay layout 13 s and **`PrintToPdf` 182 s**. The cause is the engine printing thousands of pages, not MDEdit's code; nothing hung (the reviewer's run was stopped after 8 minutes). Now: the render jobs run in batches of 20 that yield to the event loop, with a progress bar and **Cancel**; before an overlay of more than about 500 pages the user is asked ("This document will print to about N pages … Continue?"; the estimate was 6,100 for 6,001); e2e builds record each step's time. The print step itself cannot be stopped once WebView2 runs it. | Measured with a scratch script on the e2e build (the numbers above; 548 KB takes 18 s). Not an automatic test: too heavy for the suite on this PC. |
+
+Report correction: §0 said the print dialog showed Page Setup's header and footer; it showed the
+browser's header where Page Setup's was off (corrected in §0, fixed by F2).
+
+Gates after the fixes:
+
+| Gate | Result |
+|---|---|
+| Runner | 409 of 409; must 0/828, should 0/180 (after `658285b`) |
+| `cargo test --workspace` | all pass (export unit tests 19; the corpus test now also checks schema order and link targets) |
+| `npm test` | 104 of 104; `npm run check` clean |
+| `node e2e/build.mjs`, `node e2e/run8.mjs --evidence 6-milestones/evidence/M8` (MDEDIT_E2E_WORD=1) | **98 of 98** (was 86) |
+| `node e2e/run7.mjs` (cmark-gfm) | 105 of 105 |
+| Older suites, release build, fuzz | left to the coordinator |
+
+Left open: F13's git history; F14's print step cannot be cancelled (engine); a formula wider than
+the text runs into the margin (not scaled); the DOCX is checked only in Word 2007.

@@ -47,6 +47,7 @@ Ends with: the feature document exported to HTML, PDF and DOCX, and printed
   ok   no errors in the page
 EX-3: the DOCX opened in Word (optional)
   ok   Word 12.0 opens the DOCX: headings, 8 list paragraphs, 1 table, 6 pictures, 1 footnote, 2 links, 2 pages
+  ok   Word opens a DOCX with a space, a stray %, a UNC path and non-ASCII in its links (5 links; the UNC and //host ones are text; review F1)
 exports reflect what a save would write now: unsaved edits, raw view, open editor, untitled, zoom and theme
   ok   an edit not yet saved is in the export; the file is untouched; the title keeps its *
   ok   with the raw view active, its text is exported
@@ -94,13 +95,13 @@ EX-1, IMG-6: embedded, copied, remote images blocked until allowed
   ok   no errors in the page
 real documents (C5) in every format
   ok   rust-lang--book--src-ch08-02-strings.md: HTML (no scripts), DOCX (well-formed XML), PDF (9 pages, fonts embedded)
-  ok   katex--katex--readme.md: HTML (no scripts), DOCX (well-formed XML), PDF (4 pages, fonts embedded)
+  ok   katex--katex--readme.md: HTML (no scripts), DOCX (well-formed XML), PDF (3 pages, fonts embedded)
   ok   mermaid-js--mermaid--readme.md: HTML (no scripts), DOCX (well-formed XML), PDF (14 pages, fonts embedded)
   ok   mermaid-js--mermaid--readme.md: every diagram (10) and formula is rendered, none falls back to its source (review F4)
   ok   microsoft--vscode--readme.md: HTML (no scripts), DOCX (well-formed XML), PDF (3 pages, fonts embedded)
 review F3, F4: wide tables and code are not cut off; harmless text keeps its colours
-  FAIL PDF: all 14 columns of a wide table and the end of a long code line are on the page (review F3) — missing R3C00unbreakabletoken, R3C01unbreakabletoken, R3C02unbreakabletoken, R3C03unbreakabletoken, R3C04unbreakabletoken, R3C05unbreakabletoken (14); 307 528.5 527.5
-  FAIL as the print dialog prints it: all 14 columns of a wide table and the end of a long code line are on the page (review F3) — missing R3C00unbreakabletoken, R3C01unbreakabletoken, R3C02unbreakabletoken, R3C03unbreakabletoken, R3C04unbreakabletoken, R3C05unbreakabletoken (14); 307 528.5 527.5
+  ok   PDF: all 14 columns of a wide table, the end of a long code line and of a code block taller than a page are on the pages (review F3)
+  ok   as the print dialog prints it: all 14 columns of a wide table, the end of a long code line and of a code block taller than a page are on the pages (review F3)
   ok   code about url(), @import and javascript: keeps its colours; such a diagram label keeps the diagram (review F4)
   ok   no errors in the page
-2 of 97 end-to-end check(s) failed
+all 98 end-to-end checks passed

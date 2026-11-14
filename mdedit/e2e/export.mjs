@@ -741,3 +741,20 @@ export async function pages(work, log) {
   }
   return results;
 }
+
+/** Review F1: a document whose links are not URIs as written (a space, a stray `%`, a UNC path),
+ *  exported to DOCX for Word to open. Returns the file. */
+export async function linksDocx(work) {
+  const dir = join(work, "links");
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, "links.md");
+  writeFileSync(file, "# Links\n\n[my notes](<my notes.md>), [full](https://example.com/100%), [space url](<https://example.com/a b>), [unc](<\\\\\\\\server\\\\share\\\\x.md>), [host](//host/x), [section](#links), [caf\u00e9](caf\u00e9.md).\n");
+  const { app } = await start(work, "links", file);
+  try {
+    const out = join(dir, "links.docx");
+    await exportVia(app, "docx", out);
+    return existsSync(out) ? out : null;
+  } finally {
+    await app.close();
+  }
+}
