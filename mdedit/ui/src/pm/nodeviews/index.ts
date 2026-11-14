@@ -437,8 +437,9 @@ class CodeBlockView implements NodeView {
     head.append(this.input);
     const pre = el("pre");
     pre.spellcheck = false;
-    this.contentDOM = el("code");
-    pre.append(this.contentDOM);
+    // The pre itself holds the text: WebView2 types into an empty block next to a code element inside
+    // it, outside what ProseMirror would read (milestone 7 e2e: typing into a new code block was lost).
+    this.contentDOM = pre;
     this.dom.append(head, pre);
   }
 

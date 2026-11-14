@@ -12,6 +12,7 @@ import type { EditorView as RawView } from "@codemirror/view";
 import { baseKeymap, chainCommands } from "prosemirror-commands";
 import { gapCursor } from "prosemirror-gapcursor";
 import { closeHistory } from "prosemirror-history";
+import { Selection } from "prosemirror-state";
 import type { Plugin } from "prosemirror-state";
 import { keymap } from "prosemirror-keymap";
 import { EditorView } from "prosemirror-view";
@@ -196,6 +197,9 @@ export class AppEditor {
         Delete: cmd.deleteForward,
         Tab: chainCommands(cmd.tableMove(1), cmd.indent),
         "Shift-Tab": chainCommands(cmd.tableMove(-1), cmd.outdent),
+        // Ctrl+Home / Ctrl+End also from a selected block (a formula, a diagram), where the browser has no caret to move.
+        "Mod-Home": (s, d) => (d?.(s.tr.setSelection(Selection.atStart(s.doc)).scrollIntoView()), true),
+        "Mod-End": (s, d) => (d?.(s.tr.setSelection(Selection.atEnd(s.doc)).scrollIntoView()), true),
       }),
       keymap(baseKeymap),
     ];
