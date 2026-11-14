@@ -50,10 +50,14 @@ pub async fn doc_save(window: WebviewWindow, request: Value) -> CmdResult<Value>
         // §8.3 step 1: never overwrite what another program wrote without the user's answer.
         let force = request.get("force").and_then(Value::as_bool).unwrap_or(false);
         if same_file && !force {
-            if let Some(stamp) = s.stamp.as_mut() {
-                if let OnDisk::Changed(_) = compare(&path, stamp, true) {
-                    return Ok((json!({"status": "conflict"}), s.title()));
-                }
+            let changed = match s.stamp.as_mut() {
+                Some(stamp) => matches!(compare(&path, stamp, true), OnDisk::Changed(_)),
+                // Bound to a name that had no file: one that appeared since is another program's
+                // (review F12).
+                None => path.exists(),
+            };
+            if changed {
+                return Ok((json!({"status": "conflict"}), s.title()));
             }
         }
         let mut core_request = request.clone();
@@ -81,6 +85,9 @@ pub async fn doc_save(window: WebviewWindow, request: Value) -> CmdResult<Value>
             let rebind = !same_file || s.watcher.is_none();
             s.saved(path.clone(), stamp);
             s.save_target = None;
+            if let Some(seq) = request.get("checkpointSeq").and_then(Value::as_u64) {
+                s.checkpoints_saved(seq);
+            }
             if rebind {
                 docwin::loaded(&app, &label, s);
             } else if let Ok(mut settings) = app.state::<AppState>().settings.lock() {
@@ -347,15 +354,20 @@ pub async fn doc_follow(window: WebviewWindow) -> CmdResult<Value> {
 
 /// A recovery checkpoint (§8.5): the document as a save would write it, into the recovery folder.
 #[tauri::command]
-pub async fn recovery_checkpoint(window: WebviewWindow, request: Value) -> CmdResult<()> {
+pub async fn recovery_checkpoint(window: WebviewWindow, request: Value) -> CmdResult<Value> {
     let root = window.state::<AppState>().recovery_root.clone();
     with_session(&window, move |s| {
         let snap = request.get("snapshot").ok_or("recovery_checkpoint needs a snapshot")?;
         let snapshot = wire::snapshot(snap)?;
         let raw_dominant = snap.get("dominant").and_then(Value::as_str).and_then(Eol::from_name);
+        // Sent before the last save (review F9): the save already holds this or newer content.
+        let seq = request.get("seq").and_then(Value::as_u64).unwrap_or(u64::MAX);
+        if !s.accept_checkpoint(seq) {
+            return Ok(json!({"written": false}));
+        }
         let text = s.core.text_of(&snapshot, raw_dominant);
         s.last_checkpoint = Some(text.clone());
-        let Some(root) = root else { return Ok(()) };
+        let Some(root) = root else { return Ok(json!({"written": false})) };
         if s.recovery.is_none() {
             s.recovery = Some(RecoveryCopy::create(&root, &s.id).map_err(|e| CmdError::internal(format!("recovery folder: {e}")))?);
         }
@@ -367,7 +379,8 @@ pub async fn recovery_checkpoint(window: WebviewWindow, request: Value) -> CmdRe
             "savedHash": s.stamp.as_ref().map(|st| format!("{:x}", st.hash)),
             "updatedAt": recovery::now_ms(),
         });
-        s.recovery.as_ref().expect("created above").write(&text, &meta).map_err(CmdError::internal)
+        s.recovery.as_ref().expect("created above").write(&text, &meta).map_err(CmdError::internal)?;
+        Ok(json!({"written": true}))
     })
     .await
 }

@@ -2,7 +2,6 @@
 //! implementation for the application and the CLI emit server, in the platform crate (review F2, F9):
 //! `ReplaceFileW` keeps attributes, streams and creation time; links are followed or kept (F5).
 
-use std::hash::{Hash, Hasher};
 use std::io::Read;
 use std::path::Path;
 use std::time::SystemTime;
@@ -18,10 +17,11 @@ pub struct DiskStamp {
     pub hash: u64,
 }
 
+/// 64-bit FNV-1a: a fixed algorithm, so a hash stored in a recovery copy still compares after an
+/// update of Rust (the standard library's hasher promises no stable output; review F13). Change
+/// detection only.
 pub fn hash(bytes: &[u8]) -> u64 {
-    let mut h = std::collections::hash_map::DefaultHasher::new();
-    bytes.hash(&mut h);
-    h.finish()
+    bytes.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ *b as u64).wrapping_mul(0x0100_0000_01b3))
 }
 
 impl DiskStamp {

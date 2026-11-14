@@ -142,8 +142,10 @@ pub fn discard(state: &AppState, id: &str) {
 /// to the recent list.
 pub fn loaded(app: &AppHandle, label: &str, s: &mut DocSession) {
     s.watcher = None;
-    if let Some(path) = s.path.clone().filter(|_| s.stamp.is_some()) {
-        s.watcher = watch::start(app, label, &path);
+    let Some(path) = s.path.clone() else { return };
+    // Also a name that has no file yet: one that appears is reported (review F12).
+    s.watcher = watch::start(app, label, &path);
+    if s.stamp.is_some() {
         let state = app.state::<AppState>();
         if let Ok(mut settings) = state.settings.lock() {
             crate::recent::add(&mut settings, &path);
@@ -192,6 +194,7 @@ fn build(app: &AppHandle, label: &str, title: &str) -> tauri::Result<WebviewWind
     #[cfg(windows)]
     {
         let label = label.to_string();
+        let owner = window.hwnd().map(|h| h.0 as isize).unwrap_or(0);
         window.with_webview(move |wv| {
             let controller = wv.controller();
             // F5, Ctrl+R and the other browser keys would reload the page (§9.4; review F1).
@@ -200,7 +203,12 @@ fn build(app: &AppHandle, label: &str, title: &str) -> tauri::Result<WebviewWind
             }
             // A dead render process: reload; the page gets the last checkpoint back (§8.5).
             let l = label.clone();
-            if let Err(e) = mdedit_platform::windows::reload_when_render_process_exits(&controller, Box::new(move || eprintln!("MDEdit: the page of {l} ended; reloading"))) {
+            let give_up = Box::new(move || {
+                std::thread::spawn(move || {
+                    mdedit_platform::windows::dialogs::inform(owner, &crate::strings::plain("pageFailed.title", &[]), &crate::strings::plain("pageFailed.text", &[]))
+                });
+            });
+            if let Err(e) = mdedit_platform::windows::reload_when_render_process_exits(&controller, Box::new(move || eprintln!("MDEdit: the page of {l} ended; reloading")), give_up) {
                 eprintln!("MDEdit: no render-process handler: {e}");
             }
         })?;

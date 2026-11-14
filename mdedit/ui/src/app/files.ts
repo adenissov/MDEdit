@@ -38,6 +38,11 @@ class Checkpointer {
   private max?: ReturnType<typeof setTimeout>;
   private pending = false;
   private hasCopy = false;
+  /** The number of the last checkpoint sent; a save carries it, so Rust drops one still in
+   *  flight (review F9). */
+  seq = 0;
+  /** `seq` at the last save: a checkpoint sent before it does not make a copy. */
+  private savedAt = 0;
 
   constructor(private readonly ops: FileOps) {}
 
@@ -64,10 +69,11 @@ class Checkpointer {
     this.hasCopy = true;
   }
 
-  /** After a save (Rust deleted the copy). */
-  saved(): void {
+  /** After a save (Rust deleted the copy); `seq` is what the save carried. */
+  saved(seq: number): void {
     this.stop();
     this.hasCopy = false;
+    this.savedAt = Math.max(this.savedAt, seq);
   }
 
   private stop(): void {
@@ -88,9 +94,10 @@ class Checkpointer {
     this.stop();
     const c = editor.controller;
     if (!c.dirty) return;
+    const seq = ++this.seq;
     try {
-      await this.ops.core.checkpoint(c.snapshot(), c.active);
-      this.hasCopy = true;
+      const r = await this.ops.core.checkpoint(c.snapshot(), c.active, seq);
+      if (r.written && seq > this.savedAt) this.hasCopy = true;
     } catch (e) {
       console.error("recovery checkpoint failed", e);
     }
@@ -109,7 +116,15 @@ export class FileOps {
   ) {
     this.file = info.file;
     const c = editor.controller;
-    c.onChange = () => this.checkpoints.changed(c.dirty);
+    c.onChange = () => {
+      this.checkpoints.changed(c.dirty);
+      // A change bar shown while the document was clean becomes the conflict warning once the
+      // user types, and back (F-8; review F11).
+      if (this.modifiedBarDirty !== null && this.modifiedBarDirty !== c.dirty) {
+        if (this.bars.has("disk")) this.fileChanged({ kind: "modified" });
+        else this.modifiedBarDirty = null;
+      }
+    };
     window.addEventListener("blur", () => this.checkpoints.blur());
     const me = getCurrentWebviewWindow();
     void me.listen("close-requested", () => void this.closeRequested());
@@ -157,6 +172,7 @@ export class FileOps {
     for (;;) {
       let r: SaveResult & { file?: FileMeta };
       try {
+        options = { ...options, checkpointSeq: this.checkpoints.seq };
         r = await this.editor.exclusive(() => this.editor.controller.save(options));
       } catch (e) {
         this.bars.show("save", t("error.save", { detail: errorText(e) }), [], "warning");
@@ -166,7 +182,7 @@ export class FileOps {
         case "saved":
           this.bars.hide("save");
           this.bars.hide("disk");
-          this.checkpoints.saved();
+          this.checkpoints.saved(options.checkpointSeq ?? 0);
           this.setFile(r.file);
           if (r.warnings.length > 0) this.bars.show("fidelity", t("bar.savedFidelity", { count: r.warnings.length }));
           return true;
@@ -310,7 +326,11 @@ export class FileOps {
 
   // ---- external changes (§8.4, F-8) ----------------------------------------------
 
+  /** The dirty flag the "changed on disk" bar was shown for; `null` when it is not shown. */
+  private modifiedBarDirty: boolean | null = null;
+
   fileChanged(e: FileChanged): void {
+    this.modifiedBarDirty = e.kind === "modified" ? this.editor.controller.dirty : null;
     const name = this.name;
     if (e.kind === "unchanged") {
       this.bars.hide("disk");

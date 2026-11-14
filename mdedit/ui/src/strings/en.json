@@ -109,6 +109,8 @@
   "error.save": "The file was not saved: {detail}",
   "error.kept": "The complete new text is safe in {kept}.",
 
+  "pageFailed.title": "MDEdit",
+  "pageFailed.text": "The editor in this window has failed three times within a minute and is not started again. Its last recovery copy is kept, and MDEdit offers it the next time it starts. Close the window and open the file again.",
   "notResponding.title": "MDEdit",
   "notResponding.text": "This window is not responding. Close it anyway?\n\nIts last recovery copy is kept, and MDEdit offers it the next time it starts. Choose No to keep waiting."
 }

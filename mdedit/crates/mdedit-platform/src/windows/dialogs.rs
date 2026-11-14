@@ -12,7 +12,7 @@ use ::windows::Win32::UI::Shell::{
     FileOpenDialog, FileSaveDialog, IFileDialog, IFileDialogCustomize, IFileOpenDialog, IFileSaveDialog, IShellItem, SHCreateItemFromParsingName, FOS_ALLOWMULTISELECT,
     FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FOS_OVERWRITEPROMPT, FOS_PATHMUSTEXIST, SIGDN_FILESYSPATH,
 };
-use ::windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, IDYES, MB_ICONWARNING, MB_YESNO};
+use ::windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, IDYES, MB_ICONERROR, MB_ICONWARNING, MB_OK, MB_YESNO};
 use ::windows::core::{Interface, HRESULT, PCWSTR};
 
 /// A file-type filter: label and pattern (`*.md;*.markdown`).
@@ -165,6 +165,14 @@ pub fn open(owner_h: isize, title: &str, filters: &[Filter], folder: Option<&Pat
             Ok(out)
         };
         run().map_err(|e| e.message())
+    })
+}
+
+/// An error message with OK, modal to `owner`.
+pub fn inform(owner_h: isize, title: &str, text: &str) {
+    let (t, x) = (wide(title), wide(text));
+    on_com_thread(move || unsafe {
+        MessageBoxW(owner(owner_h), PCWSTR(x.as_ptr()), PCWSTR(t.as_ptr()), MB_OK | MB_ICONERROR);
     })
 }
 

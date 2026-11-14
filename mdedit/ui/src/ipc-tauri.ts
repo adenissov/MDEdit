@@ -107,8 +107,9 @@ export class TauriCore implements Core {
     return invoke("doc_follow");
   }
 
-  checkpoint(snapshot: Snapshot, view: "pm" | "cm"): Promise<void> {
-    return invoke("recovery_checkpoint", { request: { snapshot, view } });
+  /** `seq` numbers the page's checkpoints; one sent before a save is dropped (review F9). */
+  checkpoint(snapshot: Snapshot, view: "pm" | "cm", seq: number): Promise<{ written: boolean }> {
+    return invoke("recovery_checkpoint", { request: { snapshot, view, seq } });
   }
 
   discardCheckpoint(): Promise<void> {

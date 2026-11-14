@@ -75,8 +75,15 @@ pub fn check(app: &AppHandle, label: &str, renamed_to: Option<PathBuf>, thorough
 
 fn news(s: &mut DocSession, renamed_to: Option<PathBuf>, thorough: bool) -> Option<Value> {
     let path = s.path.clone()?;
-    let stamp = s.stamp.as_mut()?;
-    let found = compare(&path, stamp, thorough);
+    let found = match s.stamp.as_mut() {
+        Some(stamp) => compare(&path, stamp, thorough),
+        // No file was there when the document was bound to the name: a file there now is
+        // another program's (review F12); still none is as expected.
+        None => match crate::files::save::DiskStamp::read(&path) {
+            Ok((_, now)) => OnDisk::Changed(now.hash),
+            Err(_) => OnDisk::Same,
+        },
+    };
     let (now, payload) = match found {
         OnDisk::Same => (Reported::Same, json!({"kind": "unchanged"})),
         OnDisk::Changed(h) => (Reported::Changed(h), json!({"kind": "modified"})),

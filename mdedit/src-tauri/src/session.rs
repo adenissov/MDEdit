@@ -63,6 +63,9 @@ pub struct DocSession {
     /// The file chosen in the last Save As dialog, and the token the page names it by (review F5).
     pub save_target: Option<(String, PathBuf)>,
     pub save_targets: u64,
+    /// Checkpoints with a lower number than this were sent before the last save and are dropped
+    /// (review F9: one still in flight must not bring back a copy the save deleted).
+    checkpoint_floor: u64,
 }
 
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
@@ -97,6 +100,7 @@ impl DocSession {
             recovery: None,
             save_target: None,
             save_targets: 0,
+            checkpoint_floor: 0,
         }
     }
 
@@ -167,9 +171,21 @@ impl DocSession {
     /// comes back as an unsaved edit.
     pub fn page_started(&mut self) {
         self.page_loads += 1;
+        // A new page numbers its checkpoints from 1 again.
+        self.checkpoint_floor = 0;
         if self.page_loads > 1 && self.restore.is_none() {
             self.restore = self.last_checkpoint.clone();
         }
+    }
+
+    /// A checkpoint the page numbered `seq` may be written: it was not sent before the last save.
+    pub fn accept_checkpoint(&self, seq: u64) -> bool {
+        seq >= self.checkpoint_floor
+    }
+
+    /// A save succeeded after the page had sent checkpoints up to `seq`: those are outdated.
+    pub fn checkpoints_saved(&mut self, seq: u64) {
+        self.checkpoint_floor = self.checkpoint_floor.max(seq + 1);
     }
 
     /// Applies a dirty flag sent with sequence number `seq`; false (and no change) for an older one.
@@ -214,11 +230,12 @@ pub struct Slot {
     /// The webview answered the last close request (§7.6). Outside the session's lock, so the
     /// window's event handler never waits for a save or a parse.
     pub close_answered: AtomicBool,
+    closed: AtomicBool,
 }
 
 impl Slot {
     pub fn loading() -> Arc<Slot> {
-        Arc::new(Slot { state: Mutex::new(None), ready: Condvar::new(), close_answered: AtomicBool::new(false) })
+        Arc::new(Slot { state: Mutex::new(None), ready: Condvar::new(), close_answered: AtomicBool::new(false), closed: AtomicBool::new(false) })
     }
 
     /// Puts a session in (the worker's result, or another document for this window); the old one
@@ -234,14 +251,21 @@ impl Slot {
     pub fn with<T>(&self, f: impl FnOnce(&mut DocSession) -> T) -> Result<T, CmdError> {
         let mut state = self.state.lock().map_err(|_| CmdError::internal("the session is poisoned"))?;
         while state.is_none() {
+            if self.closed.load(Ordering::SeqCst) {
+                return Err(CmdError::internal("the window was closed"));
+            }
             state = self.ready.wait(state).map_err(|_| CmdError::internal("the session is poisoned"))?;
         }
         Ok(f(state.as_mut().expect("filled")))
     }
 
-    /// Takes the session out (the window closes).
+    /// Takes the session out (the window closes); commands waiting for it fail instead of waiting
+    /// for ever (review F13).
     pub fn take(&self) -> Option<DocSession> {
-        self.state.lock().unwrap_or_else(|p| p.into_inner()).take()
+        let mut state = self.state.lock().unwrap_or_else(|p| p.into_inner());
+        self.closed.store(true, Ordering::SeqCst);
+        self.ready.notify_all();
+        state.take()
     }
 }
 
@@ -327,6 +351,30 @@ mod tests {
         assert!(!s.set_dirty(false, 1));
         assert!(s.dirty);
         assert!(!s.untouched(), "a changed untitled window keeps its document");
+    }
+
+    #[test]
+    fn a_checkpoint_sent_before_a_save_is_dropped() {
+        let mut s = DocSession::untitled(encoding_rs::WINDOWS_1252);
+        s.page_started();
+        assert!(s.accept_checkpoint(1));
+        // The page sent checkpoint 3, then saved; checkpoint 3 reaches Rust only after the save.
+        s.checkpoints_saved(3);
+        assert!(!s.accept_checkpoint(3));
+        assert!(s.accept_checkpoint(4));
+        // A reloaded page numbers from 1 again.
+        s.page_started();
+        assert!(s.accept_checkpoint(1));
+    }
+
+    #[test]
+    fn a_command_waiting_for_a_closed_window_fails() {
+        let slot = Slot::loading();
+        let s2 = slot.clone();
+        let t = std::thread::spawn(move || s2.with(|s| s.name()).is_err());
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        assert!(slot.take().is_none());
+        assert!(t.join().unwrap(), "the waiting command fails instead of waiting for ever");
     }
 
     #[test]

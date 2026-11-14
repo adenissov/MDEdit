@@ -24,16 +24,26 @@ pub fn disable_browser_accelerator_keys(controller: &ICoreWebView2Controller) ->
 
 /// When the page's render process dies (`ProcessFailed` with `RENDER_PROCESS_EXITED`), the page is
 /// reloaded (§8.5: the host "must handle recovery", for example by `Reload`); the application then
-/// serves the last recovery checkpoint to the new page. `on_exit` is told first.
-pub fn reload_when_render_process_exits(controller: &ICoreWebView2Controller, on_exit: Box<dyn Fn() + Send>) -> Result<(), String> {
+/// serves the last recovery checkpoint to the new page. `on_exit` is told first. A page that keeps
+/// failing (a third exit within a minute) is not reloaded again: `on_give_up` is called instead, so
+/// a page that crashes on load does not reload for ever (review F13).
+pub fn reload_when_render_process_exits(controller: &ICoreWebView2Controller, on_exit: Box<dyn Fn() + Send>, on_give_up: Box<dyn Fn() + Send>) -> Result<(), String> {
     unsafe {
         let webview = controller.CoreWebView2().map_err(|e| e.to_string())?;
+        let mut exits: Vec<std::time::Instant> = Vec::new();
         let handler = ProcessFailedEventHandler::create(Box::new(move |sender, args| {
             let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
             if let Some(args) = args {
                 args.ProcessFailedKind(&mut kind)?;
             }
             if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED {
+                let now = std::time::Instant::now();
+                exits.retain(|t| now.duration_since(*t) < std::time::Duration::from_secs(60));
+                exits.push(now);
+                if exits.len() >= 3 {
+                    on_give_up();
+                    return Ok(());
+                }
                 on_exit();
                 if let Some(webview) = sender {
                     webview.Reload()?;
