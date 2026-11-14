@@ -151,3 +151,47 @@ None in the requirements or the contract. To finish the milestone:
 2. Re-run `run6.mjs`, `run5.mjs` and `run.mjs`.
 3. Run `npm run tauri:build`, and check with `grep -a` that `e2e_clipboard`, `e2e_drop` and `MDEDIT_E2E_FAKE_CLIPBOARD` are absent from the shipped executable.
 4. Commit the evidence.
+
+## 9. Review fixes (2026-11-14)
+
+The review (`6-milestones/M7-REVIEW.md`, "accept with fixes", 0 blockers, 3 majors, 12 minors) is
+answered on `main` in `151cce0..78555f2`. Before that, the coordinator finished the open runs in
+`9c4fc08` (run7 94/95, the failing check being the reviewer's F4; run6 183/183; run5 217/217;
+run.mjs all pass; release build OK, no e2e strings in it).
+
+| Finding | Fix | Test |
+|---|---|---|
+| **F1** (major) edits in an open source editor invisible to the dirty flag, close prompt, recovery | `source.ts` tells the controller on every change; `DocController.dirty` counts an editor holding unwritten text, `editsChanged` updates the title and schedules the checkpoint; Save from the close prompt flushes the editor first. | e2e `nested`: type in an open editor, `*` in the title, WM_CLOSE gives the prompt, Save writes the editor's text. |
+| **F2** (major) ArrowDown out of a table made an invisible cell | No gap cursor inside `table` / `table_row` (`allowGapCursor: false`). `tableArrow`: ArrowDown in the last row and ArrowUp in the first leave the table (to the text beyond, or a new paragraph). | Vitest: both directions; every gap-cursor position of a document with each container type wraps typed text in a paragraph, never a cell. e2e `sequences`: ArrowDown out, typing gives a paragraph. |
+| **F3** (major) allow-list not applied | `USE_PROFILES` removed. The new test also found that `forceKeepAttr` made DOMPurify skip writing rewritten image sources back, so images in HTML kept their original source (remote ones were stopped by CSP alone, local ones did not load). Removed. `sanitize-vectors.json` (21 vectors) for this test and milestone 8's `ammonia`. | Vitest `render/sanitize.test.ts` on jsdom (happy-dom breaks DOMPurify); e2e `render`: an image in an HTML block loads through the protocol. |
+| **F4** reopen check counted empty paragraphs | The check ignores empty paragraphs; Ctrl+Enter in a code block moves into an empty paragraph right after it (`exitCodeBlock`). | Vitest; e2e `document`. |
+| **F5** any line with `|` became a table | A table needs a line starting with `|` and holding another. Each Enter rule closes the history (its own undo step), and Backspace right after it gives the typed line back (`enterRuleMemory`, `undoEnterRule`). | Vitest. |
+| **F6** Mermaid directives switched HTML labels on | `secure` keys add `htmlLabels`, `flowchart`, `themeCSS`, `dompurifyConfig`; the SVG is cleaned (no foreignObject, img, image, script, external href or `url()`, handlers). | Vitest `cleanSvg`; e2e `render`: a directive asking for HTML labels gives none. |
+| **F7** Link in an untitled document wrote a `file:///` path | Link, like Copy, asks to save the document first (`importImage`). | e2e `images`. |
+| **F8** Word's temporary image paths | `file:` images in pasted HTML go to `image_import_pasted`, which copies only files under the user's temporary folder into the images folder; the others are left out with a message. | Rust `in_temp_folder`. Not run end to end (needs Word). |
+| **F9** property tests deviate from the property text | Render with cmark-gfm when `MDEDIT_CMARK_GFM` is set (else micromark). Escalated saves that renumber untouched items or lose a table's style now fail unless their seed is on a named known-failure list (empty; none at 64 cases). Two cmark-gfm 0.29 quirks handled in the oracle (task boxes in loose lists in quotes; empty task items). | Both renderers pass at 64 cases. |
+| **F10** escalation renumbers and drops table style | **Not fixed** (not contained: levels 2–3 rewrite the whole block from the model). Recorded for milestone 10; the P-15 / P-16 known-failure lists make any occurrence visible. | — |
+| **F11** view's list start differs from the file | The save's rebase carries each ordered list's start from the guard's parse, and the controller sets it; the rebase also pairs blocks when the model has empty paragraphs. **Before a save** the view can still differ in rare sequences (seed 1935 of 600): milestone 8's export must build its tree from the emitted generation, not from the delta. | P-16 also compares the view after the save with the file. |
+| **F12** unbounded image work | Protocol requests run on 8 workers; `image_import` refuses files above 64 MB before reading and reads outside the session lock. | By code; not load-tested. |
+| **F13** the tour had no final line ending | Cause: after a first save that could not rebase (an empty paragraph), the blocks still named the new document's empty generation, so the tail rule saw an empty base and wrote no ending. `Session::emit` now treats that case as a new document when the file saved last ends with a line ending. (The first commit for F13, `4ebf9d3`, changed the tail rule on a wrong guess and is undone in `09b41e2`; its core test stays as a regression test.) | Vitest through the core; e2e `document` checks the final CRLF. Runner unchanged (409/409, must 0/828, should 0/180). |
+| **F14** Ctrl+click path forms | A relative link on the document's own share opens; the accepted forms are stated in the code and §9.3. | By code. |
+| **F15** tour coverage | Headings 3–6, an escape (typed with the setting off), an image title, a TIP alert, the final line ending. | e2e `document`. |
+| §5 note | ARCHITECTURE §6.4 note (5) now says alignment is a decoration. | — |
+
+Report correction (review §4, item 3): "pulldown-cmark ends a table at a row of empty cells where GFM
+goes on" was wrong: cmark-gfm does the same; only micromark goes on.
+
+Gates after the fixes:
+
+| Gate | Result |
+|---|---|
+| Runner | 409 of 409; must 0/828, should 0/180; P-01 … P-14, P-17 ok (after `09b41e2` and `5e3abd0`) |
+| `cargo test --workspace` | 120 passed, 0 failed, 1 ignored |
+| `npm test` | 96 of 96 (8 files); `npm run check` clean |
+| Fuzz | not re-run after the fixes |
+| `node e2e/build.mjs` and the four e2e suites | **Not run.** The e2e build was stopped by Claude Code for low memory, and its rule is not to restart it unasked. The new and changed e2e checks (F1, F2, F3, F6, F7, F15) are therefore unverified on the real window. |
+| `npm run tauri:build` | not re-run |
+
+**Left open:** the e2e build and all four suites, the release build and the fuzz seeds, to be run one
+at a time when memory allows (then commit the evidence); F10 (milestone 10); F11 before a save
+(milestone 8 export must use the emitted generation); F8 against real Word.
