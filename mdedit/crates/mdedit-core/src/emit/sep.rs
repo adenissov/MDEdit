@@ -116,13 +116,20 @@ pub fn restore_line_endings(out: &Out, original: &str, dominant: Eol) -> String 
     }
     let mut text = String::with_capacity(out.s.len() + out.generated_eols.len());
     for (k, (start, end, ending)) in new.iter().enumerate() {
-        text.push_str(&out.s[*start..*end]);
-        match ending {
-            Ending::Source(_) if handed_on[k] => text.push_str(dominant.as_str()),
-            Ending::Source(e) => text.push_str(e.as_str()),
-            Ending::Generated => text.push_str(chosen[k].unwrap_or(dominant).as_str()),
-            Ending::None => {}
+        let eol = match ending {
+            Ending::Source(_) if handed_on[k] => dominant.as_str(),
+            Ending::Source(e) => e.as_str(),
+            Ending::Generated => chosen[k].unwrap_or(dominant).as_str(),
+            Ending::None => "",
+        };
+        // An empty line ending in LF directly after a lone CR would join it into one CRLF, and the
+        // blank line would disappear. It is written as one space: still a blank line, and every
+        // ending stays the one chosen above (B7).
+        if start == end && eol == "\n" && text.ends_with('\r') {
+            text.push(' ');
         }
+        text.push_str(&out.s[*start..*end]);
+        text.push_str(eol);
     }
     text
 }

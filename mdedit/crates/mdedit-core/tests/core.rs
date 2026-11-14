@@ -263,3 +263,16 @@ fn b2_an_inexpressible_block_is_saved_in_place() {
     assert_eq!(&e.text[..body.start], &text[..body.start], "bytes before the edited block changed:\n{}", e.text);
     assert_eq!(&e.text[e.text.len() - (text.len() - body.end)..], &text[body.end..], "bytes after the edited block changed:\n{}", e.text);
 }
+
+#[test]
+fn p10_a_lone_cr_never_joins_the_next_line_ending() {
+    // A kept line ending in a lone CR, then a new blank line in an LF file: "\r" + "\n" would be one
+    // CRLF and the new paragraph would continue the old one. The blank line is written as a space.
+    let out = open("a\n\nb\n\nw1x w2x\r").after(|doc| doc.content.push(paragraph("snake")));
+    assert_eq!(out, "a\n\nb\n\nw1x w2x\r \nsnake\n");
+    // A split line whose new part takes the dominant lone CR, then a kept blank line ending in LF.
+    let out = open("a b\n\nc\r\rd\r\re\r").after(|doc| {
+        doc.content[0].content = vec![DocNode::text("a", vec![]), DocNode::new("hard_break"), DocNode::text("b", vec![])];
+    });
+    assert_eq!(out, "a\\\nb\r \nc\r\rd\r\re\r");
+}
