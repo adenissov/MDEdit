@@ -1,0 +1,74 @@
+<!-- cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter -->
+<h1>Feature tour</h1>
+<p>Text with <strong>bold</strong>, <em>italic</em>, <em><strong>both</strong></em>, <del>struck</del>, <code>code</code>, <ins>under</ins>, H<sub>2</sub>O, x<sup>3</sup>.<br />
+A <a href="https://example.com">link</a> and <a href="http://www.example.org">www.example.org</a>, and 2 * 3 = 6<sup class="footnote-ref"><a href="#fn-1" id="fnref-1" data-footnote-ref>1</a></sup> and $a^2+b^2=c^2$.</p>
+<h2>Lists and quotes</h2>
+<ul>
+<li>First</li>
+<li>Second
+<ul>
+<li>Nested</li>
+</ul>
+</li>
+<li>Third</li>
+</ul>
+<ol>
+<li>One</li>
+<li>Two</li>
+</ol>
+<ul>
+<li><input type="checkbox" disabled="" /> Open task</li>
+<li><input type="checkbox" checked="" disabled="" /> Done task</li>
+</ul>
+<blockquote>
+<p>Quoted</p>
+<blockquote>
+<p>Nested quote</p>
+</blockquote>
+</blockquote>
+<blockquote>
+<p>[!WARNING]
+Careful here.</p>
+</blockquote>
+<pre lang="rust"><code>fn main() {
+    println!(&quot;hi&quot;);
+}
+</code></pre>
+<pre lang="js"><code>let x = 1;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th align="right">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>alpha</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>beta</td>
+<td align="right">2</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><img src="images/logo.png" alt="Logo" width="64"> <img src="images/logo.png" alt="Again" /> <img src="images/image-20261114-101902.png" alt="image" /></p>
+<p>$$
+\int_0^1 x,dx = \frac{1}{2}
+$$</p>
+<pre lang="mermaid"><code>flowchart TD
+    A[Start] --&gt; B{Is it working?}
+    B --&gt;|Yes| C[Done]
+    B --&gt;|No| D[Fix it]
+    D --&gt; B
+</code></pre>
+<section class="footnotes" data-footnotes>
+<ol>
+<li id="fn-1">
+<p>A footnote. <a href="#fnref-1" class="footnote-backref" data-footnote-backref data-footnote-backref-idx="1" aria-label="Back to reference 1">↩</a></p>
+</li>
+</ol>
+</section>

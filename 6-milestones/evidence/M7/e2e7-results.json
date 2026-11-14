@@ -1,0 +1,517 @@
+{
+  "render": {
+    "results": [
+      {
+        "name": "KaTeX draws the inline formula and the formula block (MD-1)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Mermaid draws the diagram (MD-2)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the code block is coloured with GitHub's pl-* classes (CM-6)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "an HTML block is shown sanitized: its markup, no script, no event handler, no javascript: link (MD-4, NF-3)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a local image loads through the image protocol (IMG-1)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a missing image, a non-image file named .png and a file:/// path to a non-image show a placeholder with the alt text (IMG-1, §9.1)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the remote image is blocked: placeholder, the bar, no request (IMG-6)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "front matter is a collapsed Metadata block (MD-3)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "table column alignment is shown (GFM-1)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "\"Load remote images\" fetches it through Rust and shows it (IMG-6)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a click on a task box checks it; Ctrl+Z takes it back (GFM-2)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "no errors in the page",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 9035
+  },
+  "security": {
+    "results": [
+      {
+        "name": "an image of the document's folder loads through the protocol",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the protocol serves no file that is not an image (win.ini, hosts)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "UNC and device paths are refused (no network access from a document)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a remote image is refused until allowed; the page cannot load one directly (CSP)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the asset protocol and file: URLs give the page nothing",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "scripts cannot read through the image protocol (connect-src)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the page has no file-system plugin and cannot name a file to import",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 4387
+  },
+  "document": {
+    "results": [
+      {
+        "name": "the document is saved (title without *)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the chosen image was copied and the pasted one saved into ./images/ (IMG-2)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "GitHub's renderer is available (cmark-gfm; set MDEDIT_CMARK_GFM)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): front matter: exactly ---, title, --- at the top (MD-3)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): heading 1 and 2 (CM-1)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): bold, italic, bold+italic (CM-4)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): strikethrough (GFM-3)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): inline code (CM-5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): underline, subscript, superscript kept as HTML tags (CMD-2, CMD-3)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): hard line break (CM-3)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): link (CM-10) and extended autolink (GFM-4)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): text that looks like syntax stays text (CM-12)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): inline math written $…$ (MD-1)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): footnote reference and its definition (GFM-5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): bullet list with a nested item (CM-8)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): numbered list (CM-8)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): task list, one item done (GFM-2)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): quote with a nested quote (CM-7)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): alert: a quote whose first line is [!WARNING] alone (MD-7; GitHub draws it as an alert)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): code block with its language (CM-6, CMD-16)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): code block from typed ``` (§5.3)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): table with column alignment (GFM-1, CMD-14)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): horizontal rule (CM-9)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): image with a width as <img> (IMG-4), image without as Markdown (CM-11)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): pasted screenshot saved as images/image-….png (IMG-2)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): math block written $$ … $$ (MD-1)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): Mermaid diagram as a mermaid fence (MD-2, CMD-20)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the saved file reopens with every block in place",
+        "ok": false,
+        "detail": "front_matter heading paragraph heading bullet_list ordered_list bullet_list blockquote alert code_block code_block table horizontal_rule paragraph math_block diagram footnote_def\nvs\nfront_matter heading paragraph heading bullet_list ordered_list bullet_list blockquote alert code_block code_block table paragraph horizontal_rule paragraph math_block diagram paragraph footnote_def"
+      },
+      {
+        "name": "no errors in the page",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 44988
+  },
+  "paste": {
+    "results": [
+      {
+        "name": "a paste is one undo entry",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "rich paste keeps bold, links, code, lists (CMD-10)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "rich paste: bold and italic from styles",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "rich paste keeps underline, subscript, superscript as tags (CMD-10)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "rich paste drops colours, fonts and sizes",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a pasted table is a GFM grid (missing cells added)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Word list paragraphs become a list",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Google Docs: only the bold part is bold",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "plain text is read as Markdown: heading, task list, table",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Ctrl+Shift+V pastes literally (escaped where needed)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a URL over a selection makes it a link",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "in a code block text is literal",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Edit > Paste from the menu reads Markdown",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a data: image in pasted HTML is saved into ./images/ and linked",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "no errors in the page",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 13108
+  },
+  "copy": {
+    "results": [
+      {
+        "name": "copy puts Markdown on the clipboard: bold and link as written",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "copy also puts the editor's HTML (with real links) on the clipboard",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a word copied from a list item is just the word",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "two list items copy as a Markdown list",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "MDEdit's own copy pasted back keeps the formula and the footnote reference",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "cut removes the selection and puts it on the clipboard; Ctrl+Z restores it",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "no errors in the page",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 6889
+  },
+  "images": {
+    "results": [
+      {
+        "name": "IMG-3: pasting an image into an untitled document asks to save it first; Cancel inserts nothing",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "IMG-2, IMG-3: after Save As the image is written to ./images/ as PNG and inserted",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the inserted image is shown",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "IMG-4, IMG-5: a width writes <img src alt width title>",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "IMG-5: clearing the width writes ![alt](src \"title\") again",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a dropped image file asks Link or Copy; Link writes a path to the file where it is, at the drop point",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Copy writes it into ./images/ and links it there",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "pasted images go to the images folder of the settings",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Ctrl+click on a link to a Markdown file opens it in a new window",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 24187
+  },
+  "nested": {
+    "results": [
+      {
+        "name": "a click on a selected formula opens its source editor (MD-1)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the preview follows the typing; Ctrl+B and Ctrl+2 in the editor do not touch the document (review F12)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Ctrl+Z in the editor undoes the editor's own typing",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a save while the editor is open writes its text",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Esc closes the editor; one Ctrl+Z in the document takes the whole editing session back (B20)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the code block's language picker changes its info string",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "undoing both edits writes the original bytes (B1)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Ctrl+/ with the editor open: the raw view has its text",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "no errors in the page",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 10627
+  },
+  "sequences": {
+    "results": [
+      {
+        "name": "insert table, type, undo twice, toggle twice, save: the original bytes",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "code block, raw edit, toggle back, undo: the raw visit goes as one step; more undo: the original",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "paste a table as Markdown, toggle twice, save; undo the paste and the Enter: the original",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "insert a formula, edit it, save, toggle, back, undo twice: the original",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "§5.3: **text** becomes bold as typed; Backspace right after leaves the typed characters",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "§5.3: with \"Convert Markdown as I type\" off, typed syntax is text (escaped)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "no errors in the page",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 18855
+  }
+}
