@@ -112,13 +112,31 @@ describe("leaving a table; gap cursors (review F2)", () => {
     expect(s.selection.$from.parent.textContent).toBe("x");
     s = run(stateAt(d, t + 3), cmd.tableArrow(-1));
     expect(s.selection.$from.parent.textContent).toBe("q");
-    // Not from the header row downwards: the browser moves between rows.
-    expect(cmd.tableArrow(1)(stateAt(d, t + 3))).toBe(false);
+    // Between rows: the same column of the next row (in WebView2 the browser moved along the row of
+    // empty cells instead; milestone 7 e2e).
+    s = run(stateAt(d, t + 3), cmd.tableArrow(1));
+    expect(cmd.cellAt(s)).toMatchObject({ row: 2, col: 1 });
+    s = run(stateAt(d, t + 7), cmd.tableArrow(1));
+    expect(cmd.cellAt(s)).toMatchObject({ row: 2, col: 2 });
+    s = run(s, cmd.tableArrow(-1));
+    expect(cmd.cellAt(s)).toMatchObject({ row: 1, col: 2 });
     // A table at the end of the document: a new paragraph after it.
     const last = d.content.size - 3;
     s = run(stateAt(d, last), cmd.tableArrow(1));
     expect(s.doc.lastChild!.type).toBe(nodes.paragraph);
     expect(s.selection.$from.parent).toBe(s.doc.lastChild);
+  });
+
+  it("a table command keeps the caret in its cell (Format > Table > Alignment, then ArrowDown)", () => {
+    const d = docOf(cmd.buildBlock({ kind: "table", rows: [["h1", "h2"], ["a", "b"]] }), p("after"), p("more"));
+    // The caret after "b".
+    const s0 = stateAt(d, d.firstChild!.nodeSize - 3);
+    expect(cmd.cellAt(s0)).toMatchObject({ row: 2, col: 2 });
+    const s = run(s0, cmd.tableSetAlign(0, 2, "right"));
+    expect(cmd.cellAt(s)).toMatchObject({ row: 2, col: 2 });
+    expect(s.selection.from).toBe(s0.selection.from);
+    // So ArrowDown leaves to the paragraph right below, not the one after it.
+    expect(run(s, cmd.tableArrow(1)).selection.$from.parent.textContent).toBe("after");
   });
 
   it("no gap cursor inside a table; text typed at any other gap goes into a paragraph", async () => {

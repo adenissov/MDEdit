@@ -532,9 +532,9 @@ export function tableMove(dir: 1 | -1 | "down"): Command {
 }
 
 /**
- * ArrowDown in a table's last row and ArrowUp in its first leave the table (milestone 7 review F2),
- * to the text before or after it, or to a new paragraph when there is none. Between rows the browser
- * moves the caret itself.
+ * ArrowDown and ArrowUp in a table: to the same column of the next or previous row, and from the
+ * last row (or the first) out of the table (milestone 7 review F2), to the text after (or before) it,
+ * or to a new paragraph when there is none.
  */
 export function tableArrow(dir: 1 | -1): Command {
   return (state, dispatch, view) => {
@@ -542,7 +542,16 @@ export function tableArrow(dir: 1 | -1): Command {
     if (!at || !state.selection.empty) return false;
     if (view && !view.endOfTextblock(dir > 0 ? "down" : "up")) return false;
     const table = state.doc.nodeAt(at.table)!;
-    if (dir > 0 ? at.row < table.childCount : at.row > 1) return false;
+    // Between rows: the same column of the next row. The browser cannot be left to it: in WebView2 an
+    // ArrowDown in a row of empty cells moves to the next cell of the same row (milestone 7 e2e).
+    if (dir > 0 ? at.row < table.childCount : at.row > 1) {
+      if (!dispatch) return true;
+      const row = at.row + dir;
+      const cols = table.child(row - 1).childCount;
+      const tr = selectCell(state.tr, at.table, row, Math.min(at.col, cols));
+      dispatch(tr.setSelection(TextSelection.create(tr.doc, tr.selection.to)).scrollIntoView());
+      return true;
+    }
     const edge = dir > 0 ? at.table + table.nodeSize : at.table;
     const next = Selection.findFrom(state.doc.resolve(edge), dir, true);
     if (!dispatch) return true;
@@ -655,7 +664,20 @@ function editTable(pos: number, change: (rows: PMNode[][], aligns: (string | nul
       const unchanged = old >= 0 && typed.every((c, i) => c === cells[i]);
       return unchanged ? table.child(old) : nodes.table_row.create({ sid: old >= 0 ? sids[old] : null }, typed);
     });
-    dispatch?.(state.tr.replaceWith(pos, pos + table.nodeSize, nodes.table.create({ ...table.attrs, aligns }, built)));
+    const tr = state.tr.replaceWith(pos, pos + table.nodeSize, nodes.table.create({ ...table.attrs, aligns }, built));
+    // The caret stays in its cell (replacing the table would map it past the table; milestone 7 e2e:
+    // after Format > Table > Alignment, ArrowDown went on from the paragraph below).
+    const at = cellAt(state);
+    if (at && at.table === pos && state.selection.empty) {
+      const t = tr.doc.nodeAt(pos)!;
+      const row = Math.min(at.row, t.childCount);
+      const col = Math.min(at.col, t.child(row - 1).childCount);
+      const offset = state.selection.from - (at.cell + 1);
+      const cellTr = selectCell(tr, pos, row, col);
+      const { from, to } = cellTr.selection;
+      cellTr.setSelection(TextSelection.create(cellTr.doc, Math.min(from + offset, to)));
+    }
+    dispatch?.(tr);
     return true;
   };
 }
