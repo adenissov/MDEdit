@@ -197,6 +197,7 @@ pub fn run() {
         recovery_root: recovery_root.clone(),
         offers: Mutex::new(None),
         offered: Mutex::new(Default::default()),
+        temporaries: Mutex::new(Default::default()),
         #[cfg(feature = "e2e")]
         dialog_answers: Mutex::new(Default::default()),
     };
@@ -214,8 +215,22 @@ pub fn run() {
             crate::timing::mark("setup", "");
             // Copies of documents a crashed process left behind; the first window offers them.
             if let Some(root) = &recovery_root {
-                let offers = recovery::scan(root);
+                let mut offers = recovery::scan(root);
                 let state = app.state::<AppState>();
+                // Interrupted saves of recent files (review F7): their temporary files hold a
+                // complete version the user saved.
+                let recent = state.settings.lock().map(|s| crate::recent::list(&s)).unwrap_or_default();
+                let mut temporaries = state.temporaries.lock().expect("fresh lock");
+                for file in recent {
+                    for tmp in mdedit_platform::fs::leftover_temporaries(std::path::Path::new(&file)) {
+                        let id = format!("tmp-{}", temporaries.len() + 1);
+                        let meta = std::fs::metadata(&tmp).ok();
+                        let updated = meta.and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_millis() as u64);
+                        offers.push(serde_json::json!({"id": id, "path": file, "updatedAt": updated, "kind": "interrupted"}));
+                        temporaries.insert(id, (std::path::PathBuf::from(&file), tmp));
+                    }
+                }
+                drop(temporaries);
                 *state.offered.lock().expect("fresh lock") = offers.iter().filter_map(|o| o["id"].as_str().map(String::from)).collect();
                 *state.offers.lock().expect("fresh lock") = Some(offers);
             }

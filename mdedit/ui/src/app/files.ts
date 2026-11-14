@@ -210,7 +210,11 @@ export class FileOps {
         }
         case "error":
           if (r.code === "read-only") this.bars.show("save", t("bar.readOnly", { name: this.name }), [{ key: "button.saveAs", run: () => void this.saveAs() }], "warning");
-          else this.bars.show("save", errorText(r), [], "warning");
+          else {
+            // A failed in-place write keeps the complete new content next to the file (review F7).
+            const kept = r.params?.kept;
+            this.bars.show("save", errorText(r) + (kept ? " " + t("error.kept", { kept }) : ""), [], "warning");
+          }
           return false;
       }
     }
@@ -400,7 +404,7 @@ export class FileOps {
       const where = document.createElement("div");
       where.className = "muted";
       const time = o.updatedAt ? new Date(o.updatedAt).toLocaleString() : "";
-      where.textContent = [o.path ? o.path.replace(/[\\/][^\\/]*$/, "") : "", t("prompt.recovery.saved", { time })].filter(Boolean).join(" · ");
+      where.textContent = [o.path ? o.path.replace(/[\\/][^\\/]*$/, "") : "", t(o.kind === "interrupted" ? "prompt.recovery.interrupted" : "prompt.recovery.saved", { time })].filter(Boolean).join(" · ");
       what.append(name, where);
       const state = document.createElement("span");
       state.className = "muted";
@@ -432,6 +436,7 @@ export class FileOps {
     const discard = offers.filter((o) => decided.get(o.id) === "discard").map((o) => o.id);
     try {
       const r = await this.core.resolveRecovery(restore, discard);
+      if (r.kept.length > 0) this.bars.show("recovery", t("bar.recoveryKept", { names: r.kept.join(", ") }), [], "warning");
       if (r.reload) location.reload();
     } catch (e) {
       this.bars.show("recovery", errorText(e), [], "warning");

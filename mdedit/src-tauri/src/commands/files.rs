@@ -14,7 +14,7 @@ use mdedit_core::wire::{self, exceptions_json};
 use mdedit_core::{EncodingSpec, Eol};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
-use tauri::{AppHandle, Manager, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 fn path_param(v: Option<&Value>) -> Option<PathBuf> {
     v.and_then(Value::as_str).filter(|p| !p.is_empty()).map(PathBuf::from)
@@ -68,7 +68,7 @@ pub async fn doc_save(window: WebviewWindow, request: Value) -> CmdResult<Value>
         let mut result = wire::save(&mut s.core, &core_request, |bytes| {
             write_atomically(&path, bytes).map_err(|e| {
                 let code = e.code;
-                wire::WriteFailure { code, params: json!({"path": path.to_string_lossy(), "detail": e.detail}) }
+                wire::WriteFailure { code, params: json!({"path": path.to_string_lossy(), "detail": e.detail, "kept": e.kept.map(|k| k.to_string_lossy().to_string())}) }
             })?;
             stamp = Some(DiskStamp::written(&path, bytes));
             detected = Some(mdedit_core::text::decode::detect(bytes, ansi));
@@ -401,16 +401,40 @@ pub async fn recovery_resolve(window: WebviewWindow, request: Value) -> CmdResul
         (take("restore"), take("discard"))
     };
     tauri::async_runtime::spawn_blocking(move || -> CmdResult<Value> {
-        if let Some(root) = app.state::<AppState>().recovery_root.clone() {
-            for id in &discard {
-                recovery::discard(&root, id);
-            }
+        let state = app.state::<AppState>();
+        for id in &discard {
+            docwin::discard(&state, id);
         }
         let mut reload = false;
+        let mut kept = Vec::new();
         for id in restore {
+            // The file is already open in a window (review F4): restore into it when it was never
+            // changed; otherwise focus it and keep the copy for the next start.
+            let original = docwin::recovered(&state, &id).and_then(|r| r.original);
+            if let Some(win) = original.as_deref().and_then(|p| docwin::window_with(&app, p)) {
+                let slot = app.state::<Sessions>().get(&win)?;
+                let applied = slot.with(|s| {
+                    if s.ever_dirty || s.restore.is_some() {
+                        return false;
+                    }
+                    let Some(r) = docwin::recovered(&state, &id) else { return false };
+                    docwin::apply_recovered(&state, s, r);
+                    true
+                })?;
+                docwin::focus(&app, &win);
+                if !applied {
+                    kept.push(original.and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_string())).unwrap_or_default());
+                    state.offered.lock().map_err(|_| CmdError::internal("poisoned"))?.insert(id);
+                } else if win == label {
+                    reload = true;
+                } else {
+                    let _ = app.emit_to(tauri::EventTarget::webview_window(&win), "reload-page", ());
+                }
+                continue;
+            }
             reload |= docwin::open(&app, Some(&label), Opening::Restore(id))? == Target::This;
         }
-        Ok(json!({"reload": reload}))
+        Ok(json!({"reload": reload, "kept": kept}))
     })
     .await
     .map_err(CmdError::internal)?

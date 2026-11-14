@@ -50,30 +50,92 @@ pub fn load(app: &AppHandle, what: &Opening) -> DocSession {
     }
 }
 
+/// A recovery copy, or the temporary file of an interrupted save (review F7), as it is applied.
+pub struct Recovered {
+    pub text: String,
+    pub original: Option<PathBuf>,
+    pub forced: Option<mdedit_core::EncodingSpec>,
+    /// The hash of the file the copy was made on; `None` when unknown.
+    pub saved_hash: Option<String>,
+    /// The recovery folder to adopt, or the temporary file to remove once the text is safe.
+    source: RecoveredFrom,
+}
+
+enum RecoveredFrom {
+    Copy(String),
+    Temporary(PathBuf),
+}
+
+/// Reads offer `id`: a recovery folder, or `tmp-…` for a temporary file found at start.
+pub fn recovered(state: &AppState, id: &str) -> Option<Recovered> {
+    if let Some((original, tmp)) = state.temporaries.lock().ok()?.get(id).cloned() {
+        let bytes = std::fs::read(&tmp).ok()?;
+        let text = mdedit_core::decode(&bytes, state.ansi, None).text.to_string();
+        // The file under the name may be half-written: always say so.
+        return Some(Recovered { text, original: Some(original), forced: None, saved_hash: Some(String::new()), source: RecoveredFrom::Temporary(tmp) });
+    }
+    let (text, meta) = state.recovery_root.as_deref().and_then(|r| recovery::read(r, id))?;
+    Some(Recovered {
+        text,
+        original: meta.get("originalPath").and_then(Value::as_str).map(PathBuf::from),
+        forced: meta.get("forcedEncoding").and_then(Value::as_str).and_then(mdedit_core::EncodingSpec::for_save_as),
+        saved_hash: meta.get("savedHash").and_then(Value::as_str).map(String::from),
+        source: RecoveredFrom::Copy(id.to_string()),
+    })
+}
+
 /// A recovered document (§8.5): bound to its original path (or untitled), with the original's
 /// forced encoding; the recovered text comes back as an unsaved edit on top of the file as it is on
 /// disk now, so nothing on disk changes until the user saves, and Ctrl+Z shows the disk version.
 fn restore(state: &AppState, id: &str) -> DocSession {
-    let Some((content, meta)) = state.recovery_root.as_deref().and_then(|r| recovery::read(r, id)) else {
-        return DocSession::untitled(state.ansi);
-    };
-    let forced = meta.get("forcedEncoding").and_then(Value::as_str).and_then(mdedit_core::EncodingSpec::for_save_as);
-    let mut s = match meta.get("originalPath").and_then(Value::as_str) {
-        Some(p) => DocSession::open(Path::new(p), false, state.ansi, forced),
+    let Some(r) = recovered(state, id) else { return DocSession::untitled(state.ansi) };
+    let mut s = match &r.original {
+        Some(p) => DocSession::open(p, false, state.ansi, r.forced.clone()),
         None => DocSession::untitled(state.ansi),
     };
-    let saved_hash = meta.get("savedHash").and_then(Value::as_str).map(String::from);
+    apply_recovered(state, &mut s, r);
+    s
+}
+
+/// Puts a recovered text into session `s` (a new one, or a clean window that has the file; review F4).
+pub fn apply_recovered(state: &AppState, s: &mut DocSession, r: Recovered) {
     let now_hash = s.stamp.as_ref().map(|st| format!("{:x}", st.hash));
-    s.restored_conflict = saved_hash != now_hash;
-    s.restore = Some(content);
+    s.restored_conflict = r.saved_hash != now_hash;
     s.ever_dirty = true;
-    if let Some(root) = state.recovery_root.as_deref() {
-        if let Ok(copy) = recovery::RecoveryCopy::adopt(root, id) {
-            s.id = id.to_string();
-            s.recovery = Some(copy);
+    let Some(root) = state.recovery_root.as_deref() else {
+        s.restore = Some(r.text);
+        return;
+    };
+    match r.source {
+        RecoveredFrom::Copy(id) => {
+            if let Ok(copy) = recovery::RecoveryCopy::adopt(root, &id) {
+                s.id = id;
+                s.recovery = Some(copy);
+            }
+        }
+        // The text goes into this session's recovery copy at once; only then is the temporary
+        // file removed, so a crash in between loses nothing.
+        RecoveredFrom::Temporary(tmp) => {
+            let meta = serde_json::json!({"originalPath": s.path.as_ref().map(|p| p.to_string_lossy()), "updatedAt": recovery::now_ms()});
+            if let Ok(copy) = recovery::RecoveryCopy::create(root, &s.id) {
+                if copy.write(&r.text, &meta).is_ok() {
+                    let _ = std::fs::remove_file(&tmp);
+                }
+                s.recovery = Some(copy);
+            }
+            s.last_checkpoint = Some(r.text.clone());
         }
     }
-    s
+    s.restore = Some(r.text);
+}
+
+/// "Discard" for an offer: the recovery folder, or the temporary file.
+pub fn discard(state: &AppState, id: &str) {
+    if let Some((_, tmp)) = state.temporaries.lock().ok().and_then(|t| t.get(id).cloned()) {
+        let _ = std::fs::remove_file(tmp);
+    } else if let Some(root) = state.recovery_root.as_deref() {
+        recovery::discard(root, id);
+    }
 }
 
 /// What happens once a session is loaded into window `label`: the watcher starts and the file goes

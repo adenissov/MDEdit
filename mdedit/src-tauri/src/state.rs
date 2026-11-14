@@ -16,6 +16,9 @@ pub struct AppState {
     pub offers: Mutex<Option<Vec<Value>>>,
     /// The ids of those copies: `recovery_resolve` acts on these only (review F5).
     pub offered: Mutex<std::collections::HashSet<String>>,
+    /// Temporary files of interrupted saves next to recent files, offered like recovery copies:
+    /// id → (the file, the temporary file) (review F7).
+    pub temporaries: Mutex<std::collections::HashMap<String, (PathBuf, PathBuf)>>,
     /// End-to-end builds only: answers for the next native file dialogs, instead of showing them
     /// (§13.5: native dialogs cannot be driven through WebDriver). Not in the shipped build (review F6).
     #[cfg(feature = "e2e")]

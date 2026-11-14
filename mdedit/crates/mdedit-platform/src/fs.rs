@@ -31,6 +31,10 @@ pub struct WriteError {
     pub code: &'static str,
     pub path: PathBuf,
     pub detail: String,
+    /// The temporary file that holds the complete new content when the write failed after the
+    /// target was already being overwritten in place (review F7); it is kept, and offered at the
+    /// next start (`leftover_temporaries`).
+    pub kept: Option<PathBuf>,
 }
 
 impl std::fmt::Display for WriteError {
@@ -43,14 +47,45 @@ impl WriteError {
     fn of(path: &Path, e: &std::io::Error) -> WriteError {
         let code = match e.raw_os_error() {
             Some(5) => "access-denied",
-            Some(32) | Some(33) => "in-use",
+            // Sharing and lock violations; ERROR_UNABLE_TO_REMOVE_REPLACED (review F8).
+            Some(32) | Some(33) | Some(1175) => "in-use",
             Some(39) | Some(112) => "disk-full",
             Some(2) | Some(3) => "folder-missing",
             _ if e.kind() == std::io::ErrorKind::PermissionDenied => "access-denied",
             _ if e.kind() == std::io::ErrorKind::NotFound => "folder-missing",
             _ => "write-failed",
         };
-        WriteError { code, path: path.to_path_buf(), detail: e.to_string() }
+        WriteError { code, path: path.to_path_buf(), detail: e.to_string(), kept: None }
+    }
+}
+
+/// The replace could not remove or rename the target because another program holds it open
+/// (with read and write sharing, but not delete): Notepad writes such a file in place.
+fn held_open(e: &std::io::Error) -> bool {
+    matches!(e.raw_os_error(), Some(5) | Some(32) | Some(33) | Some(1175))
+}
+
+/// Temporary files of earlier saves of `target` still next to it: a save that was interrupted (a crash
+/// or power loss) or failed while writing in place. Each holds a complete version the user saved.
+pub fn leftover_temporaries(target: &Path) -> Vec<PathBuf> {
+    let (Some(dir), Some(name)) = (target.parent(), target.file_name()) else { return Vec::new() };
+    let prefix = format!(".{}.", name.to_string_lossy());
+    let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
+    entries
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.file_name().map(|n| n.to_string_lossy()).is_some_and(|n| n.starts_with(&prefix) && n.ends_with(".mdedit-tmp")))
+        .collect()
+}
+
+/// Removes this process's temporary files of `target` kept by an earlier failed in-place write: the
+/// save that just succeeded holds newer content.
+fn drop_own_leftovers(target: &Path) {
+    let own = format!(".{}-", std::process::id());
+    for p in leftover_temporaries(target) {
+        if p.file_name().is_some_and(|n| n.to_string_lossy().contains(&own)) {
+            let _ = std::fs::remove_file(p);
+        }
     }
 }
 
@@ -74,7 +109,7 @@ pub fn write_atomically(path: &Path, bytes: &[u8]) -> Result<(), WriteError> {
     let target = resolve_target(path).map_err(|e| WriteError::of(path, &e))?;
     let meta = std::fs::metadata(&target).ok();
     if meta.as_ref().is_some_and(|m| m.permissions().readonly()) {
-        return Err(WriteError { code: "read-only", path: path.to_path_buf(), detail: std::io::Error::from(std::io::ErrorKind::PermissionDenied).to_string() });
+        return Err(WriteError { code: "read-only", path: path.to_path_buf(), detail: std::io::Error::from(std::io::ErrorKind::PermissionDenied).to_string(), kept: None });
     }
     let tmp = temporary_name(&target);
     let fail = |e: std::io::Error, keep_tmp: bool| {
@@ -89,28 +124,59 @@ pub fn write_atomically(path: &Path, bytes: &[u8]) -> Result<(), WriteError> {
         f.sync_all()
     })()
     .map_err(|e| fail(e, false))?;
+    let done = |r: Result<(), WriteError>| {
+        if r.is_ok() {
+            drop_own_leftovers(&target);
+        }
+        r
+    };
     if meta.is_none() {
-        return sys::move_new(&tmp, &target).map_err(|e| fail(e, false));
+        return done(sys::move_new(&tmp, &target).map_err(|e| fail(e, false)));
     }
     if sys::hard_links(&target).unwrap_or(1) > 1 {
-        return write_in_place(&target, bytes).map(|()| drop(std::fs::remove_file(&tmp))).map_err(|e| fail(e, false));
+        return done(in_place(path, &target, bytes, &tmp));
     }
     match sys::replace(&target, &tmp) {
-        Ok(()) => Ok(()),
+        Ok(()) => done(Ok(())),
         Err(first) => {
             if !target.exists() {
                 // ReplaceFileW removed the old file but could not rename the new one
                 // (ERROR_UNABLE_TO_MOVE_REPLACEMENT): finish the move; never delete the only copy.
-                return sys::move_new(&tmp, &target).map_err(|e| fail(e, true));
+                return done(sys::move_new(&tmp, &target).map_err(|e| fail(e, true)));
             }
-            sys::move_over(&tmp, &target).map_err(|_| fail(first, false))
+            match sys::move_over(&tmp, &target) {
+                Ok(()) => done(Ok(())),
+                // Held open by another program: write in place, as Notepad does (review F8).
+                Err(_) if held_open(&first) => done(in_place(path, &target, bytes, &tmp)),
+                Err(_) => Err(fail(first, false)),
+            }
         }
     }
 }
 
-/// Writes `bytes` into the existing file `target` without replacing it (hard links, step 5).
-fn write_in_place(target: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    let mut f = std::fs::OpenOptions::new().write(true).open(target)?;
+/// The in-place write with its safety copy: `tmp` already holds the complete new content, flushed.
+/// If the target cannot be opened for writing, nothing was touched and `tmp` goes; once the
+/// overwrite has started, any failure keeps `tmp` and names it (review F7).
+fn in_place(path: &Path, target: &Path, bytes: &[u8], tmp: &Path) -> Result<(), WriteError> {
+    let mut f = match std::fs::OpenOptions::new().write(true).open(target) {
+        Ok(f) => f,
+        Err(e) => {
+            let _ = std::fs::remove_file(tmp);
+            return Err(WriteError::of(path, &e));
+        }
+    };
+    match write_in_place(&mut f, bytes) {
+        Ok(()) => {
+            drop(f);
+            let _ = std::fs::remove_file(tmp);
+            Ok(())
+        }
+        Err(e) => Err(WriteError { kept: Some(tmp.to_path_buf()), ..WriteError::of(path, &e) }),
+    }
+}
+
+/// Writes `bytes` into the open file without replacing it (hard links, step 5; a file held open).
+fn write_in_place(f: &mut std::fs::File, bytes: &[u8]) -> std::io::Result<()> {
     let len = bytes.len() as u64;
     if len > f.metadata()?.len() {
         f.set_len(len)?;
@@ -136,7 +202,13 @@ mod sys {
         p.as_os_str().encode_wide().chain(Some(0)).collect()
     }
 
+    /// An HRESULT of the Win32 facility (0x8007xxxx) becomes its Win32 code, so the error is
+    /// classified by `WriteError::of` (review F8).
     fn io(e: windows::core::Error) -> std::io::Error {
+        let hr = e.code().0 as u32;
+        if hr & 0xFFFF_0000 == 0x8007_0000 {
+            return std::io::Error::from_raw_os_error((hr & 0xFFFF) as i32);
+        }
         std::io::Error::from(e)
     }
 
@@ -279,21 +351,78 @@ mod tests {
         std::fs::remove_dir_all(&d).unwrap();
     }
 
+    /// Review F10: creating a symbolic link needs developer mode or elevation, so this test is
+    /// ignored in the gates (it shows as "ignored", never as passed). Run it where links can be
+    /// created: `cargo test -p mdedit-platform -- --ignored`; there it fails if it cannot make one.
     #[cfg(windows)]
     #[test]
+    #[ignore = "needs permission to create symbolic links (developer mode or elevation)"]
     fn a_symbolic_link_stays_a_link_to_the_new_content() {
         let d = dir("symlink");
-        let (real, link) = (d.join("real.md"), d.join("link.md"));
+        let other = d.join("other");
+        std::fs::create_dir_all(&other).unwrap();
+        let (real, link, rel, far) = (d.join("real.md"), d.join("link.md"), d.join("rel.md"), other.join("far.md"));
         std::fs::write(&real, b"old").unwrap();
-        if std::os::windows::fs::symlink_file(&real, &link).is_err() {
-            // Creating symbolic links needs developer mode or elevation; nothing to test then.
-            eprintln!("symbolic links not permitted here; skipped");
-            std::fs::remove_dir_all(&d).unwrap();
-            return;
+        std::os::windows::fs::symlink_file(&real, &link).expect("cannot create a symbolic link here");
+        // A relative link, and a link in another folder.
+        std::os::windows::fs::symlink_file("real.md", &rel).unwrap();
+        std::os::windows::fs::symlink_file(&real, &far).unwrap();
+        for (l, content) in [(&link, &b"one"[..]), (&rel, &b"two"[..]), (&far, &b"three"[..])] {
+            write_atomically(l, content).unwrap();
+            assert!(std::fs::symlink_metadata(l).unwrap().file_type().is_symlink(), "{l:?} is still a link");
+            assert_eq!(std::fs::read(&real).unwrap(), content);
         }
-        write_atomically(&link, b"new").unwrap();
-        assert!(std::fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
-        assert_eq!(std::fs::read(&real).unwrap(), b"new");
+        assert!(leftover_temporaries(&real).is_empty());
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    /// Review F8: a file another program holds open with read and write sharing (log viewers, sync
+    /// tools) cannot be replaced; it is written in place, as Notepad does.
+    #[cfg(windows)]
+    #[test]
+    fn a_file_held_open_with_write_sharing_is_saved_in_place() {
+        use std::os::windows::fs::OpenOptionsExt;
+        const READ: u32 = 1;
+        const WRITE: u32 = 2;
+        let d = dir("held");
+        let file = d.join("a.md");
+        std::fs::write(&file, b"old content").unwrap();
+        let held = std::fs::OpenOptions::new().read(true).share_mode(READ | WRITE).open(&file).unwrap();
+        write_atomically(&file, b"new").unwrap();
+        assert_eq!(std::fs::read(&file).unwrap(), b"new");
+        assert!(leftover_temporaries(&file).is_empty());
+        drop(held);
+        // Held without write sharing: refused as "in use", nothing changed, nothing left.
+        let held = std::fs::OpenOptions::new().read(true).share_mode(READ).open(&file).unwrap();
+        let e = write_atomically(&file, b"newer").unwrap_err();
+        assert_eq!(e.code, "in-use", "{e}");
+        assert_eq!(std::fs::read(&file).unwrap(), b"new");
+        assert!(leftover_temporaries(&file).is_empty());
+        drop(held);
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    /// Review F7: once an in-place write has started, a failure keeps the complete new content in
+    /// the temporary file, names it, and the next successful save removes it.
+    #[cfg(windows)]
+    #[test]
+    fn a_failed_in_place_write_keeps_its_safety_copy() {
+        let d = dir("keep");
+        let (a, b) = (d.join("a.md"), d.join("b.md"));
+        std::fs::write(&a, b"old content").unwrap();
+        std::fs::hard_link(&a, &b).unwrap();
+        // Another handle locks the whole file: opening it for writing works, writing does not.
+        let locker = std::fs::OpenOptions::new().read(true).write(true).open(&b).unwrap();
+        locker.lock().unwrap();
+        let e = write_atomically(&a, b"the new content").unwrap_err();
+        let kept = e.kept.clone().expect("the safety copy is kept and named");
+        assert_eq!(std::fs::read(&kept).unwrap(), b"the new content");
+        assert_eq!(leftover_temporaries(&a), vec![kept.clone()]);
+        locker.unlock().unwrap();
+        drop(locker);
+        write_atomically(&a, b"the new content").unwrap();
+        assert_eq!(std::fs::read(&b).unwrap(), b"the new content");
+        assert!(leftover_temporaries(&a).is_empty(), "the next save removes it");
         std::fs::remove_dir_all(&d).unwrap();
     }
 }

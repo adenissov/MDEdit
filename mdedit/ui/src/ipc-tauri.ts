@@ -20,7 +20,8 @@ export type FileMeta = {
   onDisk: boolean;
 };
 
-export type RecoveryOffer = { id: string; path: string | null; updatedAt: number | null; chars: number };
+/** `kind: "interrupted"`: the temporary file of a save that did not finish (review F7). */
+export type RecoveryOffer = { id: string; path: string | null; updatedAt: number | null; chars?: number; kind?: "interrupted" };
 
 export type SessionInfo = {
   file: FileMeta;
@@ -114,7 +115,8 @@ export class TauriCore implements Core {
     return invoke("recovery_discard");
   }
 
-  resolveRecovery(restore: string[], discard: string[]): Promise<{ reload: boolean }> {
+  /** `kept`: names already open with changes; their copies stay for the next start. */
+  resolveRecovery(restore: string[], discard: string[]): Promise<{ reload: boolean; kept: string[] }> {
     return invoke("recovery_resolve", { request: { restore, discard } });
   }
 

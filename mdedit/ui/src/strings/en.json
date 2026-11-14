@@ -71,6 +71,7 @@
   "prompt.recovery.text": "MDEdit did not close normally. These documents had unsaved changes:",
   "prompt.recovery.untitled": "Untitled document",
   "prompt.recovery.saved": "recovery copy of {time}",
+  "prompt.recovery.interrupted": "a save that did not finish, {time}: the complete text it was writing",
   "prompt.recovery.willRestore": "will be restored",
   "prompt.recovery.willDiscard": "will be discarded",
 
@@ -88,6 +89,7 @@
   "bar.restoredConflict": "Restored from a recovery copy. {name} has been changed on disk since; saving replaces that version with this one.",
   "bar.readOnly": "{name} is read-only. Save it under another name.",
   "bar.reopened": "Reopened as {encoding}.",
+  "bar.recoveryKept": "Already open with changes: {names}. Their recovery copies are kept and offered at the next start.",
 
   "error.internal": "MDEdit failed on this request ({detail}).",
   "error.bad-request": "MDEdit failed on this request ({detail}).",
@@ -105,6 +107,7 @@
   "error.toggle": "The view could not be switched: {detail}",
   "error.rawLoad": "The raw view could not be loaded: {detail}",
   "error.save": "The file was not saved: {detail}",
+  "error.kept": "The complete new text is safe in {kept}.",
 
   "notResponding.title": "MDEdit",
   "notResponding.text": "This window is not responding. Close it anyway?\n\nIts last recovery copy is kept, and MDEdit offers it the next time it starts. Choose No to keep waiting."
