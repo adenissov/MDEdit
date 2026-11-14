@@ -149,3 +149,43 @@ Each is also in ARCHITECTURE.md, marked "(milestone 5, 2026-11-14)".
 ## 8. Blocking issues
 
 None.
+
+## 9. Review fixes (2026-11-14)
+
+The review (`6-milestones/M5-REVIEW.md`, "accept with fixes", 0 blockers, 3 majors, 13 minors) is
+answered on `main` after `877b850`. Every finding is fixed; none is deferred.
+
+| Finding | Fix | Test (fails on the old code) |
+|---|---|---|
+| **F1** (major) "Save with encoding" on a lossy file wrote U+FFFD without asking | The core's lossy rule no longer depends on whether an encoding is named: any save over the document's own file that would write anything but the original bytes returns `needs-lossy-confirm`; only Save As to another file (`otherFile`) skips it. Decision 4 stays (Save with encoding saves at once), now behind the question. | Core `f1_a_lossy_document_is_asked_about_before_any_save_over_its_file` (unedited and edited, with an encoding named; own encoding still writes the original bytes; another file and "overwrite" go through). e2e `review`: Latin-1 file reopened as UTF-8, Save with encoding UTF-16 LE through the status-bar menu → the lossy question, nothing written, Cancel leaves the file. |
+| **F2** (major) a forced encoding survived a save in another encoding | After every successful save the session's forced encoding is the encoding just written when detection would read those bytes differently (`forced_after_save`), else none; Reload, the watcher and the recovery meta data use it. | `the_encoding_written_is_forced_only_where_detection_would_miss_it`; e2e `enc`: windows-1251 file → Reopen with windows-1251 → Save with encoding UTF-8 (both through the status-bar menu) → another program appends Cyrillic → Reload → the text reads correctly, status bar "UTF-8". |
+| **F3** (major) "Follow the new name" bound to a changed file silently | `doc_follow` compares the renamed file's hash with the stamp: equal → follow, clean; different → the old stamp stays (the next save answers `conflict`), the page shows the change bar and the document stays unsaved. | e2e `flow6`: renamed, changed at the new name, Follow → conflict bar and `*`; Ctrl+S asks; Cancel; the other program's line is still there. |
+| **F4** a restored copy of an open file opened a second window | Restore goes into the window that has the file when it was never changed (the page reloads and applies it); otherwise that window is focused and the copy stays for the next start (a bar says so). | e2e `review`: crash with an edit, the file opened again, Restore all → one window, `*twice.md`, edit present. |
+| **F5** the page supplied file paths | Save As keeps the chosen path in the session and gives the page a token (`doc_save {target}`); `doc_follow` uses the watcher's reported path; `doc_open {recent}` accepts only recent-list entries; `recovery_resolve` only offered ids. Every command was checked: the others take no path (`doc_reopen` an encoding label, the rest nothing or the document). The page may listen to events but not emit them (`core:event:allow-listen` / `allow-unlisten` instead of `core:event:default`). | e2e `review`: a made-up Save As target, `doc_open` of `C:\Windows\win.ini` and `plugin:event\|emit` are all refused. |
+| **F6** `e2e_dialog_answer` in the release build | The command and its queue exist only with the `e2e` feature (two command lists). | Release `mdedit.exe` contains none of `e2e_dialog_answer`, the `MDEDIT_*` test switches or `allow-title` (checked with `grep -a`; the e2e executable contains each). |
+| **F7** the hard-link safety copy was deleted on failure and never offered | Once the in-place write has started, a failure keeps the flushed temporary file and names it in the error (the bar says where the complete text is); the next successful save removes it; at start, temporary files next to recent files are offered with the recovery copies ("a save that did not finish"); Restore first writes their text into a recovery copy, then removes them. The residual risk (a power loss mid-write leaves a mix under the name; the complete text is in the offered file) is in §8.3. | `a_failed_in_place_write_keeps_its_safety_copy` (another handle locks the file, so the write fails after the open: the copy is kept and named, `leftover_temporaries` finds it, the next save removes it). |
+| **F8** replace/move errors all `write-failed`; files held open could not be saved | HRESULT `0x8007xxxx` → Win32 code before classifying; 1175 counts as `in-use`. A file held open with read and write sharing (not delete) is written in place, as Notepad does, with the F7 safety copy; without write sharing the save fails as `in-use`, untouched, nothing left. | `a_file_held_open_with_write_sharing_is_saved_in_place` (both cases). |
+| **F9** a checkpoint in flight during a save | The page numbers its checkpoints; a save carries the last number sent; Rust drops older checkpoints after a successful save, and the page counts a copy only for a checkpoint after the save. | `a_checkpoint_sent_before_a_save_is_dropped`. |
+| **F10** the symbolic-link test passed without testing | `#[ignore = "needs permission to create symbolic links …"]`: it shows as **ignored** in every gate run; run with `--ignored` it fails where it cannot create a link. It now also covers a relative link and a link in another folder. **Still not run on a machine that can create links** (this account cannot). | — |
+| **F11** the change bar did not turn into the conflict warning | The bar is redrawn when the dirty flag flips. | e2e `flow6`: typing turns it into the conflict warning, Ctrl+Z turns it back. |
+| **F12** a bound name without a file was never watched or checked | Watched from the start; a file that appears is reported; a save over it answers `conflict`. | e2e `review`: a file created at the bound name → bar; Ctrl+S asks; Cancel leaves the other program's file. |
+| **F13** robustness | A page that crashes three times within a minute is not reloaded again (native message; the copy stays). A command waiting for a closed window's session fails instead of waiting for ever. The disk hash is FNV-1a (stable). e2e gaps: Save with encoding and Reopen now go through the status-bar menu with real clicks; File > Exit is tested with two dirty windows. The missing C4 corpus is noted in §13.5. | `a_command_waiting_for_a_closed_window_fails`; e2e `enc` and `review` (Exit: both windows ask, Cancel keeps one with its edit, Don't Save leaves the other file as it was). The crash-loop guard has no test (it needs a page that crashes on load). |
+
+Commits: `e41ac86` F1, `e29adac` F2, `9da4e97` F3, `1ca0975` F5 and F6, `c7e070a` F4, F7, F8 and F10,
+`e1472a8` F9, F11, F12 and F13, `3131f59` end-to-end checks, then this report and the architecture notes
+(each marked "(milestone 5 review fixes, 2026-11-14)").
+
+Gates after the fixes (final state):
+
+| Gate | Result |
+|---|---|
+| Runner (suite + holdout + properties) | 409 of 409; **must 0/828, should 0/180** (unchanged); P-01 … P-14 and P-17 ok (64 runs); P-15, P-16 not implemented in the runner |
+| `cargo test --workspace` | 103 passed, 0 failed, **1 ignored** (the symbolic-link test, F10) |
+| `npm test` (ui) | 28 of 28; `npm run check` 0 errors, 0 warnings |
+| Fuzz seeds 1 / 2 / 3 | 1 / 0 / 2 failures (`0393`; —; `0316`, `0470`): the same fidelity warnings as on the base |
+| `npm run tauri:build` | builds `target/release/mdedit.exe` (12,504,064 bytes); it contains no `e2e_dialog_answer`, no `MDEDIT_*` test switch and no `allow-title` (F6) |
+| `node e2e/run5.mjs` | **217 of 217** (`evidence/M5/e2e5-log.txt`; the 20 new checks are in `review`, `enc` and `flow6`) |
+| `node e2e/run.mjs` (milestone 4 suite) | all checks pass (`evidence/M5/m4-suite/`) |
+
+Left open: the symbolic-link test has still not run anywhere (no machine here can create links);
+the crash-loop guard of F13 has no automated test.

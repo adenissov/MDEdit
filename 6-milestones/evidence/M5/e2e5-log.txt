@@ -20,6 +20,8 @@ save keeps attributes, streams, creation time (review F5)
   ok   no temporary file left
 flow 6: external change, reload, conflict
   ok   external change: the reload bar appears
+  ok   review F11: typing turns the bar into the conflict warning
+  ok   review F11: undoing turns it back
   ok   Reload shows the new content, clean
   ok   external change with unsaved edits: the conflict bar
   ok   Reload (discard my changes) shows the file
@@ -32,6 +34,9 @@ flow 6: external change, reload, conflict
   ok   Save re-creates the file
   ok   renamed outside: the bar names the new name
   ok   Follow the new name: title, clean
+  ok   review F3: Follow onto a file changed there shows the conflict bar, still unsaved
+  ok   review F3: Ctrl+S asks before overwriting
+  ok   review F3: the other program's change is still there
   ok   no page errors
 flow 7: crash recovery (process kill, render-process kill)
   ok   a recovery copy within 3 s of the last change
@@ -76,8 +81,10 @@ Save As with an encoding, unmappable characters, Reopen with encoding
   ok   unmappable character: asks
   ok   nothing written while asking
   ok   Save as UTF-8: UTF-8 without BOM, the character kept
-  ok   Reopen with windows-1251: Cyrillic text, status bar
+  ok   Reopen with windows-1251 (status-bar menu): Cyrillic text, status bar
   ok   reopened document is clean
+  ok   Save with encoding UTF-8 writes UTF-8
+  ok   review F2: Reload after the save reads UTF-8, not windows-1251
 several windows, single instance, command line, recent files
   ok   a second launch exits at once
   ok   its file opens in a new window of the first process
@@ -92,7 +99,7 @@ several windows, single instance, command line, recent files
 the large-file path: above 2 MiB opens in raw view (B19)
   ok   2098152 bytes: opens in raw view with the large-file bar
   ok   an edit in raw view saves only that change
-  ok   Ctrl+/ switches to the formatted view (2318 ms)
+  ok   Ctrl+/ switches to the formatted view (2326 ms)
 native dialogs: Save As with the encoding box, Open, not responding
   ok   Save As: the native dialog with an Encoding box
   ok   Save As cancelled: nothing chosen
@@ -103,4 +110,18 @@ native dialogs: Save As with the encoding box, Open, not responding
   ok   Yes closes it
   ok   the recovery copy stays for the next start
   ok   the file was never written
-all 197 end-to-end checks passed
+milestone 5 review fixes: F1, F4, F5, F12, F13
+  ok   F1: reopened as UTF-8 the file is lossy (bar)
+  ok   F1: Save with encoding asks the lossy question
+  ok   F1: nothing written while asking
+  ok   F1: Cancel leaves the file as it was
+  ok   F12: a file created at the bound name is reported
+  ok   F12: Ctrl+S asks before overwriting it
+  ok   F12: the other program's file is untouched
+  ok   F5: doc_save to a target the dialog did not give is refused
+  ok   F5: doc_open of a path not on the recent list is refused
+  ok   F5: the page cannot emit events
+  ok   F4: Restore of an open file goes into its window, no second window
+  ok   F13: Exit with two dirty windows asks in each; Cancel keeps one with its edit
+  ok   F13: Don't Save left the other file as it was
+all 217 end-to-end checks passed

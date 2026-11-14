@@ -993,18 +993,18 @@
   ],
   "giantParagraph": {
     "keys": 30,
-    "p50": 20.09999990463257,
-    "p95": 28,
-    "max": 50,
+    "p50": 19.5,
+    "p95": 26.59999990463257,
+    "max": 43.200000286102295,
     "mode": "Raw (plain text)",
     "ok": true,
     "within50": true
   },
   "toggleTimes": {
     "toRawAfterEdit": 509,
-    "backUnchanged": 101,
-    "toRawAgain": 215,
-    "backAfterRawEdit": 525
+    "backUnchanged": 149,
+    "toRawAgain": 204,
+    "backAfterRawEdit": 392
   },
   "reloads": {
     "osKeys": "sent",

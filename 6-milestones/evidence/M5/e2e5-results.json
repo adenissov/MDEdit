@@ -57,44 +57,14 @@
         "detail": "\"Written in an untitled window\\r\\n\""
       }
     ],
-    "ms": 25650
+    "ms": 32684
   },
   "flow1": {
     "results": [
       {
         "name": "batch 1: one window per file",
         "ok": true,
-        "detail": "[\"doc-5\",\"doc-4\",\"doc-1\",\"doc-7\",\"doc-8\",\"doc-6\",\"doc-2\",\"doc-3\"]"
-      },
-      {
-        "name": "c6/cp1251-crlf-nofinal.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "cp1251-crlf-nofinal.md - MDEdit / same"
-      },
-      {
-        "name": "c6/cp1251-crlf-final.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "cp1251-crlf-final.md - MDEdit / same"
-      },
-      {
-        "name": "c6/blank-lines-lf.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "blank-lines-lf.md - MDEdit / same"
-      },
-      {
-        "name": "c6/cp1251-lf-nofinal.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "cp1251-lf-nofinal.md - MDEdit / same"
-      },
-      {
-        "name": "c6/cp1251-mixed-final.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "cp1251-mixed-final.md - MDEdit / same"
-      },
-      {
-        "name": "c6/cp1251-lf-final.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "cp1251-lf-final.md - MDEdit / same"
+        "detail": "[\"doc-2\",\"doc-8\",\"doc-7\",\"doc-3\",\"doc-1\",\"doc-4\",\"doc-5\",\"doc-6\"]"
       },
       {
         "name": "c6/cp1251-cr-final.md: clean title, save, bytes unchanged",
@@ -102,9 +72,39 @@
         "detail": "cp1251-cr-final.md - MDEdit / same"
       },
       {
+        "name": "c6/cp1251-mixed-final.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "cp1251-mixed-final.md - MDEdit / same"
+      },
+      {
+        "name": "c6/cp1251-lf-nofinal.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "cp1251-lf-nofinal.md - MDEdit / same"
+      },
+      {
         "name": "c6/cp1251-cr-nofinal.md: clean title, save, bytes unchanged",
         "ok": true,
         "detail": "cp1251-cr-nofinal.md - MDEdit / same"
+      },
+      {
+        "name": "c6/blank-lines-lf.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "blank-lines-lf.md - MDEdit / same"
+      },
+      {
+        "name": "c6/cp1251-crlf-final.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "cp1251-crlf-final.md - MDEdit / same"
+      },
+      {
+        "name": "c6/cp1251-crlf-nofinal.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "cp1251-crlf-nofinal.md - MDEdit / same"
+      },
+      {
+        "name": "c6/cp1251-lf-final.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "cp1251-lf-final.md - MDEdit / same"
       },
       {
         "name": "batch 1: Exit closes every clean window",
@@ -114,12 +114,7 @@
       {
         "name": "batch 2: one window per file",
         "ok": true,
-        "detail": "[\"doc-6\",\"doc-1\",\"doc-7\",\"doc-2\",\"doc-8\",\"doc-5\",\"doc-4\",\"doc-3\"]"
-      },
-      {
-        "name": "c6/cp1252-lf-final.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "cp1252-lf-final.md - MDEdit / same"
+        "detail": "[\"doc-1\",\"doc-5\",\"doc-2\",\"doc-3\",\"doc-4\",\"doc-6\",\"doc-8\",\"doc-7\"]"
       },
       {
         "name": "c6/cp1251-mixed-nofinal.md: clean title, save, bytes unchanged",
@@ -127,9 +122,9 @@
         "detail": "cp1251-mixed-nofinal.md - MDEdit / same"
       },
       {
-        "name": "c6/cp1252-lf-nofinal.md: clean title, save, bytes unchanged",
+        "name": "c6/cp1252-crlf-nofinal.md: clean title, save, bytes unchanged",
         "ok": true,
-        "detail": "cp1252-lf-nofinal.md - MDEdit / same"
+        "detail": "cp1252-crlf-nofinal.md - MDEdit / same"
       },
       {
         "name": "c6/cp1252-cr-final.md: clean title, save, bytes unchanged",
@@ -137,14 +132,9 @@
         "detail": "cp1252-cr-final.md - MDEdit / same"
       },
       {
-        "name": "c6/cp1252-mixed-final.md: clean title, save, bytes unchanged",
+        "name": "c6/cp1252-cr-nofinal.md: clean title, save, bytes unchanged",
         "ok": true,
-        "detail": "cp1252-mixed-final.md - MDEdit / same"
-      },
-      {
-        "name": "c6/cp1252-crlf-nofinal.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "cp1252-crlf-nofinal.md - MDEdit / same"
+        "detail": "cp1252-cr-nofinal.md - MDEdit / same"
       },
       {
         "name": "c6/cp1252-crlf-final.md: clean title, save, bytes unchanged",
@@ -152,9 +142,19 @@
         "detail": "cp1252-crlf-final.md - MDEdit / same"
       },
       {
-        "name": "c6/cp1252-cr-nofinal.md: clean title, save, bytes unchanged",
+        "name": "c6/cp1252-lf-final.md: clean title, save, bytes unchanged",
         "ok": true,
-        "detail": "cp1252-cr-nofinal.md - MDEdit / same"
+        "detail": "cp1252-lf-final.md - MDEdit / same"
+      },
+      {
+        "name": "c6/cp1252-mixed-final.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "cp1252-mixed-final.md - MDEdit / same"
+      },
+      {
+        "name": "c6/cp1252-lf-nofinal.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "cp1252-lf-nofinal.md - MDEdit / same"
       },
       {
         "name": "batch 2: Exit closes every clean window",
@@ -164,17 +164,7 @@
       {
         "name": "batch 3: one window per file",
         "ok": true,
-        "detail": "[\"doc-8\",\"doc-3\",\"doc-2\",\"doc-6\",\"doc-7\",\"doc-1\",\"doc-5\",\"doc-4\"]"
-      },
-      {
-        "name": "c6/utf16be-bom-cr-nofinal.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "utf16be-bom-cr-nofinal.md - MDEdit / same"
-      },
-      {
-        "name": "c6/empty-utf8-bom.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "empty-utf8-bom.md - MDEdit / same"
+        "detail": "[\"doc-2\",\"doc-7\",\"doc-5\",\"doc-3\",\"doc-1\",\"doc-8\",\"doc-4\",\"doc-6\"]"
       },
       {
         "name": "c6/empty-utf16le-bom.md: clean title, save, bytes unchanged",
@@ -182,19 +172,9 @@
         "detail": "empty-utf16le-bom.md - MDEdit / same"
       },
       {
-        "name": "c6/space.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "space.md - MDEdit / same"
-      },
-      {
         "name": "c6/utf16be-bom-cr-final.md: clean title, save, bytes unchanged",
         "ok": true,
         "detail": "utf16be-bom-cr-final.md - MDEdit / same"
-      },
-      {
-        "name": "c6/cp1252-mixed-nofinal.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "cp1252-mixed-nofinal.md - MDEdit / same"
       },
       {
         "name": "c6/empty.txt: clean title, save, bytes unchanged",
@@ -202,9 +182,29 @@
         "detail": "empty.txt - MDEdit / same"
       },
       {
+        "name": "c6/empty-utf8-bom.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "empty-utf8-bom.md - MDEdit / same"
+      },
+      {
+        "name": "c6/cp1252-mixed-nofinal.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "cp1252-mixed-nofinal.md - MDEdit / same"
+      },
+      {
+        "name": "c6/utf16be-bom-cr-nofinal.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "utf16be-bom-cr-nofinal.md - MDEdit / same"
+      },
+      {
         "name": "c6/empty.md: clean title, save, bytes unchanged",
         "ok": true,
         "detail": "empty.md - MDEdit / same"
+      },
+      {
+        "name": "c6/space.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "space.md - MDEdit / same"
       },
       {
         "name": "batch 3: Exit closes every clean window",
@@ -214,7 +214,7 @@
       {
         "name": "batch 4: one window per file",
         "ok": true,
-        "detail": "[\"doc-7\",\"doc-5\",\"doc-4\",\"doc-8\",\"doc-1\",\"doc-2\",\"doc-3\",\"doc-6\"]"
+        "detail": "[\"doc-7\",\"doc-1\",\"doc-8\",\"doc-5\",\"doc-2\",\"doc-4\",\"doc-3\",\"doc-6\"]"
       },
       {
         "name": "c6/utf16be-cr-final.md: clean title, save, bytes unchanged",
@@ -222,14 +222,9 @@
         "detail": "utf16be-cr-final.md - MDEdit / same"
       },
       {
-        "name": "c6/utf16be-bom-mixed-final.md: clean title, save, bytes unchanged",
+        "name": "c6/utf16be-bom-crlf-final.md: clean title, save, bytes unchanged",
         "ok": true,
-        "detail": "utf16be-bom-mixed-final.md - MDEdit / same"
-      },
-      {
-        "name": "c6/utf16be-bom-lf-nofinal.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "utf16be-bom-lf-nofinal.md - MDEdit / same"
+        "detail": "utf16be-bom-crlf-final.md - MDEdit / same"
       },
       {
         "name": "c6/utf16be-cr-nofinal.md: clean title, save, bytes unchanged",
@@ -237,14 +232,19 @@
         "detail": "utf16be-cr-nofinal.md - MDEdit / same"
       },
       {
-        "name": "c6/utf16be-bom-crlf-final.md: clean title, save, bytes unchanged",
+        "name": "c6/utf16be-bom-mixed-final.md: clean title, save, bytes unchanged",
         "ok": true,
-        "detail": "utf16be-bom-crlf-final.md - MDEdit / same"
+        "detail": "utf16be-bom-mixed-final.md - MDEdit / same"
       },
       {
         "name": "c6/utf16be-bom-crlf-nofinal.md: clean title, save, bytes unchanged",
         "ok": true,
         "detail": "utf16be-bom-crlf-nofinal.md - MDEdit / same"
+      },
+      {
+        "name": "c6/utf16be-bom-lf-nofinal.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "utf16be-bom-lf-nofinal.md - MDEdit / same"
       },
       {
         "name": "c6/utf16be-bom-lf-final.md: clean title, save, bytes unchanged",
@@ -264,7 +264,12 @@
       {
         "name": "batch 5: one window per file",
         "ok": true,
-        "detail": "[\"doc-8\",\"doc-3\",\"doc-5\",\"doc-6\",\"doc-1\",\"doc-4\",\"doc-2\",\"doc-7\"]"
+        "detail": "[\"doc-2\",\"doc-8\",\"doc-4\",\"doc-3\",\"doc-7\",\"doc-1\",\"doc-5\",\"doc-6\"]"
+      },
+      {
+        "name": "c6/utf16be-crlf-nofinal.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "utf16be-crlf-nofinal.md - MDEdit / same"
       },
       {
         "name": "c6/utf16le-bom-cr-nofinal.md: clean title, save, bytes unchanged",
@@ -272,9 +277,24 @@
         "detail": "utf16le-bom-cr-nofinal.md - MDEdit / same"
       },
       {
+        "name": "c6/utf16be-lf-nofinal.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "utf16be-lf-nofinal.md - MDEdit / same"
+      },
+      {
         "name": "c6/utf16be-lf-final.md: clean title, save, bytes unchanged",
         "ok": true,
         "detail": "utf16be-lf-final.md - MDEdit / same"
+      },
+      {
+        "name": "c6/utf16le-bom-cr-final.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "utf16le-bom-cr-final.md - MDEdit / same"
+      },
+      {
+        "name": "c6/utf16be-crlf-final.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "utf16be-crlf-final.md - MDEdit / same"
       },
       {
         "name": "c6/utf16be-mixed-final.md: clean title, save, bytes unchanged",
@@ -287,26 +307,6 @@
         "detail": "utf16be-mixed-nofinal.md - MDEdit / same"
       },
       {
-        "name": "c6/utf16be-crlf-final.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "utf16be-crlf-final.md - MDEdit / same"
-      },
-      {
-        "name": "c6/utf16be-lf-nofinal.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "utf16be-lf-nofinal.md - MDEdit / same"
-      },
-      {
-        "name": "c6/utf16be-crlf-nofinal.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "utf16be-crlf-nofinal.md - MDEdit / same"
-      },
-      {
-        "name": "c6/utf16le-bom-cr-final.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "utf16le-bom-cr-final.md - MDEdit / same"
-      },
-      {
         "name": "batch 5: Exit closes every clean window",
         "ok": true,
         "detail": ""
@@ -314,22 +314,7 @@
       {
         "name": "batch 6: one window per file",
         "ok": true,
-        "detail": "[\"doc-4\",\"doc-8\",\"doc-3\",\"doc-1\",\"doc-6\",\"doc-2\",\"doc-7\",\"doc-5\"]"
-      },
-      {
-        "name": "c6/utf16le-bom-lf-nofinal.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "utf16le-bom-lf-nofinal.md - MDEdit / same"
-      },
-      {
-        "name": "c6/utf16le-cr-nofinal.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "utf16le-cr-nofinal.md - MDEdit / same"
-      },
-      {
-        "name": "c6/utf16le-bom-lf-final.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "utf16le-bom-lf-final.md - MDEdit / same"
+        "detail": "[\"doc-1\",\"doc-3\",\"doc-4\",\"doc-5\",\"doc-2\",\"doc-7\",\"doc-6\",\"doc-8\"]"
       },
       {
         "name": "c6/utf16le-bom-crlf-final.md: clean title, save, bytes unchanged",
@@ -337,9 +322,19 @@
         "detail": "utf16le-bom-crlf-final.md - MDEdit / same"
       },
       {
-        "name": "c6/utf16le-bom-mixed-nofinal.md: clean title, save, bytes unchanged",
+        "name": "c6/utf16le-bom-lf-final.md: clean title, save, bytes unchanged",
         "ok": true,
-        "detail": "utf16le-bom-mixed-nofinal.md - MDEdit / same"
+        "detail": "utf16le-bom-lf-final.md - MDEdit / same"
+      },
+      {
+        "name": "c6/utf16le-bom-lf-nofinal.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "utf16le-bom-lf-nofinal.md - MDEdit / same"
+      },
+      {
+        "name": "c6/utf16le-bom-mixed-final.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "utf16le-bom-mixed-final.md - MDEdit / same"
       },
       {
         "name": "c6/utf16le-bom-crlf-nofinal.md: clean title, save, bytes unchanged",
@@ -352,9 +347,14 @@
         "detail": "utf16le-cr-final.md - MDEdit / same"
       },
       {
-        "name": "c6/utf16le-bom-mixed-final.md: clean title, save, bytes unchanged",
+        "name": "c6/utf16le-bom-mixed-nofinal.md: clean title, save, bytes unchanged",
         "ok": true,
-        "detail": "utf16le-bom-mixed-final.md - MDEdit / same"
+        "detail": "utf16le-bom-mixed-nofinal.md - MDEdit / same"
+      },
+      {
+        "name": "c6/utf16le-cr-nofinal.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "utf16le-cr-nofinal.md - MDEdit / same"
       },
       {
         "name": "batch 6: Exit closes every clean window",
@@ -364,32 +364,17 @@
       {
         "name": "batch 7: one window per file",
         "ok": true,
-        "detail": "[\"doc-5\",\"doc-4\",\"doc-8\",\"doc-6\",\"doc-2\",\"doc-7\",\"doc-3\",\"doc-1\"]"
+        "detail": "[\"doc-1\",\"doc-6\",\"doc-7\",\"doc-3\",\"doc-4\",\"doc-2\",\"doc-5\",\"doc-8\"]"
       },
       {
-        "name": "c6/utf16le-mixed-final.md: clean title, save, bytes unchanged",
+        "name": "c6/utf16le-crlf-final.md: clean title, save, bytes unchanged",
         "ok": true,
-        "detail": "utf16le-mixed-final.md - MDEdit / same"
-      },
-      {
-        "name": "c6/utf16le-lf-nofinal.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "utf16le-lf-nofinal.md - MDEdit / same"
-      },
-      {
-        "name": "c6/utf8-bom-cr-nofinal.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "utf8-bom-cr-nofinal.md - MDEdit / same"
+        "detail": "utf16le-crlf-final.md - MDEdit / same"
       },
       {
         "name": "c6/utf16le-mixed-nofinal.md: clean title, save, bytes unchanged",
         "ok": true,
         "detail": "utf16le-mixed-nofinal.md - MDEdit / same"
-      },
-      {
-        "name": "c6/utf16le-crlf-nofinal.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "utf16le-crlf-nofinal.md - MDEdit / same"
       },
       {
         "name": "c6/utf8-bom-cr-final.md: clean title, save, bytes unchanged",
@@ -402,9 +387,24 @@
         "detail": "utf16le-lf-final.md - MDEdit / same"
       },
       {
-        "name": "c6/utf16le-crlf-final.md: clean title, save, bytes unchanged",
+        "name": "c6/utf16le-lf-nofinal.md: clean title, save, bytes unchanged",
         "ok": true,
-        "detail": "utf16le-crlf-final.md - MDEdit / same"
+        "detail": "utf16le-lf-nofinal.md - MDEdit / same"
+      },
+      {
+        "name": "c6/utf16le-crlf-nofinal.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "utf16le-crlf-nofinal.md - MDEdit / same"
+      },
+      {
+        "name": "c6/utf16le-mixed-final.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "utf16le-mixed-final.md - MDEdit / same"
+      },
+      {
+        "name": "c6/utf8-bom-cr-nofinal.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "utf8-bom-cr-nofinal.md - MDEdit / same"
       },
       {
         "name": "batch 7: Exit closes every clean window",
@@ -414,17 +414,7 @@
       {
         "name": "batch 8: one window per file",
         "ok": true,
-        "detail": "[\"doc-1\",\"doc-3\",\"doc-2\",\"doc-6\",\"doc-8\",\"doc-7\",\"doc-5\",\"doc-4\"]"
-      },
-      {
-        "name": "c6/utf8-bom-crlf-final.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "utf8-bom-crlf-final.md - MDEdit / same"
-      },
-      {
-        "name": "c6/utf8-bom-lf-final.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "utf8-bom-lf-final.md - MDEdit / same"
+        "detail": "[\"doc-2\",\"doc-5\",\"doc-1\",\"doc-8\",\"doc-6\",\"doc-4\",\"doc-7\",\"doc-3\"]"
       },
       {
         "name": "c6/utf8-bom-crlf-nofinal.md: clean title, save, bytes unchanged",
@@ -432,9 +422,14 @@
         "detail": "utf8-bom-crlf-nofinal.md - MDEdit / same"
       },
       {
-        "name": "c6/utf8-bom-mixed-nofinal.md: clean title, save, bytes unchanged",
+        "name": "c6/utf8-bom-mixed-final.md: clean title, save, bytes unchanged",
         "ok": true,
-        "detail": "utf8-bom-mixed-nofinal.md - MDEdit / same"
+        "detail": "utf8-bom-mixed-final.md - MDEdit / same"
+      },
+      {
+        "name": "c6/utf8-bom-crlf-final.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "utf8-bom-crlf-final.md - MDEdit / same"
       },
       {
         "name": "c6/utf8-cr-nofinal.md: clean title, save, bytes unchanged",
@@ -442,19 +437,24 @@
         "detail": "utf8-cr-nofinal.md - MDEdit / same"
       },
       {
-        "name": "c6/utf8-cr-final.md: clean title, save, bytes unchanged",
+        "name": "c6/utf8-bom-mixed-nofinal.md: clean title, save, bytes unchanged",
         "ok": true,
-        "detail": "utf8-cr-final.md - MDEdit / same"
-      },
-      {
-        "name": "c6/utf8-bom-mixed-final.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "utf8-bom-mixed-final.md - MDEdit / same"
+        "detail": "utf8-bom-mixed-nofinal.md - MDEdit / same"
       },
       {
         "name": "c6/utf8-bom-lf-nofinal.md: clean title, save, bytes unchanged",
         "ok": true,
         "detail": "utf8-bom-lf-nofinal.md - MDEdit / same"
+      },
+      {
+        "name": "c6/utf8-cr-final.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "utf8-cr-final.md - MDEdit / same"
+      },
+      {
+        "name": "c6/utf8-bom-lf-final.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "utf8-bom-lf-final.md - MDEdit / same"
       },
       {
         "name": "batch 8: Exit closes every clean window",
@@ -464,7 +464,12 @@
       {
         "name": "batch 9: one window per file",
         "ok": true,
-        "detail": "[\"doc-2\",\"doc-3\",\"doc-6\",\"doc-4\",\"doc-7\",\"doc-1\",\"doc-5\",\"doc-8\"]"
+        "detail": "[\"doc-8\",\"doc-2\",\"doc-7\",\"doc-6\",\"doc-1\",\"doc-3\",\"doc-5\",\"doc-4\"]"
+      },
+      {
+        "name": "c6/utf8-lf-trailing1.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "utf8-lf-trailing1.md - MDEdit / same"
       },
       {
         "name": "c6/utf8-crlf-nofinal.md: clean title, save, bytes unchanged",
@@ -472,9 +477,9 @@
         "detail": "utf8-crlf-nofinal.md - MDEdit / same"
       },
       {
-        "name": "c6/utf8-crlf-trailing1.md: clean title, save, bytes unchanged",
+        "name": "c6/utf8-lf-nofinal.md: clean title, save, bytes unchanged",
         "ok": true,
-        "detail": "utf8-crlf-trailing1.md - MDEdit / same"
+        "detail": "utf8-lf-nofinal.md - MDEdit / same"
       },
       {
         "name": "c6/utf8-lf-final.md: clean title, save, bytes unchanged",
@@ -482,19 +487,14 @@
         "detail": "utf8-lf-final.md - MDEdit / same"
       },
       {
-        "name": "c6/utf8-crlf-trailing2.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "utf8-crlf-trailing2.md - MDEdit / same"
-      },
-      {
-        "name": "c6/utf8-lf-nofinal.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "utf8-lf-nofinal.md - MDEdit / same"
-      },
-      {
         "name": "c6/utf8-crlf-final.md: clean title, save, bytes unchanged",
         "ok": true,
         "detail": "utf8-crlf-final.md - MDEdit / same"
+      },
+      {
+        "name": "c6/utf8-crlf-trailing1.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "utf8-crlf-trailing1.md - MDEdit / same"
       },
       {
         "name": "c6/utf8-crlf-trailing3.md: clean title, save, bytes unchanged",
@@ -502,9 +502,9 @@
         "detail": "utf8-crlf-trailing3.md - MDEdit / same"
       },
       {
-        "name": "c6/utf8-lf-trailing1.md: clean title, save, bytes unchanged",
+        "name": "c6/utf8-crlf-trailing2.md: clean title, save, bytes unchanged",
         "ok": true,
-        "detail": "utf8-lf-trailing1.md - MDEdit / same"
+        "detail": "utf8-crlf-trailing2.md - MDEdit / same"
       },
       {
         "name": "batch 9: Exit closes every clean window",
@@ -514,7 +514,7 @@
       {
         "name": "batch 10: one window per file",
         "ok": true,
-        "detail": "[\"doc-6\",\"doc-1\",\"doc-8\",\"doc-3\",\"doc-4\",\"doc-7\",\"doc-5\",\"doc-2\"]"
+        "detail": "[\"doc-6\",\"doc-4\",\"doc-8\",\"doc-1\",\"doc-3\",\"doc-2\",\"doc-5\",\"doc-7\"]"
       },
       {
         "name": "c5/docs/sharkdp--fd--readme.md: clean title, save, bytes unchanged",
@@ -522,9 +522,9 @@
         "detail": "sharkdp--fd--readme.md - MDEdit / same"
       },
       {
-        "name": "c6/utf8-lf-trailing2.md: clean title, save, bytes unchanged",
+        "name": "c6/utf8-mixed-nofinal.md: clean title, save, bytes unchanged",
         "ok": true,
-        "detail": "utf8-lf-trailing2.md - MDEdit / same"
+        "detail": "utf8-mixed-nofinal.md - MDEdit / same"
       },
       {
         "name": "c5/docs/github--cmark-gfm--readme.md: clean title, save, bytes unchanged",
@@ -532,19 +532,19 @@
         "detail": "github--cmark-gfm--readme.md - MDEdit / same"
       },
       {
+        "name": "c6/utf8-lf-trailing2.md: clean title, save, bytes unchanged",
+        "ok": true,
+        "detail": "utf8-lf-trailing2.md - MDEdit / same"
+      },
+      {
         "name": "c6/utf8-mixed-final.md: clean title, save, bytes unchanged",
         "ok": true,
         "detail": "utf8-mixed-final.md - MDEdit / same"
       },
       {
-        "name": "c6/utf8-mixed-nofinal.md: clean title, save, bytes unchanged",
+        "name": "c6/utf8-lf-trailing3.md: clean title, save, bytes unchanged",
         "ok": true,
-        "detail": "utf8-mixed-nofinal.md - MDEdit / same"
-      },
-      {
-        "name": "c5/docs/junegunn--fzf--readme.md: clean title, save, bytes unchanged",
-        "ok": true,
-        "detail": "junegunn--fzf--readme.md - MDEdit / same"
+        "detail": "utf8-lf-trailing3.md - MDEdit / same"
       },
       {
         "name": "c6/whitespace-mixed.md: clean title, save, bytes unchanged",
@@ -552,9 +552,9 @@
         "detail": "whitespace-mixed.md - MDEdit / same"
       },
       {
-        "name": "c6/utf8-lf-trailing3.md: clean title, save, bytes unchanged",
+        "name": "c5/docs/junegunn--fzf--readme.md: clean title, save, bytes unchanged",
         "ok": true,
-        "detail": "utf8-lf-trailing3.md - MDEdit / same"
+        "detail": "junegunn--fzf--readme.md - MDEdit / same"
       },
       {
         "name": "batch 10: Exit closes every clean window",
@@ -577,7 +577,7 @@
         "detail": ""
       }
     ],
-    "ms": 150021
+    "ms": 154527
   },
   "meta": {
     "results": [
@@ -607,12 +607,22 @@
         "detail": ""
       }
     ],
-    "ms": 6392
+    "ms": 6394
   },
   "flow6": {
     "results": [
       {
         "name": "external change: the reload bar appears",
+        "ok": true,
+        "detail": "flow6.md has been changed by another program."
+      },
+      {
+        "name": "review F11: typing turns the bar into the conflict warning",
+        "ok": true,
+        "detail": "flow6.md has been changed by another program, and you have unsaved changes."
+      },
+      {
+        "name": "review F11: undoing turns it back",
         "ok": true,
         "detail": "flow6.md has been changed by another program."
       },
@@ -677,19 +687,34 @@
         "detail": "flow6-renamed.md - MDEdit"
       },
       {
+        "name": "review F3: Follow onto a file changed there shows the conflict bar, still unsaved",
+        "ok": true,
+        "detail": "flow6-again.md has been changed by another program, and you have unsaved changes. / *flow6-again.md - MDEdit"
+      },
+      {
+        "name": "review F3: Ctrl+S asks before overwriting",
+        "ok": true,
+        "detail": "flow6-again.md has been changed by another program since it was opened or saved. Overwrite it with your version?"
+      },
+      {
+        "name": "review F3: the other program's change is still there",
+        "ok": true,
+        "detail": ""
+      },
+      {
         "name": "no page errors",
         "ok": true,
         "detail": ""
       }
     ],
-    "ms": 11738
+    "ms": 14694
   },
   "flow7": {
     "results": [
       {
         "name": "a recovery copy within 3 s of the last change",
         "ok": true,
-        "detail": "[\"18e7dd05d220a930-10588-1\"]"
+        "detail": "[\"18e7e0679edd69e0-c118-1\"]"
       },
       {
         "name": "the file itself is untouched",
@@ -754,7 +779,7 @@
       {
         "name": "the window's render process found",
         "ok": true,
-        "detail": "[68388]"
+        "detail": "[77244]"
       },
       {
         "name": "after a render-process crash the reloaded page has the unsaved edit back",
@@ -772,7 +797,7 @@
         "detail": "sent"
       }
     ],
-    "ms": 36832
+    "ms": 33826
   },
   "utf16": {
     "results": [
@@ -847,7 +872,7 @@
         "detail": ""
       }
     ],
-    "ms": 13502
+    "ms": 14957
   },
   "enc": {
     "results": [
@@ -897,7 +922,7 @@
         "detail": ""
       },
       {
-        "name": "Reopen with windows-1251: Cyrillic text, status bar",
+        "name": "Reopen with windows-1251 (status-bar menu): Cyrillic text, status bar",
         "ok": true,
         "detail": "windows-1251: Encoding matrixText with Привет мир №1 and emphasis.item oneitem twoab12"
       },
@@ -905,16 +930,26 @@
         "name": "reopened document is clean",
         "ok": true,
         "detail": ""
+      },
+      {
+        "name": "Save with encoding UTF-8 writes UTF-8",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "review F2: Reload after the save reads UTF-8, not windows-1251",
+        "ok": true,
+        "detail": "UTF-8:  emphasis.item oneitem twoab12Привет мир"
       }
     ],
-    "ms": 13804
+    "ms": 21632
   },
   "windows": {
     "results": [
       {
         "name": "a second launch exits at once",
         "ok": true,
-        "detail": "{\"code\":0,\"ms\":85}"
+        "detail": "{\"code\":0,\"ms\":185}"
       },
       {
         "name": "its file opens in a new window of the first process",
@@ -962,7 +997,7 @@
         "detail": ""
       }
     ],
-    "ms": 11557
+    "ms": 12737
   },
   "large": {
     "results": [
@@ -977,19 +1012,19 @@
         "detail": ""
       },
       {
-        "name": "Ctrl+/ switches to the formatted view (2318 ms)",
+        "name": "Ctrl+/ switches to the formatted view (2326 ms)",
         "ok": true,
         "detail": ""
       }
     ],
-    "ms": 7845
+    "ms": 8171
   },
   "native": {
     "results": [
       {
         "name": "Save As: the native dialog with an Encoding box",
         "ok": true,
-        "detail": "{\"texts\":[\"Namespace Tree Control\",\"Namespace Tree Control\",\"Navigation Pane\",\"ShellView\",\"&Encoding:\",\"&Save\",\"Cancel\",\"&Help\",\"Navigation buttons\",\"Up band\",\"Address: C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Temp\\\\mdedit-e2e5-toynCD\\\\native\",\"Address band\"],\"title\":\"Save As\"}"
+        "detail": "{\"texts\":[\"Namespace Tree Control\",\"Namespace Tree Control\",\"Navigation Pane\",\"ShellView\",\"&Encoding:\",\"&Save\",\"Cancel\",\"&Help\",\"Navigation buttons\",\"Up band\",\"Address: C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Temp\\\\mdedit-e2e5-tRuacb\\\\native\",\"Address band\"],\"title\":\"Save As\"}"
       },
       {
         "name": "Save As cancelled: nothing chosen",
@@ -999,7 +1034,7 @@
       {
         "name": "Open: the native dialog",
         "ok": true,
-        "detail": "{\"texts\":[\"Namespace Tree Control\",\"Namespace Tree Control\",\"Navigation Pane\",\"Shell Preview Extension Host\",\"ShellView\",\"File &name:\",\"Files of &type:\",\"&Open\",\"Cancel\",\"&Help\",\"Navigation buttons\",\"Up band\",\"Address: C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Temp\\\\mdedit-e2e5-toynCD\\\\native\",\"Address band\"],\"title\":\"Open\"}"
+        "detail": "{\"texts\":[\"Namespace Tree Control\",\"Namespace Tree Control\",\"Navigation Pane\",\"Shell Preview Extension Host\",\"ShellView\",\"File &name:\",\"Files of &type:\",\"&Open\",\"Cancel\",\"&Help\",\"Navigation buttons\",\"Up band\",\"Address: C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Temp\\\\mdedit-e2e5-tRuacb\\\\native\",\"Address band\"],\"title\":\"Open\"}"
       },
       {
         "name": "Open cancelled",
@@ -1024,7 +1059,7 @@
       {
         "name": "the recovery copy stays for the next start",
         "ok": true,
-        "detail": "[\"18e7dd1943aa3658-f944-1\"]"
+        "detail": "[\"18e7e07ce1b02540-11cc8-1\"]"
       },
       {
         "name": "the file was never written",
@@ -1032,6 +1067,76 @@
         "detail": ""
       }
     ],
-    "ms": 25306
+    "ms": 24570
+  },
+  "review": {
+    "results": [
+      {
+        "name": "F1: reopened as UTF-8 the file is lossy (bar)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "F1: Save with encoding asks the lossy question",
+        "ok": true,
+        "detail": "lossy.md was opened with bytes that are not valid UTF-8. Saving it replaces them with U+FFFD. Save under another name, or overwrite the file?"
+      },
+      {
+        "name": "F1: nothing written while asking",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "F1: Cancel leaves the file as it was",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "F12: a file created at the bound name is reported",
+        "ok": true,
+        "detail": "created-later.md has been changed by another program, and you have unsaved changes."
+      },
+      {
+        "name": "F12: Ctrl+S asks before overwriting it",
+        "ok": true,
+        "detail": "created-later.md has been changed by another program since it was opened or saved. Overwrite it with your version?"
+      },
+      {
+        "name": "F12: the other program's file is untouched",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "F5: doc_save to a target the dialog did not give is refused",
+        "ok": true,
+        "detail": "denied {\"code\":\"bad-request\",\"params\":{\"detail\":\"unknown Save As target\"}}"
+      },
+      {
+        "name": "F5: doc_open of a path not on the recent list is refused",
+        "ok": true,
+        "detail": "denied {\"code\":\"bad-request\",\"params\":{\"detail\":\"not a recent file\"}}"
+      },
+      {
+        "name": "F5: the page cannot emit events",
+        "ok": true,
+        "detail": "denied \"Command plugin:event|emit not allowed by ACL\""
+      },
+      {
+        "name": "F4: Restore of an open file goes into its window, no second window",
+        "ok": true,
+        "detail": "[\"doc-1\"] *twice.md - MDEdit"
+      },
+      {
+        "name": "F13: Exit with two dirty windows asks in each; Cancel keeps one with its edit",
+        "ok": true,
+        "detail": "Do you want to save changes to twice.md? | Do you want to save changes to other.md? | [\"doc-1\"]"
+      },
+      {
+        "name": "F13: Don't Save left the other file as it was",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 28607
   }
 }

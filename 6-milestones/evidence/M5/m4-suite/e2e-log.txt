@@ -35,9 +35,9 @@ flow 3 from a raw-view open (--raw): c5/docs/rust-lang--book--src-ch08-02-string
   raw caret in "Hindi"#0: ok  raw y=317 formatted "Hindi" y=317 back "Hindi" y=317
   raw caret in "grapheme"#1: ok  raw y=317 formatted "grapheme" y=317 back "grapheme" y=317
 raw view of a 500 KB paragraph (c7/one-paragraph-500k.md, --raw)
-  mode "Raw (plain text)": ok; next-frame latency p50 20.1 ms, p95 28.0 ms, max 50.0 ms over 30 keys
+  mode "Raw (plain text)": ok; next-frame latency p50 19.5 ms, p95 26.6 ms, max 43.2 ms over 30 keys
 toggle times, c7/prose-500k.md
-  formatted -> raw after an edit 509 ms; back unchanged 101 ms; to raw again 215 ms; back after a raw edit 525 ms
+  formatted -> raw after an edit 509 ms; back unchanged 149 ms; to raw again 204 ms; back after a raw edit 392 ms
 reloads (F5, Ctrl+R, Ctrl+Shift+R as OS keys; then a page reload)
   OS keys sent; edits kept after F5/Ctrl+R/Ctrl+Shift+R: true; after a reload: 259 blocks, edit back: true, title "*reload-test.md - MDEdit": ok
 flow 4: c5/docs/burntsushi--ripgrep--guide.md
