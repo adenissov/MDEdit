@@ -46,7 +46,3 @@ impl DeltaNode {
         DocNode { ty: self.ty.clone(), attrs: self.attrs.clone(), marks: self.marks.clone(), text: self.text.clone(), content: Vec::new() }
     }
 }
-
-pub fn doc_to_json(doc: &DocNode) -> Value {
-    serde_json::to_value(doc).expect("a DocNode is always valid JSON")
-}

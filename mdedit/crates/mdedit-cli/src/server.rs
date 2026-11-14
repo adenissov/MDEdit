@@ -11,12 +11,13 @@
 //! | `{cmd:"to_doc", text, exceptions, dominant}` | `{doc}` |
 //! | `{cmd:"save", snapshot, save_as?, utf8?, overwrite?}` | `{status, chars?, encoding?, bom?, warnings, rebase?}` |
 
-use mdedit_core::model::json::doc_to_json;
+use mdedit_core::Generation;
 use mdedit_core::session::{SaveOptions, SaveOutcome, Session};
 use mdedit_core::{Delta, EncodingSpec, Eol, FidelityWarning, Snapshot};
 use serde_json::{json, Value};
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
+use std::sync::Arc;
 
 struct Server {
     session: Option<Session>,
@@ -35,12 +36,45 @@ pub fn run() {
         }
         // A panic in the serializer fails that one request, not the session (§2.3).
         let reply = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match serde_json::from_str::<Value>(&line) {
-            Ok(request) => server.handle(&request).unwrap_or_else(|e| json!({"ok": false, "error": e})),
-            Err(e) => json!({"ok": false, "error": e.to_string()}),
+            Ok(request) => server.handle(&request).unwrap_or_else(|e| json!({"ok": false, "error": e}).into()),
+            Err(e) => json!({"ok": false, "error": e.to_string()}).into(),
         }))
-        .unwrap_or_else(|_| json!({"ok": false, "error": "the core panicked on this request"}));
-        let _ = writeln!(stdout, "{reply}");
+        .unwrap_or_else(|_| json!({"ok": false, "error": "the core panicked on this request"}).into())
+        .to_line();
+        let _ = stdout.write_all(reply.as_bytes());
         let _ = stdout.flush();
+    }
+}
+
+/// A reply object, and the parsed document it carries as `doc`. The document is serialized directly into
+/// the reply line, not first copied into a `serde_json::Value` (a 500 KB file is a million nodes).
+struct Reply {
+    fields: Value,
+    doc: Option<Arc<Generation>>,
+}
+
+impl From<Value> for Reply {
+    fn from(fields: Value) -> Reply {
+        Reply { fields, doc: None }
+    }
+}
+
+impl Reply {
+    fn with_doc(fields: Value, doc: Arc<Generation>) -> Reply {
+        Reply { fields, doc: Some(doc) }
+    }
+
+    /// The reply as one line of JSON, with its line ending.
+    fn to_line(&self) -> String {
+        let mut line = self.fields.to_string();
+        if let Some(g) = &self.doc {
+            line.pop(); // the closing brace of the object
+            line.push_str(",\"doc\":");
+            line.push_str(&serde_json::to_string(&g.doc).expect("a DocNode is always valid JSON"));
+            line.push('}');
+        }
+        line.push('\n');
+        line
     }
 }
 
@@ -62,7 +96,7 @@ impl Server {
         self.session.as_mut().ok_or_else(|| "no document is open".to_string())
     }
 
-    fn handle(&mut self, request: &Value) -> Result<Value, String> {
+    fn handle(&mut self, request: &Value) -> Result<Reply, String> {
         let str_of = |key: &str| request.get(key).and_then(Value::as_str);
         match str_of("cmd").unwrap_or("") {
             "open" => {
@@ -79,37 +113,34 @@ impl Server {
                 let mut reply = json!({"ok": true, "detected": {
                     "encoding": session.encoding.label(), "bom": session.encoding.has_bom(), "eol": session.dominant.name(),
                     "mixed_eol": session.mixed_eol, "lossy": session.lossy, "view": if opened.raw_view { "raw" } else { "formatted" }}});
-                if let Some(doc) = &opened.doc {
-                    reply["doc"] = doc_to_json(doc);
-                }
                 if let Some((text, exceptions)) = &opened.text {
                     reply["text"] = json!(text);
                     reply["dominant"] = json!(session.dominant.name());
                     reply["exceptions"] = exceptions_json(exceptions);
                 }
                 self.session = Some(session);
-                Ok(reply)
+                Ok(Reply { fields: reply, doc: opened.doc })
             }
             "new" => {
                 self.path = PathBuf::from(str_of("path").ok_or("new needs the path a save will write")?);
                 let (session, opened) = Session::new_document();
-                let reply = json!({"ok": true, "doc": opened.doc.as_ref().map(doc_to_json), "detected": {
+                let reply = json!({"ok": true, "detected": {
                     "encoding": "utf-8", "bom": false, "eol": "CRLF", "mixed_eol": false, "lossy": false, "view": "formatted"}});
                 self.session = Some(session);
-                Ok(reply)
+                Ok(Reply { fields: reply, doc: opened.doc })
             }
             "to_text" => {
                 let delta = Delta::from_json(request.get("delta").ok_or("to_text needs a delta")?)?;
                 let out = self.session()?.to_text(&delta);
-                Ok(json!({"ok": true, "text": out.text, "dominant": out.dominant.name(), "exceptions": exceptions_json(&out.exceptions), "warnings": warnings_json(&out.warnings)}))
+                Ok(json!({"ok": true, "text": out.text, "dominant": out.dominant.name(), "exceptions": exceptions_json(&out.exceptions), "warnings": warnings_json(&out.warnings)}).into())
             }
             "to_doc" => {
                 let text = str_of("text").ok_or("to_doc needs the text")?;
                 let dominant = str_of("dominant").and_then(Eol::from_name).ok_or("to_doc needs the dominant line ending")?;
                 let doc = self.session()?.to_doc(text, &eol_exceptions(request.get("exceptions")), dominant);
-                Ok(json!({"ok": true, "doc": doc_to_json(&doc)}))
+                Ok(Reply::with_doc(json!({"ok": true}), doc))
             }
-            "save" => self.save(request),
+            "save" => self.save(request).map(Reply::from),
             other => Err(format!("unknown command '{other}'")),
         }
     }
@@ -157,4 +188,24 @@ fn write_atomically(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> 
         let _ = std::fs::remove_file(&tmp);
         e.to_string()
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_reply_line_carries_the_document_as_json() {
+        // The document is written straight into the line; it must read back as the same object as
+        // the reply built through `serde_json::Value`.
+        let mut arena = mdedit_core::SliceArena::new();
+        let g = mdedit_core::parse(&mut arena, Arc::from("# T\n\n- [ ] a \"q\" \\ é\n- b\n\n| x |\n|---|\n| 1 |\n"));
+        let fields = json!({"ok": true, "detected": {"view": "formatted"}});
+        let line = Reply::with_doc(fields.clone(), g.clone()).to_line();
+        assert!(line.ends_with("}\n") && line.matches('\n').count() == 1, "{line}");
+        let mut expected = fields;
+        expected["doc"] = serde_json::to_value(&g.doc).unwrap();
+        assert_eq!(serde_json::from_str::<Value>(&line).unwrap(), expected);
+        assert_eq!(Reply::from(json!({"ok": false})).to_line(), "{\"ok\":false}\n");
+    }
 }

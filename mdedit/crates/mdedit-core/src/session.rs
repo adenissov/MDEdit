@@ -3,6 +3,7 @@
 //! (the application's `files/save.rs`, or the CLI emit server) writes the bytes this module returns.
 
 use crate::arena::SliceArena;
+use crate::arena::Generation;
 use crate::model::doc::DocNode;
 use crate::text::eol::{self, EolStats};
 use crate::{Delta, EmitOptions, EncodingSpec, Eol, EolPolicy, FidelityWarning, Sid, Snapshot};
@@ -29,8 +30,8 @@ pub struct Session {
 /// What the webview receives when a document opens.
 pub struct Opened {
     pub raw_view: bool,
-    /// Formatted view: the parsed document.
-    pub doc: Option<DocNode>,
+    /// Formatted view: the parsed document (its `doc`), shared with the arena.
+    pub doc: Option<Arc<Generation>>,
     /// Raw view: lines joined by '\n', and the lines whose ending is not the dominant one.
     pub text: Option<(String, Vec<(u32, Eol)>)>,
 }
@@ -89,7 +90,7 @@ impl Session {
         let opened = if raw_view {
             Opened { raw_view, doc: None, text: Some(eol::disassemble(&decoded.text, session.dominant)) }
         } else {
-            Opened { raw_view, doc: Some(crate::parse(&mut session.arena, decoded.text).doc.clone()), text: None }
+            Opened { raw_view, doc: Some(crate::parse(&mut session.arena, decoded.text)), text: None }
         };
         (session, opened)
     }
@@ -105,7 +106,7 @@ impl Session {
             dominant: Eol::CrLf,
             mixed_eol: false,
         };
-        let doc = crate::parse(&mut session.arena, Arc::from("")).doc.clone();
+        let doc = crate::parse(&mut session.arena, Arc::from(""));
         (session, Opened { raw_view: false, doc: Some(doc), text: None })
     }
 
@@ -137,9 +138,9 @@ impl Session {
     }
 
     /// Raw → formatted (§5.1): parses the text into a new generation.
-    pub fn to_doc(&mut self, text: &str, exceptions: &[(u32, Eol)], dominant: Eol) -> DocNode {
+    pub fn to_doc(&mut self, text: &str, exceptions: &[(u32, Eol)], dominant: Eol) -> Arc<Generation> {
         let text = eol::assemble(text, exceptions, dominant);
-        crate::parse(&mut self.arena, Arc::from(text)).doc.clone()
+        crate::parse(&mut self.arena, Arc::from(text))
     }
 
     /// The save decision (§4.3, §8.1). Nothing is written lossily without an answer; content that
