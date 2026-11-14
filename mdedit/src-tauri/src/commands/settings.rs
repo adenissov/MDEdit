@@ -130,7 +130,10 @@ mod tests {
         assert!(v.contains(&("zoom", json!(4.0))));
         assert!(v.contains(&("raw", json!({"wordWrap": false}))));
         assert_eq!(validate(&json!({"zoom": 0.1})).unwrap(), vec![("zoom", json!(0.5))]);
-        assert_eq!(validate(&json!({"imagesFolder": "assets\\img", "convertTyping": false, "alwaysLoadRemote": true})).unwrap(), vec![("alwaysLoadRemote", json!(true)), ("convertTyping", json!(false)), ("imagesFolder", json!("assets/img"))]);
+        // (The order of a JSON object's keys depends on serde_json's features in the build.)
+        let mut v = validate(&json!({"imagesFolder": "assets\\img", "convertTyping": false, "alwaysLoadRemote": true})).unwrap();
+        v.sort_by_key(|(k, _)| *k);
+        assert_eq!(v, vec![("alwaysLoadRemote", json!(true)), ("convertTyping", json!(false)), ("imagesFolder", json!("assets/img"))]);
         for bad in [json!({"theme": "blue"}), json!({"recent": []}), json!({"raw": {"x": true}}), json!({"showToolbar": 1}), json!([]), json!({"imagesFolder": "..\\x"}), json!({"imagesFolder": "C:\\x"}), json!({"imagesFolder": 3}), json!({"alwaysLoadRemote": "yes"})] {
             assert!(validate(&bad).is_err(), "{bad}");
         }

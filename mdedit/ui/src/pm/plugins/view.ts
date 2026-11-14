@@ -1,4 +1,5 @@
-// Plugins of the formatted view's window (not of the model): code colours, clicks on task boxes,
+// Plugins of the formatted view's window (not of the model): code colours and table column
+// alignment, clicks on task boxes,
 // links, footnotes and source blocks, and Enter on a selected formula or block. They never change
 // the document by themselves; a click that changes it runs a model command (§6.2 rule, §6.4).
 
@@ -30,15 +31,33 @@ function tokensOf(node: PMNode, refresh: () => void): Token[] | null {
   return t;
 }
 
-/** The decorations of one top-level block at `offset`: the colours of the code blocks in it. */
+/**
+ * The decorations of one top-level block at `offset`: the colours of the code blocks in it, and the
+ * column alignment of its tables (§6.4: each cell gets its column's `text-align`; decorations,
+ * because ProseMirror would read attributes set on its own DOM as an edit).
+ */
 function decorationsOf(block: PMNode, offset: number, refresh: () => void): Decoration[] {
   const out: Decoration[] = [];
   const visit = (node: PMNode, pos: number) => {
-    if (node.type !== nodes.code_block) return;
-    for (const tk of tokensOf(node, refresh) ?? []) out.push(Decoration.inline(pos + 1 + tk.from, pos + 1 + tk.to, { class: tk.cls }));
+    if (node.type === nodes.code_block) {
+      for (const tk of tokensOf(node, refresh) ?? []) out.push(Decoration.inline(pos + 1 + tk.from, pos + 1 + tk.to, { class: tk.cls }));
+      return;
+    }
+    const aligns = (node.attrs.aligns ?? []) as (string | null)[];
+    if (!aligns.some((a) => a)) return;
+    let rowPos = pos + 1;
+    node.forEach((row) => {
+      let cellPos = rowPos + 1;
+      row.forEach((cell, _o, i) => {
+        if (aligns[i]) out.push(Decoration.node(cellPos, cellPos + cell.nodeSize, { style: `text-align: ${aligns[i]}`, align: aligns[i]! }));
+        cellPos += cell.nodeSize;
+      });
+      rowPos += row.nodeSize;
+    });
   };
-  if (block.type === nodes.code_block) visit(block, offset);
-  else if (!block.isTextblock && !block.isAtom) block.descendants((n, p) => (n.type === nodes.code_block ? (visit(n, offset + 1 + p), false) : !n.isTextblock));
+  const wanted = (n: PMNode) => n.type === nodes.code_block || n.type === nodes.table;
+  if (wanted(block)) visit(block, offset);
+  else if (!block.isTextblock && !block.isAtom) block.descendants((n, p) => (wanted(n) ? (visit(n, offset + 1 + p), false) : !n.isTextblock));
   return out;
 }
 

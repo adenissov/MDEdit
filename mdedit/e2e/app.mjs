@@ -48,6 +48,10 @@ export class Driver {
     // Never the user's recovery copies, settings or running MDEdit: without them in `env`, this
     // session gets its own (inside its WebView2 folder, removed at the end).
     env = { MDEDIT_LOCAL_DATA: join(data, "local"), MDEDIT_SETTINGS_DIR: join(data, "settings"), MDEDIT_INSTANCE: `run-${process.pid}-${port}`, ...env };
+    // The clipboard is the user's (BRIEF §4): the app's clipboard commands use a store of their own,
+    // unless the real-clipboard checks were asked for (MDEDIT_E2E_CLIPBOARD=1, which saves and
+    // restores the clipboard around them).
+    env = { MDEDIT_E2E_FAKE_CLIPBOARD: process.env.MDEDIT_E2E_CLIPBOARD === "1" ? "0" : "1", ...env };
     // The app gets its own WebView2 data folder (feature `e2e`), inherited through the drivers.
     const child = spawn(tauriDriver(), ["--port", String(port), "--native-port", String(port + 1), "--native-driver", await edgeDriver()], {
       env: { ...process.env, ...env, MDEDIT_WEBVIEW_DATA: data, MDEDIT_E2E_ARGS: appArgs.join("|") },

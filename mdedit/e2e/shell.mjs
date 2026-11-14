@@ -201,6 +201,12 @@ async function cleanUp(app, id, before) {
     return two ? "window" : "no window";
   }
   let seen = "";
+  // Milestone 7: Insert > Math, Diagram and Front Matter open a source editor in the document; Esc
+  // closes it (and gives the keys back to the formatted view, so Ctrl+Z below undoes the insert).
+  if (await app.eval("!!document.querySelector('.md-source-editor')")) {
+    await keys(app, ["Escape"], 300);
+    seen = "editor";
+  }
   if (await dialogOpen(app)) seen = "dialog";
   if (await findOpen(app)) seen = "findbar";
   await settle(app);

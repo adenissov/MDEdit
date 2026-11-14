@@ -235,25 +235,51 @@ function imageFile(data: DataTransfer): File | null {
  * (a word copied in a list item is the word, not a list), inline content goes in a paragraph, and no
  * node keeps its sid.
  */
-export function copiedDoc(slice: Slice): object {
+export function copiedDoc(slice: Slice, parent?: PMNode): object {
   let content = slice.content;
   let open = slice.openStart;
-  while (open > 0 && content.childCount === 1 && !content.firstChild!.isTextblock && !content.firstChild!.isAtom && content.firstChild!.type !== nodes.table) {
+  // A slice starts below the node the selection's ends share: items of a list, rows of a table get
+  // their list or table back.
+  const first = content.firstChild;
+  if (parent && first && (first.type === nodes.list_item || first.type === nodes.table_row)) {
+    content = Fragment.from(parent.type.create({ ...parent.attrs, sid: null }, content));
+    open++;
+  }
+  // Unwrap a single open container whose content can stand in a document: an item, a quote, an
+  // alert, a footnote, a list of one item (two items stay a list: an item is no block of its own).
+  const unwraps = (n: PMNode) => [nodes.list_item, nodes.blockquote, nodes.alert, nodes.footnote_def].includes(n.type) || ((n.type === nodes.bullet_list || n.type === nodes.ordered_list) && n.childCount === 1);
+  while (open > 0 && content.childCount === 1 && unwraps(content.firstChild!)) {
     content = content.firstChild!.content;
     open--;
   }
-  if (content.childCount > 0 && content.firstChild!.isInline) content = Fragment.from(nodes.paragraph.create(null, content));
-  // A part of one table cell, row or table: the cell text, not a broken table.
-  if (content.childCount === 1 && (content.firstChild!.type === nodes.table_row || content.firstChild!.type.spec.isolating && content.firstChild!.type !== nodes.table)) {
-    const parts: PMNode[] = [];
-    content.firstChild!.descendants((n) => (n.isTextblock || n.type === nodes.table_cell || n.type === nodes.table_header ? (parts.push(nodes.paragraph.create(null, n.content)), false) : true));
-    content = Fragment.from(parts);
-  }
+  // Text inside one table cell is that text, not a table of one cell.
+  const only = content.childCount === 1 ? content.firstChild! : null;
+  if (only?.type === nodes.table && only.childCount === 1 && only.firstChild!.childCount === 1) content = Fragment.from(nodes.paragraph.create(null, only.firstChild!.firstChild!.content));
   const blocks: PMNode[] = [];
-  content.forEach((n) => blocks.push(n.isInline ? nodes.paragraph.create(null, n) : n));
-  const doc = nodes.doc.create(null, normalize(Fragment.from(blocks.length ? blocks : [nodes.paragraph.create()])));
+  let inline: PMNode[] = [];
+  const flush = () => {
+    if (inline.length) blocks.push(nodes.paragraph.create(null, inline));
+    inline = [];
+  };
+  content.forEach((n) => {
+    if (n.isInline) inline.push(n);
+    else {
+      flush();
+      blocks.push(n);
+    }
+  });
+  flush();
+  let doc = nodes.doc.create(null, normalize(Fragment.from(blocks.length ? blocks : [nodes.paragraph.create()])));
+  try {
+    doc.check();
+  } catch {
+    // Anything else (a row or cells of a table, items of different lists): its text, by lines.
+    const lines = slice.content.textBetween(0, slice.content.size, "\n", " ").split("\n");
+    doc = nodes.doc.create(null, lines.map((l) => nodes.paragraph.create(null, l ? schema.text(l) : null)));
+  }
   return doc.toJSON();
 }
+
 
 function onCopy(view: EditorView, e: ClipboardEvent, cut: boolean, host: ClipHost): boolean {
   const sel = view.state.selection;
@@ -268,7 +294,8 @@ function onCopy(view: EditorView, e: ClipboardEvent, cut: boolean, host: ClipHos
   e.clipboardData.clearData();
   e.clipboardData.setData("text/html", html);
   e.clipboardData.setData("text/plain", text);
-  void host.clipboardWrite(html, copiedDoc(slice)).catch(() => undefined);
+  const $from = sel.$from;
+  void host.clipboardWrite(html, copiedDoc(slice, $from.node($from.sharedDepth(sel.to)))).catch(() => undefined);
   if (cut && view.editable) host.run((state, dispatch) => (dispatch?.(state.tr.deleteSelection().scrollIntoView().setMeta("uiEvent", "cut")), true));
   return true;
 }

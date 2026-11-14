@@ -1,7 +1,7 @@
 // Node views of the formatted view (ARCHITECTURE §6.4): formulas (KaTeX), diagrams (Mermaid), HTML
 // blocks (sanitized), front matter, link definitions and raw blocks with their source editor; images
-// through the image protocol with a placeholder; code blocks with the language picker; tables with
-// their column alignment. Nothing here changes the document by itself: every change is a command run
+// through the image protocol with a placeholder; code blocks with the language picker; tables
+// (their column alignment is a decoration, `pm/plugins/view.ts`). Nothing here changes the document by itself: every change is a command run
 // through the controller (one undo entry), the same commands the contract driver uses.
 
 import type { Node as PMNode } from "prosemirror-model";
@@ -457,45 +457,6 @@ class CodeBlockView implements NodeView {
   }
 }
 
-// ---- tables -----------------------------------------------------------------
-
-/** Each column's alignment from `table.attrs.aligns` (§6.4), set on the cells once they exist. */
-class TableView implements NodeView {
-  dom: HTMLElement;
-  contentDOM: HTMLElement;
-
-  constructor(private node: PMNode) {
-    this.dom = el("table");
-    this.contentDOM = el("tbody");
-    this.dom.append(this.contentDOM);
-    queueMicrotask(() => this.align());
-  }
-
-  private align(): void {
-    const aligns: (string | null)[] = this.node.attrs.aligns ?? [];
-    for (const row of this.contentDOM.children) {
-      [...row.children].forEach((cell, i) => {
-        const a = aligns[i] ?? "";
-        const c = cell as HTMLElement;
-        if (c.style.textAlign !== a) c.style.textAlign = a;
-        if (a) c.setAttribute("align", a);
-        else c.removeAttribute("align");
-      });
-    }
-  }
-
-  update(node: PMNode): boolean {
-    if (node.type !== this.node.type) return false;
-    this.node = node;
-    queueMicrotask(() => this.align());
-    return true;
-  }
-
-  ignoreMutation(m: { type: string; target: Node; attributeName?: string | null }): boolean {
-    return m.type === "attributes" && (m.attributeName === "style" || m.attributeName === "align");
-  }
-}
-
 /** The node views of the formatted view. */
 export function nodeViews(host: ViewsHost): Record<string, NodeViewConstructor> {
   const source: NodeViewConstructor = (node, view, getPos) => new SourceBlockView(node, view, getPos, host);
@@ -509,6 +470,5 @@ export function nodeViews(host: ViewsHost): Record<string, NodeViewConstructor> 
     math_inline: (node, view, getPos) => new MathInlineView(node, view, getPos, host),
     image: (node, _view, getPos) => new ImageView(node, getPos, host),
     code_block: (node, _view, getPos) => new CodeBlockView(node, getPos, host),
-    table: (node) => new TableView(node),
   };
 }

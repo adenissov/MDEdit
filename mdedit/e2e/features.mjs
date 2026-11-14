@@ -1,0 +1,1074 @@
+// End-to-end checks of milestone 7 (editing features) on the real application: node views and the
+// image protocol, its security limits, the feature document written from scratch (the "Ends with"),
+// paste and copy, images on disk, the nested source editors, and sequences of commands.
+//
+// The system clipboard is never touched: the app runs with MDEDIT_E2E_FAKE_CLIPBOARD=1 (app.mjs), and
+// pastes are paste events with a DataTransfer of their own, the way the webview delivers them.
+// Nothing is sent to the network except to a server on 127.0.0.1 that this suite starts.
+
+import { execFileSync } from "node:child_process";
+import { createServer } from "node:http";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { deflateSync } from "node:zlib";
+import { App, ROOT, sleep } from "./app.mjs";
+import { freshEnv } from "./files.mjs";
+
+const KEY = { Alt: "\uE00A", Control: "\uE009", Shift: "\uE008", Escape: "\uE00C", Enter: "\uE007", Tab: "\uE004", Backspace: "\uE003", Left: "\uE012", Up: "\uE013", Right: "\uE014", Down: "\uE015", End: "\uE010", Home: "\uE011", F10: "\uE03A" };
+
+let live = null;
+function check(results, name, ok, detail = "") {
+  results.push({ name, ok: !!ok, detail: ok ? "" : String(detail) });
+  live?.(`  ${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : ` — ${String(detail).slice(0, 600)}`}`);
+  return !!ok;
+}
+
+async function waitFor(f, ms = 5000, step = 50) {
+  const end = Date.now() + ms;
+  for (;;) {
+    const v = await f();
+    if (v) return v;
+    if (Date.now() > end) return v;
+    await sleep(step);
+  }
+}
+
+/** Key actions: "+X" holds X down, "-X" releases it, anything else is a press. */
+async function keys(app, seq, pause = 120) {
+  const actions = seq.flatMap((k) => (k.startsWith("+") && k.length > 1 ? [{ type: "keyDown", value: KEY[k.slice(1)] ?? k.slice(1) }] : k.startsWith("-") && k.length > 1 ? [{ type: "keyUp", value: KEY[k.slice(1)] ?? k.slice(1) }] : [{ type: "keyDown", value: KEY[k] ?? k }, { type: "keyUp", value: KEY[k] ?? k }]));
+  await app.browser.performActions([{ type: "key", id: "kb", actions }]);
+  await app.browser.releaseActions();
+  await sleep(pause);
+}
+
+/** "Ctrl+Shift+X" as key actions. */
+function chord(spec) {
+  const parts = spec.split("+");
+  const last = parts.pop() || "+";
+  const key = /^[A-Z]$/.test(last) ? last.toLowerCase() : last;
+  const mods = parts.map((m) => ({ Ctrl: "Control", Shift: "Shift", Alt: "Alt" })[m]);
+  return [...mods.map((m) => `+${m}`), key, ...mods.reverse().map((m) => `-${m}`)];
+}
+
+/** A menu command by its access keys: Alt+menu, then the items. */
+const menu = (app, ...path) => keys(app, ["+Alt", path[0], "-Alt", ...path.slice(1)], 200);
+
+const dialogOpen = (app) => app.eval("!!document.querySelector('.dialog')");
+const sourceEditorOpen = (app) => app.eval("!!document.querySelector('.md-source-editor .cm-content')");
+const docJSON = (app) => app.eval("JSON.stringify(window.mdedit.controller.pm.doc.toJSON())");
+const docText = (app) => app.eval("window.mdedit.controller.active === 'pm' ? window.mdedit.controller.pm.doc.textContent : window.mdedit.controller.cm.doc.toString()");
+const errors = (app) => app.eval("(window.__errors ?? []).filter((e) => !/ResizeObserver/.test(e))");
+
+/** A PNG of w × h pixels of one colour. */
+function png(w, h, [r, g, b]) {
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc = (buf) => {
+    let c = 0xffffffff;
+    for (const x of buf) c = crcTable[(c ^ x) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
+    const td = Buffer.concat([Buffer.from(type), data]);
+    const c = Buffer.alloc(4);
+    c.writeUInt32BE(crc(td));
+    return Buffer.concat([len, td, c]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 2;
+  const raw = Buffer.alloc((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) raw.set([r, g, b], y * (w * 3 + 1) + 1 + x * 3);
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+}
+
+/** Launches the app on `file` (null: untitled) and clicks into the document. */
+async function start(work, name, file) {
+  const env = freshEnv(work, name);
+  const app = await App.launch(file, { env });
+  await app.ready();
+  await sleep(400);
+  const at = await app.call(() => {
+    const p = document.querySelector(".ProseMirror p, .ProseMirror h1, .ProseMirror li") ?? document.querySelector(".ProseMirror");
+    const r = p.getBoundingClientRect();
+    return { x: r.left + 8, y: r.top + Math.min(10, r.height / 2) };
+  });
+  await app.click(at.x, at.y);
+  await app.eval("(window.__TS = window.mdedit.pmView.state.selection.constructor, true)");
+  return { app, env };
+}
+
+/** Puts the caret at the end of the text block holding `word` (or the end of the document). */
+function pageCaretAfter({ word, end }) {
+  const v = window.mdedit.pmView;
+  const doc = v.state.doc;
+  let at = null;
+  doc.descendants((n, pos) => {
+    if (at !== null) return false;
+    if (n.isTextblock && (word ? n.textContent.includes(word) : false)) at = end ? pos + 1 + n.content.size : pos + 1 + n.textContent.indexOf(word) + word.length;
+    return at === null;
+  });
+  if (at === null) return false;
+  v.dispatch(v.state.tr.setSelection(window.__TS.create(doc, at)));
+  v.focus();
+  return true;
+}
+
+/** Selects the first occurrence of `word`. */
+function pageSelectWord({ word }) {
+  const v = window.mdedit.pmView;
+  const doc = v.state.doc;
+  let at = null;
+  doc.descendants((n, pos) => {
+    if (at !== null) return false;
+    if (n.isText && n.text.includes(word)) at = pos + n.text.indexOf(word);
+    return at === null;
+  });
+  if (at === null) return false;
+  v.dispatch(v.state.tr.setSelection(window.__TS.create(doc, at, at + word.length)));
+  v.focus();
+  return true;
+}
+
+/** A paste event with this DataTransfer content, as WebView2 delivers one (no system clipboard). */
+function pagePaste({ text, html, png64, plain }) {
+  const v = window.mdedit.pmView;
+  const dt = new DataTransfer();
+  if (html) dt.setData("text/html", html);
+  if (text) dt.setData("text/plain", text);
+  if (png64) {
+    const bin = atob(png64);
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    dt.items.add(new File([bytes], "image.png", { type: "image/png" }));
+  }
+  if (plain) v.dom.dispatchEvent(new KeyboardEvent("keydown", { key: "V", code: "KeyV", ctrlKey: true, shiftKey: true, bubbles: true }));
+  v.focus();
+  v.dom.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+  return true;
+}
+
+/** A copy event of the selection; what the page put into it. */
+function pageCopy() {
+  const v = window.mdedit.pmView;
+  const dt = new DataTransfer();
+  v.dom.dispatchEvent(new ClipboardEvent("copy", { clipboardData: dt, bubbles: true, cancelable: true }));
+  return { html: dt.getData("text/html"), text: dt.getData("text/plain") };
+}
+
+/** The renderer GitHub uses (cmark-gfm), if built; else micromark with GFM (milestone 7 report §2). */
+function renderer() {
+  const exe = process.env.MDEDIT_CMARK_GFM;
+  if (exe && existsSync(exe)) {
+    const version = execFileSync(exe, ["--version"], { encoding: "utf8" }).split(/\r?\n/)[0].trim();
+    return { name: version, render: (md) => execFileSync(exe, ["-e", "table", "-e", "strikethrough", "-e", "autolink", "-e", "tasklist", "-e", "tagfilter", "-e", "footnotes", "--unsafe", "--github-pre-lang"], { input: md, encoding: "utf8" }) };
+  }
+  return null;
+}
+
+// ---- 1. node views, images and the protocol ----------------------------------------------------
+
+const RENDER_DOC = [
+  "---",
+  "title: Render check",
+  "---",
+  "",
+  "# Render",
+  "",
+  "Inline $x^2 + y^2$ formula and a footnote[^1].",
+  "",
+  "$$",
+  "\\frac{a}{b}",
+  "$$",
+  "",
+  "```mermaid",
+  "flowchart TD",
+  "  A --> B",
+  "```",
+  "",
+  "```rust",
+  "fn main() { let x = 1; }",
+  "```",
+  "",
+  "<div><p>Safe <b>html</b></p><img src=x onerror=\"window.__pwned=1\"><script>window.__pwned=2</script><a href=\"javascript:alert(1)\">bad</a></div>",
+  "",
+  "![local](images/ok.png) ![missing](images/missing.png) ![text](images/fake.png) ![remote](REMOTE/r.png)",
+  "",
+  "<img src=\"file:///C:/Windows/win.ini\" alt=\"winini\">",
+  "",
+  "| a | b |",
+  "|:--|--:|",
+  "| 1 | 2 |",
+  "",
+  "- [ ] task",
+  "",
+  "[^1]: The note.",
+  "",
+].join("\r\n");
+
+export async function render(work, log) {
+  live = log;
+  const results = [];
+  // A server on 127.0.0.1 stands in for a remote image host.
+  let served = 0;
+  const server = createServer((req, res) => {
+    served++;
+    res.writeHead(200, { "Content-Type": "image/png" });
+    res.end(png(4, 4, [0, 0, 255]));
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const remote = `http://127.0.0.1:${server.address().port}`;
+  const dir = join(work, "render");
+  mkdirSync(join(dir, "images"), { recursive: true });
+  writeFileSync(join(dir, "images", "ok.png"), png(8, 8, [0, 160, 0]));
+  writeFileSync(join(dir, "images", "fake.png"), "not an image, a text file named .png");
+  const file = join(dir, "render.md");
+  writeFileSync(file, RENDER_DOC.replace("REMOTE", remote));
+  const { app } = await start(work, "render", file);
+  try {
+    await sleep(2500);
+    const r = await app.call(() => {
+      const q = (s) => document.querySelector(s);
+      const img = (alt) => document.querySelector(`.ProseMirror img[alt="${alt}"]`);
+      return {
+        katexInline: !!q(".md-math-inline .katex"),
+        katexBlock: !!q(".md-math-block .katex-display, .md-math-block .katex"),
+        mermaid: !!q(".md-diagram svg"),
+        colours: document.querySelectorAll(".ProseMirror pre .pl-k").length,
+        htmlRendered: q(".md-html-block b")?.textContent ?? null,
+        scripts: document.querySelectorAll(".ProseMirror script").length,
+        onerror: !!q(".ProseMirror [onerror]"),
+        jsLink: !!q('.ProseMirror a[href^="javascript"]'),
+        pwned: window.__pwned ?? null,
+        localLoaded: (img("local")?.naturalWidth ?? 0) > 0,
+        localSrc: img("local")?.getAttribute("src") ?? null,
+        missing: [...document.querySelectorAll(".md-image-missing")].map((e) => e.textContent),
+        frontMatter: q(".md-front-matter .md-fm-toggle")?.getAttribute("aria-expanded") ?? null,
+        remoteBar: !!q('[data-bar="remote"]'),
+        alignRight: q(".ProseMirror td:nth-child(2)")?.style.textAlign ?? null,
+        checkbox: !!q(".ProseMirror li.task-list-item input[type=checkbox]"),
+      };
+    });
+    check(results, "KaTeX draws the inline formula and the formula block (MD-1)", r.katexInline && r.katexBlock, JSON.stringify(r));
+    check(results, "Mermaid draws the diagram (MD-2)", r.mermaid, JSON.stringify(r));
+    check(results, "the code block is coloured with GitHub's pl-* classes (CM-6)", r.colours > 0, r.colours);
+    check(results, "an HTML block is shown sanitized: its markup, no script, no event handler, no javascript: link (MD-4, NF-3)", r.htmlRendered === "html" && r.scripts === 0 && !r.onerror && !r.jsLink && r.pwned === null, JSON.stringify(r));
+    check(results, "a local image loads through the image protocol (IMG-1)", r.localLoaded && /^http:\/\/mdimg\.localhost\/local\?src=/.test(r.localSrc), JSON.stringify(r));
+    check(results, "a missing image, a non-image file named .png and a file:/// path to a non-image show a placeholder with the alt text (IMG-1, §9.1)", ["missing", "text", "winini"].every((a) => r.missing.includes(a)), JSON.stringify(r.missing));
+    check(results, "the remote image is blocked: placeholder, the bar, no request (IMG-6)", r.remoteBar && r.missing.includes("remote") && served === 0, `${JSON.stringify(r)} served=${served}`);
+    check(results, "front matter is a collapsed Metadata block (MD-3)", r.frontMatter === "false", r.frontMatter);
+    check(results, "table column alignment is shown (GFM-1)", r.alignRight === "right", r.alignRight);
+    // Load remote images: the bar's button.
+    const btn = await app.browser.$(`[data-bar="remote"] button[data-action="button.loadRemote"]`);
+    await btn.click();
+    const loaded = await waitFor(() => app.eval(`(document.querySelector('.ProseMirror img[alt="remote"]')?.naturalWidth ?? 0) > 0`), 8000);
+    check(results, "\"Load remote images\" fetches it through Rust and shows it (IMG-6)", loaded && served >= 1, `served=${served}`);
+    // A task box is clicked: the item is done, one undo entry.
+    const box = await app.call(() => {
+      const r = document.querySelector(".ProseMirror li.task-list-item input").getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+    await app.click(box.x, box.y);
+    const done = await app.eval("window.mdedit.controller.pm.doc.lastChild.type.name === 'footnote_def' && JSON.stringify(window.mdedit.controller.pm.doc.toJSON()).includes('\"checked\":true')");
+    await keys(app, chord("Ctrl+Z"));
+    const undone = await app.eval("!JSON.stringify(window.mdedit.controller.pm.doc.toJSON()).includes('\"checked\":true')");
+    check(results, "a click on a task box checks it; Ctrl+Z takes it back (GFM-2)", done && undone, `${done} ${undone}`);
+    check(results, "no errors in the page", (await errors(app)).length === 0, JSON.stringify(await errors(app)));
+  } finally {
+    await app.close();
+    server.close();
+  }
+  return results;
+}
+
+// ---- 2. security limits ------------------------------------------------------------------------
+
+export async function security(work, log) {
+  live = log;
+  const results = [];
+  const dir = join(work, "security");
+  mkdirSync(join(dir, "images"), { recursive: true });
+  writeFileSync(join(dir, "images", "ok.png"), png(4, 4, [200, 0, 0]));
+  const file = join(dir, "sec.md");
+  writeFileSync(file, "# Security\r\n\r\nText.\r\n");
+  const { app } = await start(work, "security", file);
+  try {
+    const r = await app.call(async () => {
+      const load = (src) =>
+        new Promise((done) => {
+          const img = new Image();
+          img.onload = () => done(`loaded ${img.naturalWidth}`);
+          img.onerror = () => done("error");
+          img.src = src;
+          setTimeout(() => done("timeout"), 4000);
+        });
+      const P = "http://mdimg.localhost/local?src=";
+      let fetched;
+      try {
+        const res = await fetch(`${P}images/ok.png`);
+        fetched = `status ${res.status}`;
+      } catch (e) {
+        fetched = `refused: ${e.name}`;
+      }
+      return {
+        ok: await load(`${P}images/ok.png`),
+        winini: await load(`${P}${encodeURIComponent("C:\\Windows\\win.ini")}`),
+        hosts: await load(`${P}${encodeURIComponent("C:/Windows/System32/drivers/etc/hosts")}`),
+        unc: await load(`${P}${encodeURIComponent("\\\\192.0.2.1\\share\\a.png")}`),
+        device: await load(`${P}${encodeURIComponent("\\\\.\\PhysicalDrive0")}`),
+        remoteNotAllowed: await load(`http://mdimg.localhost/remote?u=${encodeURIComponent("http://192.0.2.1/a.png")}`),
+        direct: await load("http://192.0.2.1/a.png"),
+        asset: await load("http://asset.localhost/C%3A%2FWindows%2Fwin.ini"),
+        fileUrl: await load("file:///C:/Windows/win.ini"),
+        fetched,
+        fsPlugin: await window.__TAURI_INTERNALS__.invoke("plugin:fs|read_text_file", { path: "C:\\Windows\\win.ini" }).then(() => "read", (e) => `refused: ${String(e).slice(0, 80)}`),
+        imageImport: await window.__TAURI_INTERNALS__.invoke("image_import", { request: { token: "C:\\Windows\\win.ini", mode: "link" } }).then((x) => JSON.stringify(x), (e) => `refused: ${JSON.stringify(e)}`),
+        csp: document.querySelector("meta[http-equiv='Content-Security-Policy']")?.getAttribute("content") ?? null,
+      };
+    });
+    check(results, "an image of the document's folder loads through the protocol", r.ok.startsWith("loaded"), r.ok);
+    check(results, "the protocol serves no file that is not an image (win.ini, hosts)", r.winini === "error" && r.hosts === "error", JSON.stringify(r));
+    check(results, "UNC and device paths are refused (no network access from a document)", r.unc === "error" && r.device === "error", JSON.stringify(r));
+    check(results, "a remote image is refused until allowed; the page cannot load one directly (CSP)", r.remoteNotAllowed === "error" && r.direct === "error", JSON.stringify(r));
+    check(results, "the asset protocol and file: URLs give the page nothing", r.asset === "error" && r.fileUrl === "error", JSON.stringify(r));
+    check(results, "scripts cannot read through the image protocol (connect-src)", r.fetched.startsWith("refused"), r.fetched);
+    check(results, "the page has no file-system plugin and cannot name a file to import", r.fsPlugin.startsWith("refused") && r.imageImport.startsWith("refused") && r.imageImport.includes("no-image"), `${r.fsPlugin} ${r.imageImport}`);
+  } finally {
+    await app.close();
+  }
+  return results;
+}
+
+// ---- 3. the feature document, written from scratch ("Ends with") --------------------------------
+
+/** The structure the feature document must have on GitHub, checked on the rendered HTML. */
+function githubChecks(html, saved) {
+  const has = (re) => re.test(html);
+  return [
+    ["front matter: exactly ---, title, --- at the top (MD-3)", /^---\r\ntitle: Feature tour\r\n---\r\n/.test(saved)],
+    ["heading 1 and 2 (CM-1)", has(/<h1>Feature tour<\/h1>/) && has(/<h2>Lists and quotes<\/h2>/)],
+    ["bold, italic, bold+italic (CM-4)", has(/<strong>bold<\/strong>/) && has(/<em>italic<\/em>/) && (has(/<strong><em>both<\/em><\/strong>/) || has(/<em><strong>both<\/strong><\/em>/))],
+    ["strikethrough (GFM-3)", has(/<del>struck<\/del>/)],
+    ["inline code (CM-5)", has(/<code>code<\/code>/)],
+    ["underline, subscript, superscript kept as HTML tags (CMD-2, CMD-3)", has(/<ins>under<\/ins>/) && has(/H<sub>2<\/sub>O/) && has(/x<sup>3<\/sup>/)],
+    ["hard line break (CM-3)", has(/<br \/>/)],
+    ["link (CM-10) and extended autolink (GFM-4)", has(/<a href="https:\/\/example\.com">link<\/a>/) && has(/<a href="http:\/\/www\.example\.org">www\.example\.org<\/a>/)],
+    ["text that looks like syntax stays text (CM-12)", has(/2 \* 3 = 6/)],
+    ["inline math written $…$ (MD-1)", has(/\$a\^2\+b\^2=c\^2\$/)],
+    ["footnote reference and its definition (GFM-5)", has(/<sup class="footnote-ref"><a href="#fn-1"/) && has(/<li id="fn-1">\s*<p>A footnote\./)],
+    ["bullet list with a nested item (CM-8)", has(/<ul>\s*<li>First<\/li>\s*<li>Second\s*<ul>\s*<li>Nested<\/li>\s*<\/ul>\s*<\/li>\s*<li>Third<\/li>\s*<\/ul>/)],
+    ["numbered list (CM-8)", has(/<ol>\s*<li>One<\/li>\s*<li>Two<\/li>\s*<\/ol>/)],
+    ["task list, one item done (GFM-2)", has(/<input type="checkbox" disabled="" \/> Open task/) && has(/<input type="checkbox" checked="" disabled="" \/> Done task/)],
+    ["quote with a nested quote (CM-7)", has(/<blockquote>\s*<p>Quoted<\/p>\s*<blockquote>\s*<p>Nested quote<\/p>\s*<\/blockquote>\s*<\/blockquote>/)],
+    ["alert: a quote whose first line is [!WARNING] alone (MD-7; GitHub draws it as an alert)", has(/<blockquote>\s*<p>\[!WARNING\]\nCareful here\.<\/p>\s*<\/blockquote>/)],
+    ["code block with its language (CM-6, CMD-16)", has(/<pre lang="rust"><code>fn main\(\) \{\n {4}println!\(&quot;hi&quot;\);\n\}\n<\/code><\/pre>/)],
+    ["code block from typed ``` (§5.3)", has(/<pre lang="js"><code>let x = 1;\n<\/code><\/pre>/)],
+    ["table with column alignment (GFM-1, CMD-14)", has(/<th>Name<\/th>\s*<th align="right">Value<\/th>/) && has(/<td>alpha<\/td>\s*<td align="right">1<\/td>/) && has(/<td>beta<\/td>\s*<td align="right">2<\/td>/)],
+    ["horizontal rule (CM-9)", has(/<hr \/>/)],
+    ["image with a width as <img> (IMG-4), image without as Markdown (CM-11)", has(/<img src="images\/[^"]+\.png" alt="Logo" width="64"( \/)?>/) && has(/<img src="images\/[^"]+\.png" alt="Again" \/>/)],
+    ["pasted screenshot saved as images/image-….png (IMG-2)", has(/<img src="images\/image-\d{8}-\d{6}(-\d+)?\.png" alt="image" \/>/)],
+    ["math block written $$ … $$ (MD-1)", has(/<p>\$\$\n\\int_0\^1 x\\,dx = \\frac\{1\}\{2\}\n\$\$<\/p>/)],
+    ["Mermaid diagram as a mermaid fence (MD-2, CMD-20)", has(/<pre lang="mermaid"><code>flowchart TD/)],
+  ];
+}
+
+export async function document(work, log, evidence) {
+  live = log;
+  const results = [];
+  const dir = join(work, "feature");
+  mkdirSync(dir, { recursive: true });
+  const logo = join(dir, "logo.png");
+  writeFileSync(logo, png(32, 16, [9, 105, 218]));
+  const file = join(dir, "feature-tour.md");
+  const { app } = await start(work, "feature", null);
+  const step = async (name, f) => {
+    try {
+      await f();
+    } catch (e) {
+      check(results, `step: ${name}`, false, e?.stack ?? e);
+      throw e;
+    }
+  };
+  try {
+    // Front matter (CMD-23): Insert > Front Matter, its editor opens with the template selected.
+    await step("front matter", async () => {
+      await menu(app, "i", "r");
+      await waitFor(() => sourceEditorOpen(app));
+      await app.type("title: Feature tour");
+      await keys(app, ["Escape"]);
+      await keys(app, ["Down"]);
+    });
+    // Heading (Ctrl+1) and a paragraph with every inline format.
+    await step("heading and inline formats", async () => {
+      await keys(app, chord("Ctrl+1"));
+      await app.type("Feature tour\n");
+      await app.type("Text with ");
+      await keys(app, chord("Ctrl+B"));
+      await app.type("bold");
+      await keys(app, chord("Ctrl+B"));
+      await app.type(", *italic*, ");
+      await keys(app, chord("Ctrl+B"));
+      await keys(app, chord("Ctrl+I"));
+      await app.type("both");
+      await keys(app, chord("Ctrl+I"));
+      await keys(app, chord("Ctrl+B"));
+      await app.type(", ");
+      await keys(app, chord("Ctrl+Shift+X"));
+      await app.type("struck");
+      await keys(app, chord("Ctrl+Shift+X"));
+      await app.type(", `code`, ");
+      await keys(app, chord("Ctrl+U"));
+      await app.type("under");
+      await keys(app, chord("Ctrl+U"));
+      await app.type(", H");
+      await menu(app, "o", "p");
+      await app.type("2");
+      await menu(app, "o", "p");
+      await app.type("O, x");
+      await menu(app, "o", "r");
+      await app.type("3");
+      await menu(app, "o", "r");
+      await app.type(".");
+      await keys(app, chord("Shift+Enter"));
+      await app.type("A [link](https://example.com) and www.example.org, and 2 * 3 = 6");
+      // Footnote (CMD-18): the reference here, the definition at the end.
+      await menu(app, "i", "f");
+      await app.type(" and ");
+      // Inline formula (CMD-19): its editor opens with the template selected; Enter commits.
+      await menu(app, "i", "m", "i");
+      await waitFor(() => sourceEditorOpen(app));
+      await app.type("a^2+b^2=c^2");
+      await keys(app, ["Enter"]);
+      await keys(app, ["End"]);
+      await app.type(".\n");
+    });
+    // Lists, task list, quotes (typing rules, §5.3).
+    await step("lists and quotes", async () => {
+      await keys(app, chord("Ctrl+2"));
+      await app.type("Lists and quotes\n");
+      await app.type("- First\nSecond\n");
+      await keys(app, ["Tab"]);
+      await app.type("Nested\n");
+      await keys(app, chord("Shift+Tab"));
+      await app.type("Third\n\n");
+      await app.type("1. One\nTwo\n\n");
+      await app.type("- [ ] Open task\nDone task\n\n");
+      await app.type("> Quoted\n> Nested quote\n\n\n");
+      // The second task is done: a click on its box (GFM-2).
+      const box = await app.call(() => {
+        const li = [...document.querySelectorAll(".ProseMirror li.task-list-item")].find((l) => l.textContent.includes("Done task"));
+        const r = li.querySelector("input").getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      });
+      await app.click(box.x, box.y);
+    });
+    // Alert (CMD-21) and its type (the alert's context-menu command).
+    await step("alert", async () => {
+      await keys(app, ["Enter", "Up"]);
+      await menu(app, "i", "a");
+      await app.type("Careful here.");
+      await app.eval(`(() => { const s = window.mdedit.shell; const st = window.mdedit.controller.pm; const $f = st.selection.$from; s.target = { alert: $f.before(1) }; return s.run("alert.warning", true); })()`);
+      await keys(app, ["Down"]);
+    });
+    // Code blocks: Insert > Code Block with the language picker (CMD-16), and typed ```js (§5.3).
+    await step("code blocks", async () => {
+      await keys(app, ["Enter", "Up"]);
+      await menu(app, "i", "c");
+      await waitFor(() => dialogOpen(app));
+      await app.type("rust");
+      await keys(app, ["Enter"]);
+      await app.type('fn main() {\n    println!("hi");\n}');
+      await keys(app, chord("Ctrl+Enter"));
+      await app.type("```js\nlet x = 1;");
+      await keys(app, chord("Ctrl+Enter"));
+    });
+    // Table (CMD-14): the grid picker by keys, cells by Tab, column alignment from the Format menu.
+    await step("table", async () => {
+      await keys(app, ["Enter", "Up"]);
+      await menu(app, "i", "t");
+      await waitFor(() => dialogOpen(app));
+      await keys(app, ["Left"]);
+      await keys(app, ["Enter"]);
+      for (const [i, cell] of ["Name", "Value", "alpha", "1", "beta", "2"].entries()) {
+        if (i > 0) await keys(app, ["Tab"]);
+        await app.type(cell);
+      }
+      await menu(app, "o", "e", "g");
+      await keys(app, ["Down", "Down"]);
+    });
+    // Horizontal rule (CMD-17).
+    await step("rule", async () => {
+      await menu(app, "i", "h");
+    });
+    // Images (IMG-4): a chosen file copied into the images folder (the untitled document is saved
+    // first, IMG-3), with a width; the same file again by its address, without one.
+    await step("images", async () => {
+      await app.invoke("e2e_dialog_answer", { answer: { paths: [logo] } });
+      await app.invoke("e2e_dialog_answer", { answer: { path: file } });
+      await menu(app, "i", "i");
+      await waitFor(() => dialogOpen(app));
+      await keys(app, chord("Alt+B"), 600);
+      await keys(app, chord("Alt+A"));
+      await app.type("Logo");
+      await keys(app, chord("Alt+W"));
+      await app.type("64");
+      await keys(app, ["Enter"], 400);
+      // IMG-3: Save the document first.
+      await waitFor(() => app.eval("document.querySelector('.dialog h2')?.textContent === 'Save the document first'"));
+      await keys(app, chord("Alt+A"), 1500);
+      await waitFor(() => app.eval("!document.querySelector('.dialog')"), 5000);
+      await app.idle();
+      const src = await app.eval("(() => { let s = null; window.mdedit.controller.pm.doc.descendants((n) => { if (n.type.name === 'image') s = n.attrs.src; }); return s; })()");
+      await app.type(" ");
+      await menu(app, "i", "i");
+      await waitFor(() => dialogOpen(app));
+      await app.type(src);
+      await keys(app, chord("Alt+A"));
+      await app.type("Again");
+      await keys(app, ["Enter"], 400);
+      // A pasted screenshot (IMG-2): a paste event with a PNG file.
+      await app.type(" ");
+      await app.call(pagePaste, { png64: png(20, 10, [255, 128, 0]).toString("base64") });
+      await waitFor(() => app.eval("JSON.stringify(window.mdedit.controller.pm.doc.toJSON()).includes('images/image-')"), 5000);
+      await keys(app, ["End"]);
+      await app.type("\n");
+    });
+    // Formula block and diagram (CMD-19, CMD-20).
+    await step("formula block and diagram", async () => {
+      await keys(app, ["Enter", "Up"]);
+      await menu(app, "i", "m", "b");
+      await waitFor(() => sourceEditorOpen(app));
+      await app.type("\\int_0^1 x\\,dx = \\frac{1}{2}");
+      await keys(app, ["Escape"]);
+      await keys(app, ["Down"]);
+      await keys(app, ["Enter", "Up"]);
+      await menu(app, "i", "d");
+      await waitFor(() => sourceEditorOpen(app));
+      await keys(app, ["Escape"]);
+    });
+    // The footnote's text, at the end of the document.
+    await step("footnote text", async () => {
+      await keys(app, chord("Ctrl+End"));
+      await app.type("A footnote.");
+    });
+    await keys(app, chord("Ctrl+S"), 300);
+    await app.idle();
+    await sleep(500);
+    const title = await app.title();
+    check(results, "the document is saved (title without *)", /^feature-tour\.md - MDEdit$/.test(title), title);
+    const saved = readFileSync(file, "utf8");
+    const images = existsSync(join(dir, "images")) ? readdirSync(join(dir, "images")) : [];
+    check(results, "the chosen image was copied and the pasted one saved into ./images/ (IMG-2)", images.includes("logo.png") && images.some((n) => /^image-\d{8}-\d{6}(-\d+)?\.png$/.test(n)), images.join(", "));
+    const r = renderer();
+    check(results, "GitHub's renderer is available (cmark-gfm; set MDEDIT_CMARK_GFM)", !!r, "MDEDIT_CMARK_GFM is not set or does not exist");
+    if (r) {
+      const html = r.render(saved);
+      if (evidence) {
+        writeFileSync(join(evidence, "feature-tour.md"), saved);
+        writeFileSync(join(evidence, "feature-tour.cmark-gfm.html"), `<!-- ${r.name} -->\n${html}`);
+        for (const n of images) writeFileSync(join(evidence, n), readFileSync(join(dir, "images", n)));
+      }
+      log(`  renderer: ${r.name}`);
+      for (const [name, ok] of githubChecks(html, saved)) check(results, `on GitHub (${r.name}): ${name}`, ok, `saved:\n${saved}\n---\nhtml:\n${html}`);
+    }
+    // The file reopens as the same document, with no fidelity warning.
+    const before = await docJSON(app);
+    await app.close();
+    const again = await start(work, "feature-reopen", file);
+    try {
+      const outline = await again.app.eval("(() => { const out = []; window.mdedit.controller.pm.doc.forEach((n) => out.push(n.type.name)); return out.join(' '); })()");
+      check(results, "the saved file reopens with every block in place", outline === JSON.parse(before).content.map((n) => n.type).join(" "), `${outline}\nvs\n${JSON.parse(before).content.map((n) => n.type).join(" ")}`);
+      check(results, "no errors in the page", (await errors(again.app)).length === 0, JSON.stringify(await errors(again.app)));
+      if (evidence) writeFileSync(join(evidence, "feature-tour.png"), await again.app.screenshot());
+    } finally {
+      await again.app.close();
+    }
+  } catch (e) {
+    check(results, "the feature document was written", false, e?.stack ?? e);
+    await app.close();
+  }
+  return results;
+}
+
+// ---- helpers for the sections below -------------------------------------------------------------
+
+/** Opens `text` (LF lines, written as CRLF) as a file of its own. */
+async function startWith(work, name, text, extra = {}) {
+  const dir = join(work, name);
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, `${name}.md`);
+  writeFileSync(file, text.replace(/\n/g, "\r\n"));
+  for (const [rel, bytes] of Object.entries(extra)) {
+    mkdirSync(join(dir, rel, ".."), { recursive: true });
+    writeFileSync(join(dir, rel), bytes);
+  }
+  const { app, env } = await start(work, name, file);
+  return { app, env, dir, file };
+}
+
+async function saveNow(app, file) {
+  await keys(app, chord("Ctrl+S"), 300);
+  await app.idle();
+  await sleep(300);
+  return readFileSync(file, "utf8");
+}
+
+const caretAfter = (app, word, end = false) => app.call(pageCaretAfter, { word, end });
+const selectWord = (app, word) => app.call(pageSelectWord, { word });
+const pasteEvent = async (app, data) => {
+  await app.call(pagePaste, data);
+  await sleep(600);
+  await app.idle();
+};
+
+// ---- 4. paste (CMD-10, §6.7) -------------------------------------------------------------------
+
+const PASTE_DOC = "# Paste\n\nRICH:\n\nWORD:\n\nGDOCS:\n\nMD:\n\nPLAIN:\n\nLINKME here.\n\n```\nCODE:\n```\n\nMENU:\n\nDATA:\n";
+
+export async function paste(work, log) {
+  live = log;
+  const results = [];
+  const { app, dir, file } = await startWith(work, "paste", PASTE_DOC);
+  try {
+    // Rich content from a browser: what Markdown can hold is kept, colours and sizes are dropped,
+    // underline, subscript and superscript become their tags; a ragged table becomes a grid.
+    await caretAfter(app, "RICH:", true);
+    await keys(app, ["Enter"]);
+    const before = await docJSON(app);
+    await pasteEvent(app, {
+      html: '<meta charset="utf-8"><p>From <b>web</b> with <span style="color:red;font-size:20px;font-family:Comic Sans MS">colour</span>, <u>under</u>, H<sub>2</sub>O, x<sup>2</sup>, <a href="https://a.example/">a link</a>, <code>code</code>, <span style="font-weight:700">heavy</span>, <span style="font-style:italic">slanted</span>.</p><ul><li>one</li><li>two</li></ul><table><tr><th>h1</th><th>h2</th></tr><tr><td>c1</td></tr></table>',
+      text: "From web with colour",
+    });
+    const oneStep = await (async () => {
+      const after = await docJSON(app);
+      await keys(app, chord("Ctrl+Z"));
+      const undone = (await docJSON(app)) === before;
+      await keys(app, chord("Ctrl+Y"));
+      return after !== before && undone && (await docJSON(app)) === after;
+    })();
+    check(results, "a paste is one undo entry", oneStep);
+    // Word: list paragraphs become a list.
+    await caretAfter(app, "WORD:", true);
+    await keys(app, ["Enter"]);
+    await pasteEvent(app, {
+      html: "<!--[if gte mso 9]><xml><o:OfficeDocumentSettings></o:OfficeDocumentSettings></xml><![endif]--><p class=MsoListParagraphCxSpFirst style='margin-left:.5in;mso-list:l0 level1 lfo1'><span style='mso-list:Ignore'>1.<span style='font:7.0pt \"Times New Roman\"'>&nbsp;&nbsp; </span></span>Alpha<o:p></o:p></p><p class=MsoListParagraphCxSpLast style='margin-left:.5in;mso-list:l0 level1 lfo1'><span style='mso-list:Ignore'>2.<span>&nbsp; </span></span>Beta<o:p></o:p></p>",
+      text: "1. Alpha\n2. Beta",
+    });
+    // Google Docs: the wrapper's <b style="font-weight:normal"> is not bold.
+    await caretAfter(app, "GDOCS:", true);
+    await keys(app, ["Enter"]);
+    await pasteEvent(app, { html: '<b style="font-weight:normal;" id="docs-internal-guid-1a2b"><span style="font-weight:700">Bold GD</span><span style="font-weight:400"> plain GD</span></b>', text: "Bold GD plain GD" });
+    // Plain text is Markdown.
+    await caretAfter(app, "MD:", true);
+    await keys(app, ["Enter"]);
+    await pasteEvent(app, { text: "## Pasted heading\n\n- [x] done item\n- [ ] open item\n\n| a | b |\n|---|--:|\n| 1 | 2 |\n" });
+    // Ctrl+Shift+V: literal.
+    await caretAfter(app, "PLAIN:", true);
+    await keys(app, ["Enter"]);
+    await pasteEvent(app, { text: "**not bold** and # no heading", plain: true });
+    // A URL pasted over a selection makes a link (GitHub).
+    await selectWord(app, "LINKME");
+    await pasteEvent(app, { text: "https://link.example/x" });
+    // In a code block: literal.
+    await caretAfter(app, "CODE:", true);
+    await pasteEvent(app, { text: " **x** [y](z)" });
+    // Edit > Paste from the menu (the fake clipboard of the e2e build: the user's is not read).
+    await app.invoke("e2e_clipboard", { set: { text: "*menu* paste" } });
+    await caretAfter(app, "MENU:", true);
+    await keys(app, ["Enter"]);
+    await menu(app, "e", "p");
+    await sleep(600);
+    // An image held as a data: URL in pasted HTML is saved as a file.
+    await caretAfter(app, "DATA:", true);
+    await keys(app, ["Enter"]);
+    await pasteEvent(app, { html: `<p>pic <img src="data:image/png;base64,${png(6, 6, [10, 20, 30]).toString("base64")}" alt="inline pic"></p>` });
+    await waitFor(() => app.eval("!JSON.stringify(window.mdedit.controller.pm.doc.toJSON()).includes('mdedit-pending')"), 5000);
+    const saved = await saveNow(app, file);
+    const has = (s) => saved.includes(s);
+    check(results, "rich paste keeps bold, links, code, lists (CMD-10)", has("**web**") && has("[a link](https://a.example/)") && has("`code`") && /- one\r\n- two/.test(saved), saved);
+    check(results, "rich paste: bold and italic from styles", has("**heavy**") && has("*slanted*"), saved);
+    check(results, "rich paste keeps underline, subscript, superscript as tags (CMD-10)", has("<ins>under</ins>") && has("H<sub>2</sub>O") && has("x<sup>2</sup>"), saved);
+    check(results, "rich paste drops colours, fonts and sizes", !/color|font|Comic/i.test(saved), saved);
+    check(results, "a pasted table is a GFM grid (missing cells added)", /\| h1 +\| h2 +\|\r\n\| -+ +\| -+ +\|\r\n\| c1 +\| +\|/.test(saved), saved);
+    check(results, "Word list paragraphs become a list", /1\. Alpha\r\n2\. Beta/.test(saved) && !has("mso"), saved);
+    check(results, "Google Docs: only the bold part is bold", has("**Bold GD** plain GD"), saved);
+    check(results, "plain text is read as Markdown: heading, task list, table", has("## Pasted heading") && has("- [x] done item") && has("- [ ] open item") && /\| a \| +b \|/.test(saved), saved);
+    check(results, "Ctrl+Shift+V pastes literally (escaped where needed)", has("\\*\\*not bold\\*\\* and # no heading"), saved);
+    check(results, "a URL over a selection makes it a link", has("[LINKME](https://link.example/x) here."), saved);
+    check(results, "in a code block text is literal", has("CODE: **x** [y](z)"), saved);
+    check(results, "Edit > Paste from the menu reads Markdown", has("*menu* paste"), saved);
+    const imgs = existsSync(join(dir, "images")) ? readdirSync(join(dir, "images")) : [];
+    check(results, "a data: image in pasted HTML is saved into ./images/ and linked", imgs.length === 1 && has(`![inline pic](images/${imgs[0]})`), `${imgs} ${saved}`);
+    check(results, "no errors in the page", (await errors(app)).length === 0, JSON.stringify(await errors(app)));
+  } finally {
+    await app.close();
+  }
+  return results;
+}
+
+// ---- 5. copy as Markdown (§6.7) ----------------------------------------------------------------
+
+const COPY_DOC = "# Copy\n\nSome **bold** and [a link](https://c.example/) here with $x^2$ and a note[^1].\n\n- item ONE\n- item TWO\n\n| h | k |\n|---|---|\n| v | w |\n\n[^1]: Note.\n";
+
+export async function copy(work, log) {
+  live = log;
+  const results = [];
+  const { app, file } = await startWith(work, "copy", COPY_DOC);
+  try {
+    const clip = () => app.invoke("e2e_clipboard", {});
+    // A paragraph part with formatting: Markdown on the clipboard (CRLF, as Windows text is).
+    await app.call(({ from, to }) => {
+      const v = window.mdedit.pmView;
+      const doc = v.state.doc;
+      let a = null;
+      let b = null;
+      doc.descendants((n, pos) => {
+        if (n.isText && a === null && n.text.includes(from)) a = pos + n.text.indexOf(from);
+        if (n.isText && n.text.includes(to)) b = pos + n.text.indexOf(to) + to.length;
+      });
+      v.dispatch(v.state.tr.setSelection(window.__TS.create(doc, a, b)));
+      return true;
+    }, { from: "Some", to: " here" });
+    const ev = await app.call(pageCopy);
+    await sleep(500);
+    let c = await clip();
+    check(results, "copy puts Markdown on the clipboard: bold and link as written", c.text === "Some **bold** and [a link](https://c.example/) here", JSON.stringify(c));
+    check(results, "copy also puts the editor's HTML (with real links) on the clipboard", /<strong>bold<\/strong>/.test(c.html ?? "") && /href="https:\/\/c\.example\/"/.test(c.html ?? "") && ev.html.includes("data-mdedit"), JSON.stringify(c));
+    // A word in a list item is the word.
+    await selectWord(app, "ONE");
+    await app.call(pageCopy);
+    await sleep(400);
+    c = await clip();
+    check(results, "a word copied from a list item is just the word", c.text === "ONE", JSON.stringify(c));
+    // Whole blocks: the list, as Markdown in the document's style.
+    await app.call(() => {
+      const v = window.mdedit.pmView;
+      const doc = v.state.doc;
+      let a = null;
+      let b = null;
+      doc.descendants((n, pos) => {
+        if (n.type.name === "bullet_list") [a, b] = [pos, pos + n.nodeSize];
+        return a === null;
+      });
+      v.dispatch(v.state.tr.setSelection(window.__TS.create(doc, a + 3, b - 3)));
+      return true;
+    });
+    await app.call(pageCopy);
+    await sleep(400);
+    c = await clip();
+    check(results, "two list items copy as a Markdown list", c.text === "- item ONE\r\n- item TWO", JSON.stringify(c));
+    // Copy and paste back inside MDEdit: a formula and a footnote reference stay what they are.
+    await app.call(({ from, to }) => {
+      const v = window.mdedit.pmView;
+      const doc = v.state.doc;
+      let a = null;
+      let b = null;
+      doc.descendants((n, pos) => {
+        if (n.isText && a === null && n.text.includes(from)) a = pos + n.text.indexOf(from);
+        if (n.type.name === "footnote_ref") b = pos + 1;
+      });
+      v.dispatch(v.state.tr.setSelection(window.__TS.create(doc, a, b)));
+      return true;
+    }, { from: "with", to: "" });
+    const own = await app.call(pageCopy);
+    await caretAfter(app, "item TWO", true);
+    await keys(app, ["Enter", "Enter"]);
+    await pasteEvent(app, { html: own.html, text: own.text });
+    const counts = await app.eval("(() => { let m = 0, f = 0; window.mdedit.controller.pm.doc.descendants((n) => { if (n.type.name === 'math_inline') m++; if (n.type.name === 'footnote_ref') f++; }); return [m, f]; })()");
+    check(results, "MDEdit's own copy pasted back keeps the formula and the footnote reference", counts[0] === 2 && counts[1] === 2, JSON.stringify(counts));
+    // Cut: the selection goes, the clipboard has it; Ctrl+Z brings it back.
+    const before = await docJSON(app);
+    await selectWord(app, "TWO");
+    await app.call(() => {
+      const v = window.mdedit.pmView;
+      v.dom.dispatchEvent(new ClipboardEvent("cut", { clipboardData: new DataTransfer(), bubbles: true, cancelable: true }));
+      return true;
+    });
+    await sleep(400);
+    c = await clip();
+    const gone = !(await docText(app)).includes("item TWO");
+    await keys(app, chord("Ctrl+Z"));
+    check(results, "cut removes the selection and puts it on the clipboard; Ctrl+Z restores it", gone && c.text === "TWO" && (await docJSON(app)) !== null, `${gone} ${JSON.stringify(c)}`);
+    void before;
+    void file;
+    check(results, "no errors in the page", (await errors(app)).length === 0, JSON.stringify(await errors(app)));
+  } finally {
+    await app.close();
+  }
+  return results;
+}
+
+// ---- 6. images on disk (IMG-2 … IMG-5) ---------------------------------------------------------
+
+export async function images(work, log) {
+  live = log;
+  const results = [];
+  // Untitled: a pasted image asks to save first (IMG-3); Cancel inserts nothing.
+  const dir = join(work, "img-untitled");
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, "pics.md");
+  const pic = png(12, 12, [120, 0, 120]);
+  {
+    const { app } = await start(work, "img-untitled", null);
+    try {
+      await app.type("Pictures: ");
+      await app.call(pagePaste, { png64: pic.toString("base64") });
+      const asked = await waitFor(() => app.eval("document.querySelector('.dialog h2')?.textContent === 'Save the document first'"), 4000);
+      await keys(app, ["Escape"]);
+      await sleep(300);
+      const none = !(await docJSON(app)).includes('"image"');
+      check(results, "IMG-3: pasting an image into an untitled document asks to save it first; Cancel inserts nothing", asked && none, `${asked} ${none}`);
+      await app.invoke("e2e_dialog_answer", { answer: { path: file } });
+      await app.call(pagePaste, { png64: pic.toString("base64") });
+      await waitFor(() => app.eval("!!document.querySelector('.dialog')"), 4000);
+      await keys(app, chord("Alt+A"), 1500);
+      await waitFor(() => app.eval("JSON.stringify(window.mdedit.controller.pm.doc.toJSON()).includes('images/image-')"), 6000);
+      const imgs = existsSync(join(dir, "images")) ? readdirSync(join(dir, "images")) : [];
+      const saved = await saveNow(app, file);
+      check(results, "IMG-2, IMG-3: after Save As the image is written to ./images/ as PNG and inserted", imgs.length === 1 && readFileSync(join(dir, "images", imgs[0])).equals(pic) && saved.includes(`![image](images/${imgs[0]})`), `${imgs} ${saved}`);
+      const shown = await waitFor(() => app.eval("(document.querySelector('.ProseMirror img')?.naturalWidth ?? 0) === 12"), 4000);
+      check(results, "the inserted image is shown", shown);
+    } finally {
+      await app.close();
+    }
+  }
+  // Properties (IMG-5): a width writes <img>; clearing it writes Markdown again; the title.
+  {
+    const { app, file: f2 } = await startWith(work, "img-props", "# Props\n\n![Cat](images/cat.png)\n", { "images/cat.png": png(10, 10, [0, 0, 0]) });
+    try {
+      const props = async (edit) => {
+        await app.eval("(() => { let at = null; window.mdedit.controller.pm.doc.descendants((n, p) => { if (n.type.name === 'image') at = p; }); window.mdedit.shell.target = { image: at }; void window.mdedit.shell.run('image.properties', true); return true; })()");
+        await waitFor(() => dialogOpen(app));
+        await edit();
+        await keys(app, ["Enter"], 400);
+      };
+      await props(async () => {
+        await keys(app, chord("Alt+W"));
+        await app.type("120");
+        await keys(app, chord("Alt+T"));
+        await app.type("A cat");
+      });
+      const a = await saveNow(app, f2);
+      await props(async () => {
+        await keys(app, chord("Alt+W"));
+        await keys(app, chord("Ctrl+A"));
+        await keys(app, ["Backspace"]);
+      });
+      const b = await saveNow(app, f2);
+      check(results, 'IMG-4, IMG-5: a width writes <img src alt width title>', a.includes('<img src="images/cat.png" alt="Cat" width="120" title="A cat">'), a);
+      check(results, "IMG-5: clearing the width writes ![alt](src \"title\") again", b.includes('![Cat](images/cat.png "A cat")'), b);
+    } finally {
+      await app.close();
+    }
+  }
+  // Drop (§9.2): an image file dropped on the window asks Link or Copy; it goes where it was dropped.
+  {
+    const outside = join(work, "outside");
+    mkdirSync(outside, { recursive: true });
+    const dropped = join(outside, "dropped pic.png");
+    writeFileSync(dropped, png(5, 5, [0, 200, 200]));
+    const { app, dir: d3, file: f3 } = await startWith(work, "img-drop", "# Drop\n\nFIRST paragraph.\n\nSECOND paragraph.\n");
+    try {
+      const at = await app.call(() => {
+        const p = [...document.querySelectorAll(".ProseMirror p")].find((x) => x.textContent.startsWith("SECOND"));
+        const r = p.getBoundingClientRect();
+        return { x: (r.left + 3) * devicePixelRatio, y: (r.top + r.height / 2) * devicePixelRatio };
+      });
+      await app.invoke("e2e_drop", { paths: [dropped], x: at.x, y: at.y });
+      const asked = await waitFor(() => dialogOpen(app), 4000);
+      await keys(app, ["l"], 600);
+      let saved = await saveNow(app, f3);
+      check(results, "a dropped image file asks Link or Copy; Link writes a path to the file where it is, at the drop point", asked && /\r\n\r\n!\[dropped pic\]\(\.\.\/\.\.\/outside\/dropped%20pic\.png\)SECOND paragraph\./.test(saved), saved);
+      await app.invoke("e2e_drop", { paths: [dropped], x: at.x, y: at.y });
+      await waitFor(() => dialogOpen(app), 4000);
+      await keys(app, ["c"], 800);
+      saved = await saveNow(app, f3);
+      check(results, "Copy writes it into ./images/ and links it there", existsSync(join(d3, "images", "dropped pic.png")) && saved.includes("![dropped pic](images/dropped%20pic.png)"), saved);
+      // The images folder of the settings (IMG-2).
+      await app.invoke("settings_set", { patch: { imagesFolder: "assets/img" } });
+      await caretAfter(app, "FIRST", false);
+      await app.call(pagePaste, { png64: png(3, 3, [1, 2, 3]).toString("base64") });
+      await waitFor(() => app.eval("JSON.stringify(window.mdedit.controller.pm.doc.toJSON()).includes('assets/img/image-')"), 5000);
+      saved = await saveNow(app, f3);
+      check(results, "pasted images go to the images folder of the settings", existsSync(join(d3, "assets", "img")) && /!\[image\]\(assets\/img\/image-\d{8}-\d{6}(-\d+)?\.png\)/.test(saved), saved);
+      // Ctrl+click on a relative link to a Markdown file opens it in a window of its own (§9.3).
+      writeFileSync(join(d3, "other.md"), "# Other\r\n");
+      await caretAfter(app, "SECOND paragraph.", true);
+      await app.type(" [other](other.md)");
+      const p = await app.call(() => {
+        const a = [...document.querySelectorAll(".ProseMirror a")].find((x) => x.textContent === "other");
+        const r = a.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      });
+      await app.browser.performActions([{ type: "key", id: "kb", actions: [{ type: "keyDown", value: KEY.Control }] }, { type: "pointer", id: "mouse", parameters: { pointerType: "mouse" }, actions: [{ type: "pause", duration: 0 }, { type: "pointerMove", origin: "viewport", x: Math.round(p.x), y: Math.round(p.y), duration: 0 }, { type: "pointerDown", button: 0 }, { type: "pointerUp", button: 0 }] }]);
+      await app.browser.releaseActions();
+      const two = await waitFor(async () => (await app.windows()).length === 2, 8000);
+      check(results, "Ctrl+click on a link to a Markdown file opens it in a new window", two, JSON.stringify(await app.windows()));
+    } finally {
+      await app.close();
+    }
+  }
+  return results;
+}
+
+// ---- 7. nested source editors ------------------------------------------------------------------
+
+export async function nested(work, log) {
+  live = log;
+  const results = [];
+  const { app, file } = await startWith(work, "nested", "# Nested\n\nText here.\n\n$$\nE=mc^2\n$$\n\n```js\nlet a = 1;\n```\n");
+  try {
+    const original = readFileSync(file, "utf8");
+    const openMath = async () => {
+      await app.eval("(() => { const v = window.mdedit.pmView; let at = null; v.state.doc.descendants((n, p) => { if (n.type.name === 'math_block') at = p; }); v.dispatch(v.state.tr.setSelection(window.mdedit.pmView.state.selection.constructor.near(v.state.doc.resolve(at)))); return true; })()");
+      const p = await app.call(() => {
+        const r = document.querySelector(".md-math-block").getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      });
+      await app.click(p.x, p.y);
+      await app.click(p.x, p.y);
+      return waitFor(() => sourceEditorOpen(app), 4000);
+    };
+    check(results, "a click on a selected formula opens its source editor (MD-1)", await openMath());
+    await keys(app, chord("Ctrl+End"));
+    await app.type(" + 1");
+    const live1 = await waitFor(() => app.eval("document.querySelector('.md-math-block .katex')?.textContent.includes('1')"), 2000);
+    await keys(app, chord("Ctrl+B"));
+    await keys(app, chord("Ctrl+2"));
+    const docUntouched = (await app.eval("(() => { let t = null; window.mdedit.controller.pm.doc.descendants((n) => { if (n.type.name === 'math_block') t = n.attrs.tex; }); return t; })()")) === "E=mc^2";
+    const noBold = !(await docJSON(app)).includes('"strong"') && !(await docJSON(app)).includes('"level":2');
+    check(results, "the preview follows the typing; Ctrl+B and Ctrl+2 in the editor do not touch the document (review F12)", live1 && docUntouched && noBold, `${live1} ${docUntouched} ${noBold}`);
+    await keys(app, chord("Ctrl+Z"));
+    const cmUndo = await app.eval("document.querySelector('.md-source-editor .cm-content').textContent");
+    check(results, "Ctrl+Z in the editor undoes the editor's own typing", cmUndo === "E=mc^2", cmUndo);
+    await app.type(" + 2");
+    // A save while the editor is open writes what it holds.
+    const saved = await saveNow(app, file);
+    check(results, "a save while the editor is open writes its text", saved.includes("$$\r\nE=mc^2 + 2\r\n$$"), saved);
+    await keys(app, ["Escape"]);
+    const closed = !(await sourceEditorOpen(app));
+    await keys(app, chord("Ctrl+Z"));
+    const tex = await app.eval("(() => { let t = null; window.mdedit.controller.pm.doc.descendants((n) => { if (n.type.name === 'math_block') t = n.attrs.tex; }); return t; })()");
+    check(results, "Esc closes the editor; one Ctrl+Z in the document takes the whole editing session back (B20)", closed && tex === "E=mc^2", `${closed} ${tex}`);
+    // The code block's language picker (CMD-16).
+    const box = await app.call(() => {
+      const r = document.querySelector(".md-code-lang").getBoundingClientRect();
+      return { x: r.left + 10, y: r.top + r.height / 2 };
+    });
+    await app.click(box.x, box.y);
+    await keys(app, chord("Ctrl+A"));
+    await app.type("python\n");
+    const s2 = await saveNow(app, file);
+    check(results, "the code block's language picker changes its info string", s2.includes("```python\r\nlet a = 1;\r\n```"), s2);
+    await keys(app, chord("Ctrl+Z"));
+    const s3 = await saveNow(app, file);
+    check(results, "undoing both edits writes the original bytes (B1)", s3 === original, s3);
+    // An editor open during a view switch hands its text over.
+    await openMath();
+    await keys(app, chord("Ctrl+End"));
+    await app.type(" - 3");
+    await app.toggle();
+    const raw = await docText(app);
+    check(results, "Ctrl+/ with the editor open: the raw view has its text", raw.includes("E=mc^2 - 3"), raw);
+    await app.toggle();
+    check(results, "no errors in the page", (await errors(app)).length === 0, JSON.stringify(await errors(app)));
+  } finally {
+    await app.close();
+  }
+  return results;
+}
+
+// ---- 8. sequences of commands -------------------------------------------------------------------
+
+export async function sequences(work, log) {
+  live = log;
+  const results = [];
+  const { app, file } = await startWith(work, "seq", "# Sequences\n\nFirst paragraph.\n\n- a\n- b\n\nLast paragraph.\n");
+  const original = readFileSync(file, "utf8");
+  try {
+    // Insert a table, undo, toggle twice, save: the original bytes (B1, B20).
+    await caretAfter(app, "First paragraph.", true);
+    await menu(app, "i", "t");
+    await waitFor(() => dialogOpen(app));
+    await keys(app, ["Enter"]);
+    await app.type("x");
+    await keys(app, chord("Ctrl+Z"));
+    await keys(app, chord("Ctrl+Z"));
+    await app.toggle();
+    await app.toggle();
+    let s = await saveNow(app, file);
+    check(results, "insert table, type, undo twice, toggle twice, save: the original bytes", s === original, s);
+    // Insert a code block, type, raw edit, back, undo the raw visit: the code stays; undo again: gone.
+    await caretAfter(app, "First paragraph.", true);
+    await menu(app, "i", "c");
+    await waitFor(() => dialogOpen(app));
+    await app.type("sh\n");
+    await app.type("echo hi");
+    await app.toggle();
+    await keys(app, chord("Ctrl+End"));
+    await app.type(" raw");
+    await app.toggle();
+    await keys(app, chord("Ctrl+Z"));
+    s = await saveNow(app, file);
+    const afterRawUndo = s.includes("```sh\r\necho hi\r\n```") && !s.includes(" raw");
+    await keys(app, chord("Ctrl+Z"));
+    await keys(app, chord("Ctrl+Z"));
+    s = await saveNow(app, file);
+    check(results, "code block, raw edit, toggle back, undo: the raw visit goes as one step; more undo: the original", afterRawUndo && s === original, s);
+    // Paste Markdown, toggle, edit in raw, toggle back, undo twice, save.
+    await caretAfter(app, "Last paragraph.", true);
+    await keys(app, ["Enter"]);
+    await pasteEvent(app, { text: "| p | q |\n|---|---|\n| 1 | 2 |" });
+    await app.toggle();
+    await app.toggle();
+    s = await saveNow(app, file);
+    const pasted = /\| p \| q \|\r\n\| -+ \| -+ \|\r\n\| 1 \| 2 \|/.test(s);
+    await keys(app, chord("Ctrl+Z"));
+    await keys(app, chord("Ctrl+Z"));
+    s = await saveNow(app, file);
+    check(results, "paste a table as Markdown, toggle twice, save; undo the paste and the Enter: the original", pasted && s === original, s);
+    // A formula: insert, edit, save, toggle, back, undo both.
+    await caretAfter(app, "First paragraph.", true);
+    await menu(app, "i", "m", "b");
+    await waitFor(() => sourceEditorOpen(app));
+    await app.type("a+b");
+    await keys(app, ["Escape"]);
+    s = await saveNow(app, file);
+    const formula = s.includes("First paragraph.\r\n\r\n$$\r\na+b\r\n$$\r\n");
+    await app.toggle();
+    const raw = await docText(app);
+    await app.toggle();
+    await keys(app, chord("Ctrl+Z"));
+    await keys(app, chord("Ctrl+Z"));
+    s = await saveNow(app, file);
+    check(results, "insert a formula, edit it, save, toggle, back, undo twice: the original", formula && raw.includes("$$\na+b\n$$") && s === original, `${formula} ${raw}\n${s}`);
+    // Typing rules: **x** converts; Backspace takes the conversion back (undoInputRule).
+    await caretAfter(app, "Last paragraph.", true);
+    await app.type(" **bold**");
+    const bold = (await docJSON(app)).includes('"strong"');
+    await keys(app, ["Backspace"]);
+    const literal = !(await docJSON(app)).includes('"strong"') && (await docText(app)).includes("**bold**");
+    check(results, "§5.3: **text** becomes bold as typed; Backspace right after leaves the typed characters", bold && literal, `${bold} ${literal}`);
+    await keys(app, chord("Ctrl+Z"));
+    await keys(app, chord("Ctrl+Z"));
+    // With the setting off, typed syntax stays text.
+    await app.invoke("settings_set", { patch: { convertTyping: false } });
+    await sleep(300);
+    await caretAfter(app, "Last paragraph.", true);
+    await keys(app, ["Enter"]);
+    await app.type("# not a heading *nor italic*");
+    s = await saveNow(app, file);
+    check(results, "§5.3: with \"Convert Markdown as I type\" off, typed syntax is text (escaped)", s.includes("\\# not a heading \\*nor italic\\*"), s);
+    await app.invoke("settings_set", { patch: { convertTyping: true } });
+    check(results, "no errors in the page", (await errors(app)).length === 0, JSON.stringify(await errors(app)));
+  } finally {
+    await app.close();
+  }
+  return results;
+}

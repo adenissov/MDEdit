@@ -61,6 +61,11 @@ export async function tableDialog(): Promise<{ rows: number; cols: number } | nu
     if (document.activeElement !== colsIn) colsIn.value = String(cols);
   }
   grid.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      (form.closest(".dialog")?.querySelector("button.primary") as HTMLButtonElement | null)?.click();
+      return;
+    }
     const move: Record<string, [number, number]> = { ArrowDown: [1, 0], ArrowUp: [-1, 0], ArrowRight: [0, 1], ArrowLeft: [0, -1] };
     const d = move[e.key];
     if (!d) return;
