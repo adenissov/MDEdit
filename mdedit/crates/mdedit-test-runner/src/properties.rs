@@ -927,7 +927,8 @@ fn insert_after(d: &Doc, k: usize, md: &str) -> String {
     if !o.ends_with('\n') && !o.ends_with('\r') {
         o.push('\n');
     }
-    o.push('\n');
+    // after a lone CR a pushed LF joins it into one CRLF (no blank line)
+    o.push(if o.ends_with('\r') { '\r' } else { '\n' });
     o.push_str(md);
     o.push_str("\n\n");
     o.push_str(&lines[end..].concat());
@@ -1267,6 +1268,8 @@ fn p14(s: &mut Src, n: u32) -> Gen {
     let code = Block { kind: "code:txt".into(), lines: vec![format!("{fence}txt"), "old".into(), fence.clone()], words: vec![] };
     let mut blocks = d.blocks.clone();
     blocks.insert(k, code);
+    // address the inserted block by its ordinal among the code blocks
+    let ordinal = 1 + blocks[..k].iter().filter(|b| b.kind.starts_with("code")).count();
     let gaps = (0..blocks.len()).map(|i| if i + 1 < blocks.len() { 1 } else { 0 }).collect();
     d = assemble(blocks, gaps, 0, true, s);
     if !doc_ok(&d) {
@@ -1274,6 +1277,8 @@ fn p14(s: &mut Src, n: u32) -> Gen {
     }
     let pool = ["plain", "", "```", "~~~~", "````` x", "> quote", "- item", "1. one", "# h", "    four", "\tTab", "trail  ", "$$", "---", "...", "<!--"];
     let c: Vec<String> = (0..s.range(0, 5)).map(|_| pool[s.pick(pool.len())].to_string()).collect();
+    // [""] and [] both give `with: ""`; the empty source has no content line
+    let c: Vec<String> = if c.len() == 1 && c[0].is_empty() { vec![] } else { c };
     let content = c.join("\n");
     // target: a fence longer than any run of the fence character in c
     let longest = c.iter().map(|l| l.trim_start().chars().take_while(|x| *x == ch).count()).max().unwrap_or(0);
@@ -1290,7 +1295,7 @@ fn p14(s: &mut Src, n: u32) -> Gen {
     target.push_str(&target_block);
     target.push('\n');
     target.push_str(&lines[b..].concat());
-    let steps = vec![json!({"op":"source_replace","block":{"source":1,"kind":"code"},"with":content}), json!({"op":"save"})];
+    let steps = vec![json!({"op":"source_replace","block":{"source":ordinal,"kind":"code"},"with":content}), json!({"op":"save"})];
     // lines outside the block keep their bytes; the fence lines may change (lengthened)
     let ranges = vec![[a, b]];
     let expect = vec![
