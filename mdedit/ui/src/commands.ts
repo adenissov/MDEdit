@@ -531,23 +531,29 @@ export function findMatches(text: string, o: { find: string } & Partial<FindOpti
 
 /**
  * Edit > Find in formatted view (CMD-9): the matches over the visible text, as document ranges in
- * order. A match never spans a break or an inline atom; code blocks are not searched.
+ * order. A soft line break counts as a space (§6.8: a hard-wrapped paragraph reads as one line), so a
+ * phrase is found across it; a hard break or an inline atom (image, formula, footnote reference) ends
+ * a run. Code blocks are searched too: their text is on screen (review F4).
  */
 export function findRanges(doc: PMNode, o: { find: string } & Partial<FindOptions>): [number, number][] {
   const found: [number, number][] = [];
   if (!o.find) return found;
   doc.descendants((node, pos) => {
-    if (!node.isTextblock || node.type.spec.code) return !node.isTextblock;
+    if (!node.isTextblock) return true;
+    // A run of text and soft breaks; each soft break is one position and one character (a space),
+    // so offsets in the run are offsets in the document.
     let text = "";
-    let start = pos + 1;
+    let start = -1;
     const flush = () => {
-      for (const [a, b] of findMatches(text, o)) found.push([start + a, start + b]);
+      if (start >= 0) for (const [a, b] of findMatches(text, o)) found.push([start + a, start + b]);
       text = "";
+      start = -1;
     };
     node.forEach((child, offset) => {
-      if (child.isText) {
-        if (!text) start = pos + 1 + offset;
-        text += child.text;
+      const soft = child.type === nodes.softbreak;
+      if (child.isText || soft) {
+        if (start < 0) start = pos + 1 + offset;
+        text += soft ? " " : child.text;
       } else flush();
     });
     flush();

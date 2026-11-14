@@ -114,6 +114,16 @@ describe("commands", () => {
     expect(text(run(state, cmd.findReplace({ find: "cat", with: "dog" })))).toBe("dog one|dog two|dog three");
   });
 
+  it("find reads a soft break as a space and searches code blocks (review F4)", () => {
+    const wrapped = { type: "paragraph", attrs: { sid: 1 }, content: [{ type: "text", text: "hello" }, { type: "softbreak" }, { type: "text", text: "world again" }] };
+    const code = { type: "code_block", attrs: { sid: 2 }, content: [{ type: "text", text: "foo cat" }] };
+    const state = stateOf(doc(wrapped, code));
+    expect(cmd.findRanges(state.doc, { find: "hello world" })).toEqual([[1, 12]]);
+    expect(cmd.findRanges(state.doc, { find: "cat" })).toHaveLength(1);
+    const next = run(state, cmd.findReplace({ find: "hello world", with: "Hi" }));
+    expect(next.doc.firstChild!.textContent).toBe("Hi again");
+  });
+
   it("the next footnote label is the highest numeric label plus one", () => {
     const ref = (label: string) => ({ type: "footnote_ref", attrs: { label } });
     const d = doc({ type: "paragraph", attrs: { sid: 1 }, content: [ref("1"), ref("7"), ref("x9")] });

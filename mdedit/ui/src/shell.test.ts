@@ -2,7 +2,7 @@ import { EditorState as RawState } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
 import { emphasisStyle, rawCodeBlock, rawEmphasis, rawIndent, rawInsertLines, rawLinePrefix, rawLink, rawWrap } from "./cm/format";
 import { Text } from "@codemirror/state";
-import { createRawState, findReplace as rawFindReplace, rawMatches } from "./cm/raw";
+import { createRawState, findReplace as rawFindReplace, rawMatches, rawSnapshot } from "./cm/raw";
 import type { RawCommand } from "./cm/raw";
 import en from "./strings/en.json";
 import { label } from "./strings/index";
@@ -231,5 +231,14 @@ describe("find (CMD-9)", () => {
     expect(run(text, 0, 0, rawFindReplace({ find: "cat", with: "dog", all: false })).text).toBe("dog, cat, cat");
     expect(rawMatches("a(b", { find: "(", with: "", regex: true })).toBeNull();
     expect(rawMatches("Cat cat", { find: "cat", with: "", matchCase: true })?.map((m) => m[0])).toEqual([4]);
+  });
+  it("raw-view regular expressions: lookarounds, ^ and $ per line, groups, line endings kept (review F5)", () => {
+    expect(run("foobar foobaz", 0, 0, rawFindReplace({ find: "foo(?=bar)", with: "X", regex: true })).text).toBe("Xbar foobaz");
+    expect(run("# a\n# b", 0, 0, rawFindReplace({ find: "^# ", with: "## ", regex: true })).text).toBe("## a\n## b");
+    expect(run("one two", 0, 0, rawFindReplace({ find: "(?<w>\\w+) (\\w+)", with: "$2 $<w> [$&] $$", regex: true })).text).toBe("two one [one two] $");
+    // A line break the replacement puts back keeps its own ending: line 0 ends in LF in a CRLF file.
+    let state: RawState = createRawState("a\nb\nc\nd", "CRLF", [[0, "LF"]]);
+    rawFindReplace({ find: "(a\\n)b", with: "$1B", regex: true })({ state, dispatch: (tr) => (state = tr.state) });
+    expect(rawSnapshot(state)).toEqual({ text: "a\nB\nc\nd", dominant: "CRLF", exceptions: [[0, "LF"]] });
   });
 });
