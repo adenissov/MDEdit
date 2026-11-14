@@ -365,7 +365,10 @@ function githubChecks(html, saved) {
   const has = (re) => re.test(html);
   return [
     ["front matter: exactly ---, title, --- at the top (MD-3)", /^---\r\ntitle: Feature tour\r\n---\r\n/.test(saved)],
-    ["heading 1 and 2 (CM-1)", has(/<h1>Feature tour<\/h1>/) && has(/<h2>Lists and quotes<\/h2>/)],
+    ["headings 1 to 6 (CM-1)", has(/<h1>Feature tour<\/h1>/) && has(/<h2>Lists and quotes<\/h2>/) && has(/<h3>Level three<\/h3>/) && has(/<h4>Level four<\/h4>/) && has(/<h5>Level five<\/h5>/) && has(/<h6>Level six<\/h6>/)],
+    ["an escape where syntax would be read (CM-12)", has(/<p>Literal \*stars\* here<\/p>/) && /Literal \\\*stars\\\* here/.test(saved)],
+    ["a second alert type: [!TIP] (MD-7)", has(/<blockquote>\s*<p>\[!TIP\]\nA tip\.<\/p>\s*<\/blockquote>/)],
+    ["a new document ends with a line ending (F-4, B7; review F13)", saved.endsWith("\r\n")],
     ["bold, italic, bold+italic (CM-4)", has(/<strong>bold<\/strong>/) && has(/<em>italic<\/em>/) && (has(/<strong><em>both<\/em><\/strong>/) || has(/<em><strong>both<\/strong><\/em>/))],
     ["strikethrough (GFM-3)", has(/<del>struck<\/del>/)],
     ["inline code (CM-5)", has(/<code>code<\/code>/)],
@@ -384,7 +387,7 @@ function githubChecks(html, saved) {
     ["code block from typed ``` (§5.3)", has(/<pre lang="js"><code>let x = 1;\n<\/code><\/pre>/)],
     ["table with column alignment (GFM-1, CMD-14)", has(/<th>Name<\/th>\s*<th align="right">Value<\/th>/) && has(/<td>alpha<\/td>\s*<td align="right">1<\/td>/) && has(/<td>beta<\/td>\s*<td align="right">2<\/td>/)],
     ["horizontal rule (CM-9)", has(/<hr \/>/)],
-    ["image with a width as <img> (IMG-4), image without as Markdown (CM-11)", has(/<img src="images\/[^"]+\.png" alt="Logo" width="64"( \/)?>/) && has(/<img src="images\/[^"]+\.png" alt="Again" \/>/)],
+    ["image with a width as <img> (IMG-4), image without as Markdown (CM-11)", has(/<img src="images\/[^"]+\.png" alt="Logo" width="64" title="The logo"( \/)?>/) && has(/<img src="images\/[^"]+\.png" alt="Again" \/>/)],
     ["pasted screenshot saved as images/image-….png (IMG-2)", has(/<img src="images\/image-\d{8}-\d{6}(-\d+)?\.png" alt="image" \/>/)],
     // (cmark-gfm reads `\,` as an escaped comma; GitHub's math reads the source.)
     ["math block written $$ … $$ (MD-1)", has(/<p>\$\$\n\\int_0\^1 x\\?,dx = \\frac\{1\}\{2\}\n\$\$<\/p>/) && /\$\$\r\n\\int_0\^1 x\\,dx = \\frac\{1\}\{2\}\r\n\$\$/.test(saved)],
@@ -464,6 +467,17 @@ export async function document(work, log, evidence) {
     });
     // Lists, task list, quotes (typing rules, §5.3).
     await step("lists and quotes", async () => {
+      // Headings 3 to 6 (Ctrl+3 … Ctrl+6; review F15).
+      for (const [n, text] of [[3, "Level three"], [4, "Level four"], [5, "Level five"], [6, "Level six"]]) {
+        await keys(app, chord(`Ctrl+${n}`));
+        await app.type(`${text}\n`);
+      }
+      // An escape (CM-12): typed syntax with "Convert Markdown as I type" off is text, written escaped.
+      await app.invoke("settings_set", { patch: { convertTyping: false } });
+      await sleep(300);
+      await app.type("Literal *stars* here\n");
+      await app.invoke("settings_set", { patch: { convertTyping: true } });
+      await sleep(300);
       await keys(app, chord("Ctrl+2"));
       await app.type("Lists and quotes\n");
       await app.type("- First\nSecond\n");
@@ -489,6 +503,12 @@ export async function document(work, log, evidence) {
       await menu(app, "i", "a");
       await app.type("Careful here.");
       await app.eval(`(() => { const s = window.mdedit.shell; const st = window.mdedit.controller.pm; const $f = st.selection.$from; s.target = { alert: $f.before(1) }; return s.run("alert.warning", true); })()`);
+      await keys(app, ["Down"]);
+      // A second alert type (review F15).
+      await keys(app, ["Enter", "Up"]);
+      await menu(app, "i", "a");
+      await app.type("A tip.");
+      await app.eval(`(() => { const s = window.mdedit.shell; const st = window.mdedit.controller.pm; const $f = st.selection.$from; s.target = { alert: $f.before(1) }; return s.run("alert.tip", true); })()`);
       await keys(app, ["Down"]);
     });
     // Code blocks: Insert > Code Block with the language picker (CMD-16), and typed ```js (§5.3).
@@ -533,6 +553,8 @@ export async function document(work, log, evidence) {
       await app.type("Logo");
       await keys(app, chord("Alt+W"));
       await app.type("64");
+      await keys(app, chord("Alt+T"));
+      await app.type("The logo");
       await keys(app, ["Enter"], 400);
       // IMG-3: Save the document first.
       await waitFor(() => app.eval("document.querySelector('.dialog h2')?.textContent === 'Save the document first'"));
