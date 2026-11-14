@@ -11,12 +11,12 @@
 // Commands that a later milestone builds (export, print, images, math, …) are listed with `later`
 // and stay disabled.
 
-import { indentLess, indentMore, selectAll as rawSelectAll } from "@codemirror/commands";
+import { selectAll as rawSelectAll } from "@codemirror/commands";
 import { selectAll } from "prosemirror-commands";
 import type { Mark, MarkType, Node as PMNode, NodeType } from "prosemirror-model";
 import type { EditorState } from "prosemirror-state";
 import * as cmd from "../commands.ts";
-import { rawCodeBlock, rawInsertLines, rawLinePrefix, rawWrap } from "../cm/format.ts";
+import { rawCodeBlock, rawEmphasis, rawIndent, rawInsertLines, rawLinePrefix, rawWrap } from "../cm/format.ts";
 import type { RawCommand } from "../cm/raw.ts";
 import type { Eol } from "../cm/eol.ts";
 import { schema } from "../pm/schema.ts";
@@ -210,8 +210,8 @@ const SPECS: Record<string, Spec> = {
     enabled: (s) => s.view === "cm" || can(s, cmd.setCodeBlock),
     active: (s) => s.view === "pm" && !!s.pm && block(s.pm).type === nodes.code_block,
   },
-  "format.bold": fmt("bold", "cmd.format.bold", ["Ctrl+B"], rawWrap("**"), marks.strong),
-  "format.italic": fmt("italic", "cmd.format.italic", ["Ctrl+I"], rawWrap("_"), marks.em),
+  "format.bold": fmt("bold", "cmd.format.bold", ["Ctrl+B"], rawEmphasis("bold"), marks.strong),
+  "format.italic": fmt("italic", "cmd.format.italic", ["Ctrl+I"], rawEmphasis("italic"), marks.em),
   "format.strike": fmt("strike", "cmd.format.strike", ["Ctrl+Shift+X"], rawWrap("~~"), marks.strike),
   "format.underline": fmt("underline", "cmd.format.underline", ["Ctrl+U"], rawWrap("<ins>", "</ins>"), marks.underline),
   "format.sub": fmt("sub", "cmd.format.sub", undefined, rawWrap("<sub>", "</sub>"), marks.sub),
@@ -231,14 +231,14 @@ const SPECS: Record<string, Spec> = {
     label: "cmd.format.indent",
     keys: ["Tab"],
     native: true,
-    run: (s) => void (s.view === "pm" ? s.runPm(cmd.indent) : s.runCm(indentMore)),
+    run: (s) => void (s.view === "pm" ? s.runPm(cmd.indent) : s.runCm(rawIndent(1))),
     enabled: (s) => s.view === "cm" || can(s, cmd.indent),
   },
   "format.outdent": {
     label: "cmd.format.outdent",
     keys: ["Shift+Tab"],
     native: true,
-    run: (s) => void (s.view === "pm" ? s.runPm(cmd.outdent) : s.runCm(indentLess)),
+    run: (s) => void (s.view === "pm" ? s.runPm(cmd.outdent) : s.runCm(rawIndent(-1))),
     enabled: (s) => s.view === "cm" || can(s, cmd.outdent),
   },
   "table.rowAbove": tableCmd("cmd.table.rowAbove", (t) => cmd.tableInsertRow(t.pos, t.row, "above")),

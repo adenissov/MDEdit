@@ -1,6 +1,7 @@
 import { EditorState as RawState } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
-import { rawCodeBlock, rawInsertLines, rawLinePrefix, rawLink, rawWrap } from "./cm/format";
+import { emphasisStyle, rawCodeBlock, rawEmphasis, rawIndent, rawInsertLines, rawLinePrefix, rawLink, rawWrap } from "./cm/format";
+import { Text } from "@codemirror/state";
 import { createRawState, findReplace as rawFindReplace, rawMatches } from "./cm/raw";
 import type { RawCommand } from "./cm/raw";
 import en from "./strings/en.json";
@@ -169,7 +170,48 @@ describe("raw-view formatting (§6.6)", () => {
   it("inserts links, fences and lines", () => {
     expect(run("see here", 4, 8, rawLink("here", "https://x.y")).text).toBe("see [here](https://x.y)");
     expect(run("a\nb", 0, 3, rawCodeBlock).text).toBe("```\na\nb\n```");
-    expect(run("text", 2, 2, rawInsertLines("---")).text).toBe("text\n\n---\n");
+    expect(run("text", 2, 2, rawInsertLines("---")).text).toBe("text\n\n---");
+  });
+  it("inserts a block so that it stands alone and its neighbours keep their meaning (review F2)", () => {
+    // On the blank line under a paragraph: not a setext underline.
+    expect(run("Para one.\n\nPara two.\n", 10, 10, rawInsertLines("---")).text).toBe("Para one.\n\n---\n\nPara two.\n");
+    // On a paragraph line with a paragraph right below it.
+    expect(run("one\ntwo", 1, 1, rawInsertLines("---")).text).toBe("one\n\n---\n\ntwo");
+    // On the first line, which is blank; at the end.
+    expect(run("\nnext", 0, 0, rawInsertLines("---")).text).toBe("---\n\nnext");
+    expect(run("last", 4, 4, rawInsertLines("> [!NOTE]\n> ")).text).toBe("last\n\n> [!NOTE]\n> ");
+    // An alert right above a paragraph line would take it in (lazy continuation): a blank line between.
+    expect(run("a\n\nb", 2, 2, rawInsertLines("> [!NOTE]\n> ")).text).toBe("a\n\n> [!NOTE]\n> \n\nb");
+  });
+  it("turns lines into quotes and lists without pulling in or leaking into their neighbours (review F2)", () => {
+    expect(run("a\nb\nc", 2, 3, rawLinePrefix("quote")).text).toBe("a\n\n> b\n\nc");
+    expect(run("a\nb\nc", 2, 3, rawLinePrefix("bullet")).text).toBe("a\n\n- b\n\nc");
+    expect(run("- a\nb", 4, 5, rawLinePrefix("bullet")).text).toBe("- a\n- b");
+    expect(run("> a\n> b\n> c", 6, 7, rawLinePrefix("quote")).text).toBe("> a\n\nb\n> c");
+    expect(run("# T\n---", 0, 0, rawLinePrefix("paragraph")).text).toBe("T\n\n---");
+  });
+  it("writes what the button says on edge cases (review F6)", () => {
+    // Italic next to bold is not "already italic".
+    expect(run("__x__", 2, 3, rawWrap("_")).text).toBe("___x___");
+    // The selection is trimmed.
+    expect(run("one two", 0, 4, rawWrap("**")).text).toBe("**one** two");
+    expect(run("Para.\n", 0, 6, rawWrap("**")).text).toBe("**Para.**\n");
+    // Link text and address escaped.
+    expect(run("x", 0, 1, rawLink("a]b", "u v)")).text).toBe("[a\\]b](<u v)>)");
+    // A fence longer than the fences inside.
+    expect(run("```\ncode\n```", 0, 12, rawCodeBlock).text).toBe("````\n```\ncode\n```\n````");
+    // A heading inside a list item goes after the marker.
+    expect(run("  - item", 4, 4, rawLinePrefix("heading", 2)).text).toBe("  - ## item");
+    // Indent: only list items, by their parent's marker width; a paragraph is left alone.
+    expect(run("para", 0, 0, rawIndent(1)).text).toBe("para");
+    expect(run("1. a\n2. b", 6, 6, rawIndent(1)).text).toBe("1. a\n   2. b");
+    expect(run("- a\n  - b", 6, 6, rawIndent(-1)).text).toBe("- a\n- b");
+  });
+  it("writes emphasis in the document's style: * and ** (CMD-1) unless it uses _ and __", () => {
+    expect(emphasisStyle(Text.of(["plain"]))).toEqual({ italic: "*", bold: "**" });
+    expect(emphasisStyle(Text.of(["an _em_ and _more_ and __strong__"]))).toEqual({ italic: "_", bold: "__" });
+    expect(run("a word", 2, 6, rawEmphasis("italic")).text).toBe("a *word*");
+    expect(run("_x_ word", 4, 8, rawEmphasis("italic")).text).toBe("_x_ _word_");
   });
   it("is one undo entry per command", async () => {
     const { undo } = await import("@codemirror/commands");
