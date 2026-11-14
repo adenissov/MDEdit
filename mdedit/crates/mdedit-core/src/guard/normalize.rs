@@ -128,6 +128,7 @@ fn is_delimited(ty: &str) -> bool {
 /// - whitespace at the edges of an emphasis, strong or strikethrough run is outside the run;
 /// - spaces around line breaks and at the block's edges are dropped, and so is a line break at the
 ///   start or the end of the block (Markdown cannot write one there);
+/// - a soft break directly after another line break is dropped (it would be a blank line);
 /// - adjacent text with equal marks is merged.
 pub fn prep_inline(nodes: &[DocNode], cur: &Current, breaks_as_space: bool) -> Vec<DocNode> {
     let mut out: Vec<DocNode> = Vec::with_capacity(nodes.len());
@@ -163,6 +164,9 @@ pub fn prep_inline(nodes: &[DocNode], cur: &Current, breaks_as_space: bool) -> V
     }
     // A line break at an edge of the block has nothing to break.
     let mut out = merge(out);
+    // A soft break directly after another break would be a blank line; the serializer does not
+    // write it. Shift+Enter at the end of a wrapped line leaves exactly this (hard + soft break).
+    out.dedup_by(|later, earlier| later.ty == "softbreak" && is_break(earlier));
     while out.last().is_some_and(is_break) {
         out.pop();
         if let Some(t) = out.last_mut().filter(|n| n.is_text() && !n.has_mark("code")) {

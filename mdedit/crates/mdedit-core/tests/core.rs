@@ -276,3 +276,16 @@ fn p10_a_lone_cr_never_joins_the_next_line_ending() {
     });
     assert_eq!(out, "a\\\nb\r \nc\r\rd\r\re\r");
 }
+
+#[test]
+fn b6_a_hard_break_at_the_end_of_a_wrapped_line() {
+    // Shift+Enter after the last word of a wrapped line leaves a hard break followed by the soft
+    // break. Markdown writes that as one hard break; it is no fidelity warning, and only that line changes.
+    let text = "# Title\n\nThe first line of a wrapped\nparagraph goes on here and\nends on this line.\n\nAnother paragraph.\n";
+    let out = open(text).after(|doc| {
+        let p = &mut doc.content[1].content;
+        let soft = p.iter().position(|n| n.ty == "softbreak").expect("a wrapped paragraph");
+        p.insert(soft, DocNode::new("hard_break"));
+    });
+    assert_eq!(out, text.replace("wrapped\n", "wrapped\\\n"));
+}
