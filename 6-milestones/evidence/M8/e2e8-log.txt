@@ -70,6 +70,7 @@ the real key and menu paths, Page Setup, the real print dialog
   ok   Ctrl+P prints (to Microsoft Print to PDF, its Save dialog answered)
   ok   the print is A4 portrait (Page Setup)
   ok   the overlay is gone after the print
+  ok   the overlay's diagram has ids of its own (its arrowheads are drawn)
   ok   File > Print without a test printer opens the browser's print dialog with the overlay
   ok   Esc closes the print dialog; the overlay goes with it (afterprint)
   ok   no errors in the page
@@ -90,4 +91,4 @@ real documents (C5) in every format
   ok   katex--katex--readme.md: HTML (no scripts), DOCX (well-formed XML), PDF (4 pages, fonts embedded)
   ok   mermaid-js--mermaid--readme.md: HTML (no scripts), DOCX (well-formed XML), PDF (14 pages, fonts embedded)
   ok   microsoft--vscode--readme.md: HTML (no scripts), DOCX (well-formed XML), PDF (3 pages, fonts embedded)
-all 85 end-to-end checks passed
+all 86 end-to-end checks passed

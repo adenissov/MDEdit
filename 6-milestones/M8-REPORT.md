@@ -5,7 +5,12 @@ render jobs, HTML, print overlay, PDF, print dialog, Page Setup, DOCX with raste
 diagrams; the print spike (risk 10) first. **Ends with:** the feature document exported to all three
 formats and printed.
 
-**Status: in progress** (this file is kept current as the work goes on).
+**Status: done.** The feature document of milestone 7 is exported to HTML, PDF and DOCX and printed
+(to "Microsoft Print to PDF"), all checked from the files; the DOCX also opens in Word. `run8.mjs`
+86 of 86, `run7.mjs` 105 of 105, `run6.mjs --only keyboard` 118 of 118; runner, `cargo test`,
+`npm test` green (§3).
+
+Commits: `44fe7ce` (export and print), `5068f26` (diagram ids, e2e fixes), and this report.
 
 ## 0. Print spike (risk 10), first
 
@@ -18,7 +23,7 @@ list and 40 paragraphs:
 | `PrintToPdf` on the main webview with a print-only overlay gives correct pages | **Yes.** 7 pages; nothing of the window chrome; no clipped text. |
 | `@page` size and margins are honoured | **Yes** with the same values passed to `PrintToPdf`'s settings: A4 portrait 595 × 842 pt, Letter landscape 792 × 612 pt, 10 and 20 mm margins. |
 | CSS page-margin boxes reach the PDF (header title, page numbers) | **Yes** (`@top-center`, `@bottom-center` with `counter(page) " / " counter(pages)`). The fallback (WebView2's own header and footer with the date) is not needed. |
-| Long overlays print reliably | Yes (7 pages here; 13 pages for a C5 document in the suite). |
+| Long overlays print reliably | Yes (7 pages here; 14 pages for a C5 document in the suite). |
 | The zoom factor does not affect print output | **Yes**: at 200 % zoom the PDF has the same pages and line positions as at 100 %. |
 | Dark theme | The overlay is light (GitHub's light sheet scoped to `#print-root`, `color-scheme: light`): white pages in the dark theme. |
 | Edge's print preview (`ShowPrintUI`, browser kind) shows the overlay | **Yes**: light, unzoomed, with the header and footer of Page Setup, the right sheet count (picture: `evidence/M8/print-dialog.png`). Background graphics are off by default in that dialog, so the overlay asks for exact colours (`print-color-adjust: exact`). |
@@ -39,10 +44,101 @@ Decision: the design of §10.3 stands as written; no fallback is used.
 | §10.4 DOCX (EX-3) | WordprocessingML written directly: built-in heading styles 1–6 (with bookmarks for `#links`), run formatting (bold, italic, strike, underline, sub, sup, code), `Code` / `CodeChar` styles (Consolas), one numbering definition per list (start honoured, nested levels, ☐ / ☑ for tasks), tables with a repeated bold header row and column alignment, hyperlinks, Word footnotes (with their own links), Quote style for quotes and alerts (title line), a rule as a bottom border, pictures with their alt text. Formulas and diagrams are PNG pictures (2×) described by their source; images Word does not show (SVG, WebP, AVIF, ICO) are drawn to PNG by the page; blocked remote and missing images become their alt text. Page Setup's paper and margins. | `export/docx.rs`, `export/assets.rs`, `ui/src/render/raster.ts` |
 | §11.1 menus | File > Export (HTML / PDF / Word Document), Page Setup, Print (Ctrl+P) enabled; Ctrl+P works in the source editors too (file commands). | `shell/registry.ts`, `shell/shell.ts` |
 
+## 2. "Ends with"
+
+`e2e/run8.mjs` section `formats`, on the e2e build (release plus the test switches), with
+`--evidence 6-milestones/evidence/M8`. The input is `6-milestones/evidence/M7/feature-tour.md`, the
+document milestone 7's `run7.mjs document` wrote from scratch, copied with its images into a folder of
+its own. Page Setup: A4 portrait, 20 mm, title at the top, page numbers at the bottom. Each export
+goes through `Exporter.exportAs` (what File > Export runs), the destination answered by
+`e2e_dialog_answer`; the print goes through File > Print to "Microsoft Print to PDF".
+
+| Output | How it is checked | Result |
+|---|---|---|
+| `feature-tour.html` (Embedded) | Parsed in the page (DOMParser): title, one article, no script, no event handler; headings 1–6 with anchors; every inline format; link, extended autolink, footnote section; nested, numbered and task lists (one checked); quotes, nested quote, WARNING and TIP alerts; code with its language and `pl-*` colours; the table with its right-aligned column; the rule; three images as `data:` URLs with alt, width and title; KaTeX HTML with MathML and its fonts embedded; the diagram as inline SVG without `foreignObject`; no remote or `file:` source anywhere; no front matter or footnote syntax in the text. | 15 checks ok |
+| `feature-tour.pdf` | PyMuPDF (`e2e/pdfinfo.py`): 2 pages of 595.3 × 841.9 pt; the text of headings, lists, quotes, alert, table and footnote; all 11 fonts embedded (Segoe UI, Consolas, Trebuchet MS for the diagram, three KaTeX fonts, one Type 3); KaTeX fonts present; the images; no text outside the page; white pages; "n / 2" on each page; the title on each page; the overlay gone afterwards. | 11 checks ok |
+| `feature-tour.docx` | Unzipped (`e2e/zipread.mjs`), `document.xml` and the other parts read: Word heading styles 1–6 (built-in names), numbering with bullet and decimal formats and a nested level, ☐ / ☑, a table with a repeated header row and right alignment, `Code` / `CodeChar` in Consolas, bold, italic, strike, underline, sub- and superscript, external hyperlinks, a Word footnote with its text, Quote style with the alerts' titles, 6 pictures in 5 media files, alt text `Logo`, `a^2+b^2=c^2`, `\int_0^1 x\,dx = \frac{1}{2}`, `Diagram: flowchart TD …`, the rule, the title in the properties, no front matter. | 13 checks ok |
+| Word | `e2e/os-word.ps1` (MDEDIT_E2E_WORD=1): Word 12.0 (2007, the one installed) opens it hidden and read-only: headings 1–6 by style, 8 list paragraphs, 1 table, 6 pictures with their alt text, 1 footnote ("A footnote."), 2 hyperlinks, 2 pages (`word-open.json`). | ok |
+| `feature-tour.printed.pdf` | File > Print to "Microsoft Print to PDF"; its own "Save Print Output As" dialog answered by `os-printsave.ps1` (message to the file name box and Save; no input). That printer stores pictures of the pages, so the print is compared with the PDF export: 2 pages, A4, light, and each page's picture differs by 1.6 and 0.9 of 255 per pixel. | 4 checks ok |
+
+Evidence: `6-milestones/evidence/M8/` — the four outputs, `print-dialog.png` (the real print dialog
+with the overlay, in the dark theme at 150 %: the preview is light), `word-open.json`,
+`e2e8-log.txt`, `e2e8-results.json`.
+
+Other sections of `run8.mjs` (all pass):
+
+| Section | What is checked | Checks |
+|---|---|---|
+| `sequences` | An edit not yet saved is exported, the file is untouched and the title keeps `*`; the raw view's text is exported (HTML and DOCX); a formula's open source editor's text is exported; the exported list starts where the saved file does (F11); PDF at 200 % zoom in the dark theme has the same pages and line positions as at 100 % and is light; the print at 200 % dark matches the PDF at 100 % light; cancelling the dialog writes nothing; an untitled document exports (title "Untitled", its relative image a placeholder) to HTML and DOCX and stays untitled. | 15 |
+| `menus` | Alt+F, T, H / W / P export by the menu's access keys; Alt+F, U opens Page Setup: Letter, landscape, 12 mm, header and footer are stored and the PDF follows them (792 × 612 pt, margins, title and page numbers); Esc cancels Page Setup; Ctrl+P prints (A4); the overlay goes after a print; File > Print without a test printer shows the real print dialog with the overlay, whose ids are its own; Esc (sent only while the window is in front) closes it and `afterprint` removes the overlay. | 13 |
+| `sanitize` | The view's DOMPurify and the export's `ammonia` give the same DOM for all 21 shared vectors (canonical form, image sources aside: they depend on which files exist); the exported HTML file holds none of each vector's forbidden markup. | 2 |
+| `images` | Embedded: local images as `data:` URLs, the blocked remote and the missing image as placeholders, no request to the local server; PDF and DOCX blocked: no request, alt text in DOCX; Linked into another folder: only relative sources, each copied into `linked_files`, and the bar says so; Linked beside the document: `images/in.png` stays, `../outside/out.png` is copied; after "Load remote images" the remote image is embedded (one request) and in the DOCX. | 8 |
+| `corpus` | Four C5 documents (Rust book chapter, KaTeX, Mermaid and VS Code READMEs) to HTML (no scripts), DOCX (well-formed XML in the page's parser) and PDF (3 to 14 pages, fonts embedded). | 4 |
+
+**Not checked automatically** (for a look by hand; the files are in the evidence folder):
+- How the HTML looks in a browser other than WebView2 (it is checked structurally only).
+- The DOCX in a current Word or in LibreOffice (only Word 2007 is installed; LibreOffice is not).
+- Printing on a real printer (by design never done); the print dialog's own settings (printer,
+  paper) can only be shown, not driven.
+
+## 3. Gates
+
+| Gate | Result |
+|---|---|
+| Runner (suite + holdout + properties), after `cargo build --release -p mdedit-cli -p mdedit-test-runner` | 409 of 409 cases; **must 0/828, should 0/180** (unchanged); P-01 … P-14, P-17 ok; P-15, P-16 not implemented in the runner (Vitest has them) |
+| `cargo test --workspace` | all pass (138 tests, 1 ignored as before), including the corpus export test |
+| `npm test` (ui) | 103 of 103 (9 files); `npm run check` 0 errors, 0 warnings |
+| `node e2e/run8.mjs` | **86 of 86** (`evidence/M8/e2e8-log.txt`) |
+| `node e2e/run7.mjs` (cmark-gfm) | 105 of 105 |
+| `node e2e/run6.mjs --only keyboard` (its walk changed) | 118 of 118 (Export, Page Setup and Print by access keys; Ctrl+P) |
+| Fuzz, `run.mjs`, `run5.mjs`, the rest of `run6.mjs` | left to the coordinator, as agreed (the core's emitter, guard and parser are unchanged) |
+| `npm run tauri:build` | builds `target/release/mdedit.exe` (20,293,632 bytes). Test-only code is absent (`grep -a`): `e2e_dialog_answer`, `e2e_clipboard`, `e2e_drop`, `MDEDIT_E2E`, `MDEDIT_INSTANCE`, `allow-title`, and the print-to-a-named-printer path (`printer-unavailable`, `print failed (`) are 0 in the release executable and present in the e2e one; the release frontend has no `mdeditSanitize` hook. |
+
 ## 4. Tests added
 
 - **Rust, `mdedit-core`:** `export::sanitize` (the shared vectors on `ammonia`; inline HTML pairs; the inert-fragment check), `export::html` (GitHub structure of every construct; jobs shared and filled, a non-inert result refused; footnotes in reference order with back links; raw HTML sanitized and images rewritten; placeholders; unique anchors), `export::docx` (every Word equivalent of EX-3 in the XML; landscape; task lists), `export::assets` (image sizes and kinds, a document's image sources, the ZIP), and `tests/export_corpus.rs`: all 652 C1 examples and 28 C5 documents go through the HTML body and the DOCX writer; every DOCX part is well-formed XML and no HTML holds a script, frame or `javascript:` link.
 - **Rust, app:** Page Setup validation and clamping; relative URLs and free names of copied images; protocol URLs as the view writes them.
-- **Vitest `ui/src/export.test.ts` (5):** the print style from Page Setup (paper, orientation, margins, margin boxes, title escaping), light and overlay-only; the overlay's sanitizer keeps KaTeX and SVG and removes what could run; code colours as `pl-*` spans around escaped text.
+- **Vitest `ui/src/export.test.ts` (6):** the print style from Page Setup (paper, orientation, margins, margin boxes, title escaping), light and overlay-only; the overlay's sanitizer keeps KaTeX and SVG and removes what could run; exported diagrams get ids of their own; code colours as `pl-*` spans around escaped text.
 - **End to end: `e2e/run8.mjs` with `e2e/export.mjs`** (sections `formats`, `word`, `sequences`, `menus`, `sanitize`, `images`, `corpus`); helpers `pdfinfo.py` (PyMuPDF: pages, sizes, text, fonts and whether embedded, images, text outside the page, page colour, page pictures), `zipread.mjs` (DOCX parts), `os-printsave.ps1` (answers "Microsoft Print to PDF"'s Save dialog by message, no input), `os-word.ps1` (optional: Word opens the DOCX hidden and reports what it sees).
 - **Milestone 6 suite (`e2e/shell.mjs`):** the keyboard walk now answers the export dialogs with Cancel and replaces Print with a stand-in (it used to check that Ctrl+P did nothing).
+
+## 5. Deviations
+
+Each is also in ARCHITECTURE §10.5, marked "(milestone 8, 2026-11-14)".
+
+| § | Instead | Why |
+|---|---|---|
+| 10.1 | Exports parse the text a save would write now (`Session::text_of`), not `expected_tree` of the delta. | Milestone 7 review F11: the view can show a list start the file does not have until the next save; the export must match the file and GitHub. Binding input of this milestone. |
+| 10.2 | A blocked remote image is exported as its placeholder (alt text), not as a link to the remote URL; Linked mode copies images outside the export's folder into `<name>_files`. | The view's blocked-until-allowed rule (IMG-6), and an exported page never points at files outside what the user exported (binding input). |
+| 10.4 | DOCX written directly as WordprocessingML (own ZIP writer on `flate2` / `crc32fast`), not `docx-rs`. | Alt text on pictures, footnotes with their own relationships, bookmarks for heading links and one numbering per list with its start are each a few lines of XML; one dependency fewer; checked over the corpus and in Word. |
+| 10.4 | Formula pictures through own code (measure, serialize to XHTML, `foreignObject`, canvas), not `modern-screenshot`; no DevTools-screenshot fallback. | The canvas is not tainted (measured); the fallback is not needed. Images Word cannot show are drawn the same way from `data:` URLs (not in the design). |
+| 9.3 | `ammonia` 4.2.5 (current patch) instead of 4.2.4; image sources rewritten after cleaning. | ammonia's attribute filter must be `'static`, so it cannot call a per-export rewrite. |
+| 10.3 | `print_run` in `e2e` builds can print to a named printer instead of showing the dialog; `MediaSize = CUSTOM` when it does. | The real dialog cannot be driven by the tests; never a physical printer. Without the media size the printer's default paper wins. |
+
+## 6. Decisions made (please confirm)
+
+1. **HTML images:** the Save dialog of HTML has a box "Images: Embedded in the file (default) / Linked (copied next to the file when outside its folder)". Linked keeps images under the export's folder where they are and copies the others into `<name>_files/`, like a browser's "Save page, complete".
+2. **Blocked remote images** are left out of every export (placeholder or alt text) until "Load remote images" or the setting allows them; then HTML embeds them (or links them, in Linked mode), PDF and DOCX include them. The bar after an export says how many images were left out and how many were copied.
+3. **Page Setup defaults:** paper from the Windows locale (Letter where Windows says so, else A4), portrait, 20 mm margins, header (the document's title) off, footer (page number "n / N") on. Margins in millimetres, 0–60. DOCX uses the same paper and margins.
+4. **Title of an export:** front-matter `title`, else the first level-1 heading, else the file name without its extension; "Untitled" for an untitled document. It is the HTML `<title>`, the PDF header and the DOCX title property.
+5. **Footnotes** are numbered in order of first reference, unused definitions are left out, a reference without a definition stays as text (GitHub).
+6. **Heading anchors** in HTML are GitHub's slugs without GitHub's `user-content-` prefix, so `#links` inside the file work; in DOCX they are bookmarks and `#links` are internal hyperlinks.
+7. **DOCX look:** Segoe UI 10.5 pt, Consolas for code (light grey shading), GitHub's colours for headings, quotes and links; task items without a bullet, with ☐ / ☑; a table style with thin grey borders and a shaded, bold, repeated header row.
+8. **Raw blocks** (constructs MDEdit keeps as source) are exported as their source in a dimmed code block, as the view shows them; HTML blocks in DOCX become their text and images.
+9. **Print** uses the browser's print dialog (preview, printer, copies, pages); Page Setup reaches it through `@page` only (the engine's limit, accepted by EX-4). The overlay goes when the dialog closes.
+10. **One export or print at a time**; a second command while one runs does nothing.
+
+## 7. Known gaps
+
+- **Prints to "Microsoft Print to PDF" are pictures of pages** (no text layer); they are checked against the PDF export page by page, not by their text.
+- **The real print dialog** is shown, pictured and cancelled; its own choices (printer, paper, "Background graphics") cannot be driven. Physical printers are never used.
+- **Word**: only Word 2007 is installed and was used; a current Word and LibreOffice were not checked. The DOCX declares Word 2013 compatibility.
+- **Formulas in DOCX are pictures** (D-18); a formula KaTeX cannot draw becomes its source in the code style.
+- **Exported HTML is checked structurally** in WebView2's parser, not in other browsers.
+- **Relative links to other files** (`other.md`) are exported as written; they work when the export sits next to the document.
+- **Images up to 64 MB each** are read into memory for an export (the protocol's limit); there is no overall cap.
+- Not re-run by me: `run.mjs`, `run5.mjs`, the rest of `run6.mjs`, fuzz seeds 1–3 (the coordinator runs them; the parser, emitter and guard did not change).
+
+## 8. Blocking issues
+
+None.
