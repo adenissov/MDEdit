@@ -22,6 +22,16 @@
         "detail": ""
       },
       {
+        "name": "review F3: an image in an HTML block loads through the image protocol",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "review F6: a diagram whose directive asks for HTML labels is drawn without them (no foreignObject, no img)",
+        "ok": true,
+        "detail": ""
+      },
+      {
         "name": "a local image loads through the image protocol (IMG-1)",
         "ok": true,
         "detail": ""
@@ -62,7 +72,7 @@
         "detail": ""
       }
     ],
-    "ms": 9035
+    "ms": 7906
   },
   "security": {
     "results": [
@@ -102,7 +112,7 @@
         "detail": ""
       }
     ],
-    "ms": 4387
+    "ms": 4252
   },
   "document": {
     "results": [
@@ -127,7 +137,22 @@
         "detail": ""
       },
       {
-        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): heading 1 and 2 (CM-1)",
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): headings 1 to 6 (CM-1)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): an escape where syntax would be read (CM-12)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): a second alert type: [!TIP] (MD-7)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "on GitHub (cmark-gfm 0.29.0.gfm.13 - CommonMark with GitHub Flavored Markdown converter): a new document ends with a line ending (F-4, B7; review F13)",
         "ok": true,
         "detail": ""
       },
@@ -243,8 +268,8 @@
       },
       {
         "name": "the saved file reopens with every block in place",
-        "ok": false,
-        "detail": "front_matter heading paragraph heading bullet_list ordered_list bullet_list blockquote alert code_block code_block table horizontal_rule paragraph math_block diagram footnote_def\nvs\nfront_matter heading paragraph heading bullet_list ordered_list bullet_list blockquote alert code_block code_block table paragraph horizontal_rule paragraph math_block diagram paragraph footnote_def"
+        "ok": true,
+        "detail": ""
       },
       {
         "name": "no errors in the page",
@@ -252,7 +277,7 @@
         "detail": ""
       }
     ],
-    "ms": 44988
+    "ms": 49390
   },
   "paste": {
     "results": [
@@ -332,7 +357,7 @@
         "detail": ""
       }
     ],
-    "ms": 13108
+    "ms": 13074
   },
   "copy": {
     "results": [
@@ -372,10 +397,15 @@
         "detail": ""
       }
     ],
-    "ms": 6889
+    "ms": 7958
   },
   "images": {
     "results": [
+      {
+        "name": "review F7: linking a dropped image in an untitled document asks to save it first; Cancel inserts nothing",
+        "ok": true,
+        "detail": ""
+      },
       {
         "name": "IMG-3: pasting an image into an untitled document asks to save it first; Cancel inserts nothing",
         "ok": true,
@@ -422,7 +452,7 @@
         "detail": ""
       }
     ],
-    "ms": 24187
+    "ms": 24749
   },
   "nested": {
     "results": [
@@ -470,9 +500,24 @@
         "name": "no errors in the page",
         "ok": true,
         "detail": ""
+      },
+      {
+        "name": "review F1: typing in an open source editor shows * in the title",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "review F1: closing the window with an edit in an open editor asks to save",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "review F1: Save writes the editor's text before the window closes",
+        "ok": true,
+        "detail": ""
       }
     ],
-    "ms": 10627
+    "ms": 13361
   },
   "sequences": {
     "results": [
@@ -497,6 +542,11 @@
         "detail": ""
       },
       {
+        "name": "review F2: ArrowDown moves down a row and out of the table from its last row; the text typed then is outside the table",
+        "ok": true,
+        "detail": ""
+      },
+      {
         "name": "§5.3: **text** becomes bold as typed; Backspace right after leaves the typed characters",
         "ok": true,
         "detail": ""
@@ -512,6 +562,6 @@
         "detail": ""
       }
     ],
-    "ms": 18855
+    "ms": 21200
   }
 }

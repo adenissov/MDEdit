@@ -187,11 +187,14 @@ Gates after the fixes:
 |---|---|
 | Runner | 409 of 409; must 0/828, should 0/180; P-01 … P-14, P-17 ok (after `09b41e2` and `5e3abd0`) |
 | `cargo test --workspace` | 120 passed, 0 failed, 1 ignored |
-| `npm test` | 96 of 96 (8 files); `npm run check` clean |
+| `npm test` | 97 of 97 (8 files); `npm run check` clean |
 | Fuzz | not re-run after the fixes |
-| `node e2e/build.mjs` and the four e2e suites | **Not run.** The e2e build was stopped by Claude Code for low memory, and its rule is not to restart it unasked. The new and changed e2e checks (F1, F2, F3, F6, F7, F15) are therefore unverified on the real window. |
+| `node e2e/build.mjs` (`CARGO_BUILD_JOBS=2`) and `node e2e/run7.mjs` (cmark-gfm) | **105 of 105** after the follow-up below (`evidence/M7/e2e7-log.txt`, `e2e7-results.json`, `feature-tour.md`, `feature-tour.cmark-gfm.html`). `run6.mjs`, `run5.mjs`, `run.mjs`: the coordinator runs them. |
 | `npm run tauri:build` | not re-run |
 
-**Left open:** the e2e build and all four suites, the release build and the fuzz seeds, to be run one
-at a time when memory allows (then commit the evidence); F10 (milestone 10); F11 before a save
-(milestone 8 export must use the emitted generation); F8 against real Word.
+**Follow-up after the coordinator's run7 (103 of 105 at `5689454`):**
+- **F2 on the real key path.** In WebView2 an ArrowDown in a row of empty cells moves to the next cell of the *same* row, so two ArrowDowns never reached the last row, and the text typed then became a cell. `tableArrow` now moves to the same column of the next or previous row itself (as `prosemirror-tables` does), and out of the table from the last or first row. The unit test that asserted the old "the browser moves between rows" now checks the row moves (fails on `5689454`).
+- **The footnote in the tour.** An app bug, not the script: a table command (here Format > Table > Alignment) replaces the table, which mapped the caret past it; the next ArrowDown then went on from the paragraph below the table into the footnote definition, and the rule and everything after it were inserted after the definition. Table commands now keep the caret in its cell (new unit test, fails on `5689454`). The tour now has the definition at the end with its text and ends with CRLF.
+- The e2e check for F2 expected a paragraph right after the table; in the Sequences document a list follows, and ArrowDown goes to the start of its first item (as in other editors). The check now says so.
+
+**Left open:** `run6.mjs`, `run5.mjs`, `run.mjs`, the release build and the fuzz seeds (the coordinator runs them); F10 (milestone 10); F11 before a save (milestone 8 export must use the emitted generation); F8 against real Word.
