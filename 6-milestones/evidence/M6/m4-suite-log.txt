@@ -1,0 +1,49 @@
+flow 3: c5/docs/burntsushi--ripgrep--guide.md
+  caret in "recursively"#0: ok  formatted y=297 raw "recursively" y=297 back "recursively" y=297
+  caret in "Configuration"#1: ok  formatted y=297 raw "Configuration" y=297 back "Configuration" y=297
+  caret in "gitignore"#4: ok  formatted y=299 raw "gitignore" y=299 back "gitignore" y=299
+  caret in "Unicode"#3: ok  formatted y=290 raw "Unicode" y=290 back "Unicode" y=290
+  caret in "codepoint"#0: ok  formatted y=285 raw "codepoint" y=285 back "codepoint" y=285
+  caret in "Windows"#1: ok  formatted y=309 raw "Windows" y=309 back "Windows" y=309
+  scroll anchor "match" y=-16 -> raw y=-16 (line 21); raw "works" y=94 -> formatted y=83: ok
+  scroll anchor "preprocess" y=22 -> raw y=17 (line 21); raw "preprocess" y=27 -> formatted y=27: ok
+  scroll anchor "maxmem" y=51 -> raw y=54 (line 21); raw "pdfgrep" y=6 -> formatted y=6: ok
+  raw caret in "insensitive"#1: ok  raw y=299 formatted "insensitive" y=299 back "insensitive" y=299
+  raw caret in "binary"#5: ok  raw y=299 formatted "binary" y=299 back "binary" y=299
+flow 3: c5/docs/junegunn--fzf--readme.md
+  caret in "Alpine"#0: ok  formatted y=296 raw "Alpine" y=296 back "Alpine" y=296
+  caret in "Homebrew"#1: ok  formatted y=294 raw "Homebrew" y=294 back "Homebrew" y=294
+  caret in "Installation"#0: ok  formatted y=297 raw "Installation" y=297 back "Installation" y=297
+  caret in "preview"#6: ok  formatted y=339 raw "preview" y=339 back "preview" y=339
+  scroll anchor "FZF_CTRL_T_COMMAND" y=-2 -> raw y=-2 (line 21); raw "walker" y=3 -> formatted y=7: ok
+  scroll anchor "export" y=2 -> raw y=2 (line 21); raw "SHIFT" y=12 -> formatted y=11: ok
+  scroll anchor "Advanced" y=8 -> raw y=9 (line 21); raw "shift" y=3 -> formatted y=3: ok
+  raw caret in "Fedora"#0: ok  raw y=299 formatted "Fedora" y=299 back "Fedora" y=299
+  raw caret in "tmux"#3: ok  raw y=299 formatted "tmux" y=299 back "tmux" y=299
+flow 3: c5/docs/rust-lang--book--src-ch08-02-strings.md
+  caret in "collection"#0: ok  formatted y=199 raw "collections" y=199 back "collections" y=199
+  caret in "concatenate"#0: ok  formatted y=308 raw "concatenate" y=308 back "concatenate" y=308
+  caret in "Bytes"#0: ok  formatted y=296 raw "Bytes" y=296 back "Bytes" y=296
+  caret in "grapheme"#1: ok  formatted y=308 raw "grapheme" y=308 back "grapheme" y=308
+  scroll anchor "scalar" y=-7 -> raw y=-7 (line 21); raw "iterate" y=-2 -> formatted y=22: ok
+  scroll anchor "remember" y=75 -> raw y=89 (line 21); raw "remember" y=15 -> formatted y=75 (end of document): ok
+  scroll anchor "remember" y=75 -> raw y=89 (line 21); raw "Getting" y=41 -> formatted y=115 (end of document): ok
+  raw caret in "deref"#0: ok  raw y=299 formatted "deref" y=299 back "deref" y=299
+  raw caret in "Hindi"#0: ok  raw y=299 formatted "Hindi" y=299 back "Hindi" y=299
+flow 3 from a raw-view open (--raw): c5/docs/rust-lang--book--src-ch08-02-strings.md
+  raw caret in "deref"#0: ok  raw y=299 formatted "deref" y=299 back "deref" y=298
+  raw caret in "Hindi"#0: ok  raw y=299 formatted "Hindi" y=299 back "Hindi" y=299
+  raw caret in "grapheme"#1: ok  raw y=299 formatted "grapheme" y=299 back "grapheme" y=299
+raw view of a 500 KB paragraph (c7/one-paragraph-500k.md, --raw)
+  mode "Raw (plain text)": ok; next-frame latency p50 26.1 ms, p95 43.7 ms, max 45.9 ms over 30 keys
+toggle times, c7/prose-500k.md
+  formatted -> raw after an edit 1032 ms; back unchanged 207 ms; to raw again 221 ms; back after a raw edit 426 ms
+reloads (F5, Ctrl+R, Ctrl+Shift+R as OS keys; then a page reload)
+  OS keys sent; edits kept after F5/Ctrl+R/Ctrl+Shift+R: true; after a reload: 259 blocks, edit back: true, title "*reload-test.md - MDEdit": ok
+flow 4: c5/docs/burntsushi--ripgrep--guide.md
+  flow 4: ok  titles ["burntsushi--ripgrep--guide.md - MDEdit","*burntsushi--ripgrep--guide.md - MDEdit","burntsushi--ripgrep--guide.md - MDEdit","burntsushi--ripgrep--guide.md - MDEdit"], 2 undos, bytes equal
+flow 4: c5/docs/github--cmark-gfm--readme.md
+  flow 4: ok  titles ["github--cmark-gfm--readme.md - MDEdit","*github--cmark-gfm--readme.md - MDEdit","github--cmark-gfm--readme.md - MDEdit","github--cmark-gfm--readme.md - MDEdit"], 2 undos, bytes equal
+flow 4: c6/utf8-mixed-final.md
+  flow 4: ok  titles ["utf8-mixed-final.md - MDEdit","*utf8-mixed-final.md - MDEdit","utf8-mixed-final.md - MDEdit","utf8-mixed-final.md - MDEdit"], 2 undos, bytes equal
+all end-to-end checks passed

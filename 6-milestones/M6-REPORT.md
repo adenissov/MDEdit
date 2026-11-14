@@ -42,11 +42,29 @@ the screen, and answered with real keys (`os-keys.ps1`) only while the MDEdit wi
 Run: `node e2e/build.mjs`, then `node e2e/run6.mjs --evidence <dir>` from `mdedit/`. Evidence:
 `6-milestones/evidence/M6/`.
 
-RESULTS-PLACEHOLDER
+Last run (`evidence/M6/e2e6-log.txt`, `e2e6-results.json`): **all 184 checks passed** (~4 min).
+
+| Part | What is checked | Result |
+|---|---|---|
+| **Every command by keyboard** (UI-7; `keyboard`) | The page lists the menus' 80 commands with their access-key paths (`Shell.keyboardMap`, the registry's own data). The walk opens each one's menu by keys only — rotating Alt+letter, Alt then the letter, and F10 then the letter — presses the access keys of the sub-menu and the item, and checks that exactly that command ran (the shell's command log) and what it did: a window opened (and was closed), a dialog or the find bar opened (and was closed with Esc), the document changed (and Ctrl+Z took it back). Close and Exit, last, ask about the unsaved document and Cancel keeps the window. The 11 menu commands of milestones 7 and 8 are reached the same way and shown disabled; pressing their key runs nothing. Then every shortcut of the registry (31 shortcuts of 27 commands, including Ctrl+Shift+7 / 8 / ., Ctrl+0 … 6, Ctrl+/, the zoom keys with Shift and the keypad) runs its command; Ctrl+P runs nothing. The editors' own keys shown in the menus work: Ctrl+A, Ctrl+C / Ctrl+V, Ctrl+X, Tab / Shift+Tab. Edit > Copy, Paste and Paste as Plain Text through the menus paste through the editor (the plain paste without the bold). The commands found only in context menus are keyboard-reachable through Shift+F10 (in `context`). | 120 of 120 |
+| **Theme switch** (V-7; `theme`) | Starts at "follow system" (Windows: light on this machine). View > Theme > Dark by keys, no restart: the formatted view, menu bar, toolbar, status bar, a menu, a dialog, the find bar and the raw view all take GitHub's dark colours (computed styles); the title bar is dark (`DWMWA_USE_IMMERSIVE_DARK_MODE`, `os-theme.ps1`); a new window (Ctrl+N) opens dark; choosing Light in that window turns the first one light too. Light, then Follow System: the same checks, the title bar follows Windows. The setting is saved; a new start opens dark. Pictures: `theme-{dark,light,system}-{formatted,raw,menu}.png`. | 18 of 18 |
+| **Zoom range** (V-8; `zoom`) | Ctrl+Plus ×14: 400 % and no further (status "400%", `devicePixelRatio` ×4, heading and paragraph ×4 on screen, menu bar / toolbar / status bar the same physical size, a menu opens exactly under its name). Ctrl+Minus ×20: 50 % and no further, the document ×0.5, the chrome unchanged. Raw view at 200 %: line height ×2, chrome unchanged. Ctrl+wheel: one step (200 → 250 %). A click on the status-bar figure: 100 %. Saved (150 %); a new start opens at 150 %. Ctrl+0 leaves the zoom alone (Normal paragraph). Pictures: `zoom-400.png`, `zoom-50.png`, `zoom-raw-200.png`. | 13 of 13 |
+| **Context menu** (UI-4, SP-2; `context`) | With the window in front: right-click on a misspelled word → WebView2's suggestion first, Cut / Copy / Paste, then Paste as Plain Text; no Undo, Redo, Select All, emoji or browser items; Enter chooses the suggestion, the word is corrected in the editor and Ctrl+Z takes it back. Table cell → the table items; B inserts a row below. **Shift+F10** opens the menu at the caret; B inserts a row (keyboard reach of the context commands). Link → Edit / Open / Remove; V removes the link. Alert → Alert Type ▸ Warning (Y, W). Status bar → no menu. Raw view → Paste as Plain Text, no Undo / Redo. Dark theme → the same menu, drawn dark. Pictures: `context-spelling-light.png`, `context-spelling-dark.png`, `context-table-light.png`. | 15 of 15 |
+| **Find and replace** (CMD-9; `find`) | Ctrl+F focuses the bar; the count; Enter / Shift+Enter select the next / previous match; Alt+C match case; regex offered in raw view only; Ctrl+H, Replace (Alt+E) the current match, Esc + Ctrl+Z undoes it, Replace All (Alt+A), one Ctrl+Z undoes all; raw view: the query survives the toggle, a regular expression with `$1` replaces both matches. | 10 of 10 |
+| **Settings and more** (§11.5, UI-5; `settings`) | Bold pressed in bold text, the heading list says Heading 1 in the title (UI-5); File > Settings by keys hides toolbar and status bar, turns line numbers on and word wrap off, saved; View menu switches them back; in raw view Ctrl+B, Ctrl+2 and the Bullet List button write `**`, `## `, `- ` and Ctrl+Z takes each back; the page cannot store other settings, open a `file:` or `C:\` link, or send a malformed menu; Help > Keyboard Shortcuts lists the shortcuts; a real Alt+F4 still closes the window. | 8 of 8 |
 
 ## 3. Gates
 
-GATES-PLACEHOLDER
+| Gate | Result |
+|---|---|
+| Runner (`--cases ../3-tests/suite --cases ../3-tests/holdout --properties`) | 409 of 409 cases pass; **must 0/828, should 0/180** (unchanged); P-01 … P-14 and P-17 ok (64 runs each); P-15, P-16 not implemented in the runner (as before) |
+| `cargo test --workspace` | 109 passed, 0 failed, 1 ignored (the symbolic-link test of M5 review F10, as before) |
+| `npm test` (ui) | 41 of 41 (5 files; milestone 5: 28); `npm run check` 0 errors, 0 warnings |
+| `node drivers/coder-2/fuzz.ts` 1 / 2 / 3 | 488 saves each; 1 / 0 / 2 failures (`0393`; —; `0316`, `0470`): the same fidelity warnings as on the base, no crash, no new kind |
+| `npm run tauri:build` | builds `target/release/mdedit.exe` (12,729,344 bytes; milestone 5: 12,504,064). `grep -a` finds none of `e2e_context_menu`, `e2e_dialog_answer`, `MDEDIT_E2E`, `allow-title` in it (the e2e executable contains them) |
+| End-to-end, milestone 4 suite (`node e2e/run.mjs`) | all checks pass (flows 3 and 4, raw-view open, 500 KB paragraph p95 43.7 ms, toggle times, reloads); `evidence/M6/m4-suite-log.txt` |
+| End-to-end, milestone 5 suite (`node e2e/run5.mjs`) | 217 of 217 (their status-bar menus now go through the new menu component); `evidence/M6/m5-suite-log.txt` |
+| End-to-end, milestone 6 suite (`node e2e/run6.mjs`) | see §2 |
 
 ## 4. Tests added
 

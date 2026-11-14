@@ -1,0 +1,952 @@
+{
+  "keyboard": {
+    "results": [
+      {
+        "name": "the menus name 80 commands, each with an access-key path",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "file.new (Alt+letter: f n): window",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "file.open (Alt, letter: f o)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "file.save (F10, letter: f s)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "file.saveAs (Alt+letter: f a)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "file.exportHtml (f t h): shown disabled, milestone 8 builds it",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "file.exportPdf (f t p): shown disabled, milestone 8 builds it",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "file.exportDocx (f t w): shown disabled, milestone 8 builds it",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "file.pageSetup (f u): shown disabled, milestone 8 builds it",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "file.print (f p): shown disabled, milestone 8 builds it",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "file.settings (Alt+letter: f g): dialog",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "edit.undo (Alt, letter: e u)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "edit.redo (F10, letter: e r)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "edit.cut (Alt+letter: e t): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "edit.copy (Alt, letter: e c)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "edit.paste (F10, letter: e p): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "edit.pastePlain (Alt+letter: e x): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "edit.selectAll (Alt, letter: e a)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "edit.find (F10, letter: e f): findbar",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "edit.replace (Alt+letter: e e): findbar",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "edit.eolCrlf (Alt, letter: e l w): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "edit.eolLf (F10, letter: e l u): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "format.paragraph (Alt+letter: o n)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "format.h1 (Alt, letter: o 1): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "format.h2 (F10, letter: o 2): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "format.h3 (Alt+letter: o 3): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "format.h4 (Alt, letter: o 4): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "format.h5 (F10, letter: o 5): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "format.h6 (Alt+letter: o 6): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "format.codeBlock (Alt, letter: o k): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "format.bold (F10, letter: o b): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "format.italic (Alt+letter: o i): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "format.strike (Alt, letter: o s): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "format.underline (F10, letter: o u): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "format.sub (Alt+letter: o p): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "format.sup (Alt, letter: o r): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "format.code (F10, letter: o c): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "format.quote (Alt+letter: o q): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "format.bulletList (Alt, letter: o l): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "format.orderedList (F10, letter: o m): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "format.taskList (Alt+letter: o a): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "format.indent (Alt, letter: o t)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "format.outdent (F10, letter: o o)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "table.rowAbove (Alt+letter: o e a): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "table.rowBelow (Alt, letter: o e b): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "table.colLeft (F10, letter: o e l): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "table.colRight (Alt+letter: o e r): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "table.deleteRow (Alt, letter: o e w): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "table.deleteCol (F10, letter: o e m): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "table.alignLeft (Alt+letter: o e f): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "table.alignCenter (Alt, letter: o e c): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "table.alignRight (F10, letter: o e g): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "table.alignNone (Alt+letter: o e n)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "table.delete (Alt, letter: o e d): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "format.clear (F10, letter: o f): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "insert.link (Alt+letter: i l): dialog",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "insert.image (i i): shown disabled, milestone 7 builds it",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "insert.table (i t): shown disabled, milestone 7 builds it",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "insert.codeBlock (i c): shown disabled, milestone 7 builds it",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "insert.math (i m): shown disabled, milestone 7 builds it",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "insert.diagram (i d): shown disabled, milestone 7 builds it",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "insert.alert (Alt+letter: i a): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "insert.footnote (Alt, letter: i f): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "insert.hr (F10, letter: i h): changed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "insert.frontMatter (i r): shown disabled, milestone 7 builds it",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "view.formatted (Alt, letter: v f)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "view.raw (F10, letter: v r)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "view.zoomIn (Alt+letter: v i)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "view.zoomOut (Alt, letter: v o)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "view.zoomReset (F10, letter: v z)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "theme.system (Alt+letter: v t s)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "theme.light (Alt, letter: v t l)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "theme.dark (F10, letter: v t d)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "view.lineNumbers (Alt+letter: v n)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "view.wordWrap (Alt, letter: v w)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "view.toolbar (F10, letter: v b)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "view.statusBar (Alt+letter: v s)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "help.shortcuts (Alt, letter: h k): dialog",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "help.about (F10, letter: h a): dialog",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "file.close (Alt+letter: f c): asks about the unsaved document; Cancel keeps the window",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "file.exit (Alt, letter: f x): asks about the unsaved document; Cancel keeps the window",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+N: file.new (window)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+O: file.open",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+S: file.save",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+Shift+S: file.saveAs",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+Z: edit.undo",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+Y: edit.redo",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+Shift+Z: edit.redo",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+F: edit.find (findbar)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+H: edit.replace (findbar)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+0: format.paragraph",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+1: format.h1 (changed)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+2: format.h2 (changed)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+3: format.h3 (changed)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+4: format.h4 (changed)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+5: format.h5 (changed)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+6: format.h6 (changed)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+B: format.bold (changed)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+I: format.italic (changed)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+Shift+X: format.strike (changed)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+U: format.underline (changed)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+E: format.code (changed)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+Shift+.: format.quote (changed)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+Shift+8: format.bulletList (changed)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+Shift+7: format.orderedList (changed)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+K: insert.link (dialog)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+=: view.zoomIn",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+Shift+=: view.zoomIn",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+NumpadAdd: view.zoomIn",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+-: view.zoomOut",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+NumpadSubtract: view.zoomOut",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+/: view.toggle",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "shortcut Ctrl+P: nothing until milestone 8 (no browser print dialog)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Ctrl+A (the editor's): selects the whole document",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Ctrl+C, Ctrl+V (the editor's): the word is pasted",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Ctrl+X (the editor's): the word is cut",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Tab / Shift+Tab (the editor's): indent and outdent a list item",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Edit > Copy and Edit > Paste (menu, access keys): the word is pasted through the editor",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Edit > Paste as Plain Text: the text without its bold",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "no page errors",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 112431
+  },
+  "theme": {
+    "results": [
+      {
+        "name": "the setting starts at \"follow system\" (Windows: light)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dark: formatted view, menu bar, toolbar, status bar are dark",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dark: menus, dialogs and the find bar are dark",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dark: raw view is dark",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dark: the title bar is dark too",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dark: a new window opens dark",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "light chosen in the other window: this window is light too (application-wide)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "light: formatted view, menu bar, toolbar, status bar are light",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "light: menus, dialogs and the find bar are light",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "light: raw view is light",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "light: the title bar is light",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "system: formatted view, menu bar, toolbar, status bar are light",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "system: menus, dialogs and the find bar are light",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "system: raw view is light",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "follow system: the title bar follows Windows (light)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the theme is saved in the settings file",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a new start opens dark",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 28938
+  },
+  "zoom": {
+    "results": [
+      {
+        "name": "Ctrl+Plus: up to 400 %, then no further (clamped)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "400 %: the document scales ×4 (heading, paragraph)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "400 %: menu bar, toolbar and status bar keep their size",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "400 %: a menu opens right under its name",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Ctrl+Minus: down to 50 %, then no further (clamped)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "50 %: the document scales ×0.5; the chrome keeps its size",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view: 200 % doubles the line height; the chrome keeps its size",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Ctrl+wheel up: one step (200 % → 250 %)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a click on the zoom figure in the status bar resets to 100 %",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the zoom is saved in the settings file (150 %)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a new start opens at 150 %, document scaled, chrome not",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Ctrl+0 leaves the zoom alone (it is Normal paragraph, §5.5)",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 20519
+  },
+  "context": {
+    "results": [
+      {
+        "name": "the window is in front (the native menu needs it; keys go only to it)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "spelling: WebView2's suggestion first, then Cut / Copy / Paste, then the app's Paste as Plain Text",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "spelling: WebView2's Undo, Redo, Select All, Emoji and browser items are gone",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "spelling: choosing the suggestion (Enter) corrects the word in the editor",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "spelling: Ctrl+Z undoes the correction (it went through the editor)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "table: Insert Row Above / Below, Insert Column Left / Right, Delete Row / Column, Column Alignment, Delete Table",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "table: B (Insert Row Below) adds a row under the clicked one",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "keyboard: Shift+F10 opens the context menu at the caret; B inserts a row (context commands are reachable by keyboard)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "link: Edit Link, Open Link, Remove Link",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "link: V (Remove Link) removes the link, the text stays",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "alert: Alert Type > Warning (Y, W) changes the alert's type",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "status bar: no context menu (nothing to offer there)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view: Cut / Copy / Paste and Paste as Plain Text, no Undo / Redo",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dark: the native context menu opens with the same items (its look: picture in the evidence)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "no page errors",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 39031
+  },
+  "find": {
+    "results": [
+      {
+        "name": "Ctrl+F: the find bar takes the focus; typing counts the matches (1 of 2)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Enter / Shift+Enter: next and previous match, selected in the document",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Alt+C (match case): ITEM has no match",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "regular expressions are offered in raw view only",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Replace (Alt+E): the current match only",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Esc, Ctrl+Z: the replacement is undone in the document",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Replace All (Alt+A): every match",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Esc closes the bar and returns to the editor; one Ctrl+Z undoes Replace All",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view: the query survives the toggle; regex with $1 replaces both items",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "no page errors",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 12755
+  },
+  "settings": {
+    "results": [
+      {
+        "name": "UI-5: Bold is pressed in bold text; the heading list says Heading 1 in the title",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Settings (keyboard): toolbar and status bar hidden, raw view with line numbers and without wrap; saved",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "View > Toolbar, Status Bar, Line Numbers, Word Wrap switch them back",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view: Ctrl+B, Ctrl+2 and the Bullet List button write **, ## and - ; Ctrl+Z takes each back",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the page cannot store other settings, open files through Open Link, or send a malformed menu",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Help > Keyboard Shortcuts lists the shortcuts (Ctrl+B, Ctrl+Shift+7, Ctrl+/, Ctrl+Plus)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Alt+F4 (a real key press, window in front) closes the clean window",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 14252
+  }
+}
