@@ -24,13 +24,10 @@ pub fn disable_browser_accelerator_keys(controller: &ICoreWebView2Controller) ->
 
 /// When the page's render process dies (`ProcessFailed` with `RENDER_PROCESS_EXITED`), the page is
 /// reloaded (§8.5: the host "must handle recovery", for example by `Reload`); the application then
-/// serves the last recovery checkpoint to the new page. `on_exit` is told first. The webview takes
-/// the keyboard focus back (the page's own focus rules still apply inside it), so typing and Ctrl+S
-/// reach the reloaded page without a click.
+/// serves the last recovery checkpoint to the new page. `on_exit` is told first.
 pub fn reload_when_render_process_exits(controller: &ICoreWebView2Controller, on_exit: Box<dyn Fn() + Send>) -> Result<(), String> {
     unsafe {
         let webview = controller.CoreWebView2().map_err(|e| e.to_string())?;
-        let ctl = controller.clone();
         let handler = ProcessFailedEventHandler::create(Box::new(move |sender, args| {
             let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
             if let Some(args) = args {
@@ -41,13 +38,20 @@ pub fn reload_when_render_process_exits(controller: &ICoreWebView2Controller, on
                 if let Some(webview) = sender {
                     webview.Reload()?;
                 }
-                let _ = ctl.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
             }
             Ok(())
         }));
         let mut token = 0i64;
         webview.add_ProcessFailed(&handler, &mut token).map_err(|e| e.to_string())
     }
+}
+
+/// Gives the webview the keyboard focus inside its window. After a render-process crash the focused
+/// child window was the dead renderer's, so the reloaded page would get no keys until a click; the
+/// page's own rule (no programmatic focus of the editor before the user's first click) still holds
+/// inside it.
+pub fn focus_webview(controller: &ICoreWebView2Controller) -> Result<(), String> {
+    unsafe { controller.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC) }.map_err(|e| e.to_string())
 }
 
 /// The system ANSI code page as an encoding (B9, §8.1 step 4): `GetACP()` through `codepage`;
@@ -57,5 +61,19 @@ pub fn system_ansi_encoding() -> &'static encoding_rs::Encoding {
     match codepage::to_encoding(cp as u16) {
         Some(e) if e != encoding_rs::UTF_8 && e != encoding_rs::UTF_16LE && e != encoding_rs::UTF_16BE => e,
         _ => encoding_rs::WINDOWS_1252,
+    }
+}
+
+/// Milliseconds since this process was created (start-up measurements, NF-1).
+pub fn process_uptime_ms() -> f64 {
+    use ::windows::Win32::Foundation::FILETIME;
+    let ticks = |f: FILETIME| ((f.dwHighDateTime as u64) << 32) | f.dwLowDateTime as u64;
+    unsafe {
+        let (mut created, mut exit, mut kernel, mut user) = (FILETIME::default(), FILETIME::default(), FILETIME::default(), FILETIME::default());
+        if ::windows::Win32::System::Threading::GetProcessTimes(::windows::Win32::System::Threading::GetCurrentProcess(), &mut created, &mut exit, &mut kernel, &mut user).is_err() {
+            return 0.0;
+        }
+        let now = ::windows::Win32::System::SystemInformation::GetSystemTimePreciseAsFileTime();
+        ticks(now).saturating_sub(ticks(created)) as f64 / 10_000.0
     }
 }

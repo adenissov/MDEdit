@@ -135,6 +135,7 @@ fn on_window_event(window: &Window, event: &WindowEvent) {
 }
 
 pub fn run() {
+    crate::timing::mark("main", "");
     let args = own_args();
     #[allow(unused_mut)]
     let mut context = tauri::generate_context!();
@@ -191,6 +192,7 @@ pub fn run() {
             shell::e2e_dialog_answer,
         ])
         .setup(move |app| {
+            crate::timing::mark("setup", "");
             // Copies of documents a crashed process left behind; the first window offers them.
             if let Some(root) = &recovery_root {
                 *app.state::<AppState>().offers.lock().expect("fresh lock") = Some(recovery::scan(root));

@@ -43,6 +43,9 @@ export class Driver {
     const port = 4600 + Math.floor(Math.random() * 300);
     const own = !env.MDEDIT_WEBVIEW_DATA;
     const data = env.MDEDIT_WEBVIEW_DATA ?? mkdtempSync(join(tmpdir(), "mdedit-e2e-wv2-"));
+    // Never the user's recovery copies, settings or running MDEdit: without them in `env`, this
+    // session gets its own (inside its WebView2 folder, removed at the end).
+    env = { MDEDIT_LOCAL_DATA: join(data, "local"), MDEDIT_SETTINGS_DIR: join(data, "settings"), MDEDIT_INSTANCE: `run-${process.pid}-${port}`, ...env };
     // The app gets its own WebView2 data folder (feature `e2e`), inherited through the drivers.
     const child = spawn(tauriDriver(), ["--port", String(port), "--native-port", String(port + 1), "--native-driver", await edgeDriver()], {
       env: { ...process.env, ...env, MDEDIT_WEBVIEW_DATA: data, MDEDIT_E2E_ARGS: appArgs.join("|") },

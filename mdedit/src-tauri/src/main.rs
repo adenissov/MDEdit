@@ -13,6 +13,7 @@ mod session;
 mod settings;
 mod state;
 mod strings;
+mod timing;
 
 fn main() {
     app::run();

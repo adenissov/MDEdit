@@ -12,7 +12,7 @@ use mdedit_core::wire::{self, eol_exceptions, exceptions_json, warnings_json};
 use mdedit_core::{Delta, Eol, Generation};
 use serde_json::{json, Value};
 use tauri::ipc::Response;
-use tauri::{Manager, State, WebviewWindow};
+use tauri::{Manager, WebviewWindow};
 
 /// Runs `f` on the session of `window`, off the main thread and inside `catch_unwind`.
 pub async fn with_session<T: Send + 'static>(window: &WebviewWindow, f: impl FnOnce(&mut DocSession) -> CmdResult<T> + Send + 'static) -> CmdResult<T> {
@@ -54,6 +54,7 @@ fn detected(s: &DocSession, raw: bool) -> Value {
 /// recovery copies an earlier process left behind (§8.5).
 #[tauri::command]
 pub async fn session_init(window: WebviewWindow) -> CmdResult<Value> {
+    crate::timing::mark("session_init", window.label());
     let (mut info, title) = with_session(&window, |s| {
         s.page_started();
         let raw = s.raw_reason.is_some();
@@ -88,6 +89,7 @@ pub async fn doc_payload(window: WebviewWindow) -> CmdResult<Response> {
     })
     .await?;
     let _ = w.set_title(&title);
+    crate::timing::mark("payload-sent", w.label());
     Ok(response)
 }
 
@@ -152,9 +154,20 @@ pub async fn session_set_dirty(window: WebviewWindow, dirty: bool, seq: u64) -> 
     Ok(())
 }
 
-/// The webview has rendered: show the window (§7.6).
+/// The webview has rendered: show the window (§7.6). A page that was reloaded (a render-process
+/// crash) gets the keyboard focus back.
 #[tauri::command]
-pub async fn window_ready(window: WebviewWindow, _state: State<'_, AppState>) -> CmdResult<()> {
+pub async fn window_ready(window: WebviewWindow) -> CmdResult<()> {
     window.show()?;
+    crate::timing::mark("shown", window.label());
+    let reloaded = with_session(&window, |s| Ok(s.page_loads > 1)).await?;
+    #[cfg(windows)]
+    if reloaded {
+        window.with_webview(|wv| {
+            let _ = mdedit_platform::windows::focus_webview(&wv.controller());
+        })?;
+    }
+    #[cfg(not(windows))]
+    let _ = reloaded;
     Ok(())
 }

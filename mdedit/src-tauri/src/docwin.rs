@@ -105,12 +105,14 @@ pub fn open_window(app: &AppHandle, what: Opening) -> tauri::Result<String> {
     {
         let (app, label, what) = (app.clone(), label.clone(), what.clone());
         std::thread::spawn(move || {
-            let mut s = load(&app, &what);
-            loaded(&app, &label, &mut s);
-            slot.fill(s);
+            slot.fill(load(&app, &what));
+            crate::timing::mark("loaded", &label);
+            // The watcher and the recent list (a settings write) after the page can have the document.
+            let _ = slot.with(|s| loaded(&app, &label, s));
         });
     }
     build(app, &label, &initial_title(&what))?;
+    crate::timing::mark("window-built", &label);
     Ok(label)
 }
 

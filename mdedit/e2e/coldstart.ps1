@@ -12,6 +12,8 @@ $env:MDEDIT_WEBVIEW_DATA = Join-Path $data "wv2"
 $env:MDEDIT_LOCAL_DATA = Join-Path $data "local"
 $env:MDEDIT_SETTINGS_DIR = Join-Path $data "settings"
 $env:MDEDIT_INSTANCE = "coldstart-" + [guid]::NewGuid()
+$timing = Join-Path $data "timing.txt"
+$env:MDEDIT_E2E_TIMING = $timing
 Add-Type @"
 using System;
 using System.Runtime.InteropServices;
@@ -46,7 +48,13 @@ try {
     }
     $ms = $sw.ElapsedMilliseconds
     $times += $ms
-    Write-Output ("run {0}: {1} ms{2}" -f $i, $ms, $(if ($i -eq 1) { " (fresh WebView2 folder)" } else { "" }))
+    # The app's own marks (ms since process creation), when this build writes them.
+    $marks = ""
+    if (Test-Path $timing) {
+      $marks = (Get-Content $timing | ForEach-Object { $p = $_.Split(" "); "$($p[1]) $($p[0])" }) -join ", "
+      Remove-Item $timing -ErrorAction SilentlyContinue
+    }
+    Write-Output ("run {0}: {1} ms{2}  [{3}]" -f $i, $ms, $(if ($i -eq 1) { " (fresh WebView2 folder)" } else { "" }), $marks)
     Start-Sleep -Milliseconds 300
     Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
     $p.WaitForExit(5000) | Out-Null
