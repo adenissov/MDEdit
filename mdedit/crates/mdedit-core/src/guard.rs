@@ -100,7 +100,7 @@ impl Norm {
                     format!("link#{}", norm_label(m.str_attr("label")))
                 }
                 "link" => format!("link({} {})", m.str_attr("href"), m.opt_str("title").unwrap_or("")),
-                "underline" => format!("u{}", m.str_attr("tag")),
+                "underline" => (if m.str_attr("tag") == "u" { "u" } else { "ins" }).to_string(),
                 t => t.to_string(),
             })
             .collect();

@@ -740,5 +740,10 @@ fn table_style(t: &str, p: &Pb) -> TableStyle {
     let rows: Vec<&str> = p.kids.iter().map(|r| t[line_start(t, r.start)..r.end].trim_start_matches(['>', ' ', '\t'])).collect();
     let first = pipe_cols(delim);
     let aligned = rows.len() > 1 && rows.iter().all(|r| pipe_cols(r) == first);
+    // in an aligned table with outer pipes a column is as wide as the space between its pipes
+    let mut widths = widths;
+    if aligned && pipes && first.len() == widths.len() + 1 {
+        widths = first.windows(2).map(|w| (w[1] - w[0] - 1).saturating_sub(if padded { 2 } else { 0 })).collect();
+    }
     TableStyle { pipes, padded, aligned, widths, delim_row: delim.to_string(), delim_at, delim_cells }
 }
