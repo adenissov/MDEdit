@@ -7,13 +7,16 @@
 //! |---|---|
 //! | `{cmd:"open", path, ansi, encoding?}` | `{detected, doc}` or, above 2 MiB, `{detected, text, dominant, exceptions}` |
 //! | `{cmd:"new", path}` | `{detected, doc}` |
-//! | `{cmd:"to_text", delta}` | `{text, dominant, exceptions, warnings}` |
-//! | `{cmd:"to_doc", text, exceptions, dominant}` | `{doc}` |
-//! | `{cmd:"save", snapshot, save_as?, utf8?, overwrite?}` | `{status, chars?, encoding?, bom?, warnings, rebase?}` |
+//! | `{cmd:"to_text", delta, probes?}` | `{text, dominant, exceptions, warnings, probes}` |
+//! | `{cmd:"to_doc", text, exceptions, dominant, probes?}` | `{doc, probes, evicted}` |
+//! | `{cmd:"map_unchanged", probes}` | `{probes}` (raw text unchanged since the last `to_text`) |
+//! | `{cmd:"save", snapshot, save_as?, utf8?, overwrite?}` | `{status, chars?, encoding?, bom?, warnings, rebase?, evicted}` |
+//!
+//! Probes (§5.2): document positions `{path, offset}`, text positions `{line, col}`.
 
 use mdedit_core::Generation;
 use mdedit_core::session::{SaveOptions, SaveOutcome, Session};
-use mdedit_core::{Delta, EncodingSpec, Eol, FidelityWarning, Snapshot};
+use mdedit_core::{Delta, DocProbe, EncodingSpec, Eol, FidelityWarning, Snapshot, TextProbe};
 use serde_json::{json, Value};
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
@@ -87,6 +90,10 @@ fn exceptions_json(exceptions: &[(u32, Eol)]) -> Value {
     exceptions.iter().map(|(line, eol)| json!([line, eol.name()])).collect()
 }
 
+fn probes<T: serde::de::DeserializeOwned>(v: Option<&Value>) -> Result<Vec<T>, String> {
+    v.map_or(Ok(Vec::new()), |v| serde_json::from_value(v.clone()).map_err(|e| format!("bad probes: {e}")))
+}
+
 fn warnings_json(warnings: &[FidelityWarning]) -> Value {
     warnings.iter().map(|w| json!({"block_path": w.block_path, "reason": w.reason})).collect()
 }
@@ -131,14 +138,21 @@ impl Server {
             }
             "to_text" => {
                 let delta = Delta::from_json(request.get("delta").ok_or("to_text needs a delta")?)?;
-                let out = self.session()?.to_text(&delta);
-                Ok(json!({"ok": true, "text": out.text, "dominant": out.dominant.name(), "exceptions": exceptions_json(&out.exceptions), "warnings": warnings_json(&out.warnings)}).into())
+                let probes: Vec<DocProbe> = probes(request.get("probes"))?;
+                let out = self.session()?.to_text(&delta, &probes);
+                Ok(json!({"ok": true, "text": out.text, "dominant": out.dominant.name(), "exceptions": exceptions_json(&out.exceptions), "warnings": warnings_json(&out.warnings), "probes": out.probes}).into())
             }
             "to_doc" => {
                 let text = str_of("text").ok_or("to_doc needs the text")?;
                 let dominant = str_of("dominant").and_then(Eol::from_name).ok_or("to_doc needs the dominant line ending")?;
-                let doc = self.session()?.to_doc(text, &eol_exceptions(request.get("exceptions")), dominant);
-                Ok(Reply::with_doc(json!({"ok": true}), doc))
+                let probes: Vec<TextProbe> = probes(request.get("probes"))?;
+                let out = self.session()?.to_doc(text, &eol_exceptions(request.get("exceptions")), dominant, &probes);
+                Ok(Reply::with_doc(json!({"ok": true, "probes": out.probes, "evicted": out.evicted}), out.generation))
+            }
+            "map_unchanged" => {
+                let probes: Vec<TextProbe> = probes(request.get("probes"))?;
+                let mapped = self.session()?.map_unchanged(&probes).ok_or("no text was sent to the raw view")?;
+                Ok(json!({"ok": true, "probes": mapped}).into())
             }
             "save" => self.save(request).map(Reply::from),
             other => Err(format!("unknown command '{other}'")),
@@ -171,10 +185,10 @@ impl Server {
         match session.save(&snapshot, &opts) {
             SaveOutcome::NeedsEncodingChoice { chars } => Ok(json!({"ok": true, "status": "needs-encoding-choice", "chars": chars.iter().map(char::to_string).collect::<Vec<_>>()})),
             SaveOutcome::NeedsLossyConfirm => Ok(json!({"ok": true, "status": "needs-lossy-confirm"})),
-            SaveOutcome::Saved { bytes, warnings, rebase, passes } => {
+            SaveOutcome::Saved { bytes, warnings, rebase, passes, evicted } => {
                 write_atomically(&path, &bytes)?;
                 Ok(json!({"ok": true, "status": "saved", "encoding": session.encoding.label(), "bom": session.encoding.has_bom(),
-                    "eol": session.dominant.name(), "warnings": warnings_json(&warnings), "passes": passes,
+                    "eol": session.dominant.name(), "warnings": warnings_json(&warnings), "passes": passes, "evicted": evicted,
                     "rebase": rebase.map(|blocks| blocks.iter().map(|(sid, ty)| json!([sid.0, ty])).collect::<Vec<_>>())}))
             }
         }

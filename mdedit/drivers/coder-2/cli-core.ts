@@ -7,7 +7,7 @@ import * as path from "node:path";
 import * as readline from "node:readline";
 import { fileURLToPath } from "node:url";
 import type { Eol, EolExceptions } from "../../ui/src/cm/eol.ts";
-import type { Core, Opened, SaveOptions, SaveResult, Snapshot } from "../../ui/src/ipc.ts";
+import type { Core, DocProbe, Opened, SaveOptions, SaveResult, Snapshot, TextProbe, ToDoc, ToText } from "../../ui/src/ipc.ts";
 import type { Delta } from "../../ui/src/pm/delta.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -47,12 +47,16 @@ export class CliCore implements Core {
     return this.call({ cmd: "new", path: file });
   }
 
-  toText(delta: Delta) {
-    return this.call<Awaited<ReturnType<Core["toText"]>>>({ cmd: "to_text", delta });
+  toText(delta: Delta, probes: DocProbe[] = []) {
+    return this.call<ToText>({ cmd: "to_text", delta, probes });
   }
 
-  toDoc(text: string, exceptions: EolExceptions, dominant: Eol) {
-    return this.call<{ doc: object }>({ cmd: "to_doc", text, exceptions, dominant });
+  toDoc(text: string, exceptions: EolExceptions, dominant: Eol, probes: TextProbe[] = []) {
+    return this.call<ToDoc>({ cmd: "to_doc", text, exceptions, dominant, probes });
+  }
+
+  async mapUnchanged(probes: TextProbe[]) {
+    return (await this.call<{ probes: DocProbe[] }>({ cmd: "map_unchanged", probes })).probes;
   }
 
   save(snapshot: Snapshot, options: SaveOptions = {}): Promise<SaveResult> {

@@ -1,6 +1,6 @@
 // The Rust core as the webview sees it (ARCHITECTURE §7.3). In the application these calls are Tauri
-// commands (`doc_to_text`, `text_to_doc`, `doc_save`); in Node (tests, the contract runner) the same
-// interface is served by the CLI emit server (§13.3).
+// commands (`doc_to_text`, `text_to_doc`, `doc_save`; `ipc-tauri.ts`); in Node (tests, the contract
+// runner) the same interface is served by the CLI emit server (§13.3).
 
 import type { Eol, EolExceptions } from "./cm/eol.ts";
 import type { Delta } from "./pm/delta.ts";
@@ -12,21 +12,34 @@ export type Opened = { detected: Detected; doc?: object; text?: string; dominant
 
 export type FidelityWarning = { block_path: number[]; reason: string };
 
+/** A position in the formatted view (§5.2): child indexes down to a block, then an offset inside it. */
+export type DocProbe = { path: number[]; offset: number };
+/** A position in the raw view: zero-based line and UTF-16 column. */
+export type TextProbe = { line: number; col: number };
+
 /** What the webview sends whenever the document is needed (§3.1). */
 export type Snapshot = { kind: "delta"; delta: Delta } | { kind: "text"; text: string; dominant: Eol; exceptions: EolExceptions };
 
 export type SaveOptions = { saveAs?: string; utf8?: boolean; overwrite?: boolean };
 
 export type SaveResult =
-  | { status: "saved"; encoding: string; bom: boolean; eol: Eol; warnings: FidelityWarning[]; rebase: [number, string][] | null; passes?: number }
+  | { status: "saved"; encoding: string; bom: boolean; eol: Eol; warnings: FidelityWarning[]; rebase: [number, string][] | null; passes?: number; evicted?: number[] }
   | { status: "needs-encoding-choice"; chars: string[] }
-  | { status: "needs-lossy-confirm" };
+  | { status: "needs-lossy-confirm" }
+  | { status: "error"; code: string; message?: string };
+
+export type ToText = { text: string; dominant: Eol; exceptions: EolExceptions; warnings: FidelityWarning[]; probes?: TextProbe[] };
+export type ToDoc = { doc: object; probes?: DocProbe[]; evicted?: number[] };
 
 export interface Core {
-  /** Formatted → raw: emit and guard. */
-  toText(delta: Delta): Promise<{ text: string; dominant: Eol; exceptions: EolExceptions; warnings: FidelityWarning[] }>;
-  /** Raw → formatted: a new generation. */
-  toDoc(text: string, exceptions: EolExceptions, dominant: Eol): Promise<{ doc: object }>;
+  /** Formatted → raw: emit and guard; the probes come back as text positions. */
+  toText(delta: Delta, probes?: DocProbe[]): Promise<ToText>;
+  /** Raw → formatted: a new generation; the probes come back as positions in it. */
+  toDoc(text: string, exceptions: EolExceptions, dominant: Eol, probes?: TextProbe[]): Promise<ToDoc>;
+  /** Raw → formatted when the raw text did not change: positions only (§5.1 step 1). */
+  mapUnchanged?(probes: TextProbe[]): Promise<DocProbe[]>;
   /** Emit, guard, encode, atomic write. */
   save(snapshot: Snapshot, options?: SaveOptions): Promise<SaveResult>;
+  /** The dirty flag changed (§8.7); the host shows it in the title. */
+  setDirty?(dirty: boolean): void;
 }

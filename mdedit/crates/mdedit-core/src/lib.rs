@@ -166,6 +166,10 @@ pub fn map_to_doc(generation: &Generation, probes: &[TextProbe]) -> Vec<DocProbe
     posmap::map_to_doc(generation, probes)
 }
 
+pub fn map_to_text(generation: &Generation, probes: &[DocProbe]) -> Vec<TextProbe> {
+    posmap::map_to_text(generation, probes)
+}
+
 /// Parses pasted or committed source into nodes (no sids).
 pub fn parse_fragment(text: &str, _defs: &RefDefTable) -> Vec<DocNode> {
     let mut doc = parse::parse_generation(0, Arc::from(text)).doc;
