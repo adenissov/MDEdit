@@ -63,20 +63,32 @@ function ps(script, args) {
   }
 }
 
-/** The clipboard's text (saved before, restored after the checks that use the clipboard). */
-const clipboardText = () => {
-  try {
-    return execFileSync("powershell", ["-NoProfile", "-Command", "Get-Clipboard -Raw"], { encoding: "utf8" });
-  } catch {
-    return null;
-  }
-};
-const restoreClipboard = (text) => {
-  if (text === null) return;
-  try {
-    execFileSync("powershell", ["-NoProfile", "-Command", "$input | Set-Clipboard"], { input: text.replace(/\r?\n$/, ""), encoding: "utf8" });
-  } catch {}
-};
+/**
+ * The system clipboard is the user's (review F3). By default no check touches it: the walk reaches
+ * Edit > Cut / Copy / Paste with the page's clipboard calls replaced by recorders, and the checks
+ * that need the real clipboard are skipped. With MDEDIT_E2E_CLIPBOARD=1 they run, and the whole
+ * clipboard (every memory format, byte for byte) is saved before and restored after them
+ * (os-clipboard.ps1).
+ */
+const CLIPBOARD = process.env.MDEDIT_E2E_CLIPBOARD === "1";
+
+function saveClipboard(work) {
+  if (!CLIPBOARD) return null;
+  const dir = join(work, "clipboard-of-the-user");
+  const r = ps("os-clipboard.ps1", ["-Dir", dir, "-Save"]);
+  if (!r.startsWith("saved")) throw new Error(`the clipboard could not be saved (${r}); no clipboard check runs`);
+  return dir;
+}
+
+function restoreClipboard(dir, log) {
+  if (!dir) return;
+  const r = ps("os-clipboard.ps1", ["-Dir", dir, "-Restore"]);
+  if (!r.startsWith("restored")) log?.(`  WARNING the clipboard was not restored (${r}); its saved copy is in ${dir}`);
+}
+
+function skip(log, name) {
+  log(`  skip ${name} (uses the system clipboard; set MDEDIT_E2E_CLIPBOARD=1 to run it)`);
+}
 
 /** Key actions: "+X" holds X down, "-X" releases it, anything else is a press. */
 async function keys(app, seq, pause = 120) {
@@ -202,9 +214,11 @@ async function cleanUp(app, id, before) {
 export async function keyboard(work, log, shots) {
   live = log;
   const results = [];
-  const clip = clipboardText();
+  const clip = saveClipboard(work);
   const { app } = await start(work, "walk");
   try {
+    // Without the opt-in, the clipboard commands are reached but write nothing to the clipboard.
+    if (!CLIPBOARD) await app.eval("(() => { const s = window.mdedit.shell; s.clipboard = (a) => { window.__clip = a; }; s.paste = async (p) => { window.__paste = p; }; return true; })()");
     const map = await app.eval("window.mdedit.shell.keyboardMap()");
     check(results, `the menus name ${map.length} commands, each with an access-key path`, map.length >= 80 && map.every((m) => m.path.every((k) => k)), JSON.stringify(map.filter((m) => !m.path.every((k) => k))));
     // Close and Exit come last (they ask about the unsaved document).
@@ -286,6 +300,7 @@ export async function keyboard(work, log, shots) {
     await keys(app, chord("Ctrl+A"));
     const all = await app.eval("(() => { const s = window.mdedit.controller.pm.selection; return s.from <= 1 && s.to >= window.mdedit.controller.pm.doc.content.size - 1; })()");
     check(results, "Ctrl+A (the editor's): selects the whole document", all);
+    if (CLIPBOARD) {
     await select(app, "COPYME");
     await keys(app, chord("Ctrl+C"));
     await select(app, "PASTEHERE", { caret: true });
@@ -296,6 +311,7 @@ export async function keyboard(work, log, shots) {
     await keys(app, chord("Ctrl+X"));
     check(results, "Ctrl+X (the editor's): the word is cut", !(await docText(app)).includes("CUTME"));
     await keys(app, chord("Ctrl+Z"));
+    } else skip(log, "Ctrl+C, Ctrl+V, Ctrl+X (the editor's)");
     await select(app, "item two", { caret: true });
     await keys(app, ["Tab"]);
     const nested = await app.eval("!!document.querySelector('.ProseMirror li li')");
@@ -304,6 +320,7 @@ export async function keyboard(work, log, shots) {
     check(results, "Tab / Shift+Tab (the editor's): indent and outdent a list item", nested && flat);
 
     // Menu commands through the clipboard: Edit > Copy, Edit > Paste, Edit > Paste as Plain Text.
+    if (CLIPBOARD) {
     await select(app, "COPYME");
     await keys(app, ["+Alt", "e", "-Alt", "c"], 300);
     await select(app, "PASTEHERE", { caret: true });
@@ -317,6 +334,7 @@ export async function keyboard(work, log, shots) {
     const plainPaste = await app.eval("(() => { let found = null; window.mdedit.controller.pm.doc.descendants((n) => { if (n.isText && n.text.includes('PboldASTEHERE')) found = n.marks.map((m) => m.type.name); }); return found; })()");
     check(results, "Edit > Paste as Plain Text: the text without its bold", Array.isArray(plainPaste) && plainPaste.length === 0, JSON.stringify(plainPaste));
     await keys(app, chord("Ctrl+Z"));
+    } else skip(log, "Edit > Copy, Edit > Paste, Paste as Plain Text through the clipboard");
 
     // The context-menu-only commands are reachable by keyboard too: Shift+F10 opens the menu at the caret.
     // (Checked in the context-menu section, with real keys.)
@@ -324,7 +342,7 @@ export async function keyboard(work, log, shots) {
     if (shots) writeFileSync(join(shots, "walk-end.png"), await app.screenshot());
   } finally {
     await app.close();
-    restoreClipboard(clip);
+    restoreClipboard(clip, log);
   }
   return results;
 }
@@ -612,7 +630,6 @@ const labels = (items) => items.map((i) => i.split("|")[1].replace(/&/g, ""));
 export async function contextMenu(work, log, shots) {
   live = log;
   const results = [];
-  const clip = clipboardText();
   const { app } = await start(work, "ctx");
   try {
     const front = ps("os-front.ps1", ["-Title", "ctx.md"]);
@@ -708,7 +725,6 @@ export async function contextMenu(work, log, shots) {
     check(results, "no page errors", (await app.errors()).length === 0, JSON.stringify(await app.errors()));
   } finally {
     await app.close();
-    restoreClipboard(clip);
   }
   return results;
 }
