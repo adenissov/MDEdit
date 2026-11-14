@@ -1,3 +1,5 @@
+# Source files are LF everywhere (milestone 8 review F10); the exact-byte data below overrides it.
+* text=auto eol=lf
 # Exact-byte data: never let git convert line endings or encodings.
 corpus/** -text -diff
 crates/mdedit-test-runner/tests/data/** -text
