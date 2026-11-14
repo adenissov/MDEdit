@@ -1,6 +1,559 @@
-// Command registry (ARCHITECTURE §6.6, §11). Skeleton only.
+// Formatted-view commands (ARCHITECTURE §6.6): the functions the toolbar, the menus, the context
+// menus and the keymap call. Each is a ProseMirror command — `(state, dispatch) => boolean` — that
+// makes one transaction, so one command is one undo entry (§5.4). None of them writes Markdown:
+// they change the document, and Rust serializes it.
+
+import { chainCommands, createParagraphNear, joinBackward, joinForward, lift, liftEmptyBlock, newlineInCode, selectNodeBackward, selectNodeForward, splitBlock, toggleMark, wrapIn } from "prosemirror-commands";
+import { Fragment } from "prosemirror-model";
+import type { Attrs, MarkType, Node as PMNode } from "prosemirror-model";
+import { liftListItem, sinkListItem, splitListItem, wrapInList } from "prosemirror-schema-list";
+import { Selection, TextSelection } from "prosemirror-state";
+import type { Command, EditorState, Transaction } from "prosemirror-state";
+import { schema, SOURCE_BLOCKS } from "./pm/schema.ts";
+
+const { nodes, marks } = schema;
 
 /** Window title: file name and a dirty marker, or "Untitled". */
 export function appTitle(fileName: string | null, dirty = false): string {
   return `${dirty ? "*" : ""}${fileName ?? "Untitled"} - MDEdit`;
+}
+
+// ---- typing -----------------------------------------------------------------
+
+/**
+ * Types text over the selection, as the input handler does (no input rules). Empty text deletes.
+ * Text typed over a selection that lies inside one link stays in that link, also when the
+ * selection reaches the link's end (where plain typing would not extend it).
+ */
+export function typeText(text: string): Command {
+  return (state, dispatch) => {
+    const { from, to, $from, $to } = state.selection;
+    if (!text && from === to) return false;
+    const tr = state.tr;
+    const covering = from < to && $from.sameParent($to) ? ($from.nodeAfter?.marks ?? []).filter((m) => m.type.spec.inclusive === false) : [];
+    const kept = covering.filter((m) => {
+      let everywhere = true;
+      state.doc.nodesBetween(from, to, (node) => {
+        if (node.isInline) everywhere &&= m.isInSet(node.marks);
+      });
+      return everywhere;
+    });
+    if (text && kept.length > 0) {
+      const marks = kept.reduce((set, m) => m.addToSet(set), $from.marksAcross($to) ?? []);
+      tr.replaceRangeWith(from, to, schema.text(text, marks));
+    } else {
+      tr.insertText(text, from, to);
+    }
+    dispatch?.(tr.scrollIntoView());
+    return true;
+  };
+}
+
+/** Enter: a line break in code, a new item in a list, out of the list from an empty item, else a split. */
+export const enter: Command = chainCommands(
+  newlineInCode,
+  (state, dispatch) =>
+    splitListItem(nodes.list_item)(state, dispatch && ((tr) => {
+      // The new item of a task list starts unchecked.
+      const item = tr.selection.$from.node(-1);
+      if (item?.type === nodes.list_item && item.attrs.checked === true) tr.setNodeAttribute(tr.selection.$from.before(-1), "checked", false);
+      dispatch(tr);
+    })),
+  createParagraphNear,
+  liftEmptyBlock,
+  splitBlock,
+);
+
+/** Shift+Enter: a hard line break (the serializer picks its form: backslash, two spaces, `<br>` in a table). */
+export const hardBreak: Command = (state, dispatch) => {
+  if (!state.selection.$from.parent.inlineContent || state.selection.$from.parent.type.spec.code) return false;
+  dispatch?.(state.tr.replaceSelectionWith(nodes.hard_break.create(), false).scrollIntoView());
+  return true;
+};
+
+/** Size of the character (a whole code point) or inline node next to the caret. */
+function unitSize(node: PMNode | null | undefined, backward: boolean): number {
+  if (!node) return 0;
+  if (!node.isText) return node.nodeSize;
+  const text = node.text ?? "";
+  const pair = backward ? /[\uD800-\uDBFF][\uDC00-\uDFFF]$/.test(text) : /^[\uD800-\uDBFF][\uDC00-\uDFFF]/.test(text);
+  return pair ? 2 : 1;
+}
+
+/** Backspace: the selection, else the character before the caret, else a join with the block before. */
+export const backspace: Command = (state, dispatch) => {
+  const { $from, empty } = state.selection;
+  if (!empty) return typeText("")(state, dispatch);
+  const size = $from.parent.inlineContent ? unitSize($from.nodeBefore, true) : 0;
+  if (size === 0) return chainCommands(joinBackward, selectNodeBackward)(state, dispatch);
+  dispatch?.(state.tr.delete($from.pos - size, $from.pos).scrollIntoView());
+  return true;
+};
+
+/** Delete: the selection, else the character after the caret, else a join with the block after. */
+export const deleteForward: Command = (state, dispatch) => {
+  const { $from, empty } = state.selection;
+  if (!empty) return typeText("")(state, dispatch);
+  const size = $from.parent.inlineContent ? unitSize($from.nodeAfter, false) : 0;
+  if (size === 0) return chainCommands(joinForward, selectNodeForward)(state, dispatch);
+  dispatch?.(state.tr.delete($from.pos, $from.pos + size).scrollIntoView());
+  return true;
+};
+
+// ---- inline formatting ------------------------------------------------------
+
+const MARKS: Record<string, MarkType> = {
+  bold: marks.strong,
+  italic: marks.em,
+  strike: marks.strike,
+  underline: marks.underline,
+  sub: marks.sub,
+  sup: marks.sup,
+  code: marks.code,
+};
+
+/** Bold, Italic, Strikethrough, Underline, Subscript, Superscript, Inline code. */
+export function toggleFormat(name: keyof typeof MARKS | string): Command {
+  const type = MARKS[name];
+  return type ? toggleMark(type, null, { removeWhenPresent: false }) : () => false;
+}
+
+/**
+ * Format > Clear Formatting (CMD-12): removes the marks of `toggleFormat` — bold, italic,
+ * strikethrough, underline, subscript, superscript, inline code — from the selection. Text, links,
+ * images, math, footnote references and other raw HTML stay (contract §5.2 names exactly these marks).
+ */
+export const clearFormatting: Command = (state, dispatch) => {
+  const { from, to, empty } = state.selection;
+  if (empty) return false;
+  const tr = state.tr;
+  for (const type of Object.values(MARKS)) tr.removeMark(from, to, type);
+  if (!tr.docChanged) return false;
+  dispatch?.(tr);
+  return true;
+};
+
+/** Insert > Link on a selection, or a new target for an existing link. New links are inline (B12). */
+export function setLink(href: string, title: string | null = null): Command {
+  return (state, dispatch) => {
+    const { from, to, empty } = state.selection;
+    if (empty) return false;
+    const link = marks.link.create({ href, title, form: "inline", label: null });
+    dispatch?.(state.tr.removeMark(from, to, marks.link).addMark(from, to, link));
+    return true;
+  };
+}
+
+export const removeLink: Command = (state, dispatch) => {
+  const { from, to, empty } = state.selection;
+  if (empty || !state.doc.rangeHasMark(from, to, marks.link)) return false;
+  dispatch?.(state.tr.removeMark(from, to, marks.link));
+  return true;
+};
+
+export type InlineSpec =
+  | { kind: "link"; text: string; href: string; title?: string | null }
+  | { kind: "image"; src: string; alt: string; title?: string | null; width?: number | null }
+  | { kind: "math"; tex: string }
+  | { kind: "footnote"; text: string };
+
+/** Highest numeric footnote label in references and definitions, plus one (B17). */
+export function nextFootnoteLabel(doc: PMNode): string {
+  let max = 0;
+  doc.descendants((n) => {
+    if ((n.type === nodes.footnote_ref || n.type === nodes.footnote_def) && /^[0-9]+$/.test(n.attrs.label)) max = Math.max(max, Number(n.attrs.label));
+  });
+  return String(max + 1);
+}
+
+/** Insert > Link / Image / Math / Footnote at the caret. */
+export function insertInline(spec: InlineSpec): Command {
+  return (state, dispatch) => {
+    if (!state.selection.$from.parent.inlineContent) return false;
+    const tr = state.tr;
+    if (spec.kind === "link") {
+      const link = marks.link.create({ href: spec.href, title: spec.title ?? null, form: "inline", label: null });
+      tr.replaceSelectionWith(schema.text(spec.text, [link]), false);
+    } else if (spec.kind === "image") {
+      tr.replaceSelectionWith(nodes.image.create({ src: spec.src, alt: spec.alt, title: spec.title ?? null, width: spec.width ?? null }), false);
+    } else if (spec.kind === "math") {
+      tr.replaceSelectionWith(nodes.math_inline.create({ tex: spec.tex }), false);
+    } else {
+      // The reference at the caret; the definition at the end, before a trailing block of link definitions.
+      const label = nextFootnoteLabel(state.doc);
+      tr.replaceSelectionWith(nodes.footnote_ref.create({ label }), false);
+      const caret = tr.selection.from;
+      const text = spec.text ? [schema.text(spec.text)] : [];
+      const def = nodes.footnote_def.create({ label }, nodes.paragraph.create(null, text));
+      const last = tr.doc.lastChild;
+      tr.insert(tr.doc.content.size - (last?.type === nodes.link_defs ? last.nodeSize : 0), def);
+      tr.setSelection(TextSelection.create(tr.doc, caret));
+    }
+    dispatch?.(tr.scrollIntoView());
+    return true;
+  };
+}
+
+/** Changes attributes of the node at `pos` (image properties, formula source, alert type, task state…). */
+export function setNodeAttrs(pos: number, attrs: Attrs): Command {
+  return (state, dispatch) => {
+    const node = state.doc.nodeAt(pos);
+    if (!node) return false;
+    dispatch?.(state.tr.setNodeMarkup(pos, null, { ...node.attrs, ...attrs }));
+    return true;
+  };
+}
+
+/** Image properties (IMG-5). A reference-style image becomes an inline one when it is changed. */
+export function setImage(pos: number, attrs: { src?: string; alt?: string; title?: string | null; width?: number | null }): Command {
+  return (state, dispatch) => {
+    const node = state.doc.nodeAt(pos);
+    if (node?.type !== nodes.image) return false;
+    return setNodeAttrs(pos, { ...attrs, form: node.attrs.form === "ref" ? "md" : node.attrs.form })(state, dispatch);
+  };
+}
+
+/** Clicking a task checkbox. */
+export function toggleTask(pos: number): Command {
+  return (state, dispatch) => {
+    const node = state.doc.nodeAt(pos);
+    if (node?.type !== nodes.list_item || node.firstChild?.type !== nodes.paragraph) return false;
+    return setNodeAttrs(pos, { checked: node.attrs.checked !== true })(state, dispatch);
+  };
+}
+
+// ---- blocks -----------------------------------------------------------------
+
+/** Paragraph styles Normal and Heading 1–6 for the text blocks of the selection. The sid stays. */
+export function setTextBlock(to: "paragraph" | "heading", level = 1): Command {
+  return (state, dispatch) => {
+    const { from, to: end } = state.selection;
+    const tr = state.tr;
+    state.doc.nodesBetween(from, end, (node, pos) => {
+      if (node.type !== nodes.paragraph && node.type !== nodes.heading) return true;
+      const same = to === "paragraph" ? node.type === nodes.paragraph : node.type === nodes.heading && node.attrs.level === level;
+      if (!same) {
+        const attrs = to === "paragraph" ? { sid: node.attrs.sid } : { sid: node.attrs.sid, level, style: node.attrs.style ?? null, closing: node.attrs.closing ?? null };
+        tr.setNodeMarkup(pos, nodes[to], attrs);
+        if (to === "heading") clearTask(tr, pos);
+      }
+      return false;
+    });
+    if (!tr.docChanged) return false;
+    dispatch?.(tr);
+    return true;
+  };
+}
+
+/** A task item starts with a paragraph (GFM): when its first block becomes something else, it is a plain item. */
+function clearTask(tr: Transaction, pos: number): Transaction {
+  const $pos = tr.doc.resolve(pos);
+  if ($pos.parent.type === nodes.list_item && $pos.index() === 0 && $pos.parent.attrs.checked !== null) tr.setNodeAttribute($pos.before(), "checked", null);
+  return tr;
+}
+
+/** The lines of a text block's visible text: breaks become line ends, inline atoms contribute nothing. */
+function visibleLines(block: PMNode): string {
+  let text = "";
+  block.forEach((n) => {
+    text += n.isText ? n.text : n.type === nodes.softbreak || n.type === nodes.hard_break ? "\n" : "";
+  });
+  return text;
+}
+
+/** Paragraph style "Code block" (CMD-5): a fenced code block of the block's visible lines. */
+export const setCodeBlock: Command = (state, dispatch) => {
+  const $from = state.selection.$from;
+  const block = $from.parent;
+  if (block.type !== nodes.paragraph && block.type !== nodes.heading) return false;
+  const text = visibleLines(block);
+  const code = nodes.code_block.create({ sid: block.attrs.sid }, text ? schema.text(text) : null);
+  dispatch?.(clearTask(state.tr.replaceWith($from.before(), $from.after(), code), $from.before()));
+  return true;
+};
+
+/** Quote, Bullet list, Numbered list, Task list around the selected block. */
+export function wrap(kind: "quote" | "bullet_list" | "ordered_list" | "task_list"): Command {
+  if (kind === "quote") return wrapIn(nodes.blockquote);
+  if (kind !== "task_list") return wrapInList(nodes[kind]);
+  return (state, dispatch) =>
+    wrapInList(nodes.bullet_list)(state, dispatch && ((tr) => {
+      const $pos = tr.selection.$from;
+      for (let d = $pos.depth; d > 0; d--) {
+        // Only an item that starts with text can be a task (GFM).
+        if ($pos.node(d).type === nodes.list_item) {
+          if ($pos.node(d).firstChild?.type === nodes.paragraph) tr.setNodeAttribute($pos.before(d), "checked", false);
+          break;
+        }
+      }
+      dispatch(tr);
+    }));
+}
+
+/** Unwraps one level: a list item out of its list, anything else out of its quote. */
+export const liftOut: Command = (state, dispatch) => {
+  const $from = state.selection.$from;
+  for (let d = $from.depth; d > 0; d--) {
+    const type = $from.node(d).type;
+    if (type === nodes.list_item) return liftListItem(nodes.list_item)(state, dispatch);
+    if (type === nodes.blockquote || type === nodes.alert || type === nodes.footnote_def) break;
+  }
+  return lift(state, dispatch);
+};
+
+/** Tab / Shift+Tab in a list item. A list created by Indent starts at 1 (B10). */
+export const indent: Command = sinkListItem(nodes.list_item);
+export const outdent: Command = liftListItem(nodes.list_item);
+
+export type BlockSpec =
+  | { kind: "paragraph" | "quote"; text: string }
+  | { kind: "heading"; level: number; text: string }
+  | { kind: "code"; language?: string; code: string }
+  | { kind: "math"; tex: string }
+  | { kind: "diagram"; source: string }
+  | { kind: "hr" }
+  | { kind: "alert"; type: string; text: string }
+  | { kind: "list"; style: "bullet" | "ordered" | "task"; items: string[] }
+  | { kind: "table"; rows: string[][]; align?: string[] }
+  | { kind: "front_matter"; source: string };
+
+const textOf = (text: string) => (text ? [schema.text(text)] : []);
+const para = (text: string) => nodes.paragraph.create(null, textOf(text));
+
+/** The node an Insert command creates. Text is plain: the serializer escapes what needs it. */
+export function buildBlock(spec: BlockSpec): PMNode {
+  switch (spec.kind) {
+    case "paragraph":
+      return para(spec.text);
+    case "heading":
+      return nodes.heading.create({ level: spec.level }, textOf(spec.text));
+    case "code":
+      return nodes.code_block.create({ info: spec.language ?? "" }, textOf(spec.code));
+    case "math":
+      return nodes.math_block.create({ tex: spec.tex });
+    case "diagram":
+      return nodes.diagram.create({ src: spec.source });
+    case "hr":
+      return nodes.horizontal_rule.create();
+    case "quote":
+      return nodes.blockquote.create(null, para(spec.text));
+    case "alert":
+      return nodes.alert.create({ kind: spec.type }, para(spec.text));
+    case "list": {
+      const items = spec.items.map((t) => nodes.list_item.create({ checked: spec.style === "task" ? false : null }, para(t)));
+      return (spec.style === "ordered" ? nodes.ordered_list : nodes.bullet_list).create(null, items);
+    }
+    case "table": {
+      const rows = spec.rows.map((cells, r) => nodes.table_row.create(null, cells.map((t) => (r === 0 ? nodes.table_header : nodes.table_cell).create(null, textOf(t)))));
+      const aligns = (spec.rows[0] ?? []).map((_, i) => (spec.align?.[i] && spec.align[i] !== "none" ? spec.align[i] : null));
+      return nodes.table.create({ aligns }, rows);
+    }
+    case "front_matter":
+      return nodes.front_matter.create({ src: spec.source });
+  }
+}
+
+/** Inserts a block at a position between blocks; the caret goes to the end of the new block. */
+export function insertBlockAt(pos: number, node: PMNode): Command {
+  return (state, dispatch) => {
+    const at = node.type === nodes.front_matter ? 0 : pos;
+    if (node.type === nodes.front_matter && state.doc.firstChild?.type === nodes.front_matter) return false;
+    const tr = state.tr.insert(at, node);
+    tr.setSelection(Selection.near(tr.doc.resolve(at + node.nodeSize), -1));
+    dispatch?.(tr.scrollIntoView());
+    return true;
+  };
+}
+
+/** The range to delete so that removing the node at `pos` leaves no empty container behind. */
+function removableRange(doc: PMNode, pos: number): { from: number; to: number; depth: number } {
+  let $pos = doc.resolve(pos);
+  let [from, to] = [pos, pos + (doc.nodeAt(pos)?.nodeSize ?? 0)];
+  while ($pos.depth > 0 && $pos.parent.childCount === 1) {
+    [from, to] = [$pos.before(), $pos.after()];
+    $pos = doc.resolve(from);
+  }
+  return { from, to, depth: $pos.depth };
+}
+
+/** Deletes the block at `pos`. A document always keeps one block. */
+export function deleteBlock(pos: number): Command {
+  return (state, dispatch) => {
+    if (!state.doc.nodeAt(pos)) return false;
+    const { from, to, depth } = removableRange(state.doc, pos);
+    const blocks = state.doc.childCount - (state.doc.firstChild?.type === nodes.front_matter ? 1 : 0);
+    const last = depth === 0 && blocks === 1 && state.doc.nodeAt(from)?.type !== nodes.front_matter;
+    const tr = last ? state.tr.replaceWith(from, to, nodes.paragraph.create()) : state.tr.delete(from, to);
+    dispatch?.(tr.setSelection(Selection.near(tr.doc.resolve(Math.min(from, tr.doc.content.size)))));
+    return true;
+  };
+}
+
+/** Cuts the block at `pos` and pastes it at `target` (a position between blocks). The node keeps its sid. */
+export function moveBlock(pos: number, target: number): Command {
+  return (state, dispatch) => {
+    const node = state.doc.nodeAt(pos);
+    if (!node || (target > pos && target < pos + node.nodeSize)) return false;
+    const { from, to } = removableRange(state.doc, pos);
+    const tr = state.tr.delete(from, to);
+    const at = tr.mapping.map(target, target <= from ? -1 : 1);
+    tr.insert(at, node);
+    tr.setSelection(Selection.near(tr.doc.resolve(at + 1)));
+    dispatch?.(tr.scrollIntoView());
+    return true;
+  };
+}
+
+// ---- source blocks ----------------------------------------------------------
+
+/** The source text of a source block (B18), lines joined by "\n". */
+export function sourceOf(node: PMNode): string {
+  if (node.type === nodes.code_block) return node.textContent;
+  return node.type === nodes.math_block ? node.attrs.tex : node.attrs.src;
+}
+
+/** Commits the source editor of a source block. A link-definition block left empty is removed. */
+export function setSource(pos: number, source: string): Command {
+  return (state, dispatch) => {
+    const node = state.doc.nodeAt(pos);
+    if (!node || !SOURCE_BLOCKS.includes(node.type.name)) return false;
+    if (node.type === nodes.link_defs && source.trim() === "") return deleteBlock(pos)(state, dispatch);
+    const tr = state.tr;
+    if (node.type === nodes.code_block) tr.replaceWith(pos + 1, pos + node.nodeSize - 1, source ? schema.text(source) : Fragment.empty);
+    else tr.setNodeMarkup(pos, null, { ...node.attrs, [node.type === nodes.math_block ? "tex" : "src"]: source });
+    dispatch?.(tr);
+    return true;
+  };
+}
+
+/** The language picker of a code block. */
+export function setCodeLanguage(pos: number, language: string): Command {
+  return (state, dispatch) => (state.doc.nodeAt(pos)?.type === nodes.code_block ? setNodeAttrs(pos, { info: language })(state, dispatch) : false);
+}
+
+// ---- tables -----------------------------------------------------------------
+// GFM tables are plain grids, so the row and column commands are written here directly
+// (the fallback ARCHITECTURE §6.1 names for prosemirror-tables).
+
+function editTable(pos: number, change: (rows: PMNode[][], aligns: (string | null)[]) => boolean): Command {
+  return (state, dispatch) => {
+    const table = state.doc.nodeAt(pos);
+    if (table?.type !== nodes.table) return false;
+    const rows: PMNode[][] = [];
+    table.forEach((row) => {
+      const cells: PMNode[] = [];
+      row.forEach((c) => cells.push(c));
+      rows.push(cells);
+    });
+    const sids = rows.map((_, i) => table.child(i).attrs.sid);
+    const aligns: (string | null)[] = [...table.attrs.aligns];
+    const before = rows.map((r) => r.slice());
+    if (!change(rows, aligns)) return false;
+    if (rows.length === 0 || rows[0].length === 0) return deleteBlock(pos)(state, dispatch);
+    // Rows keep their sid (and their node, when untouched); the first row holds the header cells.
+    const built = rows.map((cells, r) => {
+      const old = before.findIndex((b) => b.length === cells.length && b.every((c, i) => c === cells[i]));
+      const typed = cells.map((c) => (c.type === (r === 0 ? nodes.table_header : nodes.table_cell) ? c : (r === 0 ? nodes.table_header : nodes.table_cell).create(null, c.content)));
+      const unchanged = old >= 0 && typed.every((c, i) => c === cells[i]);
+      return unchanged ? table.child(old) : nodes.table_row.create({ sid: old >= 0 ? sids[old] : null }, typed);
+    });
+    dispatch?.(state.tr.replaceWith(pos, pos + table.nodeSize, nodes.table.create({ ...table.attrs, aligns }, built)));
+    return true;
+  };
+}
+
+const emptyCell = () => nodes.table_cell.create();
+
+/** Row and column numbers are 1-based; row 1 is the header row. */
+export const tableInsertRow = (pos: number, row: number, where: "above" | "below"): Command =>
+  editTable(pos, (rows) => {
+    if (row < 1 || row > rows.length) return false;
+    rows.splice(where === "above" ? row - 1 : row, 0, rows[0].map(emptyCell));
+    return true;
+  });
+
+export const tableDeleteRow = (pos: number, row: number): Command =>
+  editTable(pos, (rows) => row >= 1 && row <= rows.length && rows.splice(row - 1, 1).length === 1);
+
+export const tableInsertColumn = (pos: number, col: number, where: "left" | "right"): Command =>
+  editTable(pos, (rows, aligns) => {
+    if (col < 1 || col > rows[0].length) return false;
+    const at = where === "left" ? col - 1 : col;
+    rows.forEach((r) => r.splice(Math.min(at, r.length), 0, emptyCell()));
+    aligns.splice(at, 0, null);
+    return true;
+  });
+
+export const tableDeleteColumn = (pos: number, col: number): Command =>
+  editTable(pos, (rows, aligns) => {
+    if (col < 1 || col > rows[0].length) return false;
+    rows.forEach((r) => r.splice(col - 1, 1));
+    aligns.splice(col - 1, 1);
+    return true;
+  });
+
+export const tableSetAlign = (pos: number, col: number, align: "left" | "center" | "right" | "none"): Command =>
+  editTable(pos, (rows, aligns) => {
+    if (col < 1 || col > rows[0].length) return false;
+    aligns[col - 1] = align === "none" ? null : align;
+    return true;
+  });
+
+// ---- find and replace -------------------------------------------------------
+
+export type FindOptions = { find: string; with: string; matchCase?: boolean; wholeWord?: boolean; all?: boolean };
+
+const WORD = /[\p{L}\p{N}_]/u;
+
+/** Matches of `find` in `text`: (start, end) pairs. Whole word: no letter, digit or `_` on either side. */
+export function findMatches(text: string, o: FindOptions): [number, number][] {
+  const out: [number, number][] = [];
+  if (!o.find) return out;
+  const hay = o.matchCase ? text : text.toLowerCase();
+  const needle = o.matchCase ? o.find : o.find.toLowerCase();
+  for (let i = hay.indexOf(needle); i >= 0; i = hay.indexOf(needle, i + needle.length)) {
+    const end = i + needle.length;
+    const before = i > 0 ? [...text.slice(0, i)].pop() ?? "" : "";
+    const after = [...text.slice(end)][0] ?? "";
+    if (!o.wholeWord || (!WORD.test(before) && !WORD.test(after))) out.push([i, end]);
+  }
+  return out;
+}
+
+/** Edit > Replace in formatted view: over the visible text; each match is replaced as typing would. */
+export function findReplace(o: FindOptions): Command {
+  return (state, dispatch) => {
+    const found: [number, number][] = [];
+    state.doc.descendants((node, pos) => {
+      if (!node.isTextblock || node.type.spec.code) return !node.isTextblock;
+      // Runs of text between inline leaves (a match never spans a break or an inline atom).
+      let text = "";
+      let start = pos + 1;
+      const flush = () => {
+        for (const [a, b] of findMatches(text, o)) found.push([start + a, start + b]);
+        text = "";
+      };
+      node.forEach((child, offset) => {
+        if (child.isText) {
+          if (!text) start = pos + 1 + offset;
+          text += child.text;
+        } else flush();
+      });
+      flush();
+      return false;
+    });
+    const targets = o.all === false ? found.slice(0, 1) : found;
+    if (targets.length === 0) return false;
+    const tr = state.tr;
+    for (const [from, to] of targets.reverse()) tr.insertText(o.with, from, to);
+    dispatch?.(tr);
+    return true;
+  };
+}
+
+// ---- helpers for callers ----------------------------------------------------
+
+/** A text selection, for callers that act on a range (toolbar state, the contract runner). */
+export function select(state: EditorState, from: number, to = from): Transaction {
+  return state.tr.setSelection(TextSelection.create(state.doc, from, to));
 }

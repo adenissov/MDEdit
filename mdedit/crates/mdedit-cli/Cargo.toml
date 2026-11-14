@@ -9,3 +9,5 @@ publish.workspace = true
 
 [dependencies]
 mdedit-core = { path = "../mdedit-core" }
+serde_json.workspace = true
+encoding_rs.workspace = true

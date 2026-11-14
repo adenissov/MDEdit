@@ -1,0 +1,65 @@
+// The Rust core for Node: `ui/src/ipc.ts`'s `Core` served by `mdedit-cli emit-server` (one child
+// process, JSON lines). The application reaches the same session code through Tauri commands.
+
+import { spawn } from "node:child_process";
+import type { ChildProcessWithoutNullStreams } from "node:child_process";
+import * as path from "node:path";
+import * as readline from "node:readline";
+import { fileURLToPath } from "node:url";
+import type { Eol, EolExceptions } from "../../ui/src/cm/eol.ts";
+import type { Core, Opened, SaveOptions, SaveResult, Snapshot } from "../../ui/src/ipc.ts";
+import type { Delta } from "../../ui/src/pm/delta.ts";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const exe = process.platform === "win32" ? "mdedit-cli.exe" : "mdedit-cli";
+const CLI = process.env.MDEDIT_CLI ?? path.join(here, "..", "..", "target", "release", exe);
+
+type Reply = { ok: boolean; error?: string } & Record<string, unknown>;
+
+export class CliCore implements Core {
+  private child: ChildProcessWithoutNullStreams;
+  private waiting: ((reply: Reply) => void)[] = [];
+
+  constructor() {
+    this.child = spawn(CLI, ["emit-server"], { stdio: ["pipe", "pipe", "pipe"] });
+    this.child.stderr.on("data", (chunk) => process.stderr.write(chunk));
+    readline.createInterface({ input: this.child.stdout }).on("line", (line) => this.waiting.shift()?.(JSON.parse(line)));
+    this.child.on("exit", () => this.waiting.splice(0).forEach((done) => done({ ok: false, error: "the emit server exited" })));
+  }
+
+  private async call<T>(request: object): Promise<T> {
+    if (process.env.MDEDIT_DRIVER_TRACE) process.stderr.write(`core <- ${JSON.stringify(request)}\n`);
+    const reply = await new Promise<Reply>((resolve) => {
+      this.waiting.push(resolve);
+      this.child.stdin.write(JSON.stringify(request) + "\n");
+    });
+    if (!reply.ok) throw new Error(reply.error ?? "the core failed");
+    return reply as T;
+  }
+
+  /** Opens the file at `path` as the application would: decode, parse, view decision. */
+  open(file: string, ansi: string, encoding?: string): Promise<Opened> {
+    return this.call({ cmd: "open", path: file, ansi, encoding });
+  }
+
+  /** A new, untitled document; a save writes `file`. */
+  create(file: string): Promise<Opened> {
+    return this.call({ cmd: "new", path: file });
+  }
+
+  toText(delta: Delta) {
+    return this.call<Awaited<ReturnType<Core["toText"]>>>({ cmd: "to_text", delta });
+  }
+
+  toDoc(text: string, exceptions: EolExceptions, dominant: Eol) {
+    return this.call<{ doc: object }>({ cmd: "to_doc", text, exceptions, dominant });
+  }
+
+  save(snapshot: Snapshot, options: SaveOptions = {}): Promise<SaveResult> {
+    return this.call({ cmd: "save", snapshot, save_as: options.saveAs, utf8: options.utf8, overwrite: options.overwrite });
+  }
+
+  close(): void {
+    this.child.stdin.end();
+  }
+}
