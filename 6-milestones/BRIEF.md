@@ -53,6 +53,7 @@ You build one milestone of MDEdit's build plan (`2-architecture/ARCHITECTURE.md`
 - **Commits:** commit on `main` in small steps, with clear messages; never push. End each message with the two lines given in your task prompt.
 - **Experiments:** throwaway files go in your scratch directory; set `CARGO_HOME` there for experiments, while product dependencies use the normal caches.
 - **Desktop tests:** windows you start appear on the user's desktop. Send keystrokes or clicks only while your window is the foreground window, and close every process you start.
+- **The user's shared desktop state is off-limits by default** (added after milestone 6): the clipboard, the input language, the Windows theme and display settings, default-app and file associations, the registry outside the app's own test keys, and the user's real MDEdit settings and recovery folder. A test that must touch one needs an opt-in environment variable, and must save and restore the state exactly.
 - **Web queries:** generic only; no user name, paths or project details.
 - **Usage limits:** if you might run out of usage, keep your report current and committed as you go.
 
