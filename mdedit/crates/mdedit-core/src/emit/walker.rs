@@ -36,7 +36,7 @@ pub fn emit(arena: &SliceArena, delta: &Delta, expected: &DocNode, cur: &Current
     let profile = base.as_ref().map(|g| g.style.clone()).unwrap_or_default();
     let out = base.as_ref().map_or_else(Out::default, |g| Out::over(&g.text));
     let mut w = Walker { arena, base: base.clone(), expected, cur, plan, profile, out, warnings: Vec::new(), claimed: HashSet::new(), lists: Vec::new(), next_list: None, pristine_item: false };
-    let ctx = Ctx { level: plan.level(&[]), ..Default::default() };
+    let ctx = Ctx::default();
     // The document's leading blank lines stay when its first block is still the first.
     if let (Some(g), Some(first)) = (&base, root.content.iter().find(|k| !w.is_blank(k))) {
         if let Some(e) = w.home_entry(first, Some(0), ctx.level).map(|i| &g.entries[i]).filter(|e| e.is_first) {

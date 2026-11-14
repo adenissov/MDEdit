@@ -6,10 +6,10 @@
 //! | 1     | innermost block whose subtree mismatches | Tier B, no splice, no verbatim reuse inside it      |
 //! | 2     | the top-level block that contains it    | same, for the whole top-level block                  |
 //! | 3     | the same top-level block                | Tier B with defensive escaping, inline links, fences |
-//! | 4     | whole document                          | level 3 everywhere                                   |
 //!
-//! Levels 1–3 never reach outside the mismatching top-level blocks (B2). At most five passes run;
-//! if level 4 still does not match, the text is saved anyway with a fidelity warning (B6 (d)).
+//! No level reaches outside the mismatching top-level blocks (B2): there is no whole-document level.
+//! Escalation stops when no mismatching block can be raised further, or after five passes; the text
+//! is then saved as written, with a fidelity warning for each block that still mismatches (B6 (d)).
 
 use crate::arena::SliceArena;
 use crate::emit::walker;
@@ -28,16 +28,11 @@ pub struct Plan {
     tops: HashMap<usize, u8>,
     /// Level-1 scopes: paths of blocks to regenerate.
     paths: HashSet<Vec<usize>>,
-    /// Level 4.
-    pub whole_document: bool,
 }
 
 impl Plan {
     /// The level that applies to the block at `path` (0 = normal).
     pub fn level(&self, path: &[usize]) -> u8 {
-        if self.whole_document {
-            return 4;
-        }
         match path.first().and_then(|t| self.tops.get(t)) {
             Some(l) => *l,
             None if self.paths.contains(path) => 1,
@@ -45,12 +40,14 @@ impl Plan {
         }
     }
 
-    /// Raises every mismatching block by one level.
-    fn escalate(&mut self, mismatches: &[Mismatch]) {
+    /// Raises every mismatching block by one level; a block at level 3 stays there. Returns whether
+    /// any block was raised.
+    fn escalate(&mut self, mismatches: &[Mismatch]) -> bool {
+        let mut raised = false;
         for m in mismatches {
             let at_level_1 = self.paths.iter().any(|p| p.first() == Some(&m.top));
             match self.tops.get(&m.top).copied() {
-                Some(3) => self.whole_document = true,
+                Some(l) if l >= 3 => continue,
                 Some(l) => {
                     self.tops.insert(m.top, l + 1);
                 }
@@ -62,7 +59,9 @@ impl Plan {
                     self.tops.insert(m.top, 2);
                 }
             }
+            raised = true;
         }
+        raised
     }
 }
 
@@ -92,7 +91,8 @@ pub fn emit_guarded(arena: &mut SliceArena, delta: &Delta, opts: &EmitOptions) -
         // Blocks written as their closest text (B6 (a), (b)) are compared as written.
         let tolerated: HashSet<usize> = warnings.iter().filter_map(|w| w.block_path.first().copied()).collect();
         let mismatches: Vec<Mismatch> = compare(&expected, &generation.doc, &cur).into_iter().filter(|m| !tolerated.contains(&m.top)).collect();
-        if mismatches.is_empty() || passes == MAX_PASSES || plan.whole_document {
+        // When no mismatching block can be raised, this pass's text is saved as it is.
+        if mismatches.is_empty() || passes == MAX_PASSES || !plan.escalate(&mismatches) {
             warnings.extend(mismatches.iter().map(|m| FidelityWarning {
                 block_path: m.path.clone(),
                 reason: "this block cannot be written so that it reads back as the same document".into(),
@@ -100,6 +100,5 @@ pub fn emit_guarded(arena: &mut SliceArena, delta: &Delta, opts: &EmitOptions) -
             let sids = generation.sids_in_order();
             return Emitted { text, generation, sids, probes: Vec::new(), warnings, passes };
         }
-        plan.escalate(&mismatches);
     }
 }

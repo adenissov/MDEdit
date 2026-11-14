@@ -246,3 +246,20 @@ fn b6_fidelity_warnings() {
     assert_eq!(broken(3), ("text\n\n### a b\n".to_string(), 1));
     assert_eq!(broken(2), ("text\n\na\\\nb\n---\n".to_string(), 0));
 }
+
+#[test]
+fn b2_an_inexpressible_block_is_saved_in_place() {
+    // Emphasis on "(b)" between two letters: no delimiter can open or close there, so the block
+    // cannot be written as itself (B6 (d)). The warning is raised and every other block keeps its
+    // bytes (B2): no level regenerates or escapes the rest of the document.
+    let text = "Title\n=====\n\nSome snake_case text (with parens), and 1.5 too.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nEdit here.\n\nLast *one* kept.\n";
+    let mut d = open(text);
+    let mut doc = d.g.doc.clone();
+    let em = mdedit_core::Mark::new("em");
+    doc.content[3].content = vec![DocNode::text("x", vec![]), DocNode::text("(b)", vec![em]), DocNode::text("c", vec![])];
+    let e = d.emit(&doc);
+    assert_eq!(e.warnings.iter().map(|w| w.block_path.clone()).collect::<Vec<_>>(), vec![vec![3]], "{}", e.text);
+    let body = d.g.entries.iter().find(|e| e.node == [3]).unwrap().body.clone();
+    assert_eq!(&e.text[..body.start], &text[..body.start], "bytes before the edited block changed:\n{}", e.text);
+    assert_eq!(&e.text[e.text.len() - (text.len() - body.end)..], &text[body.end..], "bytes after the edited block changed:\n{}", e.text);
+}
