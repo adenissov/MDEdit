@@ -187,77 +187,77 @@
           "scroll": 1300,
           "top": {
             "word": "match",
-            "y": 15.1875
+            "y": -8.8125
           },
           "inRaw": {
             "atEnd": false,
             "line": 21,
-            "y": 33
+            "y": -9
           },
           "rawTop": {
-            "word": "rather",
-            "y": 12
+            "word": "regular",
+            "y": -9
           },
           "rawTop2": {
-            "word": "disabling",
-            "y": 17
+            "word": "binary",
+            "y": -4
           },
           "inFormatted": {
             "atEnd": false,
             "line": 24,
-            "y": 20.1875
+            "y": -3.8125
           },
           "ok": true
         },
         {
           "scroll": 2600,
           "top": {
-            "word": "pdftotext",
-            "y": 28.734375
+            "word": "crates",
+            "y": 4.0625
           },
           "inRaw": {
             "atEnd": false,
             "line": 21,
-            "y": 31
+            "y": 5
           },
           "rawTop": {
-            "word": "pdftotext",
-            "y": 31
+            "word": "crates",
+            "y": 5
           },
           "rawTop2": {
-            "word": "preprocess",
-            "y": 20
+            "word": "crates",
+            "y": -6
           },
           "inFormatted": {
             "atEnd": false,
             "line": 24,
-            "y": 3.4375
+            "y": -5.828125
           },
           "ok": true
         },
         {
           "scroll": 400,
           "top": {
-            "word": "maxmem",
-            "y": 78.578125
+            "word": "faults",
+            "y": -11.765625
           },
           "inRaw": {
             "atEnd": false,
             "line": 21,
-            "y": 84
+            "y": -12
           },
           "rawTop": {
-            "word": "maxmem",
-            "y": 84
+            "word": "Common",
+            "y": 72
           },
           "rawTop2": {
-            "word": "pdfgrep",
-            "y": 36
+            "word": "ripgrep",
+            "y": 3
           },
           "inFormatted": {
             "atEnd": false,
             "line": 24,
-            "y": 33.6875
+            "y": 2.9375
           },
           "ok": true
         },
@@ -448,54 +448,80 @@
           "ok": true
         },
         {
-          "scroll": 2600,
+          "scroll": 1300,
           "top": {
-            "word": "Environment",
-            "y": 63.625
+            "word": "hidden",
+            "y": -11.390625
           },
           "inRaw": {
             "atEnd": false,
             "line": 21,
-            "y": 68
+            "y": -11
           },
           "rawTop": {
-            "word": "Environment",
-            "y": 68
+            "word": "generated",
+            "y": -11
           },
           "rawTop2": {
-            "word": "unset",
-            "y": 78
+            "word": "desired",
+            "y": -6
           },
           "inFormatted": {
             "atEnd": false,
             "line": 24,
-            "y": 72.328125
+            "y": -6.390625
+          },
+          "ok": true
+        },
+        {
+          "scroll": 2600,
+          "top": {
+            "word": "Environment",
+            "y": 32.625
+          },
+          "inRaw": {
+            "atEnd": false,
+            "line": 21,
+            "y": 38
+          },
+          "rawTop": {
+            "word": "Environment",
+            "y": 38
+          },
+          "rawTop2": {
+            "word": "unset",
+            "y": 48
+          },
+          "inFormatted": {
+            "atEnd": false,
+            "line": 24,
+            "y": 25.328125
           },
           "ok": true
         },
         {
           "scroll": 400,
           "top": {
-            "word": "export",
-            "y": 10.359375
+            "word": "Options",
+            "y": 2.765625
           },
           "inRaw": {
             "atEnd": false,
             "line": 21,
-            "y": 12
+            "y": 4
           },
           "rawTop": {
-            "word": "export",
-            "y": 12
+            "word": "Options",
+            "y": 4
           },
           "rawTop2": {
-            "word": "Options",
-            "y": 6
+            "word": "Advanced",
+            "y": 19
           },
           "inFormatted": {
             "atEnd": false,
             "line": 24,
-            "y": 4.875
+            "y": 18.984375
           },
           "ok": true
         },
@@ -967,16 +993,29 @@
   ],
   "giantParagraph": {
     "keys": 30,
-    "p50": 33.40000009536743,
-    "p95": 48.700000286102295,
-    "max": 62.19999980926514,
+    "p50": 19.800000190734863,
+    "p95": 33.69999980926514,
+    "max": 49.30000019073486,
     "mode": "Raw (plain text)",
-    "ok": true
+    "ok": true,
+    "within50": true
   },
   "toggleTimes": {
-    "toRawAfterEdit": 425,
-    "backUnchanged": 163,
-    "toRawAgain": 187,
-    "backAfterRawEdit": 345
+    "toRawAfterEdit": 541,
+    "backUnchanged": 131,
+    "toRawAgain": 185,
+    "backAfterRawEdit": 409
+  },
+  "reloads": {
+    "osKeys": "sent",
+    "keptAfterKeys": true,
+    "reloaded": true,
+    "state": {
+      "bar": "",
+      "blocks": 259,
+      "dirty": false
+    },
+    "title": "reload-test.md - MDEdit",
+    "ok": true
   }
 }

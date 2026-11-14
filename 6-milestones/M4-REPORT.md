@@ -5,6 +5,17 @@ CodeMirror raw view, `eolMarks`, `doc_to_text` / `text_to_doc`, probes, `BatchAt
 histories, dirty-flag rules. **Ends with:** toggle with stable caret and scroll; undo across toggles;
 end-to-end flows 3 and 4.
 
+The review (`6-milestones/M4-REVIEW.md`, "accept with fixes") is answered in §9, "Review fixes".
+
+## Carried to milestone 5
+
+Agreed with the coordinator; not done in milestone 4:
+
+1. **F4 — closing a dirty window loses the edits without a prompt** (F-7, §7.6). Milestone 5's first item, ahead of encodings: a `CloseRequested` handler, Save / Don't Save / Cancel.
+2. **F5 — the save drops file metadata**: attributes, alternate data streams, creation time; hard and symbolic links. `ReplaceFileW` (§8.3 step 3) and a decision on links. (The fixed temporary name of F5 is already gone: §9.)
+3. **F9 — errors as `{code, params}`** (§7.3, TC-7) instead of English strings.
+4. **F13 — cold start**: measure it with the release build; read and parse the file on a worker thread while WebView2 starts (§7.6); consider a lazy `@codemirror/view`.
+
 ## 1. Done
 
 The base had the headless editor model of the contest (controller, raw state, `eolMarks`,
@@ -36,9 +47,10 @@ All three parts are shown on the real application window (release build with the
 driven by WebdriverIO through tauri-driver and Microsoft Edge WebDriver 157.0.4341.46 (the installed
 WebView2 runtime). Clicks and keys are WebDriver actions (trusted input into the webview); what is
 checked is read from the page independently of the app's own mapping (the word under the caret, and
-where a word stands on screen). Run: `cd mdedit/e2e && npm install && node run.mjs --evidence <dir>`
-after building the e2e executable (`CARGO_TARGET_DIR=target/e2e node ui/scripts/tauri.mjs build
---no-bundle --features e2e`). Evidence: `6-milestones/evidence/M4/e2e-results.json`, `e2e-log.txt`
+where a word stands on screen). Run (corrected in the review fixes): `cargo install tauri-driver --locked` once,
+`cd mdedit/e2e && npm install`, then `node e2e/build.mjs` and `node e2e/run.mjs --evidence <dir>` from `mdedit/`.
+(The command first given here, `CARGO_TARGET_DIR=target/e2e node ui/scripts/tauri.mjs build
+--no-bundle --features e2e`, put the executable under `src-tauri/target`, review F10.) Evidence: `6-milestones/evidence/M4/e2e-results.json`, `e2e-log.txt`
 and screenshots.
 
 Last run (`evidence/M4/e2e-log.txt`): **all end-to-end checks passed.**
@@ -47,7 +59,7 @@ Last run (`evidence/M4/e2e-log.txt`): **all end-to-end checks passed.**
 |---|---|---|
 | **Flow 3, caret.** Click into a word in formatted view (paragraphs, headings, list items, table cells, bold text, text after a code block), Ctrl+/, Ctrl+/ again: the word under the caret is the same in all three states, and the caret stands at the same height on screen within one line. | ripgrep guide (40 KB), fzf readme (43 KB, tables, alerts, code), Rust book strings chapter | 14 of 14: same word; height difference 0–1 px |
 | **Flow 3, caret from raw view.** Click into a word in raw view (inside list items, code, links), toggle twice. | the same three | 6 of 6 |
-| **Flow 3, scroll anchor.** Caret off screen, scrolled by 1,300 / 2,600 / 400 px: a word at the top of the formatted view stands in raw view within one line of its former height; then the raw view is scrolled and the way back is checked the same way. | the same three | 8 of 8 (diff 0–18 px, line height 21 px; two returns at the end of the document are clamped and noted) |
+| **Flow 3, scroll anchor.** Caret off screen, scrolled by 1,300 / 2,600 / 400 px: a word at the top of the formatted view stands in raw view within one line of its former height; then the raw view is scrolled and the way back is checked the same way. | the same three | 8 of 8 (diff 0–18 px, line height 21 px; two returns at the end of the document are clamped and noted). **Correction (review F10):** the fzf readme ran only 2 of its 3 checks; a position without a five-letter word at the top was skipped silently. Fixed in §9. |
 | **Raw-view open** (`--raw`, the path a file above 2 MiB takes): caret words across the first creation of the formatted view. | strings chapter | 3 of 3 |
 | **Flow 4.** Click into a word in formatted view and type; Ctrl+/; click into a word in raw view and type (with Enter); Ctrl+/: both edits are in the formatted view, the title shows `*`. Ctrl+Z from formatted view until clean (2 presses: the raw visit, then the typing; 3 more are no-ops): the title loses `*`. Ctrl+S: **the file's bytes equal the original.** | ripgrep guide, cmark-gfm readme, `c6/utf8-mixed-final.md` (mixed LF / CRLF / lone CR) | 3 of 3 |
 | **500 KB paragraph in raw view** (`c7/one-paragraph-500k.md`): the mode field says "Raw (plain text)"; next-frame typing latency (keydown to end of the next frame, prototype method) over 30 keys. | | p50 33 ms, p95 49 ms, max 62 ms (an earlier run over CDP: p95 33 ms); under the 50 ms of F-10 but close, partly WebDriver overhead |
@@ -64,7 +76,7 @@ Last run (`evidence/M4/e2e-log.txt`): **all end-to-end checks passed.**
 | Runner (`--cases ../3-tests/suite --cases ../3-tests/holdout --properties`) | 409 of 409 cases pass; **must 0/828 failures, should 0/180** (unchanged); properties P-01 … P-14 and P-17 ok (64 runs); P-15, P-16 not implemented in the runner |
 | `cargo test --workspace` | all pass (core 15 + posmap 5 + runner suites; the P9 corpus test takes ~16 s in debug) |
 | `npm test` in `mdedit/ui` | 21 of 21 (3 files) |
-| `node drivers/coder-2/fuzz.ts` seeds 1, 2, 3 | 488 saves each; 1, 0 and 2 failures — the same fidelity warnings as before the milestone (`0393.md`, `0470.md`: inexpressible emphasis, CONTEST-REPORT §4); no crash, no new kind |
+| `node drivers/coder-2/fuzz.ts` seeds 1, 2, 3 | 488 saves each; 1, 0 and 2 failures — the same fidelity warnings as before the milestone (seed 1 `0393.md`; seed 3 `0316.md` and `0470.md` — the first version of this report left out `0316.md`; all inexpressible emphasis, CONTEST-REPORT §4, identical on the base commit as the reviewer checked); no crash, no new kind |
 | `npm run tauri:build` | builds `target/release/mdedit.exe` |
 | End-to-end (`node e2e/run.mjs`, e2e build) | all checks pass (§2) |
 
@@ -116,3 +128,39 @@ Each is also written into ARCHITECTURE.md, marked "(milestone 4, 2026-11-13)".
 ## 8. Blocking issues
 
 None.
+
+## 9. Review fixes (2026-11-14)
+
+The review's three majors and the minors the coordinator asked for, on `main` after `ca27529`.
+
+| Finding | Fix | Test |
+|---|---|---|
+| **F1** (major) F5 / Ctrl+R reload the page, lose the edits, leave a dead window | WebView2's browser accelerator keys are turned off at window creation through `with_webview` (`mdedit_platform::windows::disable_browser_accelerator_keys`, `ICoreWebView2Settings3`; editing keys, clipboard and the spell checker are unaffected, §9.4). The page also cancels F5, Ctrl+R, Ctrl+P and Ctrl+F itself. `doc_payload` no longer serves the document only once: asked again (a reload by any route, later a renderer restart), it serves the document as last loaded or saved, in the same view, and the title loses its `*`. | End-to-end `reloads`: after typing, **F5, Ctrl+R and Ctrl+Shift+R are sent as real OS key presses** (`e2e/os-keys.ps1`, only while the MDEdit window is the foreground window) — the page is not reloaded and the edits are still there; then a reload by script — the window comes back working, with the file's 259 blocks and a clean title. Unit test `the_payload_can_be_asked_for_again_after_a_reload`. |
+| **F2** (major) the atomic write never flushes | One implementation, `mdedit_platform::fs::write_atomically`, used by the application and the CLI emit server: a temporary file with a unique name (`.<name>.<pid>-<n>.mdedit-tmp`, created new), `write_all`, `sync_all` (`FlushFileBuffers`), then the rename; on failure the temporary file is removed and the target untouched; a read-only target is refused before anything is written. `MOVEFILE_WRITE_THROUGH` / `ReplaceFileW` stay with milestone 5 (F5). | `replaces_the_file_and_leaves_no_temporary_file`, `a_read_only_target_is_refused_and_untouched`, `a_missing_folder_fails_without_leftovers` (mdedit-platform). |
+| **F3** (major) the core commits a save before the file is written | `Session::save` is split into `prepare_save` (emit, guard, encode; no change to the session) and `commit_save` (encoding, original bytes and text, line-ending statistics, lossy flag, rebase generation), which the host calls only after a successful write. `mdedit_core::wire::save` runs prepare → write → commit for both hosts, so the app and the contract driver share one save path (part of F9); request parsing and reply shapes moved there too. | The reviewer's scenario through the emit server: `a_failed_write_leaves_the_session_as_it_was` (UTF-8 file, Save As UTF-16LE onto a read-only file fails, then a plain save writes **UTF-8**); core test `f3_a_save_that_was_not_written_changes_nothing`. |
+| **F6** capabilities and navigation broader than §9.4 | The capability grants `core:event:default` only (no `core:default`, so no `image:allow-from-path`, tray, menu or window queries). An `e2e` build adds `core:window:allow-title` at run time for the tests. Navigation to `localhost` (the dev server) is allowed only in debug builds. | End-to-end suite (reads the title through the e2e capability); the release build has no window permission. |
+| **F7** undoing a raw-view visit put the caret back where it was before the visit | Before the visit's history event, a selection-only transaction (not an undo entry) puts the caret at the start of the changed blocks, so Ctrl+Z leaves it at the undone change, as VS Code, Word and GitHub do. | Vitest `undoing a raw-view visit leaves the caret at the undone change (review F7)` (fails on the old code). |
+| **F8** `session_set_dirty` calls could overtake each other | The webview numbers the calls; Rust ignores one older than the last applied (`DocSession::set_dirty`). A reload restarts the numbering. | `an_older_dirty_flag_is_ignored`. |
+| **F10** e2e reproducibility | `node e2e/build.mjs` builds into `mdedit/target/e2e` with an absolute target directory (the old command put the executable under `src-tauri/target`); setup is documented in `e2e/app.mjs`. A scroll check without a word at the top is a **failure**, not a skip; the word search also looks right of the left edge (quote and alert borders) and accepts partly visible words. A check whose first word lies more than two lines below the top (the top is a block without text, e.g. definitions or an HTML block, whose height differs between the views) is printed and counted as **REPORTED**, not passed silently. WebView2 and work folders are removed with retries, also when a step throws. The 500 KB-paragraph check judges the plain-text mode; its latency is reported against 50 ms (p95 measured through WebDriver varied from 34 to 50 ms over the runs here; prototype P1 measured 32 ms). | Last run: all checks pass, 0 reported, 9 of 9 scroll checks judged; no leftover folders or processes. |
+| **F11** large-file bar | "…Ctrl+/ switches to the formatted view, but typing there will be slow." A switch to formatted view while the raw view is in plain-text mode (a paragraph over ~10 KB, also with `--raw`) shows "typing in the formatted view will be slow". Whether Ctrl+/ should be refused then is a question for the product owner (§10). | — |
+| **F12** a command-line path that does not exist | The document keeps the path and name and opens empty; the first save creates the file (Notepad, VS Code). The error bar is shown only for real read errors. | `a_missing_file_keeps_its_name`. |
+| Decision 4 side effect | Once the user has clicked into an editor, the new view takes the focus after every toggle, also one started from the status-bar field. Before the first click there is still no programmatic focus (spell check, prototype P4). | — |
+
+Improvements made while fixing F10, because the stricter check exposed them:
+- **Scroll anchor in formatted view:** when the left edge at the top of the viewport is a border or a title (alerts, quotes), the anchor is looked for further right; when the top is a block without text (source block, HTML, definitions), the anchor is that block plus the fraction of it scrolled out, re-applied to its height in the raw view (the block-fraction rule of §5.3).
+- **Scroll anchor in raw view:** a top line of syntax only (a fence, a delimiter row, a blank line) has no position of its own in the formatted view; the anchor is the first letter or digit at or below it.
+
+Gates after the fixes:
+
+| Gate | Result |
+|---|---|
+| Runner (suite + holdout + properties) | 409 of 409; **must 0/828, should 0/180** (unchanged); P-01 … P-14, P-17 ok; P-15, P-16 not implemented in the runner |
+| `cargo test --workspace` | all pass (new: mdedit-platform `fs` 3, `src-tauri` session 3, emit server F3 test, core F3 test) |
+| `npm test` (ui) | 22 of 22; `npm run check` 0 errors, 0 warnings |
+| Fuzz seeds 1 / 2 / 3 | 1 / 0 / 2 failures (`0393`; —; `0316`, `0470`), the same fidelity warnings as on the base |
+| `npm run tauri:build` | builds `target/release/mdedit.exe` |
+| End-to-end (`node e2e/build.mjs`, `node e2e/run.mjs`) | all checks pass, including the new reload check (`evidence/M4/e2e-log.txt`) |
+
+### 10. Question for the product owner (from F11)
+
+Should Ctrl+/ be refused (instead of warned about) when the document has a paragraph above ~10 KB? The prototype said it "should be refused for giant paragraphs"; the fix only warns, because BRIEF §5 keeps the structure-based rule waiting for the user's decision.
