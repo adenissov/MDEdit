@@ -47,7 +47,7 @@ fn suite_dirs() -> Vec<PathBuf> {
 
 /// (cases, must checks, should checks) expected for the sets that are present.
 fn expected_counts() -> (usize, usize, usize) {
-    if holdout_dir().join("cases").is_dir() { (408, 824, 179) } else { (326, 631, 155) }
+    if holdout_dir().join("cases").is_dir() { (409, 828, 180) } else { (327, 635, 156) }
 }
 
 fn load_suite() -> Vec<Case> {

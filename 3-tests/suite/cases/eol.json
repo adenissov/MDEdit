@@ -958,5 +958,65 @@
         "strength": "must"
       }
     ]
+  },
+  {
+    "id": "T-EOL-024",
+    "title": "Mixed file with an LF/lone-CR tie and no CRLF: new lines are LF",
+    "provenance": [
+      "v1.3"
+    ],
+    "requirements": [
+      "F-4"
+    ],
+    "behaviours": [
+      "B7"
+    ],
+    "rationale": "B7 tie-break (v1.3): on a tie MDEdit uses CRLF only if CRLF is among the tied endings, otherwise LF. The untouched CR lines keep CR.",
+    "input": {
+      "text": "One\n\nTwo\r\rThree"
+    },
+    "steps": [
+      {
+        "op": "insert_block",
+        "before": {
+          "containing": "Two",
+          "kind": "paragraph"
+        },
+        "block": {
+          "kind": "paragraph",
+          "text": "New."
+        }
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "bytes",
+        "text": "One\n\nNew.\n\nTwo\r\rThree",
+        "strength": "should"
+      },
+      {
+        "check": "matches",
+        "regex": "^One\n\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "New.\n",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "\r\n",
+        "strength": "must"
+      },
+      {
+        "check": "matches",
+        "regex": "Two\r\rThree$",
+        "strength": "must"
+      }
+    ]
   }
 ]

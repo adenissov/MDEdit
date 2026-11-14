@@ -391,7 +391,7 @@ What Tier B does not keep, inside the regenerated block only: entities (written 
 | Hard break | backslash vs two spaces | backslash |
 | Table style | per table: outer pipes, cell padding, aligned or not | outer pipes, one space, aligned |
 | New links | — | inline form |
-| Line ending for new lines | dominant ending; tie or new file: CRLF (a file with no line ending at all is a 0–0–0 tie, B7) | CRLF |
+| Line ending for new lines | dominant ending; tie: CRLF if among the tied, else LF (contract v1.3); new file: CRLF (a file with no line ending at all is a 0–0–0 tie, B7) | CRLF |
 
 *(v1.2 alignment, 2026-11-12; B10)* Fixed details of these aspects, whatever the profile says: a closing sequence, when the heading style has one, has as many `#` as the heading's level (`## para ##`); no space is written between a fence and its info string (```` ```py ````); a nested item's marker is indented to its parent's content column (two spaces under `- a`, four under `10. a`). Numbers in ordered lists: a new item's number follows the inferred numbering from the item before it (incrementing: that number plus one; all-ones: `1`); untouched items keep their numbers (B3, §4.8); a nested list created by Indent starts at 1. "Aligned" applies to the rows a table command writes (a new table, a new row or column, a changed alignment); cell text edits follow B4 (§4.5).
 
@@ -975,7 +975,7 @@ Rules:
 
 ### 8.2 Line endings (F-4)
 
-`EolStats` counts LF, CRLF and lone CR at load; the dominant one is the file's style (tie: CRLF). New documents use CRLF. *(v1.2 alignment, 2026-11-12; B7, B8, F-4)* A file with no line ending at all is a 0–0–0 tie, so the endings added to it are CRLF; it still ends without a final ending (B8). A new document ends with a final CRLF. Unchanged lines keep their own endings also inside edited blocks (§4.9). Behaviour during serialization is in §4.9. The status bar shows the style ("CRLF", "LF", or "Mixed (CRLF)"); clicking it offers the conversion command.
+`EolStats` counts LF, CRLF and lone CR at load; the dominant one is the file's style (tie: CRLF if among the tied endings, else LF; contract v1.3, 2026-11-13). New documents use CRLF. *(v1.2 alignment, 2026-11-12; B7, B8, F-4)* A file with no line ending at all is a 0–0–0 tie, so the endings added to it are CRLF; it still ends without a final ending (B8). A new document ends with a final CRLF. Unchanged lines keep their own endings also inside edited blocks (§4.9). Behaviour during serialization is in §4.9. The status bar shows the style ("CRLF", "LF", or "Mixed (CRLF)"); clicking it offers the conversion command.
 
 ### 8.3 Atomic save (NF-4)
 

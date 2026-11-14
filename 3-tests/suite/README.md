@@ -4,6 +4,8 @@ Merged by the judge on 2026-11-12 from the conformance set (`../conformance/`, 2
 
 > **Core contest holdout (2026-11-12).** 82 of the 408 cases (20 %, stratified by area, seed 20261112; none of the 21 cases a do-nothing save passes) were moved to `3-tests/holdout/`, which is git-ignored and used only by the contest judge (PROCESS.md §2). This folder now holds the other 326 cases (631 must, 155 should checks). The counts and coverage tables below describe all 408.
 
+> **Contract v1.3 (2026-11-13).** One case added, T-EOL-024 (the B7 tie-break between LF and lone CR). This folder now holds 327 cases (635 must, 156 should); with the holdout, 409 cases (828 must, 180 should). The tables below still describe the 408 cases of v1.2.
+
 ## Contents
 
 | Path | Content |
