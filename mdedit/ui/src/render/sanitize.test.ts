@@ -31,3 +31,16 @@ describe("HTML sanitizer (§9.3)", () => {
     }
   });
 });
+
+describe("Mermaid's SVG (review F6)", () => {
+  it("keeps the picture, drops HTML labels, images, scripts, links and handlers", async () => {
+    const g = globalThis as unknown as Record<string, unknown>;
+    g.DOMParser = (win as unknown as Record<string, unknown>).DOMParser;
+    g.XMLSerializer = (win as unknown as Record<string, unknown>).XMLSerializer;
+    const { cleanSvg } = await import("./mermaid");
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" onload="alert(1)"><defs><marker id="m"/></defs><g><rect width="10" height="10" style="fill:red"/><path marker-end="url(#m)" d="M0 0"/><text>Label</text><foreignObject><div xmlns="http://www.w3.org/1999/xhtml"><img src="http://x.example/a.png"/></div></foreignObject><image href="http://x.example/b.png"/><a xlink:href="javascript:alert(1)"><text>Link</text></a><rect fill="url(http://x.example/c.svg#p)"/><script>alert(1)</script></g></svg>';
+    const out = cleanSvg(svg);
+    for (const bad of ["onload", "foreignObject", "<img", "<image", "javascript:", "x.example", "<script"]) expect(out).not.toContain(bad);
+    for (const good of ["<rect", "url(#m)", "Label", "Link", "<marker"]) expect(out).toContain(good);
+  });
+});

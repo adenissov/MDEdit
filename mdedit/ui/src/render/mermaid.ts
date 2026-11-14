@@ -12,7 +12,18 @@ async function load(dark: boolean): Promise<Mermaid> {
   const m = await (mermaid ??= import("mermaid").then((x) => x.default));
   const want = dark ? "dark" : "default";
   if (theme !== want) {
-    m.initialize({ startOnLoad: false, securityLevel: "strict", theme: want, look: "classic", layout: "dagre", flowchart: { htmlLabels: false } });
+    m.initialize({
+      startOnLoad: false,
+      securityLevel: "strict",
+      theme: want,
+      look: "classic",
+      layout: "dagre",
+      htmlLabels: false,
+      flowchart: { htmlLabels: false },
+      // Keys a diagram's own %%{init}%% directive may not change (milestone 7 review F6: it could turn
+      // HTML labels on, and they let an <img> into the page). Mermaid's defaults first.
+      secure: ["secure", "securityLevel", "startOnLoad", "maxTextSize", "suppressErrorRendering", "maxEdges", "htmlLabels", "flowchart", "themeCSS", "dompurifyConfig"],
+    });
     theme = want;
   }
   return m;
@@ -26,7 +37,8 @@ export async function renderDiagram(src: string, dark: boolean): Promise<{ svg: 
   const m = await load(dark);
   try {
     await m.parse(src);
-    const { svg } = await m.render(`mdedit-diagram-${++seq}`, src);
+    const { svg: raw } = await m.render(`mdedit-diagram-${++seq}`, src);
+    const svg = cleanSvg(raw);
     if (cache.size > 200) cache.clear();
     cache.set(key, svg);
     return { svg };
@@ -39,3 +51,23 @@ export async function renderDiagram(src: string, dark: boolean): Promise<{ svg: 
 
 /** Insert > Diagram (CMD-20): a short flowchart to start from. */
 export const DIAGRAM_TEMPLATE = "flowchart TD\n    A[Start] --> B{Is it working?}\n    B -->|Yes| C[Done]\n    B -->|No| D[Fix it]\n    D --> B";
+
+/**
+ * The diagram's SVG without anything that could load or run (review F6, defence in depth behind
+ * Mermaid's own strict mode and the CSP): no foreignObject (HTML labels), images, scripts, links or
+ * event handlers.
+ */
+export function cleanSvg(svg: string): string {
+  const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+  const root = doc.documentElement;
+  if (root.nodeName.toLowerCase() !== "svg") return "";
+  for (const el of [...root.querySelectorAll("foreignObject, foreignobject, img, image, script, iframe, object, embed")]) el.remove();
+  for (const el of [root, ...root.querySelectorAll("*")]) {
+    for (const a of [...el.attributes]) {
+      const v = a.value.trim().toLowerCase();
+      // Links keep their text but point nowhere; only references inside the picture (`#id`) stay.
+      if (/^on/i.test(a.name) || ((a.name === "href" || a.name === "xlink:href") && !v.startsWith("#")) || /url\(\s*["']?\s*(https?:|\/\/|file:|javascript:|data:)/.test(v)) el.removeAttribute(a.name);
+    }
+  }
+  return new XMLSerializer().serializeToString(root);
+}

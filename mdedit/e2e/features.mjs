@@ -196,7 +196,13 @@ const RENDER_DOC = [
   "fn main() { let x = 1; }",
   "```",
   "",
-  "<div><p>Safe <b>html</b></p><img src=x onerror=\"window.__pwned=1\"><script>window.__pwned=2</script><a href=\"javascript:alert(1)\">bad</a></div>",
+  "```mermaid",
+  "%%{init: {\"flowchart\": {\"htmlLabels\": true}}}%%",
+  "flowchart TD",
+  "  X[\"<img src='REMOTE/m.png'> label\"] --> Y",
+  "```",
+  "",
+  "<div><p>Safe <b>html</b></p><img src=\"images/ok.png\" alt=\"htmlimg\"><img src=x onerror=\"window.__pwned=1\"><script>window.__pwned=2</script><a href=\"javascript:alert(1)\">bad</a></div>",
   "",
   "![local](images/ok.png) ![missing](images/missing.png) ![text](images/fake.png) ![remote](REMOTE/r.png)",
   "",
@@ -229,7 +235,7 @@ export async function render(work, log) {
   writeFileSync(join(dir, "images", "ok.png"), png(8, 8, [0, 160, 0]));
   writeFileSync(join(dir, "images", "fake.png"), "not an image, a text file named .png");
   const file = join(dir, "render.md");
-  writeFileSync(file, RENDER_DOC.replace("REMOTE", remote));
+  writeFileSync(file, RENDER_DOC.replace(/REMOTE/g, remote));
   const { app } = await start(work, "render", file);
   try {
     await sleep(2500);
@@ -253,12 +259,17 @@ export async function render(work, log) {
         remoteBar: !!q('[data-bar="remote"]'),
         alignRight: q(".ProseMirror td:nth-child(2)")?.style.textAlign ?? null,
         checkbox: !!q(".ProseMirror li.task-list-item input[type=checkbox]"),
+        diagramLeaks: document.querySelectorAll(".md-diagram svg foreignObject, .md-diagram svg img, .md-diagram svg image").length,
+        diagrams: document.querySelectorAll(".md-diagram svg").length,
+        htmlImg: { w: img("htmlimg")?.naturalWidth ?? 0, src: img("htmlimg")?.getAttribute("src") ?? null },
       };
     });
     check(results, "KaTeX draws the inline formula and the formula block (MD-1)", r.katexInline && r.katexBlock, JSON.stringify(r));
     check(results, "Mermaid draws the diagram (MD-2)", r.mermaid, JSON.stringify(r));
     check(results, "the code block is coloured with GitHub's pl-* classes (CM-6)", r.colours > 0, r.colours);
     check(results, "an HTML block is shown sanitized: its markup, no script, no event handler, no javascript: link (MD-4, NF-3)", r.htmlRendered === "html" && r.scripts === 0 && !r.onerror && !r.jsLink && r.pwned === null, JSON.stringify(r));
+    check(results, "review F3: an image in an HTML block loads through the image protocol", r.htmlImg.w > 0 && (r.htmlImg.src ?? "").startsWith("http://mdimg.localhost/local?src="), JSON.stringify(r.htmlImg));
+    check(results, "review F6: a diagram whose directive asks for HTML labels is drawn without them (no foreignObject, no img)", r.diagrams === 2 && r.diagramLeaks === 0, JSON.stringify(r));
     check(results, "a local image loads through the image protocol (IMG-1)", r.localLoaded && /^http:\/\/mdimg\.localhost\/local\?src=/.test(r.localSrc), JSON.stringify(r));
     check(results, "a missing image, a non-image file named .png and a file:/// path to a non-image show a placeholder with the alt text (IMG-1, §9.1)", ["missing", "text", "winini"].every((a) => r.missing.includes(a)), JSON.stringify(r.missing));
     check(results, "the remote image is blocked: placeholder, the bar, no request (IMG-6)", r.remoteBar && r.missing.includes("remote") && served === 0, `${JSON.stringify(r)} served=${served}`);
