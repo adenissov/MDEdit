@@ -115,7 +115,7 @@ function show(o: AskOptions): Promise<string> {
       }
       const k = e.key.toLowerCase();
       // In a text field a letter is typed; there the access keys need Alt.
-      const inField = (e.target as HTMLElement | null)?.matches?.("input[type=text], input:not([type]), textarea, select") ?? false;
+      const inField = (e.target as HTMLElement | null)?.matches?.("input[type=text], input[type=number], input:not([type]), textarea, select") ?? false;
       if (inField && !e.altKey) {
         if (e.key === "Enter" && (e.target as HTMLElement).tagName !== "TEXTAREA") {
           e.preventDefault();

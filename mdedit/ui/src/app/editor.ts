@@ -11,6 +11,7 @@ import type { EditorState as RawState, Extension, Text } from "@codemirror/state
 import type { EditorView as RawView } from "@codemirror/view";
 import { baseKeymap, chainCommands } from "prosemirror-commands";
 import { gapCursor } from "prosemirror-gapcursor";
+import { closeHistory } from "prosemirror-history";
 import type { Plugin } from "prosemirror-state";
 import { keymap } from "prosemirror-keymap";
 import { EditorView } from "prosemirror-view";
@@ -178,7 +179,8 @@ export class AppEditor {
     const c = this.controller;
     this.pmView = new EditorView(this.parts.pmHost, {
       state: c.pm!,
-      dispatchTransaction: (tr) => c.dispatchPm(tr),
+      // A paste or a cut is an undo entry of its own (not grouped with the typing before it).
+      dispatchTransaction: (tr) => c.dispatchPm(tr.getMeta("paste") || tr.getMeta("uiEvent") === "cut" || tr.getMeta("uiEvent") === "drop" ? closeHistory(tr) : tr),
       attributes: { class: "markdown-body", spellcheck: "true", "aria-label": plain("view.formattedLabel") },
       editable: () => !this.busy,
       nodeViews: nodeViews(this.viewsHost),

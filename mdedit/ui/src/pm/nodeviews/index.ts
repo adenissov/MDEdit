@@ -404,6 +404,7 @@ class CodeBlockView implements NodeView {
   dom: HTMLElement;
   contentDOM: HTMLElement;
   private input: HTMLInputElement;
+  private head: HTMLElement;
 
   constructor(
     private node: PMNode,
@@ -411,7 +412,7 @@ class CodeBlockView implements NodeView {
     private readonly host: ViewsHost,
   ) {
     this.dom = el("div", "md-code-block");
-    const head = el("div", "md-code-head");
+    const head = (this.head = el("div", "md-code-head"));
     head.contentEditable = "false";
     this.input = el("input", "md-code-lang");
     this.input.setAttribute("list", languageList());
@@ -453,7 +454,9 @@ class CodeBlockView implements NodeView {
   }
 
   ignoreMutation(m: { target: Node; type: string }): boolean {
-    return !this.contentDOM.contains(m.target) && m.type !== "selection";
+    // Only the language picker is the view's own; everything else (also text the browser puts next to
+    // the code element of an empty block) is ProseMirror's to read.
+    return m.type !== "selection" && this.head.contains(m.target);
   }
 }
 

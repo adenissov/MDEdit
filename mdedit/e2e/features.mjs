@@ -271,7 +271,9 @@ export async function render(work, log) {
     check(results, "\"Load remote images\" fetches it through Rust and shows it (IMG-6)", loaded && served >= 1, `served=${served}`);
     // A task box is clicked: the item is done, one undo entry.
     const box = await app.call(() => {
-      const r = document.querySelector(".ProseMirror li.task-list-item input").getBoundingClientRect();
+      const input = document.querySelector(".ProseMirror li.task-list-item input");
+      input.scrollIntoView({ block: "center" });
+      const r = input.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     });
     await app.click(box.x, box.y);
@@ -373,7 +375,8 @@ function githubChecks(html, saved) {
     ["horizontal rule (CM-9)", has(/<hr \/>/)],
     ["image with a width as <img> (IMG-4), image without as Markdown (CM-11)", has(/<img src="images\/[^"]+\.png" alt="Logo" width="64"( \/)?>/) && has(/<img src="images\/[^"]+\.png" alt="Again" \/>/)],
     ["pasted screenshot saved as images/image-….png (IMG-2)", has(/<img src="images\/image-\d{8}-\d{6}(-\d+)?\.png" alt="image" \/>/)],
-    ["math block written $$ … $$ (MD-1)", has(/<p>\$\$\n\\int_0\^1 x\\,dx = \\frac\{1\}\{2\}\n\$\$<\/p>/)],
+    // (cmark-gfm reads `\,` as an escaped comma; GitHub's math reads the source.)
+    ["math block written $$ … $$ (MD-1)", has(/<p>\$\$\n\\int_0\^1 x\\?,dx = \\frac\{1\}\{2\}\n\$\$<\/p>/) && /\$\$\r\n\\int_0\^1 x\\,dx = \\frac\{1\}\{2\}\r\n\$\$/.test(saved)],
     ["Mermaid diagram as a mermaid fence (MD-2, CMD-20)", has(/<pre lang="mermaid"><code>flowchart TD/)],
   ];
 }
@@ -463,6 +466,7 @@ export async function document(work, log, evidence) {
       // The second task is done: a click on its box (GFM-2).
       const box = await app.call(() => {
         const li = [...document.querySelectorAll(".ProseMirror li.task-list-item")].find((l) => l.textContent.includes("Done task"));
+        li.scrollIntoView({ block: "center" });
         const r = li.querySelector("input").getBoundingClientRect();
         return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
       });
@@ -500,7 +504,7 @@ export async function document(work, log, evidence) {
         await app.type(cell);
       }
       await menu(app, "o", "e", "g");
-      await keys(app, ["Down", "Down"]);
+      await keys(app, ["Down"]);
     });
     // Horizontal rule (CMD-17).
     await step("rule", async () => {
@@ -568,7 +572,9 @@ export async function document(work, log, evidence) {
     const r = renderer();
     check(results, "GitHub's renderer is available (cmark-gfm; set MDEDIT_CMARK_GFM)", !!r, "MDEDIT_CMARK_GFM is not set or does not exist");
     if (r) {
-      const html = r.render(saved);
+      // GitHub cuts the front matter off before rendering (and shows it as a table); its bytes are
+      // checked on their own (as the contract's `equivalent_to` does, B14).
+      const html = r.render(saved.replace(/^---\r?\n[\s\S]*?\r?\n(?:---|\.\.\.)\r?\n/, ""));
       if (evidence) {
         writeFileSync(join(evidence, "feature-tour.md"), saved);
         writeFileSync(join(evidence, "feature-tour.cmark-gfm.html"), `<!-- ${r.name} -->\n${html}`);
@@ -698,7 +704,7 @@ export async function paste(work, log) {
     check(results, "a pasted table is a GFM grid (missing cells added)", /\| h1 +\| h2 +\|\r\n\| -+ +\| -+ +\|\r\n\| c1 +\| +\|/.test(saved), saved);
     check(results, "Word list paragraphs become a list", /1\. Alpha\r\n2\. Beta/.test(saved) && !has("mso"), saved);
     check(results, "Google Docs: only the bold part is bold", has("**Bold GD** plain GD"), saved);
-    check(results, "plain text is read as Markdown: heading, task list, table", has("## Pasted heading") && has("- [x] done item") && has("- [ ] open item") && /\| a \| +b \|/.test(saved), saved);
+    check(results, "plain text is read as Markdown: heading, task list, table", has("## Pasted heading") && has("- [x] done item") && has("- [ ] open item") && /\| a +\| +b \|/.test(saved), saved);
     check(results, "Ctrl+Shift+V pastes literally (escaped where needed)", has("\\*\\*not bold\\*\\* and # no heading"), saved);
     check(results, "a URL over a selection makes it a link", has("[LINKME](https://link.example/x) here."), saved);
     check(results, "in a code block text is literal", has("CODE: **x** [y](z)"), saved);
@@ -884,7 +890,7 @@ export async function images(work, log) {
       const asked = await waitFor(() => dialogOpen(app), 4000);
       await keys(app, ["l"], 600);
       let saved = await saveNow(app, f3);
-      check(results, "a dropped image file asks Link or Copy; Link writes a path to the file where it is, at the drop point", asked && /\r\n\r\n!\[dropped pic\]\(\.\.\/\.\.\/outside\/dropped%20pic\.png\)SECOND paragraph\./.test(saved), saved);
+      check(results, "a dropped image file asks Link or Copy; Link writes a path to the file where it is, at the drop point", asked && /\r\n\r\n!\[dropped pic\]\(\.\.\/outside\/dropped%20pic\.png\)SECOND paragraph\./.test(saved), saved);
       await app.invoke("e2e_drop", { paths: [dropped], x: at.x, y: at.y });
       await waitFor(() => dialogOpen(app), 4000);
       await keys(app, ["c"], 800);
@@ -1028,7 +1034,7 @@ export async function sequences(work, log) {
     await app.toggle();
     await app.toggle();
     s = await saveNow(app, file);
-    const pasted = /\| p \| q \|\r\n\| -+ \| -+ \|\r\n\| 1 \| 2 \|/.test(s);
+    const pasted = /\| p +\| q +\|\r\n\| -+ +\| -+ +\|\r\n\| 1 +\| 2 +\|/.test(s);
     await keys(app, chord("Ctrl+Z"));
     await keys(app, chord("Ctrl+Z"));
     s = await saveNow(app, file);

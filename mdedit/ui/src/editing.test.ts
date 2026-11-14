@@ -125,6 +125,11 @@ describe("typing rules (§6.5)", () => {
     expect(type(stateAt(docOf(p()), 1), "costs $5 and $6").doc.firstChild!.textContent).toBe("costs $5 and $6");
     const link = type(stateAt(docOf(p()), 1), "[site](https://x.example)").doc.firstChild!.child(0);
     expect([link.text, link.marks[0].attrs.href]).toEqual(["site", "https://x.example"]);
+    const auto = type(stateAt(docOf(p()), 1), "see www.example.org, and https://x.example/a ok").doc.firstChild!;
+    const links = [] as string[];
+    auto.forEach((n) => n.marks.forEach((m) => m.type === marks.link && links.push(`${n.text}|${m.attrs.href}|${m.attrs.form}`)));
+    expect(links).toEqual(["www.example.org|http://www.example.org|bare", "https://x.example/a|https://x.example/a|bare"]);
+    expect(auto.textContent).toBe("see www.example.org, and https://x.example/a ok");
     const code = docOf(nodes.code_block.create(null, schema.text("x")));
     expect(type(stateAt(code, 2), " **no**").doc.firstChild!.textContent).toBe("x **no**");
   });

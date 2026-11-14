@@ -80,6 +80,20 @@ function inlineRules(): InputRule[] {
       const from = start + match[0].indexOf(match[1]);
       return state.tr.replaceWith(from, end, nodes.math_inline.create({ tex: match[2] }));
     }),
+    // A typed web address (`www.…`, `http://…`, `https://…`) followed by a space or a punctuation
+    // mark: an extended autolink (GFM-4), kept bare. Without the mark the serializer would have to
+    // break it with a backslash (B13), which is not what the user typed.
+    new InputRule(/(?:^|\s)((?:https?:\/\/|www\.)[^\s<]*[^\s<.,:;"')\]!?*_~])[.,;:!?)"']*(\s)$/, (state, match, start, end) => {
+      if (inCode(state, start)) return null;
+      const url = match[1];
+      const from = start + match[0].indexOf(url);
+      const to = from + url.length;
+      if (state.doc.rangeHasMark(from, to, marks.link) || !/\.[a-z0-9-]{2,}/i.test(url)) return null;
+      const href = url.startsWith("www.") ? `http://${url}` : url;
+      const tr = state.tr.addMark(from, to, marks.link.create({ href, title: null, form: "bare", label: null }));
+      tr.insertText(match[2], end, end);
+      return tr.removeStoredMark(marks.link);
+    }),
     // `[text](url)`: an inline link.
     new InputRule(/\[([^\]\n]+)\]\(([^()\s]+)\)$/, (state, match, start, end) => {
       if (inCode(state, start)) return null;

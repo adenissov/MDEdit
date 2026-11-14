@@ -308,6 +308,7 @@ export class Shell implements ShellApi {
       return;
     }
     this.runPm(cmd.insertBlockHere(cmd.emptyTable(r.rows, r.cols)));
+    this.editor.focusActive(true);
   }
 
   /** Insert > Code Block (CMD-16): the language picker, then an empty block with the caret in it. */
@@ -319,6 +320,7 @@ export class Shell implements ShellApi {
       return;
     }
     this.runPm(cmd.insertBlockHere(cmd.buildBlock({ kind: "code", language, code: "" })));
+    this.editor.focusActive(true);
   }
 
   /**
@@ -384,6 +386,7 @@ export class Shell implements ShellApi {
     const src = r.token ? await this.importImage(r.token, r.copy ? "copy" : "link") : r.src;
     if (src === null) return;
     this.runPm(cmd.insertInline({ kind: "image", src, alt: r.alt, title: r.title, width: r.width }));
+    this.editor.focusActive(true);
   }
 
   /** Image Properties (IMG-5): the image under the pointer, or at the caret. */
@@ -397,6 +400,7 @@ export class Shell implements ShellApi {
     const src = r.token ? await this.importImage(r.token, r.copy ? "copy" : "link") : r.src;
     if (src === null) return;
     this.runPm(cmd.setImage(at, { src, alt: r.alt, title: r.title, width: r.width }));
+    this.editor.focusActive(true);
   }
 
   /** Image files dropped on the window (§9.2): link or copy, then inserted where they were dropped. */
@@ -794,7 +798,10 @@ export class Shell implements ShellApi {
   // ---- settings, theme, zoom (§11.5, §11.6) ----------------------------------------------
 
   applySettings(s: UiSettings): void {
+    // "Always load remote images" turned on: the images blocked so far are drawn again (IMG-6).
+    const remoteNow = s.alwaysLoadRemote && this.settings && !this.settings.alwaysLoadRemote && !this.remoteAllowed;
     this.settings = s;
+    if (remoteNow) this.editor.redrawImages();
     this.applyTheme();
     const z = s.zoom;
     document.documentElement.style.setProperty("--chrome-zoom", String(1 / z));
