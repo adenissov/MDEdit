@@ -367,18 +367,22 @@ export async function reloads(app, fileName, log) {
   }
   await sleep(800);
   const kept = await app.eval("window.__marker === 'before' && window.mdedit.controller.dirty && window.mdedit.pmView.state.doc.textContent.includes('zz')");
-  // Any other reload (a renderer restart, a script): the window comes back with the saved document.
+  // Any other reload (a renderer restart, a script): the window comes back with the file and, once a
+  // recovery checkpoint was taken (3 s after the last change), with the unsaved edits applied again
+  // (milestone 5, §8.5; in milestone 4 a reload gave the file only).
+  await sleep(3500);
   await app.eval("(setTimeout(() => location.reload(), 50), true)");
   await sleep(1500);
   let back = false;
   for (let i = 0; i < 100 && !back; i++) {
-    back = await app.eval("!!window.mdedit && !window.__marker").catch(() => false);
+    back = await app.eval("!!window.mdedit && !window.__marker && !window.mdedit.busy").catch(() => false);
     if (!back) await sleep(100);
   }
-  const state = back ? await app.eval("({ bar: document.querySelector('.bar').hidden ? '' : document.querySelector('.bar').textContent, blocks: window.mdedit.pmView.state.doc.childCount, dirty: window.mdedit.controller.dirty })") : null;
+  await sleep(300);
+  const state = back ? await app.eval("({ restored: !!document.querySelector('[data-bar=\"restored\"]'), blocks: window.mdedit.pmView.state.doc.childCount, dirty: window.mdedit.controller.dirty, edit: window.mdedit.pmView.state.doc.textContent.includes('zz') })") : null;
   const title = back ? await app.title() : "";
   const r = { osKeys: sent, keptAfterKeys: kept, reloaded: back, state, title };
-  r.ok = sent === "sent" && kept && back && state.bar === "" && state.blocks > 1 && !state.dirty && !title.startsWith("*");
-  log?.(`  OS keys ${sent}; edits kept after F5/Ctrl+R/Ctrl+Shift+R: ${kept}; after a reload: ${back ? `${state.blocks} blocks, title "${title}"` : "no editor"}: ${r.ok ? "ok" : "FAIL"}`);
+  r.ok = sent === "sent" && kept && back && state.blocks > 1 && state.dirty && state.edit && state.restored && title.startsWith("*");
+  log?.(`  OS keys ${sent}; edits kept after F5/Ctrl+R/Ctrl+Shift+R: ${kept}; after a reload: ${back ? `${state.blocks} blocks, edit back: ${state.edit}, title "${title}"` : "no editor"}: ${r.ok ? "ok" : "FAIL"}`);
   return r;
 }

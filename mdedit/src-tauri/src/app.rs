@@ -126,7 +126,8 @@ fn on_window_event(window: &Window, event: &WindowEvent) {
         WindowEvent::Destroyed => {
             let app = window.app_handle();
             if let Some(slot) = app.state::<Sessions>().remove(window.label()) {
-                drop(slot.take());
+                // Off the main thread: a command may still hold the session.
+                std::thread::spawn(move || drop(slot.take()));
             }
         }
         _ => {}

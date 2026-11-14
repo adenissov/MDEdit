@@ -1,13 +1,13 @@
 // Runs the end-to-end flows of milestone 5 (files) on the real application: flows 1, 6 and 7 of
 // ARCHITECTURE §13.5, the close prompt, the UTF-16 CRLF round trip, encodings, windows.
-//   node e2e/run5.mjs [--evidence <dir>] [--only close,flow1,meta,flow6,flow7,utf16,enc,windows]
+//   node e2e/run5.mjs [--evidence <dir>] [--only close,flow1,meta,flow6,flow7,utf16,enc,windows,large]
 // Exit code 0 when every check passes.
 
 import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ROOT, removeDir } from "./app.mjs";
-import { closePrompt, encodings, flow1, flow6, flow7, metadata, utf16, windows } from "./files.mjs";
+import { closePrompt, encodings, flow1, flow6, flow7, large, metadata, utf16, windows } from "./files.mjs";
 
 const argv = process.argv.slice(2);
 const evidence = argv.includes("--evidence") ? argv[argv.indexOf("--evidence") + 1] : null;
@@ -25,10 +25,11 @@ const sections = [
   ["flow1", `flow 1: open, save, bytes unchanged (${c6.length} C6 files, ${c5.length} C5 files)`, (w) => flow1(w, [...c6, ...c5], log)],
   ["meta", "save keeps attributes, streams, creation time (review F5)", (w) => metadata(w, log)],
   ["flow6", "flow 6: external change, reload, conflict", (w) => flow6(w, log)],
-  ["flow7", "flow 7: crash recovery (process kill, render-process kill)", (w) => flow7(w, log)],
+  ["flow7", "flow 7: crash recovery (process kill, render-process kill)", (w) => flow7(w, log, evidence)],
   ["utf16", "UTF-16 with CRLF round trips", (w) => utf16(w, log)],
   ["enc", "Save As with an encoding, unmappable characters, Reopen with encoding", (w) => encodings(w, log)],
   ["windows", "several windows, single instance, command line, recent files", (w) => windows(w, log)],
+  ["large", "the large-file path: above 2 MiB opens in raw view (B19)", (w) => large(w, log)],
 ];
 
 const all = {};

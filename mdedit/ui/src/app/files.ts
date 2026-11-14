@@ -59,6 +59,11 @@ class Checkpointer {
     if (this.pending) void this.fire();
   }
 
+  /** The session already has a copy (a restored document): a return to the file's content drops it. */
+  adopt(): void {
+    this.hasCopy = true;
+  }
+
   /** After a save (Rust deleted the copy). */
   saved(): void {
     this.stop();
@@ -372,7 +377,8 @@ export class FileOps {
     if (!r) return;
     await this.editor.exclusive(() => this.editor.controller.applyIncoming(r.text, r.dominant, r.exceptions, { clean: false }));
     this.bars.show("restored", info.restoredConflict && this.file.path ? t("bar.restoredConflict", { name: this.name }) : t("bar.restored"), [], info.restoredConflict ? "warning" : "info");
-    // The copy is the state now: write it again as this session's checkpoint.
+    // The session holds that copy; it is written again as this session's checkpoint.
+    this.checkpoints.adopt();
     this.checkpoints.changed(this.editor.controller.dirty);
   }
 

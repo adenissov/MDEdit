@@ -15,7 +15,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdir
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { App, EXE, ROOT, removeDir, sleep } from "./app.mjs";
-import { pageFindInFormatted } from "./flows.mjs";
+import { pageFindInFormatted, pageFindInRaw } from "./flows.mjs";
 
 const corpus = (p) => join(ROOT, "corpus", p);
 const HERE = join(ROOT, "e2e");
@@ -375,16 +375,23 @@ function recoveryCopies(env) {
   return readdirSync(root).map((id) => ({ id, content: existsSync(join(root, id, "content.md")) ? readFileSync(join(root, id, "content.md"), "utf8") : null }));
 }
 
-function rendererPids(dataDir) {
+/**
+ * The render processes of the e2e application's WebView2: children with `--type=renderer` of the
+ * WebView2 browser process whose parent is the application. (Edge WebDriver gives the browser its own
+ * user-data folder, so the process tree, not the folder, tells them from other programs' WebView2.)
+ */
+function rendererPids() {
+  const apps = appPids();
+  if (apps.length === 0) return [];
   const out = execFileSync(
     "powershell",
-    ["-NoProfile", "-Command", `Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -like '*--type=renderer*' -and $_.CommandLine -like '*${dataDir.replace(/'/g, "''")}*' } | ForEach-Object { $_.ProcessId }`],
+    ["-NoProfile", "-Command", `$all = Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'"; $b = $all | Where-Object { @(${apps.join(",")}) -contains $_.ParentProcessId } | ForEach-Object { $_.ProcessId }; $all | Where-Object { $b -contains $_.ParentProcessId -and $_.CommandLine -like '*--type=renderer*' -and $_.CommandLine -notlike '*--extension-process*' } | ForEach-Object { $_.ProcessId }`],
     { encoding: "utf8" },
   );
   return out.split(/\s+/).filter(Boolean).map(Number);
 }
 
-export async function flow7(work, log) {
+export async function flow7(work, log, shots = null) {
   const results = [];
   const file = join(work, "flow7.md");
   copyFileSync(corpus("c5/docs/sharkdp--fd--readme.md"), file);
@@ -440,27 +447,25 @@ export async function flow7(work, log) {
     await app.ready();
     await typeAtWord(app, "simple", 0, " RENDERER");
     await sleep(4500);
-    const pids = rendererPids(env.MDEDIT_WEBVIEW_DATA);
+    await app.eval("window.__beforeCrash = true");
+    const pids = rendererPids();
     check(results, "the window's render process found", pids.length >= 1, JSON.stringify(pids));
     for (const pid of pids) {
       try {
         execFileSync("taskkill", ["/PID", String(pid), "/F"], { stdio: "ignore" });
       } catch {}
     }
-    await sleep(2500);
-    let back = null;
-    for (let i = 0; i < 40 && !back; i++) {
-      try {
-        for (const h of await app.browser.getWindowHandles()) {
-          await app.browser.switchToWindow(h);
-          if (await app.eval("!!window.mdedit && !window.mdedit.busy").catch(() => false)) back = await docText(app);
-        }
-      } catch {}
-      if (!back) await sleep(250);
-    }
-    check(results, "after a render-process crash the page reloads with the checkpoint", back?.includes("RENDERER"), back ? "reloaded" : "no page");
-    check(results, "still unsaved after the reload", (await app.title().catch(() => "")).startsWith("*"));
+    await sleep(4000);
+    // WebDriver keeps answering "tab crashed" for this page once its renderer died, so the reloaded
+    // page is checked from outside: the window title (Rust sets it from the page's dirty flag), a
+    // picture of the window, and a save by a real Ctrl+S (sent only while the window is in front).
+    const title = execFileSync("powershell", ["-NoProfile", "-Command", `(Get-Process -Id ${appPids()[0]}).MainWindowTitle`], { encoding: "utf8" }).trim();
+    check(results, "after a render-process crash the reloaded page has the unsaved edit back", title === "*flow7.md - MDEdit", title);
+    if (shots) execFileSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(HERE, "os-shot.ps1"), "-Title", "flow7.md", "-Out", join(shots, "flow7-after-renderer-crash.png")], { stdio: "ignore" });
     check(results, "the file was never written", Buffer.compare(readFileSync(file), original) === 0);
+    const sent = execFileSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(HERE, "os-keys.ps1"), "-Title", "flow7.md", "-Keys", "^s"], { encoding: "utf8" }).trim();
+    const saved = await waitFor(async () => (readFileSync(file, "utf8").includes("RENDERER") ? true : null), 5000);
+    check(results, "Ctrl+S in the reloaded page saves the recovered edit", sent === "sent" && saved, sent);
   } finally {
     await app.close();
     killApp();
@@ -667,6 +672,40 @@ export async function windows(work, log) {
     // Exit closes every window; the process ends.
     await app.invoke("app_exit");
     check(results, "Exit closes all clean windows", await waitNoApp());
+  } finally {
+    await app.close();
+    killApp();
+  }
+  for (const r of results) log(`  ${r.ok ? "ok  " : "FAIL"} ${r.name}${r.ok || !r.detail ? "" : `: ${r.detail}`}`);
+  return results;
+}
+
+// ---- the large-file path (F-10, B19) ----------------------------------------------------------------
+
+export async function large(work, log) {
+  const results = [];
+  const file = join(work, "large.md");
+  const prose = readFileSync(corpus("c7/prose-2m.md"));
+  // Just over 2 MiB (2,097,152 bytes): opens in raw view.
+  writeFileSync(file, Buffer.concat([prose, prose.subarray(0, 2097152 + 1000 - prose.length)]));
+  const original = readFileSync(file);
+  const app = await App.launch(file, { env: freshEnv(work, "large") });
+  try {
+    await app.ready();
+    check(results, `${original.length} bytes: opens in raw view with the large-file bar`, (await app.eval("window.mdedit.controller.active")) === "cm" && !!(await barText(app, "large")) && (await app.eval("document.querySelector('.status .mode').textContent")).startsWith("Raw"));
+    const at = await app.call(pageFindInRaw, { word: "the", n: 3 });
+    await app.click(at.x, at.y);
+    await app.type("LARGEEDIT");
+    await save(app);
+    const saved = readFileSync(file);
+    check(results, "an edit in raw view saves only that change", saved.length === original.length + 9 && saved.toString("latin1").replace("LARGEEDIT", "") === original.toString("latin1") && !(await app.title()).startsWith("*"));
+    const t0 = Date.now();
+    await app.key("/", { ctrl: true });
+    await sleep(100);
+    for (let i = 0; i < 600 && (await app.eval("window.mdedit.busy")); i++) await sleep(50);
+    const ms = Date.now() - t0;
+    const pm = await app.eval("window.mdedit.controller.active === 'pm' && window.mdedit.pmView.state.doc.textContent.includes('LARGEEDIT')");
+    check(results, `Ctrl+/ switches to the formatted view (${ms} ms)`, pm);
   } finally {
     await app.close();
     killApp();

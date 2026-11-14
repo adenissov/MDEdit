@@ -5,7 +5,8 @@
 pub mod dialogs;
 
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    ICoreWebView2Controller, ICoreWebView2Settings3, COREWEBVIEW2_PROCESS_FAILED_KIND, COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED,
+    ICoreWebView2Controller, ICoreWebView2Settings3, COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC, COREWEBVIEW2_PROCESS_FAILED_KIND,
+    COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED,
 };
 use webview2_com::ProcessFailedEventHandler;
 use windows_core::Interface;
@@ -23,10 +24,13 @@ pub fn disable_browser_accelerator_keys(controller: &ICoreWebView2Controller) ->
 
 /// When the page's render process dies (`ProcessFailed` with `RENDER_PROCESS_EXITED`), the page is
 /// reloaded (§8.5: the host "must handle recovery", for example by `Reload`); the application then
-/// serves the last recovery checkpoint to the new page. `on_exit` is told first.
+/// serves the last recovery checkpoint to the new page. `on_exit` is told first. The webview takes
+/// the keyboard focus back (the page's own focus rules still apply inside it), so typing and Ctrl+S
+/// reach the reloaded page without a click.
 pub fn reload_when_render_process_exits(controller: &ICoreWebView2Controller, on_exit: Box<dyn Fn() + Send>) -> Result<(), String> {
     unsafe {
         let webview = controller.CoreWebView2().map_err(|e| e.to_string())?;
+        let ctl = controller.clone();
         let handler = ProcessFailedEventHandler::create(Box::new(move |sender, args| {
             let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
             if let Some(args) = args {
@@ -37,6 +41,7 @@ pub fn reload_when_render_process_exits(controller: &ICoreWebView2Controller, on
                 if let Some(webview) = sender {
                     webview.Reload()?;
                 }
+                let _ = ctl.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
             }
             Ok(())
         }));
