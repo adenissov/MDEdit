@@ -742,6 +742,15 @@ impl<'a> Walker<'a> {
         }
         let in_place = last.and_then(|p| p.entry).is_some_and(|i| g.entries[i].is_last && g.entries[i].parent == Some(0));
         let first_eol = eol_len_at(tail, 0);
+        // The parser counts the line ending of some last blocks (an empty footnote definition) as
+        // part of their body. When such a block is written again, its ending is written again too:
+        // the file had a final line ending and keeps one (B8; milestone 7 review F13).
+        let body_end = g.tail.start;
+        let had_eol = body_end > 0 && matches!(g.text.as_bytes()[body_end - 1], b'\n' | b'\r');
+        if in_place && written && tail.is_empty() && had_eol && !self.out.s.ends_with('\n') && !self.out.s.ends_with('\r') {
+            self.out.generated("\n");
+            return;
+        }
         if in_place || !written || first_eol == 0 {
             // An existing file without a final line ending stays without one.
             self.out.verbatim(tail);

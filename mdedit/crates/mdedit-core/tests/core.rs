@@ -366,3 +366,23 @@ fn f1_a_lossy_document_is_asked_about_before_any_save_over_its_file() {
     assert!(matches!(s.prepare_save(&unedited(), &confirmed), SaveOutcome::Ready(_)));
 }
 
+
+/// Milestone 7 review F13: text typed into an empty footnote definition at the end of a file with a
+/// final line ending keeps that line ending (B8).
+#[test]
+fn text_in_an_empty_last_footnote_keeps_the_final_line_ending() {
+    for (input, want) in [
+        ("Hello[^1]\r\n\r\n[^1]: \r\n", "Hello[^1]\r\n\r\n[^1]: A note.\r\n"),
+        ("Hello[^1]\n\n[^1]:\n", "Hello[^1]\n\n[^1]: A note.\n"),
+        ("Hello[^1]\r\n\r\n[^1]: ", "Hello[^1]\r\n\r\n[^1]: A note."),
+    ] {
+        let mut d = open(input);
+        let out = d.after(|doc| {
+            let def = doc.content.last_mut().unwrap();
+            let p = def.content.first_mut().unwrap();
+            p.content = vec![DocNode { ty: "text".into(), text: Some("A note.".into()), ..Default::default() }];
+        });
+        // (After "[^1]:" without a space the text may follow directly; the line ending is what counts.)
+        assert_eq!(out.replace("]:A", "]: A"), want, "{input:?}");
+    }
+}
