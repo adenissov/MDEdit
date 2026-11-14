@@ -8,6 +8,7 @@ import { DocController } from "../../ui/src/controller/index.ts";
 import * as C from "../../ui/src/commands.ts";
 import { schema } from "../../ui/src/pm/schema.ts";
 import { CliCore } from "../../ui/src/ipc-cli.ts";
+import { command } from "../../ui/src/cm/raw.ts";
 
 const M = path.resolve(".");
 
@@ -42,7 +43,9 @@ for (let r = 0; r < runs; r++) {
       const items = blocks.filter((b) => b.node.type.name === "list_item");
       const tops: number[] = [];
       st.doc.forEach((_n: any, off: number) => tops.push(off));
-      const op = rnd(12);
+      const tables = blocks.filter((b) => b.node.type.name === "table");
+      const sources = blocks.filter((b) => ["code_block", "html_block", "math_block", "link_defs"].includes(b.node.type.name));
+      const op = rnd(17);
       let tr = null;
       if (op === 0 && texts.length) {
         const t = texts[rnd(texts.length)];
@@ -75,6 +78,27 @@ for (let r = 0; r < runs; r++) {
         const b = tbs[rnd(tbs.length)];
         if (b.node.type.name !== "table_cell") tr = C.setBlock(st, b.pos, ["paragraph", "heading2", "heading4", "code"][rnd(4)]);
       }
+      if (op === 12 && tables.length) {
+        const t = tables[rnd(tables.length)];
+        const f = [C.tableInsertRow, C.tableDeleteRow, C.tableInsertColumn, C.tableDeleteColumn, C.tableSetAlign][rnd(5)];
+        tr = f(st, t.pos, 1 + rnd(2), ["left", "center", "none"][rnd(3)] as never);
+      } else if (op === 13 && sources.length) {
+        const b = sources[rnd(sources.length)];
+        tr = C.sourceReplace(st, b.pos, null, ["x\n```\ny", "", "a\n\nb", "    z", "[q]: /q"][rnd(5)]);
+      } else if (op === 14 && texts.length) {
+        const t = texts[rnd(texts.length)];
+        tr = C.setLink(st, t.pos, t.pos + 2, ["/u", "https://x.y/(a)", "a b"][rnd(3)], rnd(2) ? "T" : null);
+      } else if (op === 15 && texts.length) {
+        const t = texts[rnd(texts.length)];
+        tr = C.insertInline(st, t.pos + 1, [{ kind: "footnote", text: "n" }, { kind: "math", tex: "x_1" }, { kind: "image", src: "a b.png", alt: "A]", width: rnd(2) ? 10 : null }, { kind: "link", text: "L", href: "/l" }][rnd(4)]);
+      } else if (op === 16) {
+        // a visit to the raw view with an edit
+        await ctl.toggle();
+        const at = rnd(ctl.cm.doc.length + 1);
+        ctl.applyCM(command({ changes: { from: at, insert: ["\n", "*", "x", "\n\n- y\n"][rnd(4)] } }));
+        await ctl.toggle();
+        log.push("raw");
+      }
       if (tr) {
         log.push(`op${op}`);
         ctl.applyPM(tr);
@@ -88,7 +112,7 @@ for (let r = 0; r < runs; r++) {
     }
   } catch (e) {
     bad++;
-    console.log(`ERROR ${path.basename(src)} ${log.join(",")}: ${(e as Error).message}`);
+    console.log(`ERROR ${path.basename(src)} ${log.join(",")}: ${(e as Error).stack}`);
   }
 }
 console.log(`${bad} of ${runs} failed`);

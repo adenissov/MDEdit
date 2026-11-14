@@ -62,7 +62,23 @@ fn current_defs(doc: &Node) -> (Defs, String) {
     (defs, md.trim_end().to_string())
 }
 
+/// An empty paragraph has no Markdown form (it reads as nothing), so it is left out,
+/// unless it is all its parent holds (an empty document or item).
+fn drop_empty(arena: &Arena, n: &Node) -> Node {
+    let mut c = n.clone();
+    let empty = |k: &Node| match k.keep_sid() {
+        Some(sid) => arena.entry(sid).is_some_and(|(g, i)| g.node(i).ty == "paragraph" && g.node(i).content.is_empty()),
+        None => k.ty == "paragraph" && k.content.is_empty(),
+    };
+    if !c.is_inline() && c.content.len() > 1 && c.content.iter().any(|k| !empty(k)) {
+        c.content.retain(|k| !empty(k));
+    }
+    c.content = c.content.iter().map(|k| if k.is_inline() || k.keep_sid().is_some() { k.clone() } else { drop_empty(arena, k) }).collect();
+    c
+}
+
 pub fn emit(arena: &Arena, delta: &Node, opts: &EmitOptions) -> Emitted {
+    let delta = &drop_empty(arena, delta);
     let root_gen: Option<&Generation> = delta.keep_sid().or(delta.sid()).and_then(|s| arena.entry(s)).filter(|(_, i)| *i == 0).map(|(g, _)| g.as_ref());
     if let (Some(g), Some(_)) = (root_gen, delta.keep_sid()) {
         let text = g.text.to_string();

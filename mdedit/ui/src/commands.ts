@@ -80,8 +80,11 @@ function syncAutolink(tr: Transaction, pos: number) {
   if (href !== hit.attrs.href) tr.removeMark(a, b, M.link).addMark(a, b, M.link.create({ ...hit.attrs, href }));
 }
 
+/** Enter splits the block; a table cell holds one line, so there it does nothing. */
 export const enter = (state: EditorState, pos: number) =>
-  once(state, at(state, pos), chainCommands(splitListItem(N.list_item), newlineInCode, createParagraphNear, liftEmptyBlock, splitBlock));
+  state.doc.resolve(pos).parent.type === N.table_cell
+    ? null
+    : once(state, at(state, pos), chainCommands(splitListItem(N.list_item), newlineInCode, createParagraphNear, liftEmptyBlock, splitBlock));
 
 /** A hard line break; spaces before it would be left at the end of the line. */
 export function shiftEnter(state: EditorState, pos: number): Transaction {
@@ -371,6 +374,8 @@ export function sourceReplace(state: EditorState, pos: number, find: string | nu
     text = old.slice(0, i) + by + old.slice(i + find.length);
   }
   if (node.type === N.code_block) return closeHistory(state.tr.replaceWith(pos + 1, pos + node.nodeSize - 1, text ? schema.text(text) : Fragment.empty));
+  // definitions or HTML whose source is all gone leave no block behind
+  if (!text.trim() && (node.type === N.link_defs || node.type === N.html_block || node.type === N.raw_block)) return deleteBlock(state, pos);
   return setAttrs(state, pos, { [node.type === N.math_block ? "tex" : "src"]: text });
 }
 

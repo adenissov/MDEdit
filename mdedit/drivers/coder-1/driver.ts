@@ -463,4 +463,4 @@ readline.createInterface({ input: process.stdin }).on("line", (line) => {
     const reply = await handle(m);
     if (reply) process.stdout.write(JSON.stringify(reply) + "\n");
   });
-});
+}).on("close", () => queue.then(() => process.exit(0)));

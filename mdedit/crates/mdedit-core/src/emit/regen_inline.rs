@@ -20,6 +20,11 @@ struct Open {
     raw: bool,
 }
 
+/// Marks that write the same syntax: hint attributes aside, except a link's target.
+fn same_mark(a: &Mark, b: &Mark) -> bool {
+    a.ty == b.ty && (a.ty != "link" || (a.str_attr("href") == b.str_attr("href") && a.opt_str("title") == b.opt_str("title")))
+}
+
 fn emphasis(m: &Mark) -> bool {
     matches!(m.ty.as_str(), "em" | "strong" | "strike")
 }
@@ -41,40 +46,47 @@ fn span_text(nodes: &[Node]) -> String {
 pub fn inlines(nodes: &[Node], cx: &InlCx) -> String {
     let mut out = String::new();
     let mut open: Vec<Open> = Vec::new();
-    let mut sorted: Vec<Vec<Mark>> = nodes
+    let is_break = |n: &Node| n.ty == "softbreak" || n.ty == "hard_break";
+    let marks_of: Vec<Vec<Mark>> = nodes
         .iter()
-        .map(|n| {
+        .enumerate()
+        .map(|(i, n)| {
             let mut m = n.marks.clone();
+            if is_break(n) {
+                // marks on a line break are invisible: it keeps only those that go on
+                // around it, and never code (a code span cannot hold a line break)
+                let before = nodes[..i].iter().rev().find(|k| !is_break(k));
+                let after = nodes[i + 1..].iter().find(|k| !is_break(k));
+                let on = |k: Option<&Node>, x: &Mark| k.is_some_and(|k| k.marks.iter().any(|y| y == x));
+                m.retain(|x| x.ty != "code" && on(before, x) && on(after, x));
+            }
             m.sort_by_key(|x| mark_rank(&x.ty));
             m
         })
         .collect();
+    let has = |ms: &[Mark], m: &Mark| ms.iter().any(|x| same_mark(x, m));
     // a trailing hard break cannot be written
     let end = nodes.iter().rposition(|n| n.ty != "hard_break" || n.str_attr("style") == "html").map_or(0, |p| p + 1);
     for i in 0..end {
         let node = &nodes[i];
-        let marks = std::mem::take(&mut sorted[i]);
-        let keep = open.iter().take_while(|o| marks.contains(&o.mark)).count();
+        let marks = &marks_of[i];
+        let keep = open.iter().take_while(|o| has(marks, &o.mark)).count();
         while open.len() > keep {
             close_top(&mut out, &mut open);
         }
-        let new: Vec<Mark> = marks.iter().filter(|m| !open.iter().any(|o| &o.mark == *m)).cloned().collect();
+        let mut new: Vec<Mark> = marks.iter().filter(|m| !open.iter().any(|o| same_mark(&o.mark, m))).cloned().collect();
         let mut text = node.text.as_deref().unwrap_or("");
         if node.is_text() && new.iter().any(emphasis) {
             let ws = text.len() - text.trim_start().len();
             out.push_str(&text[..ws]);
             text = &text[ws..];
         }
-        // the mark that lasts longest opens first, so that it encloses the others
-        let span_end = |m: &Mark| (i..nodes.len()).take_while(|&k| nodes[k].marks.contains(m)).last().unwrap_or(i);
-        let mut new = new;
-        // on a tie a link goes inside the other marks (its label is its text) and code innermost
-        let tie = |t: &str| match t {
-            "code" => 100,
-            "link" => 90,
-            t => mark_rank(t),
-        };
-        new.sort_by_key(|m| (std::cmp::Reverse(span_end(m)), tie(&m.ty)));
+        // the mark that lasts longest opens first, so that it encloses the others; code
+        // is always innermost (its content is literal); on a tie a link goes inside the
+        // other marks (its label is its text)
+        let span_end = |m: &Mark| (i..nodes.len()).take_while(|&k| has(&marks_of[k], m)).last().unwrap_or(i);
+        let tie = |t: &str| if t == "link" { 90 } else { mark_rank(t) };
+        new.sort_by_key(|m| (m.ty == "code", std::cmp::Reverse(span_end(m)), tie(&m.ty)));
         for m in new {
             let j = span_end(&m);
             let o = open_mark(&m, &nodes[i..=j], nodes.get(j + 1), &out, cx);
@@ -210,7 +222,8 @@ fn link(m: &Mark, span: &[Node], before: Option<char>, cx: &InlCx) -> (String, S
         form @ ("full" | "collapsed" | "shortcut") => {
             let label = m.str_attr("label");
             if cx.defs.contains_key(&norm_label(label)) {
-                let same = norm_label(&text) == norm_label(label);
+                // the short forms name the label by their source text: plain text only
+                let same = norm_label(&text) == norm_label(label) && span.iter().all(|n| n.is_text() && n.marks.len() == 1);
                 let close = match form {
                     "collapsed" if same => "][]".to_string(),
                     "shortcut" if same => "]".to_string(),

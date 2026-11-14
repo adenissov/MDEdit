@@ -171,10 +171,12 @@ impl<'a> Em<'a> {
                 self.out.gen_(&body);
             }
             "html_block" => {
-                let lower = src.trim_start().to_ascii_lowercase();
-                let holds_blank = ["<pre", "<script", "<style", "<textarea", "<!--", "<?", "<![cdata["].iter().any(|p| lower.starts_with(p));
-                if !holds_blank && src.split('\n').any(|l| l.trim().is_empty()) {
-                    self.warn("an HTML block cannot hold a blank line");
+                // B18: source that does not read back as one HTML block (a blank line in it,
+                // text that is not HTML) is written as it stands, with a warning
+                let g = crate::parse::parse(src.clone().into(), 0);
+                if !matches!(g.doc.content.as_slice(), [b] if b.ty == "html_block") {
+                    self.warn("an HTML block cannot hold this source");
+                    self.unclosed = open_fence(&src);
                 }
                 self.out.lines(&src, &ctx.prefix);
             }
@@ -182,6 +184,7 @@ impl<'a> Em<'a> {
                 let g = crate::parse::parse(src.clone().into(), 0);
                 if g.doc.content.iter().any(|k| k.ty != "link_defs") && !src.trim().is_empty() {
                     self.warn("text in a link definition block that is not a definition");
+                    self.unclosed = open_fence(&src);
                 }
                 self.out.lines(&src, &ctx.prefix);
             }
@@ -445,4 +448,24 @@ fn fmt_delim(cells: &[String], pipes: bool, padded: bool) -> String {
 /// B13: a cell ending in a backslash keeps a space before the next pipe.
 fn cell_pad(s: &str) -> String {
     if s.ends_with('\\') { format!("{s} ") } else { s.to_string() }
+}
+
+/// The fence a source leaves open at its end, so that the next block can close it
+/// (B2: a neighbour keeps its meaning).
+fn open_fence(src: &str) -> Option<String> {
+    let mut open: Option<(char, usize)> = None;
+    for l in src.split('\n') {
+        let t = l.trim_start_matches(' ');
+        let Some(c) = t.chars().next().filter(|c| matches!(c, '`' | '~')) else { continue };
+        if l.len() - t.len() > 3 {
+            continue;
+        }
+        let n = t.chars().take_while(|&x| x == c).count();
+        match open {
+            None if n >= 3 && !(c == '`' && t[n..].contains('`')) => open = Some((c, n)),
+            Some((oc, on)) if oc == c && n >= on && t[n..].trim().is_empty() => open = None,
+            _ => {}
+        }
+    }
+    open.map(|(c, n)| std::iter::repeat_n(c, n).collect())
 }

@@ -81,12 +81,17 @@ impl Norm {
                 let _ = write!(s, "\u{1}{}", parse::normalize_eol(n.str_attr("tex")).trim());
             }
             "bullet_list" | "ordered_list" => {
+                // a list is as tight as it can be written; loose needs two items or two blocks in one
                 let blank = n.content.iter().any(|it| it.content.windows(2).any(|w| needs_blank(&w[0].ty, &w[1].ty)));
-                let _ = write!(s, "\u{1}{}", n.bool_attr("tight").unwrap_or(true) && !blank);
+                let can_loosen = n.content.len() > 1 || n.content.iter().any(|it| it.content.len() > 1);
+                let _ = write!(s, "\u{1}{}", (n.bool_attr("tight").unwrap_or(true) || !can_loosen) && !blank);
             }
             _ => {}
         }
-        s.push_str(&self.marks(n));
+        // marks on a line break are invisible
+        if n.ty != "softbreak" && n.ty != "hard_break" {
+            s.push_str(&self.marks(n));
+        }
         self.content(&n.content, s);
         s.push('\u{5}');
     }
@@ -121,7 +126,11 @@ impl Norm {
             Node(&'n Node),
         }
         let mut items: Vec<Item> = Vec::new();
-        for k in kids {
+        // a soft break at the start or end of a text block has no Markdown form
+        let soft = |k: &Node| k.ty == "softbreak";
+        let a = kids.iter().take_while(|k| soft(k)).count();
+        let b = kids.len() - kids[a..].iter().rev().take_while(|k| soft(k)).count();
+        for k in &kids[a..b] {
             let t = if k.is_text() {
                 k.text.clone().unwrap_or_default()
             } else if k.ty == "footnote_ref" && !self.footnotes.contains(k.str_attr("label")) {
