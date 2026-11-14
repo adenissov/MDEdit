@@ -5,6 +5,7 @@
 // toggle. Matching and replacing are the editor model's own (`findRanges` / `findReplace` in formatted
 // view, `rawMatches` / `findReplace` in raw view), the functions the contract runner uses.
 
+import { isAccessKey } from "./keys.ts";
 import { label, plain, t } from "../strings/index.ts";
 import { renderLabel } from "./menu.ts";
 
@@ -129,9 +130,8 @@ export class FindBar {
 
   /** Alt+letter inside the bar that names one of its own buttons. */
   ownsKey(e: KeyboardEvent): boolean {
-    if (!this.isOpen || !e.altKey || e.ctrlKey || e.key.length !== 1 || !this.el.contains(e.target as Node)) return false;
-    const k = e.key.toLowerCase();
-    return [...this.el.querySelectorAll<HTMLButtonElement>("button")].some((b) => !b.closest("[hidden]") && (b.dataset.key === k || (b.dataset.action && label(b.dataset.action).key === k)));
+    if (!this.isOpen || !e.altKey || e.ctrlKey || !this.el.contains(e.target as Node)) return false;
+    return [...this.el.querySelectorAll<HTMLButtonElement>("button")].some((b) => !b.closest("[hidden]") && (isAccessKey(e, b.dataset.key) || (!!b.dataset.action && isAccessKey(e, label(b.dataset.action).key))));
   }
 
   get isOpen(): boolean {
@@ -229,10 +229,9 @@ export class FindBar {
     else if (e.key === "Enter" && e.target === this.find) this.step(e.shiftKey ? -1 : 1);
     else if (e.key === "Enter" && e.target === this.repl) this.replaceOne();
     else if (e.key === "F3") this.step(e.shiftKey ? -1 : 1);
-    else if (e.altKey && !e.ctrlKey && e.key.length === 1) {
-      const k = e.key.toLowerCase();
-      const tgl = Object.values(this.toggles).find((b) => b.dataset.key === k && !b.disabled);
-      const btn = [...this.el.querySelectorAll<HTMLButtonElement>("button[data-action]")].find((b) => !b.closest("[hidden]") && label(b.dataset.action!).key === k);
+    else if (e.altKey && !e.ctrlKey) {
+      const tgl = Object.values(this.toggles).find((b) => isAccessKey(e, b.dataset.key) && !b.disabled);
+      const btn = [...this.el.querySelectorAll<HTMLButtonElement>("button[data-action]")].find((b) => !b.closest("[hidden]") && isAccessKey(e, label(b.dataset.action!).key));
       if (tgl) tgl.click();
       else if (btn) btn.click();
       else return;

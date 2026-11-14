@@ -1,6 +1,7 @@
 // The shell's own dialogs (ARCHITECTURE §11.4): Settings, Insert / Edit Link, Keyboard Shortcuts,
 // About. Modal HTML dialogs through `ask` (focus kept inside, Esc cancels, access keys).
 
+import { isAccessKey } from "./keys.ts";
 import { label, plain, t } from "../strings/index.ts";
 import { ask } from "./dialog.ts";
 import { renderLabel } from "./menu.ts";
@@ -37,11 +38,10 @@ function check(form: HTMLElement, key: string, on: boolean): HTMLInputElement {
 /** Access keys of fields (Alt+letter focuses the field), as the buttons have. */
 function fieldKeys(form: HTMLElement): void {
   form.addEventListener("keydown", (e) => {
-    if (!e.altKey || e.ctrlKey || e.key.length !== 1) return;
-    const k = e.key.toLowerCase();
+    if (!e.altKey || e.ctrlKey) return;
     for (const row of form.querySelectorAll<HTMLLabelElement>("label.field")) {
       const u = row.querySelector("span u");
-      if (u?.textContent?.toLowerCase() === k) {
+      if (isAccessKey(e, u?.textContent)) {
         e.preventDefault();
         e.stopPropagation();
         const c = row.control as HTMLInputElement | null;

@@ -3,6 +3,7 @@
 // without Alt, the focus goes back where it was. One dialog at a time; while one is open the editor
 // takes no keys (`dialogOpen`).
 
+import { isAccessKey } from "./keys.ts";
 import { label } from "../strings/index.ts";
 
 export type Button = { id: string; key: string; primary?: boolean };
@@ -123,10 +124,11 @@ function show(o: AskOptions): Promise<string> {
         } else e.stopPropagation();
         return;
       }
-      if (!e.ctrlKey && k.length === 1 && keys.has(k)) {
+      const hit = e.ctrlKey ? undefined : [...keys.entries()].find(([key]) => isAccessKey(e, key));
+      if (hit) {
         e.preventDefault();
         e.stopPropagation();
-        keys.get(k)!.click();
+        hit[1].click();
         return;
       }
       // Nothing else reaches the editor underneath (Enter and Space press the focused button).

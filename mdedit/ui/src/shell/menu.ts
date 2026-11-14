@@ -6,6 +6,7 @@
 // The chrome does not scale with the document's zoom (§11.6): menus carry the inverse CSS `zoom`, so
 // a position measured on the page is divided by that factor before it is applied.
 
+import { isAccessKey } from "./keys.ts";
 import { label } from "../strings/index.ts";
 
 export type MenuItem =
@@ -203,7 +204,7 @@ export function openMenu(anchor: HTMLElement, items: MenuItem[], o: MenuOptions 
     else if (k === "Alt" || k === "F10") closeAll("cancel");
     else if (k.length === 1 && !e.ctrlKey) {
       const c = k.toLowerCase();
-      const keyed = entries.filter((x) => x.key === c);
+      const keyed = entries.filter((x) => isAccessKey(e, x.key));
       if (keyed.length === 1) keyed[0].activate();
       else {
         // Type-ahead: the next item whose text starts with the letter.

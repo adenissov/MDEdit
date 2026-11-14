@@ -7,6 +7,7 @@ import en from "./strings/en.json";
 import { label } from "./strings/index";
 import { MENUS, menuCommands } from "./shell/menus";
 import type { MenuEntry } from "./shell/menus";
+import { isAccessKey } from "./shell/keys";
 import { COMMANDS, commandForKey, keyMatches, shortcutText } from "./shell/registry";
 
 const strings = en as Record<string, string>;
@@ -89,6 +90,54 @@ describe("keys (§5.5)", () => {
     // The editors' own: never intercepted.
     expect(of("c", "KeyC", { ctrl: true })).toBeUndefined();
     expect(of("v", "KeyV", { ctrl: true, shift: true })).toBeUndefined();
+  });
+});
+
+describe("keys on other keyboard layouts (review F1)", () => {
+  // key / code pairs as Chromium reports them with Ctrl (and Shift) held.
+  const ev = (key: string, code: string, mods: { ctrl?: boolean; shift?: boolean; alt?: boolean } = {}) =>
+    ({ key, code, ctrlKey: !!mods.ctrl, shiftKey: !!mods.shift, altKey: !!mods.alt, metaKey: false }) as KeyboardEvent;
+  const of = (key: string, code: string, mods: { ctrl?: boolean; shift?: boolean } = { ctrl: true }) => commandForKey(ev(key, code, mods))?.id;
+
+  it("Russian: Ctrl+letter is the physical key (Ctrl+S, Ctrl+Z, Ctrl+B, Ctrl+F, Ctrl+K …)", () => {
+    expect(of("ы", "KeyS")).toBe("file.save");
+    expect(of("я", "KeyZ")).toBe("edit.undo");
+    expect(of("н", "KeyY")).toBe("edit.redo");
+    expect(of("и", "KeyB")).toBe("format.bold");
+    expect(of("а", "KeyF")).toBe("edit.find");
+    expect(of("л", "KeyK")).toBe("insert.link");
+    expect(of("Ч", "KeyX", { ctrl: true, shift: true })).toBe("format.strike");
+    expect(of(".", "Slash")).toBe("view.toggle");
+    expect(of("=", "Equal")).toBe("view.zoomIn");
+    expect(of("-", "Minus")).toBe("view.zoomOut");
+    // The editors' own keys stay theirs.
+    expect(of("с", "KeyC")).toBeUndefined();
+    expect(of("м", "KeyV")).toBeUndefined();
+  });
+
+  it("Spanish and German: Ctrl+Minus zooms out, Ctrl+Plus zooms in, wherever - and + are", () => {
+    // Spanish: "-" is where "/" is on a US keyboard, "+" where "]" is.
+    expect(of("-", "Slash")).toBe("view.zoomOut");
+    expect(of("+", "BracketRight")).toBe("view.zoomIn");
+    // German: the same positions; "/" is Shift+7, so Ctrl+Shift+7 stays Numbered List.
+    expect(of("/", "Digit7", { ctrl: true, shift: true })).toBe("format.orderedList");
+    expect(of("/", "NumpadDivide")).toBe("view.toggle");
+    expect(of("+", "NumpadAdd")).toBe("view.zoomIn");
+    // German Z and Y swap places: the letters follow the layout, as in ProseMirror and CodeMirror.
+    expect(of("z", "KeyY")).toBe("edit.undo");
+    expect(of("y", "KeyZ")).toBe("edit.redo");
+  });
+
+  it("French: digits are the physical keys (Ctrl+1 types &)", () => {
+    expect(of("&", "Digit1")).toBe("format.h1");
+    expect(of("à", "Digit0")).toBe("format.paragraph");
+  });
+
+  it("access keys: the letter typed, else the physical key", () => {
+    expect(isAccessKey(ev("а", "KeyF", { alt: true }), "f")).toBe(true);
+    expect(isAccessKey(ev("f", "KeyF"), "f")).toBe(true);
+    expect(isAccessKey(ev("ф", "KeyA"), "ф")).toBe(true);
+    expect(isAccessKey(ev("e", "KeyF"), "f")).toBe(false);
   });
 });
 

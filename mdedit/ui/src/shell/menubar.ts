@@ -4,6 +4,7 @@
 // editor. Each menu's items come from the command registry when it opens, so enabled and checked
 // states are current (UI-5).
 
+import { accessKeys, isAccessKey } from "./keys.ts";
 import { label } from "../strings/index.ts";
 import { closeMenus, openMenu, renderLabel } from "./menu.ts";
 import type { MenuItem } from "./menu.ts";
@@ -123,7 +124,7 @@ export class MenuBar {
     else if (k === "Home") this.focusButton(0);
     else if (k === "End") this.focusButton(this.buttons.length - 1);
     else if (k.length === 1 && !e.ctrlKey) {
-      const j = this.keys.indexOf(k.toLowerCase());
+      const j = this.keys.findIndex((x) => isAccessKey(e, x));
       if (j < 0) return;
       void this.open(j, true);
     } else return;
@@ -149,8 +150,8 @@ export class MenuBar {
         e.preventDefault();
         return true;
       }
-      if (menus && e.altKey && !e.ctrlKey && !e.metaKey && e.key.length === 1) {
-        const j = this.keys.indexOf(e.key.toLowerCase());
+      if (menus && e.altKey && !e.ctrlKey && !e.metaKey && accessKeys(e).length > 0) {
+        const j = this.keys.findIndex((x) => isAccessKey(e, x));
         if (j >= 0) {
           e.preventDefault();
           // The menu opens at once (its items are ready in a microtask): this key must not reach it.

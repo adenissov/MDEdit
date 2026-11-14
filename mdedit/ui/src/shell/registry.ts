@@ -20,6 +20,7 @@ import { rawCodeBlock, rawInsertLines, rawLinePrefix, rawWrap } from "../cm/form
 import type { RawCommand } from "../cm/raw.ts";
 import type { Eol } from "../cm/eol.ts";
 import { schema } from "../pm/schema.ts";
+import { shortcutLetter } from "./keys.ts";
 
 const { nodes, marks } = schema;
 
@@ -392,7 +393,11 @@ export function isActive(c: Command, s: ShellApi): boolean {
 
 type KeySpec = { ctrl: boolean; shift: boolean; alt: boolean; key: string };
 
-const CODES: Record<string, string> = { "/": "Slash", ".": "Period", "=": "Equal", "-": "Minus", ",": "Comma", NumpadAdd: "NumpadAdd", NumpadSubtract: "NumpadSubtract" };
+/** Where the punctuation of the shortcuts sits on a US keyboard, and its keypad twin. */
+const CODES: Record<string, { code: string; pad?: string }> = { "/": { code: "Slash", pad: "NumpadDivide" }, ".": { code: "Period" }, "=": { code: "Equal", pad: "NumpadAdd" }, "-": { code: "Minus", pad: "NumpadSubtract" }, ",": { code: "Comma" } };
+
+/** The punctuation characters unshifted shortcuts use: a key that types one of them means that one. */
+const BOUND = new Set(["/", "=", "+", "-"]);
 
 export function parseKey(spec: string): KeySpec {
   const parts = spec.split("+");
@@ -401,14 +406,33 @@ export function parseKey(spec: string): KeySpec {
   return { ctrl: parts.includes("Ctrl"), shift: parts.includes("Shift"), alt: parts.includes("Alt"), key };
 }
 
-/** Whether a key press is `spec`. Letters by `key` (the layout's letter), digits and punctuation by
- *  their physical key (`code`), so Ctrl+Shift+7 is the 7 key whatever Shift makes of it. */
+/**
+ * Whether a key press is `spec` (review F1: on every keyboard layout).
+ * - Letters: the layout's Latin letter, else the physical key (Russian: Ctrl+S is the key where S is).
+ * - Digits and Shift+punctuation (Ctrl+Shift+7, Ctrl+Shift+.): the physical key, whatever Shift or the
+ *   layout makes of it (GitHub's and Typora's shortcuts name those keys).
+ * - Ctrl+/, Ctrl+=, Ctrl+-: the character the layout types (Chrome's rule: Ctrl+Plus is wherever + is;
+ *   "+" counts as "=", with or without Shift), the keypad's / + -, and the US key position only when
+ *   the key there does not type one of these characters itself (so on a Spanish keyboard the "-" key,
+ *   where "/" sits on a US one, is Zoom Out, not the view switch).
+ */
 export function keyMatches(spec: string, e: Pick<KeyboardEvent, "key" | "code" | "ctrlKey" | "shiftKey" | "altKey" | "metaKey">): boolean {
   const k = parseKey(spec);
-  if (k.ctrl !== (e.ctrlKey || e.metaKey) || k.shift !== e.shiftKey || k.alt !== e.altKey) return false;
+  const ctrl = e.ctrlKey || e.metaKey;
+  if (k.ctrl !== ctrl || k.alt !== e.altKey) return false;
+  const p = CODES[k.key];
+  if (p && (k.key === "=" || !k.shift) && !/^[0-9]$/.test(k.key)) {
+    // Zoom In: "=" or "+" by character, Shift or not (Ctrl+Shift+= is the same key).
+    if (k.key === "=") return e.key === "=" || e.key === "+" || e.code === p.pad || (e.code === p.code && !BOUND.has(e.key) && !/^[a-z0-9]$/i.test(e.key));
+    if (k.shift !== e.shiftKey) return false;
+    if (e.key === k.key || (p.pad && e.code === p.pad)) return true;
+    return e.code === p.code && !BOUND.has(e.key) && !/^[a-z0-9]$/i.test(e.key);
+  }
+  if (k.shift !== e.shiftKey) return false;
   if (/^[0-9]$/.test(k.key)) return e.code === `Digit${k.key}` || e.code === `Numpad${k.key}`;
-  if (CODES[k.key]) return e.code === CODES[k.key] || e.key === k.key;
-  if (k.key.length === 1) return e.key.toLowerCase() === k.key.toLowerCase();
+  if (p) return e.code === p.code;
+  if (/^[a-zA-Z]$/.test(k.key)) return shortcutLetter(e) === k.key.toLowerCase();
+  if (k.key === "NumpadAdd" || k.key === "NumpadSubtract") return e.code === k.key;
   return e.key === k.key;
 }
 
