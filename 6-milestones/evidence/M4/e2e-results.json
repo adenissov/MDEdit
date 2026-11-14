@@ -1,0 +1,982 @@
+{
+  "flow3": [
+    {
+      "file": "c5/docs/burntsushi--ripgrep--guide.md",
+      "results": [
+        {
+          "target": {
+            "word": "recursively",
+            "n": 0
+          },
+          "before": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "recursively",
+            "y": 328.0625
+          },
+          "raw": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "recursively",
+            "y": 328
+          },
+          "back": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "recursively",
+            "y": 328.0625
+          },
+          "wordSame": true,
+          "heightSame": true,
+          "ok": true
+        },
+        {
+          "target": {
+            "word": "Configuration",
+            "n": 1
+          },
+          "before": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "Configuration",
+            "y": 327.609375
+          },
+          "raw": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "Configuration",
+            "y": 328
+          },
+          "back": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "Configuration",
+            "y": 327.609375
+          },
+          "wordSame": true,
+          "heightSame": true,
+          "ok": true
+        },
+        {
+          "target": {
+            "word": "gitignore",
+            "n": 4
+          },
+          "before": {
+            "empty": true,
+            "line": 16,
+            "view": "formatted",
+            "word": "gitignore",
+            "y": 330.125
+          },
+          "raw": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "gitignore",
+            "y": 330
+          },
+          "back": {
+            "empty": true,
+            "line": 16,
+            "view": "formatted",
+            "word": "gitignore",
+            "y": 330.125
+          },
+          "wordSame": true,
+          "heightSame": true,
+          "ok": true
+        },
+        {
+          "target": {
+            "word": "Unicode",
+            "n": 3
+          },
+          "before": {
+            "empty": true,
+            "line": 16,
+            "view": "formatted",
+            "word": "Unicode",
+            "y": 320.921875
+          },
+          "raw": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "Unicode",
+            "y": 321
+          },
+          "back": {
+            "empty": true,
+            "line": 16,
+            "view": "formatted",
+            "word": "Unicode",
+            "y": 320.921875
+          },
+          "wordSame": true,
+          "heightSame": true,
+          "ok": true
+        },
+        {
+          "target": {
+            "word": "codepoint",
+            "n": 0
+          },
+          "before": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "codepoint",
+            "y": 315.78125
+          },
+          "raw": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "codepoint",
+            "y": 316
+          },
+          "back": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "codepoint",
+            "y": 315.78125
+          },
+          "wordSame": true,
+          "heightSame": true,
+          "ok": true
+        },
+        {
+          "target": {
+            "word": "Windows",
+            "n": 1
+          },
+          "before": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "Windows",
+            "y": 339.78125
+          },
+          "raw": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "Windows",
+            "y": 340
+          },
+          "back": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "Windows",
+            "y": 339.78125
+          },
+          "wordSame": true,
+          "heightSame": true,
+          "ok": true
+        },
+        {
+          "scroll": 1300,
+          "top": {
+            "word": "match",
+            "y": 15.1875
+          },
+          "inRaw": {
+            "atEnd": false,
+            "line": 21,
+            "y": 33
+          },
+          "rawTop": {
+            "word": "rather",
+            "y": 12
+          },
+          "rawTop2": {
+            "word": "disabling",
+            "y": 17
+          },
+          "inFormatted": {
+            "atEnd": false,
+            "line": 24,
+            "y": 20.1875
+          },
+          "ok": true
+        },
+        {
+          "scroll": 2600,
+          "top": {
+            "word": "pdftotext",
+            "y": 28.734375
+          },
+          "inRaw": {
+            "atEnd": false,
+            "line": 21,
+            "y": 31
+          },
+          "rawTop": {
+            "word": "pdftotext",
+            "y": 31
+          },
+          "rawTop2": {
+            "word": "preprocess",
+            "y": 20
+          },
+          "inFormatted": {
+            "atEnd": false,
+            "line": 24,
+            "y": 3.4375
+          },
+          "ok": true
+        },
+        {
+          "scroll": 400,
+          "top": {
+            "word": "maxmem",
+            "y": 78.578125
+          },
+          "inRaw": {
+            "atEnd": false,
+            "line": 21,
+            "y": 84
+          },
+          "rawTop": {
+            "word": "maxmem",
+            "y": 84
+          },
+          "rawTop2": {
+            "word": "pdfgrep",
+            "y": 36
+          },
+          "inFormatted": {
+            "atEnd": false,
+            "line": 24,
+            "y": 33.6875
+          },
+          "ok": true
+        },
+        {
+          "target": {
+            "word": "insensitive",
+            "n": 1
+          },
+          "before": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "insensitive",
+            "y": 330
+          },
+          "formatted": {
+            "empty": true,
+            "line": 16,
+            "view": "formatted",
+            "word": "insensitive",
+            "y": 329.53125
+          },
+          "back": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "insensitive",
+            "y": 330
+          },
+          "wordSame": true,
+          "heightSame": true,
+          "ok": true
+        },
+        {
+          "target": {
+            "word": "binary",
+            "n": 5
+          },
+          "before": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "binary",
+            "y": 330
+          },
+          "formatted": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "binary",
+            "y": 329.59375
+          },
+          "back": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "binary",
+            "y": 330
+          },
+          "wordSame": true,
+          "heightSame": true,
+          "ok": true
+        }
+      ],
+      "consoleErrors": []
+    },
+    {
+      "file": "c5/docs/junegunn--fzf--readme.md",
+      "results": [
+        {
+          "target": {
+            "word": "Alpine",
+            "n": 0
+          },
+          "before": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "Alpine",
+            "y": 327.28125
+          },
+          "raw": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "Alpine",
+            "y": 327
+          },
+          "back": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "Alpine",
+            "y": 327.28125
+          },
+          "wordSame": true,
+          "heightSame": true,
+          "ok": true
+        },
+        {
+          "target": {
+            "word": "Homebrew",
+            "n": 1
+          },
+          "before": {
+            "empty": true,
+            "line": 27,
+            "view": "formatted",
+            "word": "Homebrew",
+            "y": 325.171875
+          },
+          "raw": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "Homebrew",
+            "y": 325
+          },
+          "back": {
+            "empty": true,
+            "line": 27,
+            "view": "formatted",
+            "word": "Homebrew",
+            "y": 325.171875
+          },
+          "wordSame": true,
+          "heightSame": true,
+          "ok": true
+        },
+        {
+          "target": {
+            "word": "Installation",
+            "n": 0
+          },
+          "before": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "Installation",
+            "y": 328.28125
+          },
+          "raw": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "Installation",
+            "y": 328
+          },
+          "back": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "Installation",
+            "y": 328.28125
+          },
+          "wordSame": true,
+          "heightSame": true,
+          "ok": true
+        },
+        {
+          "target": {
+            "word": "preview",
+            "n": 6
+          },
+          "before": {
+            "empty": true,
+            "line": 16,
+            "view": "formatted",
+            "word": "preview",
+            "y": 369.796875
+          },
+          "raw": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "preview",
+            "y": 370
+          },
+          "back": {
+            "empty": true,
+            "line": 16,
+            "view": "formatted",
+            "word": "preview",
+            "y": 369.796875
+          },
+          "wordSame": true,
+          "heightSame": true,
+          "ok": true
+        },
+        {
+          "scroll": 2600,
+          "top": {
+            "word": "Environment",
+            "y": 63.625
+          },
+          "inRaw": {
+            "atEnd": false,
+            "line": 21,
+            "y": 68
+          },
+          "rawTop": {
+            "word": "Environment",
+            "y": 68
+          },
+          "rawTop2": {
+            "word": "unset",
+            "y": 78
+          },
+          "inFormatted": {
+            "atEnd": false,
+            "line": 24,
+            "y": 72.328125
+          },
+          "ok": true
+        },
+        {
+          "scroll": 400,
+          "top": {
+            "word": "export",
+            "y": 10.359375
+          },
+          "inRaw": {
+            "atEnd": false,
+            "line": 21,
+            "y": 12
+          },
+          "rawTop": {
+            "word": "export",
+            "y": 12
+          },
+          "rawTop2": {
+            "word": "Options",
+            "y": 6
+          },
+          "inFormatted": {
+            "atEnd": false,
+            "line": 24,
+            "y": 4.875
+          },
+          "ok": true
+        },
+        {
+          "target": {
+            "word": "Fedora",
+            "n": 0
+          },
+          "before": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "Fedora",
+            "y": 330
+          },
+          "formatted": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "Fedora",
+            "y": 330.28125
+          },
+          "back": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "Fedora",
+            "y": 330
+          },
+          "wordSame": true,
+          "heightSame": true,
+          "ok": true
+        },
+        {
+          "target": {
+            "word": "tmux",
+            "n": 3
+          },
+          "before": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "tmux",
+            "y": 330
+          },
+          "formatted": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "tmux",
+            "y": 329.515625
+          },
+          "back": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "tmux",
+            "y": 330
+          },
+          "wordSame": true,
+          "heightSame": true,
+          "ok": true
+        }
+      ],
+      "consoleErrors": []
+    },
+    {
+      "file": "c5/docs/rust-lang--book--src-ch08-02-strings.md",
+      "results": [
+        {
+          "target": {
+            "word": "collection",
+            "n": 0
+          },
+          "before": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "collections",
+            "y": 199.1875
+          },
+          "raw": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "collections",
+            "y": 199
+          },
+          "back": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "collections",
+            "y": 199.1875
+          },
+          "wordSame": true,
+          "heightSame": true,
+          "ok": true
+        },
+        {
+          "target": {
+            "word": "concatenate",
+            "n": 0
+          },
+          "before": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "concatenate",
+            "y": 339.328125
+          },
+          "raw": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "concatenate",
+            "y": 339
+          },
+          "back": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "concatenate",
+            "y": 339.328125
+          },
+          "wordSame": true,
+          "heightSame": true,
+          "ok": true
+        },
+        {
+          "target": {
+            "word": "Bytes",
+            "n": 0
+          },
+          "before": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "Bytes",
+            "y": 327.296875
+          },
+          "raw": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "Bytes",
+            "y": 327
+          },
+          "back": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "Bytes",
+            "y": 327.296875
+          },
+          "wordSame": true,
+          "heightSame": true,
+          "ok": true
+        },
+        {
+          "target": {
+            "word": "grapheme",
+            "n": 1
+          },
+          "before": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "grapheme",
+            "y": 339.40625
+          },
+          "raw": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "grapheme",
+            "y": 339
+          },
+          "back": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "grapheme",
+            "y": 339.40625
+          },
+          "wordSame": true,
+          "heightSame": true,
+          "ok": true
+        },
+        {
+          "scroll": 1300,
+          "top": {
+            "word": "operate",
+            "y": -0.375
+          },
+          "inRaw": {
+            "atEnd": false,
+            "line": 21,
+            "y": 0
+          },
+          "rawTop": {
+            "word": "operate",
+            "y": 0
+          },
+          "rawTop2": {
+            "word": "chars",
+            "y": 5
+          },
+          "inFormatted": {
+            "atEnd": false,
+            "line": 24,
+            "y": 11.625
+          },
+          "ok": true
+        },
+        {
+          "scroll": 2600,
+          "top": {
+            "word": "remember",
+            "y": 137.0625
+          },
+          "inRaw": {
+            "atEnd": false,
+            "line": 21,
+            "y": 135
+          },
+          "rawTop": {
+            "word": "remember",
+            "y": 135
+          },
+          "rawTop2": {
+            "word": "remember",
+            "y": 61
+          },
+          "inFormatted": {
+            "atEnd": true,
+            "line": 24,
+            "y": 137.0625
+          },
+          "ok": true
+        },
+        {
+          "scroll": 400,
+          "top": {
+            "word": "remember",
+            "y": 137.0625
+          },
+          "inRaw": {
+            "atEnd": false,
+            "line": 21,
+            "y": 135
+          },
+          "rawTop": {
+            "word": "remember",
+            "y": 135
+          },
+          "rawTop2": {
+            "word": "remember",
+            "y": 24
+          },
+          "inFormatted": {
+            "atEnd": true,
+            "line": 24,
+            "y": 137.0625
+          },
+          "ok": true
+        },
+        {
+          "target": {
+            "word": "deref",
+            "n": 0
+          },
+          "before": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "deref",
+            "y": 330
+          },
+          "formatted": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "deref",
+            "y": 329.875
+          },
+          "back": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "deref",
+            "y": 330
+          },
+          "wordSame": true,
+          "heightSame": true,
+          "ok": true
+        },
+        {
+          "target": {
+            "word": "Hindi",
+            "n": 0
+          },
+          "before": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "Hindi",
+            "y": 330
+          },
+          "formatted": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "Hindi",
+            "y": 329.609375
+          },
+          "back": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "Hindi",
+            "y": 330
+          },
+          "wordSame": true,
+          "heightSame": true,
+          "ok": true
+        }
+      ],
+      "consoleErrors": []
+    }
+  ],
+  "flow4": [
+    {
+      "file": "c5/docs/burntsushi--ripgrep--guide.md",
+      "title0": "burntsushi--ripgrep--guide.md - MDEdit",
+      "title1": "*burntsushi--ripgrep--guide.md - MDEdit",
+      "title2": "burntsushi--ripgrep--guide.md - MDEdit",
+      "title3": "burntsushi--ripgrep--guide.md - MDEdit",
+      "rawHasEdit": true,
+      "bothEdits": true,
+      "undos": 2,
+      "bytesEqual": true,
+      "ok": true,
+      "consoleErrors": []
+    },
+    {
+      "file": "c5/docs/github--cmark-gfm--readme.md",
+      "title0": "github--cmark-gfm--readme.md - MDEdit",
+      "title1": "*github--cmark-gfm--readme.md - MDEdit",
+      "title2": "github--cmark-gfm--readme.md - MDEdit",
+      "title3": "github--cmark-gfm--readme.md - MDEdit",
+      "rawHasEdit": true,
+      "bothEdits": true,
+      "undos": 2,
+      "bytesEqual": true,
+      "ok": true,
+      "consoleErrors": []
+    },
+    {
+      "file": "c6/utf8-mixed-final.md",
+      "title0": "utf8-mixed-final.md - MDEdit",
+      "title1": "*utf8-mixed-final.md - MDEdit",
+      "title2": "utf8-mixed-final.md - MDEdit",
+      "title3": "utf8-mixed-final.md - MDEdit",
+      "rawHasEdit": true,
+      "bothEdits": true,
+      "undos": 2,
+      "bytesEqual": true,
+      "ok": true,
+      "consoleErrors": []
+    }
+  ],
+  "rawOpen": [
+    {
+      "file": "c5/docs/rust-lang--book--src-ch08-02-strings.md",
+      "results": [
+        {
+          "target": {
+            "word": "deref",
+            "n": 0
+          },
+          "before": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "deref",
+            "y": 330
+          },
+          "formatted": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "deref",
+            "y": 329.5
+          },
+          "back": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "deref",
+            "y": 329
+          },
+          "wordSame": true,
+          "heightSame": true,
+          "ok": true
+        },
+        {
+          "target": {
+            "word": "Hindi",
+            "n": 0
+          },
+          "before": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "Hindi",
+            "y": 330
+          },
+          "formatted": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "Hindi",
+            "y": 330.234375
+          },
+          "back": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "Hindi",
+            "y": 330
+          },
+          "wordSame": true,
+          "heightSame": true,
+          "ok": true
+        },
+        {
+          "target": {
+            "word": "grapheme",
+            "n": 1
+          },
+          "before": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "grapheme",
+            "y": 330
+          },
+          "formatted": {
+            "empty": true,
+            "line": 21,
+            "view": "formatted",
+            "word": "grapheme",
+            "y": 330.234375
+          },
+          "back": {
+            "empty": true,
+            "line": 21,
+            "view": "raw",
+            "word": "grapheme",
+            "y": 330
+          },
+          "wordSame": true,
+          "heightSame": true,
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "giantParagraph": {
+    "keys": 30,
+    "p50": 33.40000009536743,
+    "p95": 48.700000286102295,
+    "max": 62.19999980926514,
+    "mode": "Raw (plain text)",
+    "ok": true
+  },
+  "toggleTimes": {
+    "toRawAfterEdit": 425,
+    "backUnchanged": 163,
+    "toRawAgain": 187,
+    "backAfterRawEdit": 345
+  }
+}

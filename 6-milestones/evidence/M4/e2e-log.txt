@@ -1,0 +1,46 @@
+flow 3: c5/docs/burntsushi--ripgrep--guide.md
+  caret in "recursively"#0: ok  formatted y=328 raw "recursively" y=328 back "recursively" y=328
+  caret in "Configuration"#1: ok  formatted y=328 raw "Configuration" y=328 back "Configuration" y=328
+  caret in "gitignore"#4: ok  formatted y=330 raw "gitignore" y=330 back "gitignore" y=330
+  caret in "Unicode"#3: ok  formatted y=321 raw "Unicode" y=321 back "Unicode" y=321
+  caret in "codepoint"#0: ok  formatted y=316 raw "codepoint" y=316 back "codepoint" y=316
+  caret in "Windows"#1: ok  formatted y=340 raw "Windows" y=340 back "Windows" y=340
+  scroll anchor "match" y=15 -> raw y=33 (line 21); raw "disabling" y=17 -> formatted y=20: ok
+  scroll anchor "pdftotext" y=29 -> raw y=31 (line 21); raw "preprocess" y=20 -> formatted y=3: ok
+  scroll anchor "maxmem" y=79 -> raw y=84 (line 21); raw "pdfgrep" y=36 -> formatted y=34: ok
+  raw caret in "insensitive"#1: ok  raw y=330 formatted "insensitive" y=330 back "insensitive" y=330
+  raw caret in "binary"#5: ok  raw y=330 formatted "binary" y=330 back "binary" y=330
+flow 3: c5/docs/junegunn--fzf--readme.md
+  caret in "Alpine"#0: ok  formatted y=327 raw "Alpine" y=327 back "Alpine" y=327
+  caret in "Homebrew"#1: ok  formatted y=325 raw "Homebrew" y=325 back "Homebrew" y=325
+  caret in "Installation"#0: ok  formatted y=328 raw "Installation" y=328 back "Installation" y=328
+  caret in "preview"#6: ok  formatted y=370 raw "preview" y=370 back "preview" y=370
+  scroll anchor "Environment" y=64 -> raw y=68 (line 21); raw "unset" y=78 -> formatted y=72: ok
+  scroll anchor "export" y=10 -> raw y=12 (line 21); raw "Options" y=6 -> formatted y=5: ok
+  raw caret in "Fedora"#0: ok  raw y=330 formatted "Fedora" y=330 back "Fedora" y=330
+  raw caret in "tmux"#3: ok  raw y=330 formatted "tmux" y=330 back "tmux" y=330
+flow 3: c5/docs/rust-lang--book--src-ch08-02-strings.md
+  caret in "collection"#0: ok  formatted y=199 raw "collections" y=199 back "collections" y=199
+  caret in "concatenate"#0: ok  formatted y=339 raw "concatenate" y=339 back "concatenate" y=339
+  caret in "Bytes"#0: ok  formatted y=327 raw "Bytes" y=327 back "Bytes" y=327
+  caret in "grapheme"#1: ok  formatted y=339 raw "grapheme" y=339 back "grapheme" y=339
+  scroll anchor "operate" y=-0 -> raw y=0 (line 21); raw "chars" y=5 -> formatted y=12: ok
+  scroll anchor "remember" y=137 -> raw y=135 (line 21); raw "remember" y=61 -> formatted y=137 (end of document): ok
+  scroll anchor "remember" y=137 -> raw y=135 (line 21); raw "remember" y=24 -> formatted y=137 (end of document): ok
+  raw caret in "deref"#0: ok  raw y=330 formatted "deref" y=330 back "deref" y=330
+  raw caret in "Hindi"#0: ok  raw y=330 formatted "Hindi" y=330 back "Hindi" y=330
+flow 3 from a raw-view open (--raw): c5/docs/rust-lang--book--src-ch08-02-strings.md
+  raw caret in "deref"#0: ok  raw y=330 formatted "deref" y=330 back "deref" y=329
+  raw caret in "Hindi"#0: ok  raw y=330 formatted "Hindi" y=330 back "Hindi" y=330
+  raw caret in "grapheme"#1: ok  raw y=330 formatted "grapheme" y=330 back "grapheme" y=330
+raw view of a 500 KB paragraph (c7/one-paragraph-500k.md, --raw)
+  mode "Raw (plain text)", next-frame latency p50 33.4 ms, p95 48.7 ms, max 62.2 ms over 30 keys: ok
+toggle times, c7/prose-500k.md
+  formatted -> raw after an edit 425 ms; back unchanged 163 ms; to raw again 187 ms; back after a raw edit 345 ms
+flow 4: c5/docs/burntsushi--ripgrep--guide.md
+  flow 4: ok  titles ["burntsushi--ripgrep--guide.md - MDEdit","*burntsushi--ripgrep--guide.md - MDEdit","burntsushi--ripgrep--guide.md - MDEdit","burntsushi--ripgrep--guide.md - MDEdit"], 2 undos, bytes equal
+flow 4: c5/docs/github--cmark-gfm--readme.md
+  flow 4: ok  titles ["github--cmark-gfm--readme.md - MDEdit","*github--cmark-gfm--readme.md - MDEdit","github--cmark-gfm--readme.md - MDEdit","github--cmark-gfm--readme.md - MDEdit"], 2 undos, bytes equal
+flow 4: c6/utf8-mixed-final.md
+  flow 4: ok  titles ["utf8-mixed-final.md - MDEdit","*utf8-mixed-final.md - MDEdit","utf8-mixed-final.md - MDEdit","utf8-mixed-final.md - MDEdit"], 2 undos, bytes equal
+all end-to-end checks passed

@@ -39,7 +39,7 @@ const FLOW4 = [
   { file: "c6/utf8-mixed-final.md", formattedEdit: { word: "emphasis", n: 0, text: " typed" }, rawEdit: { word: "item", n: 1, text: " edited\nnew" } },
 ];
 
-const all = { flow3: [], flow4: [], rawOpen: [], giantParagraph: null };
+const all = { flow3: [], flow4: [], rawOpen: [], giantParagraph: null, toggleTimes: null };
 let failures = 0;
 const work = mkdtempSync(join(tmpdir(), "mdedit-e2e-"));
 
@@ -96,6 +96,34 @@ for (const d of FLOW3) {
     if (!r.ok) failures++;
     all.giantParagraph = r;
     log(`  mode "${r.mode}", next-frame latency p50 ${r.p50.toFixed(1)} ms, p95 ${r.p95.toFixed(1)} ms, max ${r.max.toFixed(1)} ms over ${r.keys} keys: ${r.ok ? "ok" : "FAIL"}`);
+  } finally {
+    await app.close();
+  }
+}
+
+// Toggle times on 500 KB of prose (information for F-10; not a pass/fail check).
+{
+  log("toggle times, c7/prose-500k.md");
+  const file = join(work, "prose-500k.md");
+  copyFileSync(corpus("c7/prose-500k.md"), file);
+  const app = await App.launch(file);
+  try {
+    await sleep(800);
+    const at = await app.eval(`(() => { const p = window.mdedit.pmView.dom.children[40]; p.scrollIntoView({ block: "center" }); const r = p.getBoundingClientRect(); return { x: r.left + 40, y: r.top + 8 }; })()`);
+    await app.click(at.x, at.y);
+    const time = async () => {
+      const t = Date.now();
+      await app.toggle();
+      return Date.now() - t - 200; // app.toggle waits 200 ms after the key
+    };
+    await app.type("x");
+    const toRaw = await time();
+    const backUnchanged = await time();
+    const toRawAgain = await time();
+    await app.type("y");
+    const backChanged = await time();
+    all.toggleTimes = { toRawAfterEdit: toRaw, backUnchanged, toRawAgain, backAfterRawEdit: backChanged };
+    log(`  formatted -> raw after an edit ${toRaw} ms; back unchanged ${backUnchanged} ms; to raw again ${toRawAgain} ms; back after a raw edit ${backChanged} ms`);
   } finally {
     await app.close();
   }
