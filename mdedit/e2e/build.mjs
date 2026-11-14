@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { ROOT } from "./paths.mjs";
 
-const env = { ...process.env, CARGO_TARGET_DIR: join(ROOT, "target", "e2e") };
+// VITE_MDEDIT_E2E keeps the page's test hooks (window.mdedit, the command log); the shipped build has none.
+const env = { ...process.env, CARGO_TARGET_DIR: join(ROOT, "target", "e2e"), VITE_MDEDIT_E2E: "1" };
 const r = spawnSync(process.execPath, [join(ROOT, "ui", "scripts", "tauri.mjs"), "build", "--no-bundle", "--features", "e2e"], { stdio: "inherit", env, cwd: ROOT });
 process.exit(r.status ?? 1);

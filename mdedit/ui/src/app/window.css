@@ -70,6 +70,7 @@ body { background: var(--bg); color: var(--fg); font-family: "Segoe UI", system-
 .bar.warning { background: var(--warn-bg); border-bottom-color: var(--warn-border); }
 .bar span { flex: 1; }
 .bar button.action { border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: inherit; font: inherit; padding: 2px 10px; cursor: pointer; }
+.bar button.action u { text-decoration: underline; }
 .bar button.close { border: none; background: none; font-size: 16px; cursor: pointer; color: inherit; }
 
 /* Pop-up menus. */

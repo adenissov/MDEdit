@@ -49,6 +49,11 @@ export class MenuBar {
       host.append(b);
       this.buttons.push(b);
     });
+    // Alt pressed here and released in another window (Alt+Tab) is not "Alt alone" (review F10).
+    window.addEventListener("blur", () => {
+      this.altDown = false;
+      this.altCombo = false;
+    });
   }
 
   /** The access key of each menu (tests, the shortcuts dialog). */

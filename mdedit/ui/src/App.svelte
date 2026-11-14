@@ -33,8 +33,8 @@
         if (info.rawReason === "large") editor.bars.show("large", plain("bar.large"));
         if (info.file.lossy) editor.bars.show("lossy", t("bar.lossy", { name: info.file.name, encoding: info.file.encoding }));
         await files.applyRestored(info);
-        // For the end-to-end tests and for diagnosis; holds no capability the page does not have.
-        (window as unknown as { mdedit: AppEditor }).mdedit = editor;
+        // For the end-to-end tests only (an e2e build; review F12); holds no capability the page does not have.
+        if (import.meta.env.VITE_MDEDIT_E2E === "1") (window as unknown as { mdedit: AppEditor }).mdedit = editor;
         await c.windowReady();
         await files.recoveryDialog(info.recoveryOffers);
       } catch (e) {

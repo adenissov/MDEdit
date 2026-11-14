@@ -35,6 +35,9 @@ import type { SettingsPatch, ShellApi, Target, UiSettings } from "./registry.ts"
 import { countWords, StatusBar } from "./statusbar.ts";
 import { Toolbar } from "./toolbar.ts";
 
+/** An end-to-end build (`node e2e/build.mjs` sets VITE_MDEDIT_E2E): the page keeps its test hooks. */
+const E2E = import.meta.env.VITE_MDEDIT_E2E === "1";
+
 export type ShellParts = { menubar: HTMLElement; toolbar: HTMLElement; findbar: HTMLElement; status: HTMLElement; views: HTMLElement };
 
 /** A context-menu item as Rust's bridge takes it (§11.3). */
@@ -52,11 +55,12 @@ export class Shell implements ShellApi {
   readonly toolbar: Toolbar;
   readonly status: StatusBar;
   readonly findbar: FindBar;
-  /** The commands run, in order (diagnosis and the end-to-end tests; a few bytes each). */
+  /** The commands run, in order: end-to-end builds only (review F12). */
   readonly ran: string[] = [];
   private refreshQueued = false;
   private wordsTimer?: ReturnType<typeof setTimeout>;
   private wordsDoc: unknown = null;
+  private wordsText = "";
   private lastDoc: unknown = null;
   private wheel = 0;
   private wheelAt = 0;
@@ -271,7 +275,7 @@ export class Shell implements ShellApi {
     if (!c || this.editor.busy) return;
     if (!fromContextMenu) this.target = this.caretTarget();
     if (!isEnabled(c, this)) return;
-    this.ran.push(id);
+    if (E2E) this.ran.push(id);
     try {
       await c.run(this);
     } catch (e) {
@@ -311,15 +315,22 @@ export class Shell implements ShellApi {
       const head = c.cm.selection.main.head;
       const line = c.cm.doc.lineAt(head);
       this.status.position(t("status.lineCol", { line: line.number, col: head - line.from + 1 }));
-    } else if (c.pm && c.pm.doc !== this.wordsDoc && !this.wordsTimer) {
+      return;
+    }
+    if (!c.pm) return;
+    // Back in formatted view the field shows the words again at once: the last count while a new one
+    // is due (review F8: it kept the raw view's Ln, Col after a toggle without edits).
+    this.status.position(this.wordsText);
+    if (c.pm.doc !== this.wordsDoc && !this.wordsTimer) {
       this.wordsTimer = setTimeout(() => {
         this.wordsTimer = undefined;
         const doc = this.editor.controller.pm?.doc;
         if (!doc || this.editor.controller.active !== "pm") return;
         this.wordsDoc = doc;
-        this.status.position(t("status.words", { count: countWords(doc.textBetween(0, doc.content.size, " ", " ")) }));
+        this.wordsText = t("status.words", { count: countWords(doc.textBetween(0, doc.content.size, " ", " ")) });
+        this.status.position(this.wordsText);
       }, this.wordsDoc === null ? 0 : 500);
-    } else if (!raw && c.pm && this.wordsDoc === null) this.status.position("");
+    }
   }
 
   // ---- menus ------------------------------------------------------------------------
@@ -406,7 +417,13 @@ export class Shell implements ShellApi {
       if (ctrl && key.toLowerCase() === "p") e.preventDefault();
       return;
     }
-    const field = (e.target as HTMLElement | null)?.matches?.("input, textarea, select") ?? false;
+    // In a text field of the shell, or in an editor nested in the document (milestone 7's code, math,
+    // diagram and front-matter editors, marked with `data-nested-editor` or any other editable
+    // element than the active view's own), only the window's commands run: the field or the nested
+    // editor owns the editing keys (review F12).
+    const target = e.target as HTMLElement | null;
+    const editable = target?.closest?.('[contenteditable="true"], [contenteditable=""], [data-nested-editor]');
+    const field = (target?.matches?.("input, textarea, select") ?? false) || (!!editable && editable !== this.editor.activeDom());
     if (field && !IN_FIELD.test(c.id)) return;
     e.preventDefault();
     e.stopPropagation();
@@ -419,6 +436,7 @@ export class Shell implements ShellApi {
       this.parts.menubar.querySelector<HTMLElement>("[tabindex='0']"),
       this.parts.toolbar.hidden ? null : this.parts.toolbar.querySelector<HTMLElement>("button[tabindex='0']"),
       this.findbar.isOpen ? this.parts.findbar.querySelector<HTMLElement>("input") : null,
+      document.querySelector<HTMLElement>(".bars .bar button.action, .bars .bar button.close"),
       this.editor.activeDom(),
       this.parts.status.hidden ? null : this.parts.status.querySelector<HTMLElement>("button"),
     ];

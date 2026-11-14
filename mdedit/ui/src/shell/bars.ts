@@ -3,11 +3,25 @@
 // errors and fidelity warnings use them.
 
 import { label, plain } from "../strings/index.ts";
+import { isAccessKey } from "./keys.ts";
+import { renderLabel } from "./menu.ts";
 
 export type BarAction = { key: string; run: () => void | Promise<void> };
 
 export class Bars {
-  constructor(private readonly host: HTMLElement) {}
+  constructor(private readonly host: HTMLElement) {
+    // A bar's actions have access keys (with or without Alt while the focus is in the bar; F6 gets
+    // there; review F10).
+    host.addEventListener("keydown", (e) => {
+      if (e.ctrlKey || e.key.length !== 1 && !e.altKey) return;
+      const bar = (e.target as HTMLElement).closest?.(".bar");
+      const hit = bar && [...bar.querySelectorAll<HTMLButtonElement>("button.action")].find((b) => isAccessKey(e, label(b.dataset.action!).key));
+      if (!hit) return;
+      e.preventDefault();
+      e.stopPropagation();
+      hit.click();
+    });
+  }
 
   show(id: string, text: string, actions: BarAction[] = [], kind: "info" | "warning" = "info"): void {
     this.hide(id);
@@ -20,7 +34,7 @@ export class Bars {
     bar.append(span);
     for (const a of actions) {
       const b = document.createElement("button");
-      b.textContent = label(a.key).text;
+      renderLabel(b, label(a.key));
       b.className = "action";
       b.dataset.action = a.key;
       b.onclick = () => {

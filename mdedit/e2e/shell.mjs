@@ -25,6 +25,8 @@ A plain paragraph with **bold** text, a [link](https://example.com/) and a mispe
 
 CUTME COPYME PASTEHERE
 
+Another wrod here.
+
 | Name | Value |
 | ---- | ----- |
 | one  | 1     |
@@ -699,6 +701,18 @@ export async function contextMenu(work, log, shots) {
     const none = await app.invoke("e2e_context_menu");
     check(results, "status bar: no context menu (nothing to offer there)", none.length === 0, JSON.stringify(none));
 
+    // Dark: the native menu follows the theme and still has the spelling suggestion (review F9: on a
+    // word not yet corrected, before any view switch).
+    await app.eval(`window.mdedit.shell.setSettings({ theme: "dark" }).then(() => true)`);
+    p = await app.call(pageWordPoint, { word: "wrod", n: 0 });
+    await app.click(p.x, p.y);
+    await sleep(4000);
+    await rightClick(app, p.x, p.y);
+    if (shots) ps("os-screen.ps1", ["-Title", "ctx.md", "-Out", join(shots, "context-spelling-dark.png")]);
+    r = await answerMenu(app, "ctx.md", "{ESC}");
+    check(results, "dark: the native menu has the spelling suggestion first and the app's items (drawn dark: picture in the evidence)", names(r.items)[0]?.toLowerCase().includes("spellcheck") && labels(r.items).includes("Paste as Plain Text"), JSON.stringify(r.items));
+    await app.eval(`window.mdedit.shell.setSettings({ theme: "system" }).then(() => true)`);
+
     // Raw view: spelling and the clipboard items, Paste as Plain Text; still no Undo / Redo.
     await keys(app, chord("Ctrl+/"), 900);
     await app.idle();
@@ -713,14 +727,6 @@ export async function contextMenu(work, log, shots) {
     await keys(app, chord("Ctrl+/"), 900);
     await app.idle();
 
-    // Dark: the native menu follows the theme (prototype P4 left this untested).
-    await app.eval(`window.mdedit.shell.setSettings({ theme: "dark" }).then(() => true)`);
-    await sleep(600);
-    p = await app.call(pageWordPoint, { word: "mispelled", n: 0 });
-    await rightClick(app, p.x, p.y);
-    if (shots) ps("os-screen.ps1", ["-Title", "ctx.md", "-Out", join(shots, "context-spelling-dark.png")]);
-    r = await answerMenu(app, "ctx.md", "{ESC}");
-    check(results, "dark: the native context menu opens with the same items (its look: picture in the evidence)", labels(r.items).includes("Paste as Plain Text"), JSON.stringify(r.items));
     await app.eval(`window.mdedit.shell.setSettings({ theme: "system" }).then(() => true)`);
     check(results, "no page errors", (await app.errors()).length === 0, JSON.stringify(await app.errors()));
   } finally {
@@ -853,6 +859,26 @@ export async function settings(work, log, shots) {
     await keys(app, chord("Ctrl+Z"), 200);
     check(results, "raw view: Ctrl+B, Ctrl+2 and the Bullet List button write **, ## and - ; Ctrl+Z takes each back", bolded.includes("**plain**") && h2.startsWith("## A plain") && bullet.startsWith("- A plain") && (await line3()).startsWith("A plain"), JSON.stringify([bolded, h2, bullet, await line3()]));
     await keys(app, chord("Ctrl+/"), 900);
+    // Review F8: back in formatted view without edits, the status bar shows the word count again.
+    await keys(app, chord("Ctrl+/"), 900);
+    await app.idle();
+    const rawPos = await app.eval("document.querySelector('.status .position').textContent");
+    await keys(app, chord("Ctrl+/"), 900);
+    await app.idle();
+    await sleep(300);
+    const fmtPos = await app.eval("document.querySelector('.status .position').textContent");
+    check(results, "status bar: Ln, Col in raw view, the word count again after switching back without edits", /^Ln /.test(rawPos) && /words$/.test(fmtPos), `${rawPos} | ${fmtPos}`);
+    // Review F12: an editor nested in the page (milestone 7's code and math editors) owns the editing
+    // keys; the window's commands stay out of it.
+    const before12 = await docKey(app);
+    const ran12 = await ran(app);
+    await app.eval("(() => { const d = document.createElement('div'); d.id = 'nested-test'; d.contentEditable = 'true'; d.dataset.nestedEditor = ''; d.textContent = 'nested'; document.querySelector('.views').append(d); d.focus(); return true; })()");
+    await keys(app, chord("Ctrl+B"), 200);
+    await keys(app, chord("Ctrl+2"), 200);
+    const stayed = (await ran(app)) === ran12;
+    await app.eval("(() => { document.getElementById('nested-test')?.remove(); return true; })()");
+    await sleep(200);
+    check(results, "a nested editor keeps Ctrl+B and Ctrl+2 to itself: no window command runs", stayed && (await docKey(app)) === before12, String(stayed));
     // The page's limits: unknown settings, links that are not web or mail, malformed menus.
     const bad = await app.call(async () => {
       const tryIt = (cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args).then(() => "accepted", (e) => e.code);
