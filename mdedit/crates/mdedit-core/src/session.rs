@@ -166,7 +166,10 @@ impl Session {
             eol: forced.map_or(EolPolicy::Preserve, EolPolicy::Force),
             probes: Vec::new(),
             dominant: forced.unwrap_or(self.dominant),
-            new_document: self.original_bytes.is_none(),
+            // A new document ends with one line ending; so does one whose blocks still name the empty
+            // generation it started from (no rebase after its first save, milestone 7 review F13)
+            // while the file it was saved to ends with one.
+            new_document: self.original_bytes.is_none() || self.original_text.ends_with(['\n', '\r']),
         };
         crate::emit(&mut self.arena, delta, &opts)
     }

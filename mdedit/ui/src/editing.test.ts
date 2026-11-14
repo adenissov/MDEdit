@@ -8,6 +8,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { Window } from "happy-dom";
 import { DOMParser as PMDOMParser, Fragment, Node as PMNode, Slice } from "prosemirror-model";
+import { DocController } from "./controller/index";
 import { EditorState, NodeSelection, TextSelection } from "prosemirror-state";
 import type { Command, Plugin } from "prosemirror-state";
 import { afterAll, describe, expect, it } from "vitest";
@@ -334,5 +335,23 @@ describe.skipIf(!core)("copy as Markdown and paste of Markdown through the core 
     expect(JSON.stringify(nodesJson)).not.toContain('"sid":4');
     const slice = Slice.maxOpen(Fragment.from(nodesJson.map((j) => PMNode.fromJSON(schema, j))));
     expect(slice.size).toBeGreaterThan(0);
+  });
+});
+
+describe.skipIf(!core)("a new document keeps its final line ending (review F13)", () => {
+  it("after a first save that could not rebase (an empty paragraph), edits keep the final CRLF (F-4, B7)", async () => {
+    const file = path.join(os.tmpdir(), `mdedit-f13-${process.pid}.md`);
+    const c = new DocController(core!, await core!.create(file));
+    c.run(cmd.typeText("Hello"));
+    c.run(cmd.insertInline({ kind: "footnote", text: "" }));
+    c.run(cmd.enter);
+    await c.save();
+    c.run(cmd.insertBlockHere(cmd.buildBlock({ kind: "hr" })));
+    c.pm = c.pm!.apply(c.pm!.tr.setSelection(TextSelection.atEnd(c.pm!.doc)));
+    c.run(cmd.typeText("A footnote."));
+    await c.save();
+    const saved = fs.readFileSync(file, "utf8");
+    fs.rmSync(file);
+    expect(saved.endsWith("[^1]: A footnote.\r\n")).toBe(true);
   });
 });
