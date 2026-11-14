@@ -182,3 +182,30 @@ whose expectation is wrong; each stops its property at the first such case, for 
 
 Other observations, not errors: the runner's P-08 oracle counts endings per kind, so it does not
 distinguish which part of a split line keeps the old ending (B7); my output follows B7 there.
+
+## 8. Post-contest changes (2026-11-13)
+
+Applied on `main` after the merge, one commit each, in the order of the judgement's port list
+(`5-contest/JUDGEMENT.md` §5) and its known failures (§6). The runner's property generators had
+already been fixed (2473734) and contract v1.3 had changed the B7 tie-break (3490a99).
+
+| Commit | Change | Test that shows it | Effect |
+|---|---|---|---|
+| 4aabd14 | **Port 1 (D3).** No whole-document escalation level. A block that still mismatches at level 3 is saved as written, with the warning. ARCHITECTURE.md §4.4 is updated to match. | `b2_an_inexpressible_block_is_saved_in_place` (core.rs) | Judge's fuzz, seeds 101 and 202: whole-file rewrites drop from 4 to 0. |
+| 2e82732 | **D1.** An empty line ending in LF directly after a lone CR is written as one space, so `\r` + `\n` no longer merge into one CRLF. Giving it a CR instead would add a non-dominant ending, which B7 and P-08 reject. ARCHITECTURE.md §4.9 notes the exception. | `p10_a_lone_cr_never_joins_the_next_line_ending` | At 300 runs on seeds 20261112, 1, 2, 7 and 424242: P-06, P-07 and P-08 now pass on all five seeds. Before, P-06 failed on 1 seed, P-07 on 4 and P-08 on 3. |
+| 64e74fb | **D4.** The guard and the serializer drop a soft break that directly follows a line break (Shift+Enter at the end of a wrapped line). | `b6_a_hard_break_at_the_end_of_a_wrapped_line` | No warning; only that line changes. |
+| b790d9c | **Port 2.** Whitespace moves out of an emphasis, strong or strikethrough run where the writer closes it and opens it again, as coder-1 does. The guard applies the same rule, and the mark-stack order is shared in `normalize::mark_stack`. | `b4_bold_across_the_edge_of_italic_text` | Hidden `should` T-INL-026 now passes. Driver fuzz seed 1: 2 failures → 1. |
+| d59dd5d | **Port 3, partly.** The emit server writes the parsed tree straight into the reply, with no deep copy and no `serde_json::Value` copy. The other parts of coder-1's change were not ported: coder-2 already sent no tree on a raw-view open, and null attributes are about 1 % of the reply. | `server::tests::a_reply_line_carries_the_document_as_json` (mdedit-cli) | Judge's `bench.mjs`, before → after: tables-lists open 348–617 → 213–264 ms, raw edit → formatted 433–579 → 217–264 ms; prose-500k open 182–209 → 125–136 ms; the 2 MiB + 1 byte file switching to formatted 1.7–1.9 s → 0.73–0.87 s. Save times unchanged. |
+
+**State after these changes:**
+
+- **Visible suite (327 cases):** 0/635 `must` and 0/156 `should` failures.
+- **Hidden set (82 cases):** 0/193 `must` and 0/24 `should` failures.
+- **Properties at 64 runs:** all pass; P-15 and P-16 are not implemented in the runner. All properties also pass at 300 runs on the default seed.
+- **Driver fuzz (seeds 1, 2, 3, 8):** 1, 0, 2 and 1 failures. Each one is a fidelity warning for an inexpressible state (§4).
+- **Judge's fuzz (seeds 101, 202):** 2 warned saves out of 403, both confined to the edited block.
+
+**Still open:**
+
+- The risks of JUDGEMENT.md §7: generation eviction, a block-granular posmap, and the size of `emit/walker.rs`.
+- When a raw-view open switches to formatted, `DocController.toFormatted` still parses twice: once for the loaded text and once for the raw text, even when the raw text is unchanged.
