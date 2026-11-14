@@ -81,7 +81,7 @@ pub struct PreparedSave {
 /// The second half of a save.
 pub struct Committed {
     /// The new sid and the type of every block, in document order, the document first.
-    pub rebase: Option<Vec<(Sid, String)>>,
+    pub rebase: Option<Vec<(Sid, String, Option<u64>)>>,
     /// Generations the arena dropped to make room (the webview forgets their sids, §3.4).
     pub evicted: Vec<u32>,
 }
@@ -109,9 +109,12 @@ fn guarded<T: Default>(f: impl FnOnce() -> T) -> T {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).unwrap_or_default()
 }
 
-fn sid_types(node: &DocNode, out: &mut Vec<(Sid, String)>) {
+/// Every block's sid and type, and an ordered list's start as written (the webview shows the file's
+/// numbers after a save; milestone 7 review F11).
+fn sid_types(node: &DocNode, out: &mut Vec<(Sid, String, Option<u64>)>) {
     if let Some(sid) = node.sid() {
-        out.push((sid, node.ty.clone()));
+        let start = (node.ty == "ordered_list").then(|| node.attrs.get("start").and_then(serde_json::Value::as_u64)).flatten();
+        out.push((sid, node.ty.clone(), start));
     }
     node.content.iter().for_each(|c| sid_types(c, out));
 }

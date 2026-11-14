@@ -469,6 +469,9 @@ async function listCase(seed: number): Promise<void> {
   unnumbered(want, got);
   const strip = (ts: Tree[]): unknown => ts.map((t) => ({ kind: t.kind, start: t.start, items: t.items.map((x) => ({ text: x.text, checked: x.checked, lists: strip(x.lists) })) }));
   expect(strip(got), context).toEqual(strip(want));
+  // After the save the view shows what the file has, start numbers included (review F11: the rebase
+  // carries each ordered list's start).
+  if (c.pm!.doc !== model) expect(strip(modelLists(c.pm!.doc).filter((t) => t.items.length > 0)), `${context}\n--- after the save`).toEqual(strip(renderedLists(render(out).body)));
   // Untouched ordered items keep their numbers (B3, must) — when the save needed no escalation. A
   // block the guard had to write again (levels 2–3, §4.4) is rewritten whole and its items numbered
   // anew; such cases are counted and reported (milestone 7 report, known gaps).

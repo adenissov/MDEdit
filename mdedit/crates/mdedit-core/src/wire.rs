@@ -83,7 +83,7 @@ pub fn save(session: &mut Session, request: &Value, write: impl FnOnce(&[u8]) ->
                 let done = session.commit_save(prepared);
                 json!({"status": "saved", "encoding": session.encoding.label(), "bom": session.encoding.has_bom(),
                     "eol": session.dominant.name(), "warnings": warnings, "passes": passes, "evicted": done.evicted,
-                    "rebase": done.rebase.map(|blocks| blocks.iter().map(|(sid, ty)| json!([sid.0, ty])).collect::<Vec<_>>())})
+                    "rebase": done.rebase.map(|blocks| blocks.iter().map(|(sid, ty, start)| match start { Some(n) => json!([sid.0, ty, n]), None => json!([sid.0, ty]) }).collect::<Vec<_>>())})
             }
         },
     })

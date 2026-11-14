@@ -489,11 +489,16 @@ export class DocController {
    * pristine against the generation it was loaded from and "edit, save, undo, save" writes the
    * original bytes (B1). Otherwise it stays outside the history.
    */
-  private rebase(blocks: [number, string][]): void {
-    const mine = sidNodes(this._pm!.doc);
+  private rebase(blocks: ([number, string] | [number, string, number])[]): void {
+    // An empty paragraph has no Markdown form, so the file has no block for it: it keeps its sid and
+    // the other blocks still pair up (milestone 7 review F13).
+    const mine = sidNodes(this._pm!.doc).filter((m) => !(m.node.type === schema.nodes.paragraph && m.node.childCount === 0));
     if (mine.length !== blocks.length || mine.some((m, i) => m.node.type.name !== blocks[i][1])) return;
-    if (mine.every((m, i) => m.node.attrs.sid === blocks[i][0])) return;
+    // An ordered list starts where the file says (a split list's second part, review F11).
+    const starts = mine.flatMap((m, i) => (blocks[i][2] !== undefined && m.node.attrs.start !== blocks[i][2] ? [{ pos: m.pos, start: blocks[i][2]! }] : []));
+    if (starts.length === 0 && mine.every((m, i) => m.node.attrs.sid === blocks[i][0])) return;
     const tr = this._pm!.tr.step(new BatchAttrStep(mine.map((m, i) => ({ pos: m.pos, sid: blocks[i][0] }))));
+    for (const { pos, start } of starts) tr.setNodeAttribute(pos, "start", start);
     if (this.afterCommand && undoDepth(this._pm!) > 0) tr.setMeta("appendedTransaction", tr);
     else tr.setMeta("addToHistory", false);
     this.applyPm(tr);
