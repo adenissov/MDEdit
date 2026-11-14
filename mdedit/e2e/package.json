@@ -1,0 +1,13 @@
+{
+  "name": "mdedit-e2e",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "End-to-end tests of the MDEdit window (ARCHITECTURE §13.5): WebdriverIO over tauri-driver and Microsoft Edge WebDriver.",
+  "scripts": {
+    "test": "node run.mjs"
+  },
+  "devDependencies": {
+    "webdriverio": "10.1.0"
+  }
+}

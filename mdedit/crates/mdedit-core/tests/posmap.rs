@@ -181,3 +181,20 @@ fn code_blocks_tables_and_atoms() {
     assert_eq!(round("| a | b |\n|---|---|\n| c | d‸d |\n"), (dp(&[0, 1, 1], 1), "| a | b |\n|---|---|\n| c | d‸d |\n".into()));
     assert_eq!(round("$$\nx‸^2\n$$\n"), (dp(&[0], 0), "‸$$\nx^2\n$$\n".into()));
 }
+
+#[test]
+fn the_session_maps_probes_in_both_handovers() {
+    use mdedit_core::session::Session;
+    use mdedit_core::{Delta, Sid};
+    let (mut s, opened) = Session::open(b"# Title\r\n\r\nSome **bold** text\r\n", encoding_rs::UTF_8, None);
+    let g = opened.doc.unwrap();
+    // Formatted -> raw: the caret after "bo" in the paragraph.
+    let out = s.to_text(&Delta::Keep { sid: Sid(g.doc.sid().unwrap().0) }, &[dp(&[1], 7)]);
+    assert_eq!(out.probes, vec![TextProbe { line: 2, col: 9 }]);
+    // Back without a change: mapped with the parse of the text sent to the raw view.
+    assert_eq!(s.map_unchanged(&[TextProbe { line: 0, col: 4 }]), Some(vec![dp(&[0], 2)]));
+    // Back after a raw edit: a new generation, and the probe as a position in it.
+    let back = s.to_doc(&out.text.replace("Some", "Any"), &out.exceptions, out.dominant, &[TextProbe { line: 2, col: 8 }]);
+    assert_eq!(back.probes, vec![dp(&[1], 6)]);
+    assert!(back.evicted.is_empty());
+}

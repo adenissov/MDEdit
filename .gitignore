@@ -36,3 +36,6 @@ mdedit/corpus/c7/
 
 # Contest worktrees (PROCESS.md step 4)
 .contest/
+
+# End-to-end test drivers (downloaded by mdedit/e2e/drivers.mjs)
+mdedit/e2e/.drivers/

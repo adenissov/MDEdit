@@ -12,8 +12,8 @@ name = "mdedit"
 path = "src/main.rs"
 
 [features]
-# End-to-end test build (ARCHITECTURE §13.5): opens the WebView2 DevTools port named by
-# MDEDIT_CDP_PORT and lets MDEDIT_WEBVIEW_DATA choose the WebView2 data folder. Never shipped.
+# End-to-end test build (ARCHITECTURE §13.5): MDEDIT_WEBVIEW_DATA chooses the WebView2 data folder,
+# so the tests never use the user's. Never shipped.
 e2e = []
 
 [build-dependencies]

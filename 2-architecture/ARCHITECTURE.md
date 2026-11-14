@@ -568,9 +568,13 @@ Rust converts between them in `posmap`:
 
 Round trips are stable for positions in content. A caret inside syntax in raw view lands next to the corresponding content in formatted view and returns to that content, not to the syntax; this is inherent, since the formatted view has no position for hidden syntax. A table cell selection degrades to a text selection from the first to the last selected cell.
 
+*(milestone 4, 2026-11-13)* As built, both directions work on one generation and its inline source map, built on demand by re-parsing the top-level block (as Tier A does), with every definition of the document appended so references resolve: text → document uses the generation of `text_to_doc` (or `last_emit` when the raw text is unchanged); document → text uses the guard's parse of the emitted text, whose tree equals the editor document, instead of offset pairs recorded by the serializer. Rules: a text offset on syntax snaps to the start of the unit that follows (or the end of the block); a document offset maps to the first byte of the unit that follows it; the end of a paragraph or ATX heading maps to the end of its line (after closing `**`, `)` …); a code block maps line by line through its content lines; a table cell is named by the row's path plus the cell index; other source blocks (math, diagram, HTML, front matter, definitions) map to their first byte and come back as a node selection. A map that does not fit the node (a region that reads differently on its own) falls back to the block's start. Mapping runs inside `catch_unwind`: a defect costs the caret, never the toggle. Property P9 (identity on content positions, monotonic, document probes stable) is tested over C1, C5 and C6.
+
 ### 5.3 Scroll mapping
 
 The anchor is the block at the top of the viewport. Formatted → raw: `posAtCoords` at the top-left of the editor gives the block; its probe returns a line; CodeMirror scrolls with `EditorView.scrollIntoView(pos, {y: "start", yMargin})` (Verified), where `yMargin` re-applies the fraction of the block that was scrolled out, scaled by the ratio of the block's heights in the two views. Raw → formatted: `lineBlockAtHeight(scrollTop)` gives the top line; its probe returns a path; the block's DOM node is scrolled so that its top is at the same viewport offset. If the selection is visible before the toggle, the caret line is used as the anchor instead, so the caret stays at the same height on screen. The result is "the same logical spot" to within a line.
+
+*(milestone 4, 2026-11-13)* As built the anchor is finer than a block: the character at the top-left of the viewport (`posAtCoords` in both views), or the caret when it is on screen, travels as a third probe; after the toggle the new view is scrolled so that the mapped position stands at the same pixel offset from the viewport's top (measured with `coordsAtPos` and corrected over up to four frames, because `content-visibility` and CodeMirror's viewport change heights as blocks render). This replaces the `yMargin` scaled by the ratio of block heights. At the end of the document a view cannot scroll further and the anchor is clamped.
 
 ### 5.4 Undo and redo across views (V-5)
 
@@ -785,6 +789,8 @@ Raw view: Markdown language with nested code languages, GitHub-like highlight th
 
 In formatted view the editor root has `spellcheck="true"`; `spellcheck="false"` is set on the DOM of code blocks, inline code, math, diagram and HTML sources, front matter, link definitions, raw blocks and `html_inline` chips, and on links whose text is their own URL. In raw view CodeMirror's content element gets `spellcheck="true"` through `EditorView.contentAttributes` (it is off by default — Verified from source), and mark decorations with `spellcheck="false"` cover the syntax-tree nodes for code, URLs, HTML and front matter; this is the best-effort exclusion the requirement allows.
 
+*(milestone 4, 2026-11-13)* As built: word wrap is on and line numbers are off until the View menu exists (milestone 6). A document whose longest run of non-blank lines exceeds 10,000 characters gets no Markdown language (plain text, prototype P1); the rule is applied when the raw state is created and at every handover to raw view, not while typing. CodeMirror's view, the Markdown language and the highlight style are one chunk loaded on demand; the model's own CodeMirror parts (`@codemirror/state`, the history of `@codemirror/commands`, which pulls `@codemirror/view` in) stay in the main bundle because the `DocController` uses them.
+
 ## 7. Rust core
 
 ### 7.1 Crate and module layout
@@ -906,6 +912,8 @@ The session is resolved from the calling window's label; the webview never passe
 
 `FileMeta = {path, name, encoding, bom, eol, mixedEol, readOnly, lossy}`.
 
+*(milestone 4, 2026-11-13)* As built, the document commands take one `request` object and keep the shapes of the CLI emit server, so `DocController` talks to both through one `Core` interface (`ui/src/ipc.ts`): `doc_to_text {delta, probes}` → `{text, dominant, exceptions, warnings, probes}`; `text_to_doc {text, exceptions, dominant, probes}` → `{gen, doc, probes, evicted}` and `{unchanged: true, probes}` → `{unchanged, probes}`; `doc_payload` → `{detected, doc}` or `{detected, text, dominant, exceptions}`; `doc_save {snapshot, saveAs?, utf8?, overwrite?}` → `{status, …, rebase: [sid, type][], evicted, file}`, with `status: "error"` for a document without a file (Save As is milestone 5) or a failed write. `evicted` generations are dropped from the baseline.
+
 ### 7.4 Events (Rust → webview)
 
 | Event | Payload | Meaning |
@@ -1024,6 +1032,8 @@ Each view has a clean reference: `savedPm` (a ProseMirror node) and `savedCm` (a
 - At a handover: if the document is clean, the newly active view's reference becomes its document right after the sync; if it is dirty, that view's reference stays unset and the document counts as dirty until the next save.
 
 The webview reports changes of the flag with `session_set_dirty`; Rust sets the title (`*name — MDEdit`).
+
+*(milestone 4, 2026-11-13)* As built: after a dirty handover the newly active view keeps the reference it had (it still names the file's content, because a save clears the other view's reference), instead of always being unset; so undoing a raw-view visit in formatted view clears the `*` again. The raw view's reference includes its line-ending state, so "Convert line endings" makes the document dirty and its undo clean. The title is written `*name - MDEdit` (hyphen, as `appTitle` and Notepad).
 
 ### 8.8 File types and size (F-1, F-10)
 
@@ -1372,6 +1382,8 @@ Core flows:
 13. Accessibility: axe-core on the shell; a keyboard-only pass through every menu.
 
 A manual checklist covers what automation cannot see: the print dialog, the Default Apps page, the jump list, a Narrator pass, a contrast theme.
+
+*(milestone 4, 2026-11-13)* As built (`mdedit/e2e/`): WebdriverIO's `remote()` over **tauri-driver** and Microsoft Edge WebDriver of the installed WebView2 version — the `external` provider of `@wdio/tauri-service` — without the service itself. The service's default `embedded` provider (`tauri-plugin-wdio-webdriver` 1.5.1 in the app) was tried and rejected: it synthesizes untrusted DOM events and inserts text with `execCommand`, so a click does not place the caret in ProseMirror or CodeMirror and typed keys do not reach the editors; the service also requires `tauri-plugin-wdio`, `withGlobalTauri` and a frontend import, which the strict build should not carry. Edge WebDriver delivers trusted input. Because it starts the application itself and passes `args` to the WebView2 browser, not to the process, an `e2e` build (Cargo feature, never shipped) reads its command line from `MDEDIT_E2E_ARGS` and its WebView2 data folder from `MDEDIT_WEBVIEW_DATA`. `e2e/drivers.mjs` finds `tauri-driver` and downloads the matching Edge WebDriver once.
 
 ### 13.6 Contract suite (`3-tests/`)
 

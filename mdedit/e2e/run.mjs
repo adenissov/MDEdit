@@ -6,7 +6,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { App, ROOT, sleep } from "./app.mjs";
-import { flow3, flow3FromRaw, flow4 } from "./flows.mjs";
+import { flow3, flow3FromRaw, flow4, rawTyping } from "./flows.mjs";
 
 const argv = process.argv.slice(2);
 const evidence = argv.includes("--evidence") ? argv[argv.indexOf("--evidence") + 1] : null;
@@ -39,7 +39,7 @@ const FLOW4 = [
   { file: "c6/utf8-mixed-final.md", formattedEdit: { word: "emphasis", n: 0, text: " typed" }, rawEdit: { word: "item", n: 1, text: " edited\nnew" } },
 ];
 
-const all = { flow3: [], flow4: [] };
+const all = { flow3: [], flow4: [], rawOpen: [], giantParagraph: null };
 let failures = 0;
 const work = mkdtempSync(join(tmpdir(), "mdedit-e2e-"));
 
@@ -55,11 +55,47 @@ for (const d of FLOW3) {
     await app.toggle();
     const fromRaw = await flow3FromRaw(app, d.raw, log);
     if (evidence) writeFileSync(join(evidence, `flow3-${basename(d.file, ".md")}-raw.png`), await app.screenshot());
-    const errors = app.console.filter((c) => c.startsWith("exception") || c.startsWith("error"));
+    const errors = await app.errors();
     const results = [...fromFormatted, ...fromRaw];
     failures += results.filter((r) => !r.ok).length + errors.length;
     all.flow3.push({ file: d.file, results, consoleErrors: errors });
     if (errors.length) log(`  console errors: ${errors.join(" | ")}`);
+  } finally {
+    await app.close();
+  }
+}
+
+// A document opened in raw view (`--raw`, the same path as a file above 2 MiB): the formatted view is
+// created at the first toggle.
+{
+  const d = FLOW3[2];
+  log(`flow 3 from a raw-view open (--raw): ${d.file}`);
+  const file = join(work, "raw-" + basename(d.file));
+  copyFileSync(corpus(d.file), file);
+  const app = await App.launch(file, { args: ["--raw"] });
+  try {
+    await sleep(500);
+    const results = await flow3FromRaw(app, [...d.raw, { word: "grapheme", n: 1 }], log);
+    failures += results.filter((r) => !r.ok).length;
+    all.rawOpen.push({ file: d.file, results });
+  } finally {
+    await app.close();
+  }
+}
+
+// A 500 KB paragraph: the raw view is plain text and typing stays under 50 ms (prototype P1).
+{
+  log("raw view of a 500 KB paragraph (c7/one-paragraph-500k.md, --raw)");
+  const file = join(work, "one-paragraph-500k.md");
+  copyFileSync(corpus("c7/one-paragraph-500k.md"), file);
+  const app = await App.launch(file, { args: ["--raw"] });
+  try {
+    await sleep(800);
+    const r = await rawTyping(app);
+    r.ok = r.mode === "Raw (plain text)" && r.p95 < 50;
+    if (!r.ok) failures++;
+    all.giantParagraph = r;
+    log(`  mode "${r.mode}", next-frame latency p50 ${r.p50.toFixed(1)} ms, p95 ${r.p95.toFixed(1)} ms, max ${r.max.toFixed(1)} ms over ${r.keys} keys: ${r.ok ? "ok" : "FAIL"}`);
   } finally {
     await app.close();
   }
@@ -75,7 +111,9 @@ for (const d of FLOW4) {
     await sleep(500);
     const r = await flow4(app, file, original, d, log);
     if (!r.ok) failures++;
-    all.flow4.push({ file: d.file, ...r, consoleErrors: app.console.filter((c) => c.startsWith("exception") || c.startsWith("error")) });
+    const errors = await app.errors();
+    failures += errors.length;
+    all.flow4.push({ file: d.file, ...r, consoleErrors: errors });
   } finally {
     await app.close();
   }

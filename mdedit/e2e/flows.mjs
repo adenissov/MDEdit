@@ -272,13 +272,13 @@ export async function flow4(app, file, original, { formattedEdit, rawEdit }, log
   for (; undos < 40; undos++) {
     const dirty = await app.eval("window.mdedit.controller.dirty");
     if (!dirty) break;
-    await app.key("z", 2);
+    await app.key("z", { ctrl: true });
     await sleep(40);
   }
   const extra = 3; // more Ctrl+Z than needed changes nothing
-  for (let i = 0; i < extra; i++) await app.key("z", 2);
+  for (let i = 0; i < extra; i++) await app.key("z", { ctrl: true });
   const title2 = await app.title();
-  await app.key("s", 2);
+  await app.key("s", { ctrl: true });
   await sleep(200);
   await app.idle();
   await sleep(200);
@@ -299,4 +299,27 @@ export async function flow4(app, file, original, { formattedEdit, rawEdit }, log
   steps.push(r);
   log?.(`  flow 4: ${r.ok ? "ok" : "FAIL"}  titles ${JSON.stringify([title0, title1, title2, title3])}, ${undos} undos, bytes ${r.bytesEqual ? "equal" : "DIFFER"}`);
   return r;
+}
+
+// ---- raw view of a giant paragraph ---------------------------------------------------------------------
+
+/** Typing in raw view: next-frame latency per key (keydown to the end of the next frame, prototype P1). */
+export async function rawTyping(app, keys = 30) {
+  await app.eval(`(() => {
+    window.__lat = [];
+    window.addEventListener("keydown", (e) => {
+      const t0 = e.timeStamp;
+      requestAnimationFrame(() => setTimeout(() => window.__lat.push(performance.now() - t0), 0));
+    }, true);
+  })()`);
+  const v = await app.eval(`(() => { const v = window.mdedit.cmView; const r = v.contentDOM.getBoundingClientRect(); return { x: r.left + 200, y: r.top + 60 }; })()`);
+  await app.click(v.x, v.y);
+  for (let i = 0; i < keys; i++) {
+    await app.key("abcdefghij"[i % 10]);
+    await sleep(100);
+  }
+  await sleep(500);
+  const lat = (await app.eval("window.__lat")).sort((a, b) => a - b);
+  const p = (q) => lat[Math.min(lat.length - 1, Math.ceil(q * lat.length) - 1)];
+  return { keys: lat.length, p50: p(0.5), p95: p(0.95), max: lat[lat.length - 1], mode: await app.eval("document.querySelector('.mode').textContent") };
 }
