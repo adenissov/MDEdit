@@ -33,11 +33,69 @@ end-to-end flows 1, 6, 7; a UTF-16 file with CRLF round-trips.
 
 ## 2. "Ends with"
 
-(pending: final run)
+All shown on the real application (release build with the `e2e` feature), driven by WebdriverIO over
+tauri-driver 2.x (installed into the scratch directory, `MDEDIT_TAURI_DRIVER`) and Edge WebDriver
+157.0.4341.46. Clicks and keys are WebDriver actions (trusted input into the page); a window is closed
+with the `WM_CLOSE` its close button sends; what is checked is read from the disk and from the page.
+Run: `node e2e/build.mjs`, then `node e2e/run5.mjs --evidence <dir>` from `mdedit/`. Evidence:
+`6-milestones/evidence/M5/e2e5-log.txt`, `e2e5-results.json`, `flow7-after-renderer-crash.png`.
+
+Last run: **all 188 checks passed** (~5 min).
+
+| Flow | What is checked | Result |
+|---|---|---|
+| **Flow 1** (open, title without `*`, Save, bytes unchanged) | All 77 C6 files (the encoding and line-ending matrix: UTF-8 ± BOM, UTF-16 LE / BE ± BOM, windows-1251 / 1252, LF / CRLF / CR / mixed, with and without final line ending, trailing blank lines, empty and whitespace-only) and 4 C5 documents. Eight files per launch on one command line: one window each (W-3); each window is checked through WebDriver's window switching, then File > Exit closes them all. | 103 of 103 |
+| **Flow 6** (external change) | Changed outside while clean → reload bar → Reload → new content, clean. Edit, changed outside → conflict bar → "Reload (discard my changes)" → the file's content, clean → **Ctrl+Z brings the discarded edit back** (dirty). Changed outside again → Keep mine → Ctrl+S asks before overwriting; nothing written while asking; Overwrite writes mine; our own save is not reported. Deleted outside → bar, title `*` → Save re-creates the file. Renamed outside → bar names the new name → Follow → title follows, clean. No page errors. | 14 of 14 |
+| **Flow 7** (crash recovery) | Edit, wait: a recovery copy exists within 3 s, the file is untouched. **Kill the process** → file untouched → start again (untitled): the dialog offers `flow7.md` → Restore all → the edit is back in that window, unsaved (`*flow7.md`), the restored bar shows, **nothing written to the file**; Ctrl+Z shows the disk version (clean), Ctrl+Y the edit; Don't Save → no copy left, file never written. **Kill only the render process** (found through the process tree) → the window reloads by itself with the edit back (title `*flow7.md`, picture in the evidence) → a real Ctrl+S in that page saves the recovered edit. | 17 of 17 |
+| **UTF-16 with CRLF** | `c6/utf16le-bom-crlf-final.md` and `c6/utf16be-crlf-final.md` (no BOM): status bar shows "UTF-16 LE" / "UTF-16 BE" and "CRLF"; type in a paragraph, End, Enter, a new paragraph; **undo all; save: byte-identical**. Then the same edits and save: still UTF-16 in the same byte order, BOM kept (LE) / still none (BE), **CRLF everywhere** (no lone CR or LF), every line outside the edited block unchanged, clean after the save. | 14 of 14 |
+| Close prompt (F4) | Dirty window: the prompt "Do you want to save changes to close-test.md?"; Cancel keeps window and edits; Don't Save closes (the app ends) and leaves the file as it was; Save writes exactly the edit and closes; a clean window closes without a prompt; an untitled window: Save → Save As → new file `Written in an untitled window\r\n` (UTF-8 without BOM, CRLF, final line ending). | 11 of 11 |
+| Metadata (F5) | A hidden file with a `Zone.Identifier` stream and a set creation time, edited and saved from the window: still hidden, stream and creation time kept, no temporary file left. | 5 of 5 |
+| Encodings | Untitled → Save As UTF-16 LE: `FF FE` + text + CRLF; the window takes the new name; status bar "UTF-16 LE"; Save with Encoding UTF-8: no BOM; Save As cancelled: nothing happens. windows-1252 file (detected as the ANSI code page): typing "Ω" → Save asks; nothing written while asking; Save as UTF-8 → UTF-8 without BOM. windows-1251 file → Reopen with windows-1251 → Cyrillic text, clean. | 11 of 11 |
+| Windows, single instance, command line | A second launch hands its file over and exits (code 0); the file opens in a new window of the first process; the same file again opens nothing new; a relative path is resolved in the second launch's folder; `--raw` from a second launch opens in raw view; Ctrl+N; Ctrl+O in the untouched untitled window loads the file there; recent files newest first; Exit closes all. | 10 of 10 |
+| Large file | 2,098,152 bytes: raw view with the large-file bar; an edit saves only that change; Ctrl+/ switches to formatted view (~2.4 s). | 3 of 3 |
+
+The milestone 4 suite (`node e2e/run.mjs`) passes on the new build as well: flows 3 and 4, raw-view
+open, the 500 KB paragraph (p95 28 ms), toggle times, and the reload check, which now finds the last
+checkpoint restored as an unsaved edit (`evidence/M5/m4-suite/`).
 
 ## 3. Gates
 
-(pending)
+| Gate | Result |
+|---|---|
+| Runner (`--cases ../3-tests/suite --cases ../3-tests/holdout --properties`) | 409 of 409 cases pass; **must 0/828, should 0/180** (unchanged); P-01 … P-14 and P-17 ok (64 runs); P-15, P-16 not implemented in the runner |
+| `cargo test --workspace` | (final run pending) |
+| `npm test` (ui) | (final run pending) |
+| `node drivers/coder-2/fuzz.ts` 1 / 2 / 3 | 488 saves each; 1 / 0 / 2 failures (`0393`; —; `0316`, `0470`): the same fidelity warnings as on the base, no crash, no new kind |
+| `npm run tauri:build` | (final run pending) |
+| End-to-end, milestone 4 suite (`node e2e/run.mjs`) | (final run pending) |
+| End-to-end, milestone 5 suite (`node e2e/run5.mjs`) | (final run pending) |
+
+### Cold start (F13, NF-1)
+
+Measured with `e2e/coldstart.ps1` on the e2e build (the release build plus the test-only switches;
+own WebView2, recovery and settings folders): process creation until the document window becomes
+visible, which `window_ready` does after the page has rendered the document. The e2e build also
+writes the app's own marks (ms since process creation). The machine was busy (browser, other
+WebView2 hosts); the milestone 4 build was measured interleaved with this one in the same session.
+
+| Document | Milestone 4 build, warm medians of 3 rounds | Milestone 5 build, warm medians |
+|---|---|---|
+| ripgrep guide (40 KB) | 1,560 / 1,724 / 1,325 ms | 1,862 / 1,652 / 1,504 ms |
+| prose-500k (500 KB) | — | 1,625 ms |
+| untitled | — | 1,399 ms |
+
+Marks of the milestone 5 build (40 KB, typical run): `main` 20–45 ms, `setup` 40–90 ms, document
+**loaded 56–126 ms** (500 KB: 119–148 ms), **window built 1,000–1,400 ms**, `session_init` +230–350 ms
+(page load), payload sent +15–35 ms, window shown +60 ms (500 KB: +220 ms). So:
+
+- Reading and parsing the file is now entirely off the critical path: it ends long before WebView2
+  has created the window (milestone 4 did it in `setup`, before the window was built).
+- About 1 s is WebView2's own start inside `WebviewWindowBuilder::build` (as prototype P7 found), and
+  ~0.25–0.35 s is the page loading its main bundle. The difference between the two builds is within
+  the noise of this machine (±300 ms between rounds).
+- NF-1 (< 1.5 s) is met in quiet rounds and missed in busy ones on this slow CPU. What is left to win
+  is in the page (a smaller main bundle: lazy `@codemirror/view`, milestone 4 deviation 5), for
+  milestone 10.
 
 ## 4. Tests added
 

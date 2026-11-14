@@ -94,7 +94,7 @@ pub fn scan(root: &Path) -> Vec<Value> {
                 "updatedAt": meta.get("updatedAt").cloned().unwrap_or(Value::Null),
                 "chars": content.chars().count(),
             })),
-            // A folder without a complete copy (the process ended before its first checkpoint).
+            // A folder without a text (the process ended before its first checkpoint was written).
             None => {
                 let _ = std::fs::remove_dir_all(&dir);
             }
@@ -111,7 +111,9 @@ pub fn read(root: &Path, id: &str) -> Option<(String, Value)> {
     }
     let dir = root.join(id);
     let content = std::fs::read(dir.join("content.md")).ok()?;
-    let meta: Value = serde_json::from_slice(&std::fs::read(dir.join("meta.json")).ok()?).ok()?;
+    // The text is what matters: a copy whose meta data is missing or damaged (the process ended
+    // between the two writes) is still offered, as an untitled document.
+    let meta: Value = std::fs::read(dir.join("meta.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| json!({}));
     Some((String::from_utf8_lossy(&content).into_owned(), meta))
 }
 
@@ -156,6 +158,18 @@ mod tests {
         assert!(scan(&root).is_empty(), "both are held now");
         adopted.delete();
         live.delete();
+        // A copy without its meta data is still offered; an empty folder is cleaned up.
+        let half = RecoveryCopy::create(&root, "half1").unwrap();
+        half.write("text only", &json!({})).unwrap();
+        drop(half);
+        std::fs::remove_file(root.join("half1").join("meta.json")).unwrap();
+        std::fs::create_dir_all(root.join("empty1")).unwrap();
+        let offers = scan(&root);
+        assert_eq!(offers.len(), 1);
+        assert_eq!(offers[0]["id"], "half1");
+        assert_eq!(read(&root, "half1").unwrap().0, "text only");
+        assert!(!root.join("empty1").exists());
+        discard(&root, "half1");
         assert!(read(&root, "ended1").is_none());
         assert!(std::fs::read_dir(&root).unwrap().next().is_none());
         std::fs::remove_dir_all(&root).unwrap();

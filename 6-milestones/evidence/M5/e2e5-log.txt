@@ -1,0 +1,96 @@
+close prompt (F-7, review F4)
+  ok   dirty after typing
+  ok   close of a dirty window asks
+  ok   Cancel keeps the window and the edits
+  ok   Don't Save closes the window (and the app)
+  ok   Don't Save leaves the file as it was
+  ok   Save closes the window
+  ok   Save wrote the edit
+  ok   a clean window closes without a prompt
+  ok   untitled: the prompt names it
+  ok   untitled: Save As, then closed
+  ok   untitled: new file is UTF-8 without BOM, CRLF, ends with a line ending
+flow 1: open, save, bytes unchanged (77 C6 files, 4 C5 files)
+  103 of 103 checks ok
+save keeps attributes, streams, creation time (review F5)
+  ok   saved
+  ok   hidden attribute kept
+  ok   creation time kept
+  ok   alternate data stream kept
+  ok   no temporary file left
+flow 6: external change, reload, conflict
+  ok   external change: the reload bar appears
+  ok   Reload shows the new content, clean
+  ok   external change with unsaved edits: the conflict bar
+  ok   Reload (discard my changes) shows the file
+  ok   Ctrl+Z after the reload brings the edits back (dirty)
+  ok   Save after Keep mine asks before overwriting
+  ok   nothing written while asking
+  ok   Overwrite writes mine
+  ok   own save not reported
+  ok   deleted outside: the bar, and the title shows *
+  ok   Save re-creates the file
+  ok   renamed outside: the bar names the new name
+  ok   Follow the new name: title, clean
+  ok   no page errors
+flow 7: crash recovery (process kill, render-process kill)
+  ok   a recovery copy within 3 s of the last change
+  ok   the file itself is untouched
+  ok   process killed
+  ok   after the crash the file is still untouched
+  ok   the next start offers the document
+  ok   Restore: the edit is back, in the untitled window, unsaved
+  ok   Restore wrote nothing to the file
+  ok   the restored bar
+  ok   Ctrl+Z shows the file as it is on disk (clean)
+  ok   Ctrl+Y brings the recovered edit back
+  ok   Don't Save closes
+  ok   a normal close leaves no recovery copy
+  ok   the file was never written
+  ok   the window's render process found
+  ok   after a render-process crash the reloaded page has the unsaved edit back
+  ok   the file was never written
+  ok   Ctrl+S in the reloaded page saves the recovered edit
+UTF-16 with CRLF round trips
+  ok   c6/utf16le-bom-crlf-final.md: status bar shows the encoding and CRLF
+  ok   c6/utf16le-bom-crlf-final.md: dirty after edits
+  ok   c6/utf16le-bom-crlf-final.md: edit, undo all, save: byte-identical
+  ok   c6/utf16le-bom-crlf-final.md: saved as UTF-16 LE, BOM kept
+  ok   c6/utf16le-bom-crlf-final.md: CRLF everywhere
+  ok   c6/utf16le-bom-crlf-final.md: only the edited block changed
+  ok   c6/utf16le-bom-crlf-final.md: clean after the save
+  ok   c6/utf16be-crlf-final.md: status bar shows the encoding and CRLF
+  ok   c6/utf16be-crlf-final.md: dirty after edits
+  ok   c6/utf16be-crlf-final.md: edit, undo all, save: byte-identical
+  ok   c6/utf16be-crlf-final.md: saved as UTF-16 BE, BOM still none
+  ok   c6/utf16be-crlf-final.md: CRLF everywhere
+  ok   c6/utf16be-crlf-final.md: only the edited block changed
+  ok   c6/utf16be-crlf-final.md: clean after the save
+Save As with an encoding, unmappable characters, Reopen with encoding
+  ok   Save As UTF-16 LE writes a BOM and CRLF
+  ok   the window is bound to the new file
+  ok   the status bar shows UTF-16 LE
+  ok   Save with encoding UTF-8 writes no BOM
+  ok   Save As cancelled: nothing happens
+  ok   cp1252 file detected as the ANSI code page
+  ok   unmappable character: asks
+  ok   nothing written while asking
+  ok   Save as UTF-8: UTF-8 without BOM, the character kept
+  ok   Reopen with windows-1251: Cyrillic text, status bar
+  ok   reopened document is clean
+several windows, single instance, command line, recent files
+  ok   a second launch exits at once
+  ok   its file opens in a new window of the first process
+  ok   a file that is already open is not opened twice
+  ok   a relative path is taken from the second launch's folder
+  ok   --raw from a second launch opens in raw view
+  ok   Ctrl+N opens a new window
+  ok   the new window is untitled
+  ok   Ctrl+O in an untouched untitled window loads the file there
+  ok   recent files: newest first
+  ok   Exit closes all clean windows
+the large-file path: above 2 MiB opens in raw view (B19)
+  ok   2098152 bytes: opens in raw view with the large-file bar
+  ok   an edit in raw view saves only that change
+  ok   Ctrl+/ switches to the formatted view (2467 ms)
+all 188 end-to-end checks passed

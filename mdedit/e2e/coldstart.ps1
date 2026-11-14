@@ -51,7 +51,7 @@ try {
     # The app's own marks (ms since process creation), when this build writes them.
     $marks = ""
     if (Test-Path $timing) {
-      $marks = (Get-Content $timing | ForEach-Object { $p = $_.Split(" "); "$($p[1]) $($p[0])" }) -join ", "
+      $marks = (Get-Content $timing | ForEach-Object { $q = $_.Split(" "); "$($q[1]) $($q[0])" }) -join ", "
       Remove-Item $timing -ErrorAction SilentlyContinue
     }
     Write-Output ("run {0}: {1} ms{2}  [{3}]" -f $i, $ms, $(if ($i -eq 1) { " (fresh WebView2 folder)" } else { "" }), $marks)
