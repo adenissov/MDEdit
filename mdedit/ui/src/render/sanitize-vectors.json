@@ -1,0 +1,26 @@
+{
+  "about": "HTML of documents and what sanitizing it must give (ARCHITECTURE §9.3). Shared by the view's DOMPurify (ui/src/render/sanitize.test.ts) and milestone 8's ammonia export: for each vector the output must contain none of `absent` and all of `present` (substrings, case-insensitive). Image sources are rewritten to the image protocol: `http://mdimg.localhost/local?src=…` or `/remote?u=…`.",
+  "vectors": [
+    { "name": "event handler", "html": "<img src=\"a.png\" onerror=\"alert(1)\" alt=\"a\">", "absent": ["onerror", "alert"], "present": ["<img", "alt=\"a\"", "mdimg.localhost/local?src=a.png"] },
+    { "name": "script", "html": "<p>x</p><script>alert(1)</script>", "absent": ["<script", "alert"], "present": ["<p>x</p>"] },
+    { "name": "javascript link", "html": "<a href=\"javascript:alert(1)\">x</a>", "absent": ["javascript:", "href"], "present": [">x</a>"] },
+    { "name": "vbscript link", "html": "<a href=\"vbscript:msgbox(1)\">x</a>", "absent": ["vbscript", "href"], "present": [] },
+    { "name": "data link", "html": "<a href=\"data:text/html,&lt;script&gt;alert(1)&lt;/script&gt;\">x</a>", "absent": ["data:", "href"], "present": [] },
+    { "name": "web, mail, fragment and relative links", "html": "<a href=\"https://x.example/\">w</a><a href=\"mailto:a@b.c\">m</a><a href=\"#top\">f</a><a href=\"docs/other.md\">r</a>", "absent": [], "present": ["href=\"https://x.example/\"", "href=\"mailto:a@b.c\"", "href=\"#top\"", "href=\"docs/other.md\""] },
+    { "name": "svg with script", "html": "<svg><script>alert(1)</script><circle r=\"1\"/></svg>", "absent": ["<svg", "<script", "<circle"], "present": [] },
+    { "name": "style element and attribute", "html": "<style>body{display:none}</style><p style=\"color:red\" class=\"c\" id=\"i\">s</p>", "absent": ["<style", "display:none", "style=", "class=", "id="], "present": ["<p>s</p>"] },
+    { "name": "frames and plugins", "html": "<iframe src=\"https://x/\"></iframe><object data=\"x\"></object><embed src=\"x\">", "absent": ["<iframe", "<object", "<embed"], "present": [] },
+    { "name": "math element", "html": "<math><mtext><img src=x onerror=alert(1)></mtext></math>", "absent": ["<math", "onerror"], "present": [] },
+    { "name": "forms", "html": "<form action=\"https://x/\"><input name=\"a\"><button>b</button><textarea></textarea><select></select></form>", "absent": ["<form", "<input", "<button", "<textarea", "<select", "action="], "present": [] },
+    { "name": "dialog, popover, hidden, inert", "html": "<dialog open>d</dialog><p popover>p</p><div hidden>h</div><div inert>i</div>", "absent": ["<dialog", "popover", "hidden", "inert"], "present": ["d", "<p>p</p>"] },
+    { "name": "remote loads through presentation attributes", "html": "<table bgcolor=\"red\" background=\"http://x.example/b.png\"><tr><td background=\"http://x.example/c.png\">t</td></tr></table>", "absent": ["bgcolor", "background", "x.example"], "present": ["<table", "<td>t</td>"] },
+    { "name": "media", "html": "<video poster=\"http://x.example/p.png\" autoplay><source src=\"http://x.example/v.mp4\"></video><audio src=\"x.mp3\"></audio>", "absent": ["<video", "poster", "autoplay", "<audio", "x.mp3"], "present": [] },
+    { "name": "obsolete presentation elements", "html": "<marquee>m</marquee><font face=\"x\" color=\"red\">f</font><center>c</center>", "absent": ["<marquee", "<font", "face=", "<center"], "present": ["m", "f", "c"] },
+    { "name": "template and slot", "html": "<template><img src=x onerror=alert(1)></template><slot>s</slot>", "absent": ["<template", "<slot", "onerror"], "present": [] },
+    { "name": "GitHub's allowed markup survives", "html": "<details open><summary>s</summary><p><kbd>K</kbd> <ins>i</ins> <sub>b</sub> <sup>p</sup> <u>u</u> <mark>m</mark> <abbr title=\"t\">a</abbr></p></details><h7>h</h7><p itemprop=\"name\" align=\"center\" dir=\"rtl\" lang=\"de\">x</p>", "absent": [], "present": ["<details open", "<summary>s</summary>", "<kbd>K</kbd>", "<ins>i</ins>", "<sub>b</sub>", "<sup>p</sup>", "<u>u</u>", "<mark>m</mark>", "<abbr title=\"t\">", "<h7>h</h7>", "itemprop=\"name\"", "align=\"center\"", "dir=\"rtl\"", "lang=\"de\""] },
+    { "name": "img with width and title", "html": "<img src=\"images/a b.png\" alt=\"A\" width=\"40\" title=\"T\" class=\"x\" loading=\"lazy\">", "absent": ["class=", "loading="], "present": ["alt=\"A\"", "width=\"40\"", "title=\"T\"", "mdimg.localhost/local?src="] },
+    { "name": "remote image goes through the protocol", "html": "<img src=\"https://x.example/r.png\" alt=\"r\">", "absent": ["src=\"https://x.example"], "present": ["mdimg.localhost/remote?u=https%3A%2F%2Fx.example%2Fr.png"] },
+    { "name": "srcset goes through the protocol", "html": "<picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://x.example/d.png\"><img src=\"l.png\" srcset=\"https://x.example/l.png 1x, https://x.example/l2.png 2x\" alt=\"l\"></picture>", "absent": ["srcset=\"https://x.example", ", https://x.example"], "present": ["<picture", "mdimg.localhost/remote?u=https%3A%2F%2Fx.example%2Fd.png", "2x"] },
+    { "name": "data attributes and aria", "html": "<p data-x=\"1\" aria-label=\"l\" aria-busy=\"true\">d</p>", "absent": ["data-x", "aria-busy"], "present": ["aria-label=\"l\""] }
+  ]
+}
