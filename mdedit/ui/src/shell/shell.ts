@@ -52,7 +52,7 @@ export class Shell implements ShellApi {
   readonly toolbar: Toolbar;
   readonly status: StatusBar;
   readonly findbar: FindBar;
-  /** The commands run, in order (diagnosis and the end-to-end tests). */
+  /** The commands run, in order (diagnosis and the end-to-end tests; a few bytes each). */
   readonly ran: string[] = [];
   private refreshQueued = false;
   private wordsTimer?: ReturnType<typeof setTimeout>;
@@ -491,18 +491,18 @@ export class Shell implements ShellApi {
     if (atom?.type === nodes.image || $pos.nodeAfter?.type === nodes.image) items.push(sep(), this.item("image.properties"));
     if (this.target.table) {
       items.push(
-          sep(),
-          this.item("table.rowAbove"),
-          this.item("table.rowBelow"),
-          this.item("table.colLeft"),
-          this.item("table.colRight"),
-          sep(),
-          this.item("table.deleteRow"),
-          this.item("table.deleteCol"),
-          { id: "menu.align", label: t("menu.table.align"), kind: "submenu", children: ["table.alignLeft", "table.alignCenter", "table.alignRight", "table.alignNone"].map((x) => this.item(x)) },
-          sep(),
-          this.item("table.delete"),
-        );
+        sep(),
+        this.item("table.rowAbove"),
+        this.item("table.rowBelow"),
+        this.item("table.colLeft"),
+        this.item("table.colRight"),
+        sep(),
+        this.item("table.deleteRow"),
+        this.item("table.deleteCol"),
+        { id: "menu.align", label: t("menu.table.align"), kind: "submenu", children: ["table.alignLeft", "table.alignCenter", "table.alignRight", "table.alignNone"].map((x) => this.item(x)) },
+        sep(),
+        this.item("table.delete"),
+      );
     }
     if (this.target.alert !== undefined) {
       items.push(sep(), { id: "menu.alert", label: t("menu.alert.type"), kind: "submenu", children: ["note", "tip", "important", "warning", "caution"].map((k) => this.item(`alert.${k}`)) });

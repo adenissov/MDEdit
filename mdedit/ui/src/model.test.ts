@@ -104,6 +104,16 @@ describe("commands", () => {
     expect(cmd.findMatches("cat Cat category _cat cat.", { find: "cat", with: "", matchCase: true, wholeWord: true })).toEqual([[0, 3], [22, 25]]);
   });
 
+  it("Replace from the find bar takes the match at or after the caret; without one the first (milestone 6)", () => {
+    const state = stateOf(doc(p(1, "cat one"), p(2, "cat two"), p(3, "cat three")));
+    const text = (s: EditorState) => s.doc.textBetween(0, s.doc.content.size, "|");
+    expect(cmd.findRanges(state.doc, { find: "cat" })).toEqual([[1, 4], [10, 13], [19, 22]]);
+    expect(text(run(state, cmd.findReplace({ find: "cat", with: "dog", all: false, from: 5 })))).toBe("cat one|dog two|cat three");
+    expect(text(run(state, cmd.findReplace({ find: "cat", with: "dog", all: false, from: 25 })))).toBe("dog one|cat two|cat three");
+    expect(text(run(state, cmd.findReplace({ find: "cat", with: "dog", all: false })))).toBe("dog one|cat two|cat three");
+    expect(text(run(state, cmd.findReplace({ find: "cat", with: "dog" })))).toBe("dog one|dog two|dog three");
+  });
+
   it("the next footnote label is the highest numeric label plus one", () => {
     const ref = (label: string) => ({ type: "footnote_ref", attrs: { label } });
     const d = doc({ type: "paragraph", attrs: { sid: 1 }, content: [ref("1"), ref("7"), ref("x9")] });

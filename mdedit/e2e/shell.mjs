@@ -856,6 +856,18 @@ export async function settings(work, log, shots) {
     await keys(app, ["Escape"]);
     check(results, "Help > Keyboard Shortcuts lists the shortcuts (Ctrl+B, Ctrl+Shift+7, Ctrl+/, Ctrl+Plus)", ["Ctrl+B", "Ctrl+Shift+7", "Ctrl+/", "Ctrl+Plus"].every((k) => list.includes(k)), list.slice(0, 200));
     check(results, "no page errors", (await app.errors()).length === 0, JSON.stringify(await app.errors()));
+    // Alt+F4 (File > Close's shortcut) is Windows' own: the page's Alt handling must not swallow it.
+    const front = ps("os-front.ps1", ["-Title", "settings.md"]);
+    const sent = front === "front" ? ps("os-keys.ps1", ["-Title", "settings.md", "-Keys", "%{F4}"]) : front;
+    const gone = await waitFor(async () => {
+      try {
+        execFileSync("powershell", ["-NoProfile", "-Command", "if (Get-Process mdedit -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like '*settings.md*' }) { exit 1 }"]);
+        return true;
+      } catch {
+        return null;
+      }
+    }, 8000, 250);
+    check(results, "Alt+F4 (a real key press, window in front) closes the clean window", sent === "sent" && gone, `${front} ${sent}`);
   } finally {
     await app.close();
   }

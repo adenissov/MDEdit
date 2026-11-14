@@ -1,18 +1,93 @@
 # Milestone 6 report — shell
 
-Date: 2026-11-14. Base: commit 92315c8. Brief: `6-milestones/BRIEF.md`. ARCHITECTURE §16 row 6:
-menu bar, toolbar, status bar, command registry, native context menu bridge, find bar, settings,
-themes, zoom, strings file. **Ends with:** every command of UI-1 reachable by keyboard; theme switch;
-zoom range.
+Date: 2026-11-14. Base: commit 92315c8 (with the coordinator's 63ec232 on top). Brief:
+`6-milestones/BRIEF.md`. ARCHITECTURE §16 row 6: menu bar, toolbar, status bar, command registry,
+native context menu bridge, find bar, settings, themes, zoom, strings file. **Ends with:** every
+command of UI-1 reachable by keyboard; theme switch; zoom range.
 
-*Work in progress; this report is kept current as the milestone goes.*
+## Carried into this milestone (task prompt)
 
-## Status
+| Item | Done | Where / test |
+|---|---|---|
+| WebView2's default context menu with Undo / Redo / Paste acting behind the editors (M4 gap) | Replaced by the edited native menu of §11.3: WebView2's spelling suggestions and Cut / Copy / Paste stay (they raise the page's clipboard events, so ProseMirror and CodeMirror handle them); Undo, Redo, Select All, Paste and Match Style, emoji, writing direction and every browser item are removed; the app's own items follow. The prototype's findings are followed: deferral with a 150 ms wait, leftover separators collapsed, suggestion items kept by name. The dark look, which the prototype left untested, is checked. | `crates/mdedit-platform/src/windows/contextmenu.rs`, `ui/src/shell/shell.ts` `contextItems`; e2e `context` (15 checks, real keys into the menu) |
+| One-item File menu and status-bar stand-ins of milestone 5 | The full menu bar (UI-1) and status bar (UI-3) replace them, on the same commands: Save, Save As, Open, Open Recent, Save / Reopen with Encoding, Close and Exit call `FileOps` as before; the encoding and line-ending fields are the status bar's. | `ui/src/shell/menus.ts`, `shell/statusbar.ts`; e2e `keyboard`, and milestone 5's `enc` / `review` through the status-bar menus |
+| All visible strings through `en.json`, ready for more languages | Every text of the window is in `ui/src/strings/en.json` (148 new keys): menus, commands, toolbar, status bar, find bar, dialogs, aria labels, alert titles, errors. The core's panic message became a code (`core-failed`); the new commands answer `{code, params}` (`clipboard`, `not-external`, `open-external`). The schema takes the alert titles from the window, so the contract driver needs no strings file. | `ui/src/strings/en.json`; Vitest `shell.test.ts` (every command has its label; every string non-empty; access keys unique per menu and in the context menu) |
+| The page never names files (M5 review F5); test-only commands not in release (F6) | No new command takes a path. `settings_set` accepts only the six settings the page owns (checked, zoom clamped), never the recent list; `open_external` only http / https / mailto; `context_menu_spec` only labels and ids. `e2e_context_menu` is compiled only with the `e2e` feature. | `src-tauri/src/commands/settings.rs` (unit tests), `commands/shell.rs`; e2e `settings` ("the page's limits"); release `mdedit.exe` checked with `grep -a` (§3) |
 
-- Built: command registry, menu bar (WAI-ARIA, Alt / F10 / Alt+letter), pop-up menus with sub-menus,
-  toolbar, status bar, find bar, Settings / Link / Keyboard Shortcuts / About dialogs, native context
-  menu bridge (spelling items kept, Undo / Redo / Select All removed, the page's items added),
-  `settings_set` with theme and zoom applied to every window, clipboard read for Edit > Paste,
-  `open_external`, WebView2 settings (status bubble, error page, autofill, DevTools in release).
-- Next: end-to-end suite `e2e/run6.mjs` (keyboard walk of every command, theme, zoom, context menu,
-  find), evidence, gates, report.
+## 1. Done
+
+| Architecture | What was built | Where |
+|---|---|---|
+| §6.6 command registry | One registry for menus, toolbar, keys and context menus: id → label key (with `&` access key), shortcuts, `run`, `enabled`, `active`, `kind` (check / radio), `later` (built by a later milestone: shown disabled). `run` calls the editor model's own command through the `DocController` — `commands.ts` in formatted view, `cm/raw.ts` and the new `cm/format.ts` in raw view — the functions the contract driver uses. 87 commands; 80 are in the menus. | `ui/src/shell/registry.ts`, `ui/src/cm/format.ts` |
+| §11.1 menu bar | HTML menu bar in the WAI-ARIA menubar pattern: Alt or F10 alone (decided on key-up, prototype P4) focuses it and underlines the access keys; Alt+letter opens a menu; Left / Right move between menus and in and out of sub-menus; Esc steps back; type-ahead; check and radio items; the items' enabled and checked states are computed when a menu opens (UI-5). Menus and items exactly as UI-1, plus milestone 5's file items and Edit > Line Endings (F-4). | `shell/menubar.ts`, `shell/menu.ts`, `shell/menus.ts` |
+| §11.2 toolbar | One row in GitHub's order: Paragraph style list (Normal, Heading 1–6) · Bold, Italic, Strikethrough, Underline · Quote, Inline Code, Link · Bullet, Numbered, Task List · Table, Image (milestone 7, disabled) · Formatted / Raw at the right end. `role="toolbar"`, one tab stop, arrow keys; pressed states follow the caret once per frame (UI-5); the buttons never take the focus from the editor. View > Toolbar hides it. | `shell/toolbar.ts` |
+| §11.2 status bar | Notice · Ln, Col (raw view) or the word count (formatted view, at most twice a second) · encoding (Save / Reopen with Encoding) · line endings (convert) · view mode (switch) · zoom (click: 100 %). View > Status Bar hides it. | `shell/statusbar.ts`, `shell.ts` `showStatus` |
+| §11.3 context menu bridge | The page's `contextmenu` listener finds the target (table cell, link, image, top-level alert) and sends its items; Rust's `ContextMenuRequested` handler takes a deferral, keeps the spelling items and Cut / Copy / Paste, appends the items (sub-menus, radio items, enabled states, access keys), completes; a chosen item comes back as the `command` event. No menu where neither side has an item (menu bar, status bar). Shift+F10 opens it at the caret. | `mdedit-platform/src/windows/contextmenu.rs`, `src-tauri/src/docwin.rs`, `commands/shell.rs` |
+| §6.7 Edit menu clipboard | Cut / Copy from a menu: the editor's own clipboard handlers (`execCommand` on the focused editor). Paste / Paste as Plain Text: `clipboard_read` (text and the "HTML Format" fragment, read in Rust) fed to ProseMirror's `pasteHTML` / `pasteText`, or one CodeMirror transaction. | `mdedit-platform/src/windows/clipboard.rs`, `shell.ts` `clipboard`, `paste` |
+| §6.8 find bar | Find (Ctrl+F), Replace (Ctrl+H), match case, whole word, regular expression (raw view only), previous / next (Shift+Enter / Enter, F3), Replace (the current match), Replace All (one undo entry), the count, highlights in both views; the query survives a toggle. Matching is the model's (`findRanges`, `rawMatches`), the same as the contract's `find_replace`. | `shell/findbar.ts`, `pm/find.ts`, `cm/view.ts`, `commands.ts`, `cm/raw.ts` |
+| §11.4 dialogs | Settings, Insert / Edit Link, Keyboard Shortcuts, About (HTML, modal; fields with access keys). | `shell/dialogs.ts`, `shell/dialog.ts` |
+| §11.5 settings | `settings_set {patch}`: theme, zoom, toolbar, status bar, raw view line numbers and word wrap; validated, saved (other keys of the file kept), applied to every window, announced with `settings-changed`. `session_init` returns them with the version. | `src-tauri/src/commands/settings.rs` |
+| §11.6 themes | Light, dark, follow Windows: Rust sets every window's theme (title bar, and WebView2's preferred colour scheme for the shared profile); the page and `github-markdown.css` follow `prefers-color-scheme`; both views, menus, dialogs, find bar, bars, status bar, title bar and the native context menu switch without a restart; new windows and the next start use it. | `settings.rs`, `docwin.rs`, `ui/src/app/window.css`, `shell.ts` `applyTheme` |
+| §11.6 zoom | 50–400 % in browser steps (Ctrl+Plus / Minus, Ctrl+wheel, View menu, status bar, Settings); WebView2's zoom factor on every window, clamped in Rust; the chrome carries the inverse CSS zoom; saved. | `settings.rs`, `shell.ts` `zoomStep`, `menu.ts` (positions under zoom) |
+| §9.4 remaining WebView2 settings | DevTools off in release builds; link status bubble, built-in error page, password saving, autofill and WebView2's own zoom control off. | `mdedit-platform/src/windows/mod.rs` `apply_webview_settings` |
+| §6.9 raw view | Line numbers and word wrap from the settings (compartments). | `cm/view.ts`, `app/editor.ts` |
+| §6.6 keys | One capture-phase handler: the menu bar's keys, the registry's shortcuts (§5.5), F3, F6 / Shift+F6 (menu bar, toolbar, find bar, editor, status bar), Esc closes the find bar; F5 / Ctrl+R / Ctrl+P do nothing. | `shell.ts` `onKey` |
+
+## 2. "Ends with"
+
+Shown on the real application (release build with the `e2e` feature), driven by WebdriverIO over
+tauri-driver and Edge WebDriver (trusted key and pointer input into the page). WebView2's native
+context menu is opened by a WebDriver right-click, read back with `e2e_context_menu`, pictured from
+the screen, and answered with real keys (`os-keys.ps1`) only while the MDEdit window is in front.
+Run: `node e2e/build.mjs`, then `node e2e/run6.mjs --evidence <dir>` from `mdedit/`. Evidence:
+`6-milestones/evidence/M6/`.
+
+RESULTS-PLACEHOLDER
+
+## 3. Gates
+
+GATES-PLACEHOLDER
+
+## 4. Tests added
+
+- **Vitest** `ui/src/shell.test.ts` (12): the menus hold exactly UI-1's items; every item has an access key, unique in its menu (and sub-menu); the context menu's keys clash neither with each other nor with WebView2's Cut / Copy / Paste; every command has its label, every string a value; shortcuts do not collide; key matching (letters by key, digits and punctuation by physical key) and the command of each §5.5 shortcut, with the editors' own keys never intercepted; raw-view formatting (wrap / unwrap, line prefixes toggled and replaced, numbering, task, quote, link, fence, inserted lines; one undo entry each); find at or after the caret, wrapping round, invalid regular expressions.
+- **Rust**: `commands::settings` (a patch is checked and the zoom clamped; unknown keys, bad types, the recent list refused; defaults), `windows::contextmenu` (which WebView2 items stay), `windows::clipboard` (the "HTML Format" fragment, link schemes accepted by `open_external`, UTF-16 text).
+- **End-to-end** `e2e/run6.mjs`, `e2e/shell.mjs`: `keyboard`, `theme`, `zoom`, `context`, `find`, `settings` (§2). Helpers: `os-screen.ps1` (a picture of the window's screen area, for the native menu), `os-theme.ps1` (Windows' app theme and the window's dark title-bar attribute), `os-front.ps1` (brings the window to the front, no input). `e2e/files.mjs` `menuPick` follows the new menu items.
+
+## 5. Deviations
+
+Each is also in ARCHITECTURE.md, marked "(milestone 6, 2026-11-14)".
+
+| § | Instead | Why |
+|---|---|---|
+| 6.8 | Find uses MDEdit's own matching (`findRanges`, `rawMatches`) and highlights instead of `prosemirror-search` and `@codemirror/search`. | They are the functions the contract runner's `find_replace` already uses; the bar and the contract cannot disagree about a match or a whole word; two fewer dependencies. |
+| 7.3, 7.4, 11.6 | No `view_set_theme`, `view_set_zoom` or `theme-changed`: theme and zoom are settings (`settings_set`), applied by Rust to every window; the page follows `prefers-color-scheme`. | The profile's colour scheme is shared by all windows anyway, so the theme is application-wide; one path for the menu, the Settings dialog and other windows; Windows' own theme changes arrive through WebView2 without an event of ours. |
+| 11.1, 11.2, 11.4 | Menu bar, toolbar, status bar, find bar and dialogs are plain DOM components in TypeScript, not Svelte components. | Milestone 5 built its menu, dialogs and bars that way; one style, and the registry drives them directly. |
+| 11.1 | Extra items: File keeps Save with Encoding, Reopen with Encoding and Close (milestone 5); Edit > Line Endings; Format > Code Block; View shows Formatted and Raw as radio items. | F-4's convert command and CMD-5's Code block style need a keyboard path (UI-7); milestone 5's commands stay where users found them. |
+| 11.5 | The Settings dialog holds the theme, the zoom, toolbar and status bar, line numbers and word wrap only. | The other settings belong to features of milestones 7–9 and arrive with them. |
+
+## 6. Decisions made (please confirm)
+
+1. **Theme and zoom are application-wide**: a change in one window applies to every window, is saved, and is used by new windows and at the next start (VS Code's behaviour; WebView2's colour scheme is per profile anyway).
+2. **Zoom steps**: 50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300, 400 % (the browser's), one step per Ctrl+Plus / Minus or wheel notch; Ctrl+Shift+= and the keypad keys too. Ctrl+0 stays Normal paragraph (§5.5).
+3. **Commands of later milestones are shown disabled**: Insert Image, Table, Code Block (with its language picker), Math, Diagram, Front Matter, Image Properties (7); Export, Page Setup, Print (8). Ctrl+P does nothing until then. **Enabled now** because their model commands exist and need no new editor: Format > Table (rows, columns, alignment, delete), Insert Alert, Insert Footnote, Insert Horizontal Rule, Alert Type.
+4. **Insert Link** (Ctrl+K, toolbar) is built now: a dialog with the text and the address; inside a link it edits that link. Edit Link, Open Link (browser; http, https, mailto) and Remove Link are in the link's context menu.
+5. **Format > Code Block** is in the Format menu as the paragraph style of CMD-5; Insert > Code Block (with the language picker) waits for milestone 7.
+6. **Raw view**: the toolbar and Format menu write the syntax GitHub's editor writes — `**`, `_`, `~~`, a backtick, `<ins>`, `<sub>`, `<sup>`, `# `…, `> `, `- `, `1. `, `- [ ] `, fences — and take it away when it is already there. Clear Formatting and the table commands are formatted-view only.
+7. **Context menu**: Paste as Plain Text is always offered; the app's items carry access keys chosen not to clash with Cut (T), Copy (C) and Paste (P): Remo&ve Link, &Image Properties, Column Ali&gnment, Alert T&ype. No menu at all on the menu bar and status bar.
+8. **Find**: Replace replaces the current match (the first at or after the caret) and moves to the next one (VS Code); Esc closes the bar and returns to the editor; Ctrl+Z in the bar's fields is the field's own undo.
+9. **Menus**: a menu that opens under a resting pointer does not select the item there (Windows' behaviour); Alt / F10 alone toggle the menu bar on key-up.
+10. **Word count**: runs of letters and digits, with inner apostrophes and hyphens.
+
+## 7. Known gaps
+
+- **Milestone 7 owns** the commands shown disabled (Insert Image, Table with the grid picker, Code Block with the language picker, Math, Diagram, Front Matter; Image Properties), Ctrl+click on links, copying as Markdown (`clipboard_write`), Markdown parsing of pasted plain text (Ctrl+V of text is ProseMirror's literal paste for now; Ctrl+Shift+V and Paste as Plain Text are literal as they must be), and the Settings fields for typing conversion, the images folder and remote images. **Milestone 8**: Export, Page Setup, Print (Ctrl+P does nothing until then). **Milestone 9**: Register / Unregister in Settings, window geometry.
+- **Spell check** is still WebView2's (BRIEF §5): en-US only, no "Add to dictionary" (SP-1, SP-2 as decided). The suggestions work in the edited menu and go through the editor (undoable).
+- **Programmatic focus and spell check** (prototype P4): F6 into an editor the user has not clicked yet, and Edit > Cut / Copy / Paste from a menu before any click, focus the editor by script; prototype P4 found that this can stop the whole-document spell check of that session. Clicking into the editor first (the normal case) is not affected.
+- **Not checked automatically**: high contrast (`forced-colors` rules are in place: focus, pressed buttons, find matches), display scaling above 100 %, a Narrator pass, and Alt / F10 with a physical keyboard (the tests use WebDriver keys, and real keys only for WebView2's menu). These belong to milestone 10's accessibility pass and manual checklist.
+- **The native menu outside the window**: the end-to-end pictures of WebView2's menu are clipped to the window; a menu that opens above the window's top edge is partly outside the picture.
+- The main bundle grew from 562 KB to 678 KB (the shell); lazy loading is milestone 10's (cold start, NF-1).
+
+## 8. Blocking issues
+
+None.
