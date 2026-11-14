@@ -122,6 +122,20 @@ async function typeAtWord(app, word, n, text) {
   await app.type(text);
 }
 
+/** Real clicks: the element `anchor`, then each menu item by its text, in order. */
+async function menuPick(app, anchor, texts) {
+  await (await app.browser.$(anchor)).click();
+  for (const text of texts) {
+    await sleep(150);
+    const items = await app.browser.$$(".menu [role=menuitem]");
+    let hit = null;
+    for (const it of items) if ((await it.getText()).trim() === text) hit = it;
+    if (!hit) throw new Error(`no menu item "${text}"`);
+    await hit.click();
+  }
+  await sleep(200);
+}
+
 async function save(app) {
   await app.key("s", { ctrl: true });
   await sleep(150);
@@ -307,6 +321,12 @@ export async function flow6(work, log) {
     writeFileSync(file, original + "\nAppended by another program.\n");
     const bar1 = await waitFor(() => barText(app, "disk"));
     check(results, "external change: the reload bar appears", bar1 === "flow6.md has been changed by another program.", bar1);
+    // Review F11: typing turns it into the conflict warning, undoing turns it back.
+    await typeAtWord(app, "simple", 0, "X");
+    check(results, "review F11: typing turns the bar into the conflict warning", (await barText(app, "disk"))?.includes("unsaved changes"), await barText(app, "disk"));
+    await app.key("z", { ctrl: true });
+    await sleep(150);
+    check(results, "review F11: undoing turns it back", (await barText(app, "disk")) === "flow6.md has been changed by another program.", await barText(app, "disk"));
     await clickBar(app, "disk", "button.reload");
     await app.idle();
     check(results, "Reload shows the new content, clean", (await docText(app)).includes("Appended by another program.") && !(await app.title()).startsWith("*"));
@@ -357,6 +377,22 @@ export async function flow6(work, log) {
       await sleep(300);
       check(results, "Follow the new name: title, clean", (await app.title()) === "flow6-renamed.md - MDEdit", await app.title());
     }
+    // Review F3: renamed again, and changed at the new name by another program before Follow.
+    const again = join(work, "flow6-again.md");
+    await sleep(500);
+    execFileSync("cmd", ["/c", "move", "/y", renamed, again], { stdio: "ignore" });
+    await waitFor(async () => ((await barText(app, "disk"))?.includes("flow6-again.md") ? true : null));
+    writeFileSync(again, readFileSync(again, "utf8") + "\nAdded at the new name.\n");
+    await sleep(400);
+    await clickBar(app, "disk", "button.followName");
+    await sleep(400);
+    const bar5 = await barText(app, "disk");
+    check(results, "review F3: Follow onto a file changed there shows the conflict bar, still unsaved", bar5?.includes("unsaved changes") && (await app.title()) === "*flow6-again.md - MDEdit", `${bar5} / ${await app.title()}`);
+    await app.key("s", { ctrl: true });
+    const q3 = await waitFor(() => dialogText(app));
+    check(results, "review F3: Ctrl+S asks before overwriting", q3?.includes("has been changed by another program"), q3);
+    if (q3) await clickDialog(app, "cancel");
+    check(results, "review F3: the other program's change is still there", readFileSync(again, "utf8").includes("Added at the new name."));
     const errors = await app.errors();
     check(results, "no page errors", errors.length === 0, errors.join(" | "));
   } finally {
@@ -598,13 +634,26 @@ export async function encodings(work, log) {
   app = await App.launch(ru, { env });
   try {
     await app.ready();
-    await app.eval(`window.mdedit.files.reopenWithEncoding("windows-1251")`);
+    await menuPick(app, ".status .encoding", ["Reopen with Encoding…", "windows-1251"]);
     await sleep(500);
     await app.ready();
     const text = await docText(app);
     const enc = await app.eval(`document.querySelector(".status .encoding").textContent`);
-    check(results, "Reopen with windows-1251: Cyrillic text, status bar", text.includes("Привет") && enc === "windows-1251", `${enc}: ${text.slice(0, 80)}`);
+    check(results, "Reopen with windows-1251 (status-bar menu): Cyrillic text, status bar", text.includes("Привет") && enc === "windows-1251", `${enc}: ${text.slice(0, 80)}`);
     check(results, "reopened document is clean", !(await app.title()).startsWith("*"));
+    // Review F2: Save with encoding UTF-8 (status-bar menu), another program changes the file,
+    // Reload: the file is read as the UTF-8 it now is.
+    await menuPick(app, ".status .encoding", ["Save with Encoding…", "UTF-8"]);
+    await app.idle();
+    check(results, "Save with encoding UTF-8 writes UTF-8", readFileSync(ru, "utf8").includes("Привет"));
+    await sleep(500);
+    writeFileSync(ru, readFileSync(ru, "utf8") + "\nПривет мир\n");
+    await waitFor(() => barText(app, "disk"));
+    await clickBar(app, "disk", "button.reload");
+    await app.idle();
+    const reloaded = await docText(app);
+    const enc2 = await app.eval(`document.querySelector(".status .encoding").textContent`);
+    check(results, "review F2: Reload after the save reads UTF-8, not windows-1251", reloaded.includes("Привет мир") && enc2 === "UTF-8", `${enc2}: ${reloaded.slice(-40)}`);
   } finally {
     await app.close();
     killApp();
@@ -767,6 +816,113 @@ export async function native(work, log, shots = null) {
     const copies = recoveryCopies(env);
     check(results, "the recovery copy stays for the next start", copies.length === 1 && copies[0].content?.includes("UNANSWERED"), JSON.stringify(copies.map((c) => c.id)));
     check(results, "the file was never written", Buffer.compare(readFileSync(file), original) === 0);
+  } finally {
+    await app.close();
+    killApp();
+  }
+  for (const r of results) log(`  ${r.ok ? "ok  " : "FAIL"} ${r.name}${r.ok || !r.detail ? "" : `: ${r.detail}`}`);
+  return results;
+}
+
+// ---- review fixes of milestone 5 -------------------------------------------------------------------
+
+export async function review(work, log) {
+  const results = [];
+  const env = freshEnv(work, "review");
+  // F1: a lossy document, Save with encoding (status-bar menu): the lossy question first.
+  const lossy = join(work, "lossy.md");
+  const lossyBytes = Buffer.from([0x43, 0x61, 0x66, 0xe9, 0x20, 0x61, 0x6e, 0x64, 0x20, 0x6e, 0x61, 0xef, 0x76, 0x65, 0x0a]);
+  writeFileSync(lossy, lossyBytes);
+  let app = await App.launch(lossy, { env });
+  try {
+    await app.ready();
+    await menuPick(app, ".status .encoding", ["Reopen with Encoding…", "UTF-8"]);
+    await sleep(500);
+    await app.ready();
+    check(results, "F1: reopened as UTF-8 the file is lossy (bar)", !!(await barText(app, "lossy")));
+    await menuPick(app, ".status .encoding", ["Save with Encoding…", "UTF-16 LE"]);
+    const q = await waitFor(() => dialogText(app));
+    check(results, "F1: Save with encoding asks the lossy question", q?.includes("not valid"), q);
+    check(results, "F1: nothing written while asking", Buffer.compare(readFileSync(lossy), lossyBytes) === 0);
+    if (q) await clickDialog(app, "cancel");
+    await sleep(300);
+    check(results, "F1: Cancel leaves the file as it was", Buffer.compare(readFileSync(lossy), lossyBytes) === 0);
+  } finally {
+    await app.close();
+    killApp();
+  }
+  // F12: a name without a file; another program creates it; the bar, and a save asks.
+  const later = join(work, "created-later.md");
+  app = await App.launch(later, { env });
+  try {
+    await app.ready();
+    const box = await app.eval(`(() => { const r = window.mdedit.pmView.dom.getBoundingClientRect(); return { x: r.left + 60, y: r.top + 40 }; })()`);
+    await app.click(box.x, box.y);
+    await app.type("Mine");
+    writeFileSync(later, "Written by another program\n");
+    const bar = await waitFor(() => barText(app, "disk"));
+    check(results, "F12: a file created at the bound name is reported", !!bar, bar);
+    await app.key("s", { ctrl: true });
+    const q = await waitFor(() => dialogText(app));
+    check(results, "F12: Ctrl+S asks before overwriting it", q?.includes("has been changed by another program"), q);
+    if (q) await clickDialog(app, "cancel");
+    check(results, "F12: the other program's file is untouched", readFileSync(later, "utf8") === "Written by another program\n");
+    // F5: the page cannot name files.
+    const denied = async (cmd, args) => app.call((a) => window.__TAURI_INTERNALS__.invoke(a.cmd, a.args).then(() => "allowed", (e) => "denied " + JSON.stringify(e)), { cmd, args });
+    const s1 = await denied("doc_save", { request: { snapshot: { kind: "text", text: "x", dominant: "LF", exceptions: [] }, target: "made-up" } });
+    const s2 = await denied("doc_open", { request: { recent: "C:\\Windows\\win.ini" } });
+    const s3 = await denied("plugin:event|emit", { event: "reload-page", payload: null });
+    check(results, "F5: doc_save to a target the dialog did not give is refused", s1.startsWith("denied"), s1);
+    check(results, "F5: doc_open of a path not on the recent list is refused", s2.startsWith("denied"), s2);
+    check(results, "F5: the page cannot emit events", s3.startsWith("denied"), s3);
+  } finally {
+    await app.close();
+    killApp();
+  }
+  // F4: a crash with an edit; the file is opened again; Restore goes into its window.
+  const twice = join(work, "twice.md");
+  copyFileSync(corpus("c5/docs/sharkdp--fd--readme.md"), twice);
+  app = await App.launch(twice, { env });
+  try {
+    await app.ready();
+    await typeAtWord(app, "simple", 0, " TWICE");
+    await sleep(4500);
+    killApp();
+    await waitNoApp();
+  } finally {
+    await app.close();
+  }
+  app = await App.launch(twice, { env });
+  try {
+    await app.ready();
+    await waitFor(() => app.eval(`document.querySelector(".recovery-row") ? true : null`));
+    await clickDialog(app, "all");
+    await sleep(800);
+    await app.ready();
+    const wins = await app.windows();
+    check(results, "F4: Restore of an open file goes into its window, no second window", wins.length === 1 && (await docText(app)).includes("TWICE") && (await app.title()) === "*twice.md - MDEdit", `${JSON.stringify(wins)} ${await app.title()}`);
+    // F13: File > Exit with two dirty windows: both ask; Cancel keeps one, Don't Save closes the other.
+    const other = join(work, "other.md");
+    copyFileSync(corpus("c5/docs/sharkdp--fd--readme.md"), other);
+    await app.invoke("e2e_dialog_answer", { answer: { paths: [other] } });
+    await app.key("o", { ctrl: true });
+    const two = await waitFor(async () => ((await app.windows()).length === 2 ? app.windows() : null));
+    const first = await app.label();
+    const second = two?.find((l) => l !== first);
+    await app.switchTo(second);
+    await app.ready();
+    await typeAtWord(app, "simple", 0, " OTHER");
+    await app.invoke("app_exit");
+    await app.switchTo(second);
+    const q2 = await waitFor(() => dialogText(app));
+    if (q2) await clickDialog(app, "dontSave");
+    await app.switchTo(first);
+    const q1 = await waitFor(() => dialogText(app));
+    if (q1) await clickDialog(app, "cancel");
+    await sleep(800);
+    const left = await app.windows();
+    check(results, "F13: Exit with two dirty windows asks in each; Cancel keeps one with its edit", !!q1 && !!q2 && left.length === 1 && left[0] === first && (await docText(app)).includes("TWICE"), `${q1} | ${q2} | ${JSON.stringify(left)}`);
+    check(results, "F13: Don't Save left the other file as it was", !readFileSync(other, "utf8").includes("OTHER"));
   } finally {
     await app.close();
     killApp();

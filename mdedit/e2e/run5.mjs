@@ -1,13 +1,13 @@
 // Runs the end-to-end flows of milestone 5 (files) on the real application: flows 1, 6 and 7 of
 // ARCHITECTURE §13.5, the close prompt, the UTF-16 CRLF round trip, encodings, windows.
-//   node e2e/run5.mjs [--evidence <dir>] [--only close,flow1,meta,flow6,flow7,utf16,enc,windows,large,native]
+//   node e2e/run5.mjs [--evidence <dir>] [--only close,flow1,meta,flow6,flow7,utf16,enc,windows,large,native,review]
 // Exit code 0 when every check passes.
 
 import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ROOT, removeDir } from "./app.mjs";
-import { closePrompt, encodings, flow1, flow6, flow7, large, metadata, native, utf16, windows } from "./files.mjs";
+import { closePrompt, encodings, flow1, flow6, flow7, large, metadata, native, review, utf16, windows } from "./files.mjs";
 
 const argv = process.argv.slice(2);
 const evidence = argv.includes("--evidence") ? argv[argv.indexOf("--evidence") + 1] : null;
@@ -31,6 +31,7 @@ const sections = [
   ["windows", "several windows, single instance, command line, recent files", (w) => windows(w, log)],
   ["large", "the large-file path: above 2 MiB opens in raw view (B19)", (w) => large(w, log)],
   ["native", "native dialogs: Save As with the encoding box, Open, not responding", (w) => native(w, log, evidence)],
+  ["review", "milestone 5 review fixes: F1, F4, F5, F12, F13", (w) => review(w, log)],
 ];
 
 const all = {};
