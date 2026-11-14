@@ -146,7 +146,9 @@ impl Server {
 
     fn save(&mut self, request: &Value) -> Result<Value, String> {
         let path = self.path.clone();
-        let mut reply = wire::save(self.session()?, request, |bytes| write_atomically(&path, bytes))?;
+        let mut reply = wire::save(self.session()?, request, |bytes| {
+            write_atomically(&path, bytes).map_err(|e| wire::WriteFailure { code: e.code, params: json!({"path": path.to_string_lossy(), "detail": e.detail}) })
+        })?;
         reply["ok"] = json!(true);
         Ok(reply)
     }

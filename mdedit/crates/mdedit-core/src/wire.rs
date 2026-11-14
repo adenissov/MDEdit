@@ -61,15 +61,22 @@ pub fn save_request(request: &Value) -> Result<(Snapshot, SaveOptions), String> 
     Ok((snapshot(snap)?, opts))
 }
 
+/// Why the host could not write the bytes: a code and its parameters, which the webview turns into a
+/// message (§7.3, TC-7).
+pub struct WriteFailure {
+    pub code: &'static str,
+    pub params: Value,
+}
+
 /// The whole save (§4.4, §8.3): prepare, `write` the bytes, and commit only if the write succeeded.
-/// A failed write leaves the session as it was and answers `{status: "error", code: "write-failed"}`.
-pub fn save(session: &mut Session, request: &Value, write: impl FnOnce(&[u8]) -> Result<(), String>) -> Result<Value, String> {
+/// A failed write leaves the session as it was and answers `{status: "error", code, params}`.
+pub fn save(session: &mut Session, request: &Value, write: impl FnOnce(&[u8]) -> Result<(), WriteFailure>) -> Result<Value, String> {
     let (snapshot, opts) = save_request(request)?;
     Ok(match session.prepare_save(&snapshot, &opts) {
         SaveOutcome::NeedsEncodingChoice { chars } => json!({"status": "needs-encoding-choice", "chars": chars.iter().map(char::to_string).collect::<Vec<_>>()}),
         SaveOutcome::NeedsLossyConfirm => json!({"status": "needs-lossy-confirm"}),
         SaveOutcome::Ready(prepared) => match write(&prepared.bytes) {
-            Err(e) => json!({"status": "error", "code": "write-failed", "message": e}),
+            Err(e) => json!({"status": "error", "code": e.code, "params": e.params}),
             Ok(()) => {
                 let (warnings, passes) = (warnings_json(&prepared.warnings), prepared.passes);
                 let done = session.commit_save(prepared);

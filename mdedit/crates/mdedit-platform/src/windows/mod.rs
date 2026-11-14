@@ -1,0 +1,56 @@
+//! Windows implementation (§12). The `Platform` trait implementation comes with milestone 9; for now
+//! this holds the WebView2 settings the window needs at creation (§9.4, §8.5) and the native file and
+//! message dialogs (§8.1, §7.6).
+
+pub mod dialogs;
+
+use webview2_com::Microsoft::Web::WebView2::Win32::{
+    ICoreWebView2Controller, ICoreWebView2Settings3, COREWEBVIEW2_PROCESS_FAILED_KIND, COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED,
+};
+use webview2_com::ProcessFailedEventHandler;
+use windows_core::Interface;
+
+/// Turns off WebView2's browser accelerator keys (§9.4): F5 / Ctrl+R (reload, which would drop every
+/// unsaved edit), Ctrl+P, Ctrl+F, F12, zoom keys, Back / Forward. Editing keys (Ctrl+C/X/V/Z/Y/A,
+/// movement) and the spell checker are not affected.
+pub fn disable_browser_accelerator_keys(controller: &ICoreWebView2Controller) -> Result<(), String> {
+    unsafe {
+        let settings = controller.CoreWebView2().and_then(|w| w.Settings()).map_err(|e| e.to_string())?;
+        let settings3: ICoreWebView2Settings3 = settings.cast().map_err(|e| e.to_string())?;
+        settings3.SetAreBrowserAcceleratorKeysEnabled(false).map_err(|e| e.to_string())
+    }
+}
+
+/// When the page's render process dies (`ProcessFailed` with `RENDER_PROCESS_EXITED`), the page is
+/// reloaded (§8.5: the host "must handle recovery", for example by `Reload`); the application then
+/// serves the last recovery checkpoint to the new page. `on_exit` is told first.
+pub fn reload_when_render_process_exits(controller: &ICoreWebView2Controller, on_exit: Box<dyn Fn() + Send>) -> Result<(), String> {
+    unsafe {
+        let webview = controller.CoreWebView2().map_err(|e| e.to_string())?;
+        let handler = ProcessFailedEventHandler::create(Box::new(move |sender, args| {
+            let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
+            if let Some(args) = args {
+                args.ProcessFailedKind(&mut kind)?;
+            }
+            if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED {
+                on_exit();
+                if let Some(webview) = sender {
+                    webview.Reload()?;
+                }
+            }
+            Ok(())
+        }));
+        let mut token = 0i64;
+        webview.add_ProcessFailed(&handler, &mut token).map_err(|e| e.to_string())
+    }
+}
+
+/// The system ANSI code page as an encoding (B9, §8.1 step 4): `GetACP()` through `codepage`;
+/// windows-1252 when it is 65001 (UTF-8) or has no single-byte mapping.
+pub fn system_ansi_encoding() -> &'static encoding_rs::Encoding {
+    let cp = unsafe { ::windows::Win32::Globalization::GetACP() };
+    match codepage::to_encoding(cp as u16) {
+        Some(e) if e != encoding_rs::UTF_8 && e != encoding_rs::UTF_16LE && e != encoding_rs::UTF_16BE => e,
+        _ => encoding_rs::WINDOWS_1252,
+    }
+}
