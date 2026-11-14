@@ -859,6 +859,20 @@ export async function images(work, log) {
     const { app } = await start(work, "img-untitled", null);
     try {
       await app.type("Pictures: ");
+      // Review F7: Link in an untitled document asks to save first too (no absolute file:/// source).
+      const loose = join(work, "loose.png");
+      writeFileSync(loose, pic);
+      const at = await app.call(() => {
+        const r = document.querySelector(".ProseMirror p").getBoundingClientRect();
+        return { x: (r.left + 5) * devicePixelRatio, y: (r.top + 5) * devicePixelRatio };
+      });
+      await app.invoke("e2e_drop", { paths: [loose], x: at.x, y: at.y });
+      await waitFor(() => dialogOpen(app), 4000);
+      await keys(app, ["l"], 600);
+      const askedLink = await waitFor(() => app.eval("document.querySelector('.dialog h2')?.textContent === 'Save the document first'"), 4000);
+      await keys(app, ["Escape"]);
+      await sleep(300);
+      check(results, "review F7: linking a dropped image in an untitled document asks to save it first; Cancel inserts nothing", askedLink && !(await docJSON(app)).includes('"image"'), `${askedLink}`);
       await app.call(pagePaste, { png64: pic.toString("base64") });
       const asked = await waitFor(() => app.eval("document.querySelector('.dialog h2')?.textContent === 'Save the document first'"), 4000);
       await keys(app, ["Escape"]);
