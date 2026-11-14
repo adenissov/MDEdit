@@ -55,15 +55,21 @@ pub async fn doc_save(window: WebviewWindow, request: Value) -> CmdResult<Value>
             core_request["saveAs"] = enc.clone();
         }
         let mut stamp = None;
+        let mut detected = None;
+        let ansi = s.ansi;
         let mut result = wire::save(&mut s.core, &core_request, |bytes| {
             write_atomically(&path, bytes).map_err(|e| {
                 let code = e.code;
                 wire::WriteFailure { code, params: json!({"path": path.to_string_lossy(), "detail": e.detail}) }
             })?;
             stamp = Some(DiskStamp::written(&path, bytes));
+            detected = Some(mdedit_core::text::decode::detect(bytes, ansi));
             Ok(())
         })?;
         if result["status"] == "saved" {
+            // The encoding just written is the document's from now on, also for Reload, the
+            // watcher and recovery (review F2).
+            s.forced = forced_after_save(&s.core.encoding, detected.as_ref());
             let rebind = !same_file || s.watcher.is_none();
             s.saved(path.clone(), stamp);
             if rebind {
@@ -78,6 +84,13 @@ pub async fn doc_save(window: WebviewWindow, request: Value) -> CmdResult<Value>
     .await?;
     let _ = w.set_title(&title);
     Ok(result)
+}
+
+/// After a save in `written`: the encoding a reload must force, because detection would read those
+/// bytes as `detected` (a code page other than the system's, a forced UTF-8 that reads as ANSI ...);
+/// `None` when detection finds it by itself (review F2).
+pub fn forced_after_save(written: &EncodingSpec, detected: Option<&EncodingSpec>) -> Option<EncodingSpec> {
+    (detected != Some(written)).then(|| written.clone())
 }
 
 /// The encodings Save As offers (as Notepad: UTF-8, UTF-8 with BOM, UTF-16 LE / BE, ANSI), plus the
@@ -364,6 +377,23 @@ pub async fn recovery_resolve(window: WebviewWindow, request: Value) -> CmdResul
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_encoding_written_is_forced_only_where_detection_would_miss_it() {
+        use mdedit_core::text::decode::detect;
+        let ansi = encoding_rs::WINDOWS_1252;
+        let utf8 = EncodingSpec::Utf8 { bom: false };
+        // Reopened as windows-1251, saved as UTF-8: detection finds UTF-8, nothing forced.
+        let bytes = "Привет".as_bytes();
+        assert_eq!(forced_after_save(&utf8, Some(&detect(bytes, ansi))), None);
+        // Saved as windows-1251: detection would say windows-1252, so 1251 is forced.
+        let cp1251 = EncodingSpec::Legacy(encoding_rs::WINDOWS_1251);
+        let (b, _, _) = encoding_rs::WINDOWS_1251.encode("Привет");
+        assert_eq!(forced_after_save(&cp1251, Some(&detect(&b, ansi))), Some(cp1251.clone()));
+        // UTF-16 LE with BOM is found by detection.
+        let le = EncodingSpec::Utf16 { big_endian: false, bom: true };
+        assert_eq!(forced_after_save(&le, Some(&detect(&[0xff, 0xfe, b'a', 0], ansi))), None);
+    }
 
     #[test]
     fn save_as_offers_the_documents_own_encoding_selected() {
