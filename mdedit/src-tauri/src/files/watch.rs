@@ -27,7 +27,8 @@ pub enum Reported {
     Same,
     /// Changed to the bytes with this hash.
     Changed(u64),
-    Gone,
+    /// Deleted, or renamed to this path (the only path "Follow the new name" may bind to; review F5).
+    Gone(Option<PathBuf>),
 }
 
 /// Paths compared as Windows does: without case, `/` and `\` alike.
@@ -80,8 +81,8 @@ fn news(s: &mut DocSession, renamed_to: Option<PathBuf>, thorough: bool) -> Opti
         OnDisk::Same => (Reported::Same, json!({"kind": "unchanged"})),
         OnDisk::Changed(h) => (Reported::Changed(h), json!({"kind": "modified"})),
         OnDisk::Missing => match renamed_to.filter(|p| p.exists()) {
-            Some(to) => (Reported::Gone, json!({"kind": "renamed", "newPath": to.to_string_lossy(), "newName": to.file_name().map(|n| n.to_string_lossy().to_string())})),
-            None => (Reported::Gone, json!({"kind": "deleted"})),
+            Some(to) => (Reported::Gone(Some(to.clone())), json!({"kind": "renamed", "newPath": to.to_string_lossy(), "newName": to.file_name().map(|n| n.to_string_lossy().to_string())})),
+            None => (Reported::Gone(None), json!({"kind": "deleted"})),
         },
     };
     if now == s.reported {

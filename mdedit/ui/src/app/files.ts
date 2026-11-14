@@ -336,7 +336,7 @@ export class FileOps {
       this.bars.show(
         "disk",
         t("bar.disk.renamed", { name, newName: e.newName ?? to }),
-        [{ key: "button.followName", run: () => this.follow(to) }, { key: "button.save", run: () => void this.save() }, { key: "button.saveAs", run: () => void this.saveAs() }],
+        [{ key: "button.followName", run: () => this.follow() }, { key: "button.save", run: () => void this.save() }, { key: "button.saveAs", run: () => void this.saveAs() }],
         "warning",
       );
     } else {
@@ -358,11 +358,14 @@ export class FileOps {
     }
   }
 
-  private async follow(path: string): Promise<void> {
+  private async follow(): Promise<void> {
     try {
-      this.setFile(await this.core.follow(path));
-      // The document is bound to the file again: as clean as it was before the rename.
-      this.editor.controller.unmarkDirty();
+      const r = await this.core.follow();
+      this.setFile(r.file);
+      // Changed there since MDEdit read it: the document stays unsaved and the change bar shows
+      // (the next save asks before overwriting; review F3). Otherwise it is as clean as before.
+      if (r.changed) this.fileChanged({ kind: "modified" });
+      else this.editor.controller.unmarkDirty();
     } catch (e) {
       this.bars.show("disk", errorText(e), [], "warning");
     }

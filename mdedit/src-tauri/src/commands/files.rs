@@ -291,22 +291,33 @@ pub async fn doc_reopen(window: WebviewWindow, request: Value) -> CmdResult<()> 
     .map_err(CmdError::internal)?
 }
 
-/// "Follow the new name" after the file was renamed outside (§8.4).
+/// "Follow the new name" after the file was renamed outside (§8.4): binds the document to the path
+/// the watcher reported (the page names none; review F5). → `{file, changed}`. When the bytes there
+/// are not the ones MDEdit last read or wrote (another program changed the file after renaming
+/// it), the old stamp stays, so the next save answers `conflict`, and `changed` makes the page show
+/// the change bar (review F3).
 #[tauri::command]
-pub async fn doc_follow(window: WebviewWindow, request: Value) -> CmdResult<Value> {
-    let path = path_param(request.get("path")).ok_or("doc_follow needs a path")?;
+pub async fn doc_follow(window: WebviewWindow) -> CmdResult<Value> {
     let (app, label, w) = (window.app_handle().clone(), window.label().to_string(), window.clone());
-    let (meta, title) = with_session(&window, move |s| {
-        let stamp = DiskStamp::read(&path).map(|(_, st)| st).map_err(|e| CmdError::new("open-failed", json!({"path": path.to_string_lossy(), "detail": e.to_string()})))?;
+    let (reply, title) = with_session(&window, move |s| {
+        let Reported::Gone(Some(path)) = s.reported.clone() else {
+            return Err(CmdError::new("no-file", json!({"name": s.name()})));
+        };
+        let (_, now) = DiskStamp::read(&path).map_err(|e| CmdError::new("open-failed", json!({"path": path.to_string_lossy(), "detail": e.to_string()})))?;
+        let changed = s.stamp.as_ref().is_none_or(|old| old.hash != now.hash);
         s.path = Some(path);
-        s.stamp = Some(stamp);
-        s.reported = Reported::Same;
+        if changed {
+            s.reported = Reported::Changed(now.hash);
+        } else {
+            s.stamp = Some(now);
+            s.reported = Reported::Same;
+        }
         docwin::loaded(&app, &label, s);
-        Ok((file_meta(s), s.title()))
+        Ok((json!({"file": file_meta(s), "changed": changed}), s.title()))
     })
     .await?;
     let _ = w.set_title(&title);
-    Ok(meta)
+    Ok(reply)
 }
 
 /// A recovery checkpoint (§8.5): the document as a save would write it, into the recovery folder.

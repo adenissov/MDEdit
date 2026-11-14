@@ -99,8 +99,9 @@ export class TauriCore implements Core {
     return invoke("doc_reopen", { request: { encoding } });
   }
 
-  follow(path: string): Promise<FileMeta> {
-    return invoke("doc_follow", { request: { path } });
+  /** Binds the document to the name the watcher reported; `changed`: the bytes there are not the ones MDEdit knows. */
+  follow(): Promise<{ file: FileMeta; changed: boolean }> {
+    return invoke("doc_follow");
   }
 
   checkpoint(snapshot: Snapshot, view: "pm" | "cm"): Promise<void> {
