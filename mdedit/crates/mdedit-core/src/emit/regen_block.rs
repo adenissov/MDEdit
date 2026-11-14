@@ -70,7 +70,8 @@ impl<'a> Em<'a> {
             let s = self.inline_text(n, Kind::Para, |s| format!("{s}\n{}", if level == 1 { "===" } else { "---" }));
             let last = s.rsplit('\n').next().unwrap_or("");
             let width = UnicodeWidthStr::width(last).max(3);
-            let under = h.and_then(|h| h.underline).unwrap_or_else(|| (if level == 1 { "=" } else { "-" }).repeat(width));
+            let ch = if level == 1 { '=' } else { '-' };
+            let under = h.and_then(|h| h.underline).filter(|u| u.trim_start().starts_with(ch)).unwrap_or_else(|| ch.to_string().repeat(width));
             self.out.lines(&format!("{s}\n{under}"), &ctx.prefix);
             return;
         }

@@ -158,7 +158,9 @@ export function setBlock(state: EditorState, pos: number, to: string): Transacti
     const code = N.code_block.create({ info: "" }, text ? schema.text(text) : null);
     return closeHistory(state.tr.replaceWith(pos, pos + node.nodeSize, code));
   }
-  const [type, attrs] = to === "paragraph" ? [N.paragraph, null] : [N.heading, { level: Number(to.replace("heading", "")) }];
+  // the block keeps its identity, so it stays in its place among the source bytes
+  const sid = node.attrs.sid ?? null;
+  const [type, attrs] = to === "paragraph" ? [N.paragraph, { sid }] : [N.heading, { level: Number(to.replace("heading", "")), sid }];
   return once(state, at(state, pos + 1), setBlockType(type, attrs));
 }
 
