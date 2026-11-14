@@ -1,10 +1,11 @@
-/* The document window: error bar, views, status bar. Colours follow the system theme (V-7; the
-   manual override and the GitHub dark style of the views come with milestone 6). */
+/* The document window: File menu, info bars, views, status bar, dialogs. Colours follow the system
+   theme (V-7; the manual override and the GitHub dark style of the views come with milestone 6). */
 :root {
   --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --border: #d1d9e0; --bar-bg: #fff8c5; --bar-border: #d4a72c;
   --cm-bg: #ffffff; --cm-fg: #1f2328; --cm-heading: #0550ae; --cm-link: #0969da; --cm-code: #953800; --cm-quote: #59636e;
   --cm-syntax: #8c959f; --cm-keyword: #cf222e; --cm-string: #0a3069; --cm-number: #0550ae; --cm-comment: #6e7781;
   --cm-entity: #8250df; --cm-tag: #116329; --cm-selection: #b6d7ff;
+  --panel: #f6f8fa; --hover: #eaeef2; --accent: #0969da; --accent-fg: #ffffff; --warn-bg: #fff1e5; --warn-border: #fb8f44; --shadow: rgba(31, 35, 40, 0.15);
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -13,20 +14,48 @@
     --cm-bg: #0d1117; --cm-fg: #f0f6fc; --cm-heading: #79c0ff; --cm-link: #4493f8; --cm-code: #ffa657; --cm-quote: #9198a1;
     --cm-syntax: #6e7681; --cm-keyword: #ff7b72; --cm-string: #a5d6ff; --cm-number: #79c0ff; --cm-comment: #8b949e;
     --cm-entity: #d2a8ff; --cm-tag: #7ee787; --cm-selection: #264f78;
+    --panel: #151b23; --hover: #262c36; --accent: #1f6feb; --accent-fg: #ffffff; --warn-bg: #2b1d12; --warn-border: #bd561d; --shadow: rgba(1, 4, 9, 0.6);
   }
 }
 html, body, #app { height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--fg); font-family: "Segoe UI", system-ui, sans-serif; overflow: hidden; }
 .window { display: flex; flex-direction: column; height: 100%; }
+.menubar { display: flex; border-bottom: 1px solid var(--border); background: var(--panel); font-size: 13px; }
+.menubar button { border: none; background: none; color: inherit; font: inherit; padding: 4px 10px; cursor: default; }
+.menubar button:hover, .menubar button[aria-expanded="true"] { background: var(--hover); }
+.bars:empty { display: none; }
 .bar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--bar-bg); border-bottom: 1px solid var(--bar-border); font-size: 13px; }
-.bar[hidden] { display: none; }
+.bar.warning { background: var(--warn-bg); border-bottom-color: var(--warn-border); }
 .bar span { flex: 1; }
-.bar button { border: none; background: none; font-size: 16px; cursor: pointer; color: inherit; }
+.bar button.action { border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: inherit; font: inherit; padding: 2px 10px; cursor: pointer; }
+.bar button.close { border: none; background: none; font-size: 16px; cursor: pointer; color: inherit; }
+.menu { position: fixed; z-index: 20; min-width: 220px; max-width: 70vw; max-height: 70vh; overflow: auto; padding: 4px 0; background: var(--bg); color: var(--fg);
+  border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 8px 24px var(--shadow); font-size: 13px; }
+.menu [role="menuitem"] { display: flex; gap: 24px; justify-content: space-between; padding: 4px 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none; }
+.menu [role="menuitem"]:focus { background: var(--accent); color: var(--accent-fg); }
+.menu [role="menuitem"][aria-disabled="true"] { opacity: 0.5; }
+.menu .shortcut { opacity: 0.7; }
+.menu .separator { height: 1px; margin: 4px 0; background: var(--border); }
+.menu .heading { padding: 4px 16px; color: var(--muted); }
+.modal-backdrop { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.3); }
+.dialog { min-width: 340px; max-width: min(640px, 90vw); padding: 16px 20px; background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 8px 24px var(--shadow); font-size: 14px; }
+.dialog h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+.dialog p { margin: 0 0 16px; white-space: pre-line; }
+.dialog .buttons { display: flex; justify-content: flex-end; gap: 8px; }
+.dialog button { min-width: 80px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); color: inherit; font: inherit; padding: 4px 12px; cursor: pointer; }
+.dialog button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.dialog button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.recovery-list { display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px; max-height: 50vh; overflow: auto; }
+.recovery-row { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; }
+.recovery-row .muted, .muted { color: var(--muted); font-size: 12px; }
 .views { flex: 1; min-height: 0; position: relative; }
 .pm-host, .cm-host { position: absolute; inset: 0; }
 .pm-host { overflow: auto; }
 .pm-host[hidden], .cm-host[hidden] { display: none; }
 .pm-host > .ProseMirror { box-sizing: border-box; max-width: 980px; margin: 0 auto; padding: 32px; min-height: 100%; outline: none; }
 .status { display: flex; justify-content: flex-end; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
-.status .mode { border: none; background: none; color: inherit; font: inherit; padding: 3px 12px; cursor: pointer; }
-.status .mode:hover { background: var(--border); }
+.status button { border: none; background: none; color: inherit; font: inherit; padding: 3px 12px; cursor: pointer; }
+.status button:hover { background: var(--border); }
+.status button:empty { display: none; }
+@media (forced-colors: active) { .menu [role="menuitem"]:focus { forced-color-adjust: none; background: Highlight; color: HighlightText; } }

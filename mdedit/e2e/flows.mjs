@@ -42,7 +42,7 @@ function pageCaret() {
 }
 
 /** Scrolls the occurrence `n` of `word` in the formatted view into the middle and returns the screen point of its middle character. */
-function pageFindInFormatted({ word, n }) {
+export function pageFindInFormatted({ word, n }) {
   const root = window.mdedit.pmView.dom;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let k = 0;
@@ -63,7 +63,7 @@ function pageFindInFormatted({ word, n }) {
 }
 
 /** The same in the raw view. */
-function pageFindInRaw({ word, n }) {
+export function pageFindInRaw({ word, n }) {
   const v = window.mdedit.cmView;
   const text = v.state.doc.toString();
   let at = -1;

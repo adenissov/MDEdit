@@ -1,1 +1,378 @@
-//! `files` commands (§7.3).
+//! File commands (§7.3, §8): save and Save As (one save path, `mdedit_core::wire::save`, with the
+//! shared atomic write), the file dialogs, open and new, reload and reopen, recovery checkpoints.
+
+use crate::commands::doc::{file_meta, with_session};
+use crate::docwin::{self, Opening, Target};
+use crate::error::{CmdError, CmdResult};
+use crate::files::recovery::{self, RecoveryCopy};
+use crate::files::save::{compare, write_atomically, DiskStamp, OnDisk};
+use crate::files::watch::{self, Reported};
+use crate::session::{DocSession, Sessions};
+use crate::state::AppState;
+use crate::strings::{plain, t};
+use mdedit_core::wire::{self, exceptions_json};
+use mdedit_core::{EncodingSpec, Eol};
+use serde_json::{json, Value};
+use std::path::{Path, PathBuf};
+use tauri::{AppHandle, Manager, WebviewWindow};
+
+fn path_param(v: Option<&Value>) -> Option<PathBuf> {
+    v.and_then(Value::as_str).filter(|p| !p.is_empty()).map(PathBuf::from)
+}
+
+/// `doc_save {snapshot, path?, encoding?, utf8?, overwrite?, force?}` (§4.4, §8.3).
+///
+/// - `path`: Save As to this file (chosen in `doc_save_dialog`); without it, the document's own file.
+///   An untitled document answers `{status: "needs-path"}`.
+/// - `encoding`: write with this encoding (Save As, "Save with encoding"); B9 decides the BOM.
+/// - `force`: the user chose to overwrite a file another program changed (`{status: "conflict"}`).
+///
+/// Answers as `wire::save` (`saved`, `needs-encoding-choice`, `needs-lossy-confirm`, `error`), with
+/// the new `file` after a save.
+#[tauri::command]
+pub async fn doc_save(window: WebviewWindow, request: Value) -> CmdResult<Value> {
+    let (w, app) = (window.clone(), window.app_handle().clone());
+    let label = window.label().to_string();
+    let (result, title) = with_session(&window, move |s| {
+        let save_as = path_param(request.get("path"));
+        let Some(path) = save_as.clone().or_else(|| s.path.clone()) else {
+            return Ok((json!({"status": "needs-path"}), s.title()));
+        };
+        let same_file = s.path.as_deref().is_some_and(|p| watch::same_path(p, &path));
+        // §8.3 step 1: never overwrite what another program wrote without the user's answer.
+        let force = request.get("force").and_then(Value::as_bool).unwrap_or(false);
+        if same_file && !force {
+            if let Some(stamp) = s.stamp.as_mut() {
+                if let OnDisk::Changed(_) = compare(&path, stamp, true) {
+                    return Ok((json!({"status": "conflict"}), s.title()));
+                }
+            }
+        }
+        let mut core_request = request.clone();
+        if let Some(enc) = request.get("encoding").filter(|e| e.is_string()) {
+            core_request["saveAs"] = enc.clone();
+        }
+        let mut stamp = None;
+        let mut result = wire::save(&mut s.core, &core_request, |bytes| {
+            write_atomically(&path, bytes).map_err(|e| {
+                let code = e.code;
+                wire::WriteFailure { code, params: json!({"path": path.to_string_lossy(), "detail": e.detail}) }
+            })?;
+            stamp = Some(DiskStamp::written(&path, bytes));
+            Ok(())
+        })?;
+        if result["status"] == "saved" {
+            let rebind = !same_file || s.watcher.is_none();
+            s.saved(path.clone(), stamp);
+            if rebind {
+                docwin::loaded(&app, &label, s);
+            } else if let Ok(mut settings) = app.state::<AppState>().settings.lock() {
+                crate::recent::add(&mut settings, &path);
+            }
+            result["file"] = file_meta(s);
+        }
+        Ok((result, s.title()))
+    })
+    .await?;
+    let _ = w.set_title(&title);
+    Ok(result)
+}
+
+/// The encodings Save As offers (as Notepad: UTF-8, UTF-8 with BOM, UTF-16 LE / BE, ANSI), plus the
+/// document's own when it is another code page; and the one to select.
+fn encoding_choices(current: &EncodingSpec, ansi: &'static encoding_rs::Encoding, preselect: Option<&str>) -> (Vec<(String, String)>, usize) {
+    let mut items: Vec<(String, String)> = ["utf-8", "utf-8-bom", "utf-16le", "utf-16be"].iter().map(|k| (k.to_string(), plain(&format!("encoding.{k}"), &[]))).collect();
+    let ansi_label = ansi.name().to_ascii_lowercase();
+    items.push((ansi_label.clone(), plain("encoding.ansi", &[("name", ansi.name())])));
+    let own = match current {
+        EncodingSpec::Utf8 { bom: false } => "utf-8".to_string(),
+        EncodingSpec::Utf8 { bom: true } => "utf-8-bom".to_string(),
+        EncodingSpec::Utf16 { big_endian: false, .. } => "utf-16le".to_string(),
+        EncodingSpec::Utf16 { big_endian: true, .. } => "utf-16be".to_string(),
+        EncodingSpec::Legacy(e) => e.name().to_ascii_lowercase(),
+    };
+    if !items.iter().any(|(k, _)| *k == own) {
+        items.push((own.clone(), own.clone()));
+    }
+    let want = preselect.map(|p| p.to_ascii_lowercase()).unwrap_or(own);
+    let selected = items.iter().position(|(k, _)| *k == want).unwrap_or(0);
+    (items, selected)
+}
+
+/// The Save As dialog with its encoding box (§8.1): `{encoding?}` (to select first) →
+/// `{path, encoding, changed}` or `null` when cancelled. `changed` is false when the encoding is still
+/// the document's own: the save then keeps the file's encoding and BOM exactly.
+#[tauri::command]
+pub async fn doc_save_dialog(window: WebviewWindow, request: Value) -> CmdResult<Value> {
+    let preselect = request.get("encoding").and_then(Value::as_str).map(String::from);
+    let ansi = window.state::<AppState>().ansi;
+    let (folder, name, current) = with_session(&window, |s| {
+        let folder = s.path.as_ref().and_then(|p| p.parent().map(Path::to_path_buf));
+        let name = s.path.as_ref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| format!("{}.md", plain("app.untitled", &[])));
+        Ok((folder, name, s.core.encoding.clone()))
+    })
+    .await?;
+    let (items, selected) = encoding_choices(&current, ansi, preselect.as_deref());
+    let own = encoding_choices(&current, ansi, None).1;
+    let answer = window.state::<AppState>().dialog_answers.lock().ok().and_then(|mut q| q.pop_front()).filter(|_| cfg!(feature = "e2e"));
+    let chosen: Option<(PathBuf, usize)> = match answer {
+        Some(a) if a.get("cancel").and_then(Value::as_bool) == Some(true) => None,
+        Some(a) => {
+            let path = path_param(a.get("path")).ok_or(CmdError::internal("an e2e dialog answer needs a path"))?;
+            let enc = a.get("encoding").and_then(Value::as_str).and_then(|e| items.iter().position(|(k, _)| k == e)).unwrap_or(selected);
+            Some((path, enc))
+        }
+        None => show_save_dialog(&window, folder, &name, &items, selected).await?,
+    };
+    Ok(match chosen {
+        None => Value::Null,
+        Some((path, i)) => json!({"path": path.to_string_lossy(), "encoding": items[i].0, "changed": i != own || preselect.is_some()}),
+    })
+}
+
+#[cfg(windows)]
+async fn show_save_dialog(window: &WebviewWindow, folder: Option<PathBuf>, name: &str, items: &[(String, String)], selected: usize) -> CmdResult<Option<(PathBuf, usize)>> {
+    let owner = window.hwnd().map(|h| h.0 as isize).unwrap_or(0);
+    let filter = if name.to_lowercase().ends_with(".txt") { 1 } else { 0 };
+    let (name, labels) = (name.to_string(), items.iter().map(|(_, l)| l.clone()).collect::<Vec<_>>());
+    tauri::async_runtime::spawn_blocking(move || {
+        let filters = [(plain("filter.markdown", &[]), "*.md;*.markdown".to_string()), (plain("filter.text", &[]), "*.txt".to_string()), (plain("filter.all", &[]), "*.*".to_string())];
+        let f: Vec<(&str, &str)> = filters.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+        mdedit_platform::windows::dialogs::save_as(&mdedit_platform::windows::dialogs::SaveAs {
+            owner,
+            title: &plain("dialog.saveAs.title", &[]),
+            folder: folder.as_deref(),
+            file_name: &name,
+            filters: &f,
+            filter,
+            default_extension: "md",
+            encoding_label: &t("dialog.encoding", &[]),
+            encodings: &labels,
+            encoding: selected,
+        })
+    })
+    .await
+    .map_err(CmdError::internal)?
+    .map_err(|e| CmdError::new("dialog-failed", json!({"detail": e})))
+}
+
+#[cfg(not(windows))]
+async fn show_save_dialog(_: &WebviewWindow, _: Option<PathBuf>, _: &str, _: &[(String, String)], _: usize) -> CmdResult<Option<(PathBuf, usize)>> {
+    Err(CmdError::new("dialog-failed", json!({"detail": "no file dialog on this platform"})))
+}
+
+#[cfg(windows)]
+async fn show_open_dialog(window: &WebviewWindow, folder: Option<PathBuf>) -> CmdResult<Vec<PathBuf>> {
+    let owner = window.hwnd().map(|h| h.0 as isize).unwrap_or(0);
+    tauri::async_runtime::spawn_blocking(move || {
+        let filters = [(plain("filter.markdown", &[]), "*.md;*.markdown;*.txt".to_string()), (plain("filter.text", &[]), "*.txt".to_string()), (plain("filter.all", &[]), "*.*".to_string())];
+        let f: Vec<(&str, &str)> = filters.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+        mdedit_platform::windows::dialogs::open(owner, &plain("dialog.open.title", &[]), &f, folder.as_deref(), true)
+    })
+    .await
+    .map_err(CmdError::internal)?
+    .map_err(|e| CmdError::new("dialog-failed", json!({"detail": e})))
+}
+
+#[cfg(not(windows))]
+async fn show_open_dialog(_: &WebviewWindow, _: Option<PathBuf>) -> CmdResult<Vec<PathBuf>> {
+    Err(CmdError::new("dialog-failed", json!({"detail": "no file dialog on this platform"})))
+}
+
+/// `doc_open {path?}` (§12.3): without a path the Open dialog (several files may be chosen). Each
+/// file opens by the rule of §12.3. → `{target: "this" | "new" | "focused-existing" | "cancelled" |
+/// "missing"}`; "this" means the calling page must reload (it took the file).
+#[tauri::command]
+pub async fn doc_open(window: WebviewWindow, request: Value) -> CmdResult<Value> {
+    let app = window.app_handle().clone();
+    let paths = match path_param(request.get("path")) {
+        Some(p) if !p.is_file() => {
+            // A recent entry that no longer exists is removed when chosen (§8.6).
+            if let Ok(mut settings) = app.state::<AppState>().settings.lock() {
+                crate::recent::remove(&mut settings, &p);
+            }
+            return Ok(json!({"target": "missing", "path": p.to_string_lossy()}));
+        }
+        Some(p) => vec![p],
+        None => {
+            let answer = app.state::<AppState>().dialog_answers.lock().ok().and_then(|mut q| q.pop_front()).filter(|_| cfg!(feature = "e2e"));
+            match answer {
+                Some(a) => a.get("paths").and_then(Value::as_array).map(|v| v.iter().filter_map(|p| p.as_str().map(PathBuf::from)).collect()).unwrap_or_default(),
+                None => {
+                    let folder = with_session(&window, |s| Ok(s.path.as_ref().and_then(|p| p.parent().map(Path::to_path_buf)))).await?;
+                    show_open_dialog(&window, folder).await?
+                }
+            }
+        }
+    };
+    if paths.is_empty() {
+        return Ok(json!({"target": "cancelled"}));
+    }
+    let label = window.label().to_string();
+    let targets = tauri::async_runtime::spawn_blocking(move || -> CmdResult<Vec<Target>> {
+        paths.into_iter().map(|path| docwin::open(&app, Some(&label), Opening::File { path, raw: false }).map_err(CmdError::from)).collect()
+    })
+    .await
+    .map_err(CmdError::internal)??;
+    let first = targets.iter().find(|t| **t == Target::This).or(targets.first()).copied().unwrap_or(Target::New);
+    Ok(json!({"target": first.name()}))
+}
+
+/// Ctrl+N: a new window with an untitled document (§12.3).
+#[tauri::command]
+pub async fn doc_new(app: AppHandle) -> CmdResult<()> {
+    docwin::open_window(&app, Opening::Untitled)?;
+    Ok(())
+}
+
+fn read_for(s: &DocSession) -> CmdResult<(PathBuf, Vec<u8>, DiskStamp)> {
+    let path = s.path.clone().ok_or_else(|| CmdError::new("no-file", json!({"name": s.name()})))?;
+    let (bytes, stamp) = DiskStamp::read(&path).map_err(|e| CmdError::new("open-failed", json!({"path": path.to_string_lossy(), "detail": e.to_string()})))?;
+    Ok((path, bytes, stamp))
+}
+
+/// Reload after an external change (§8.4): the file on disk becomes the original, and its text comes
+/// back as `{text, dominant, exceptions, file}`; the webview applies it as one undoable change and
+/// makes it the clean state, so Ctrl+Z brings back what the reload replaced.
+#[tauri::command]
+pub async fn doc_reload(window: WebviewWindow) -> CmdResult<Value> {
+    with_session(&window, |s| {
+        let (_, bytes, stamp) = read_for(s)?;
+        let ansi = s.ansi;
+        s.core.reload(&bytes, ansi, s.forced.clone());
+        s.stamp = Some(stamp);
+        s.reported = Reported::Same;
+        let (text, exceptions) = mdedit_core::text::eol::disassemble(&s.core.original_text, s.core.dominant);
+        Ok(json!({"text": text, "dominant": s.core.dominant.name(), "exceptions": exceptions_json(&exceptions), "file": file_meta(s)}))
+    })
+    .await
+}
+
+/// "Reopen with encoding" (§8.1): the file is read again with `encoding`, as a fresh document with an
+/// empty history (the webview reloads its page). The webview has asked first if there were unsaved
+/// changes.
+#[tauri::command]
+pub async fn doc_reopen(window: WebviewWindow, request: Value) -> CmdResult<()> {
+    let label = request.get("encoding").and_then(Value::as_str).unwrap_or_default().to_string();
+    let forced = EncodingSpec::for_save_as(&label).ok_or_else(|| CmdError::new("unknown-encoding", json!({"encoding": label})))?;
+    let (app, win) = (window.app_handle().clone(), window.label().to_string());
+    let slot = window.state::<Sessions>().get(&win)?;
+    tauri::async_runtime::spawn_blocking(move || -> CmdResult<()> {
+        let (path, raw, ansi) = slot.with(|s| (s.path.clone(), s.raw_reason == Some(crate::session::RawReason::Cli), s.ansi))?;
+        let path = path.ok_or_else(|| CmdError::new("no-file", json!({})))?;
+        let mut fresh = DocSession::open(&path, raw, ansi, Some(forced));
+        if let Some(e) = fresh.open_error.take() {
+            return Err(e);
+        }
+        docwin::loaded(&app, &win, &mut fresh);
+        if let Some(old) = slot.fill(fresh) {
+            if let Some(copy) = old.recovery {
+                copy.delete();
+            }
+        }
+        Ok(())
+    })
+    .await
+    .map_err(CmdError::internal)?
+}
+
+/// "Follow the new name" after the file was renamed outside (§8.4).
+#[tauri::command]
+pub async fn doc_follow(window: WebviewWindow, request: Value) -> CmdResult<Value> {
+    let path = path_param(request.get("path")).ok_or("doc_follow needs a path")?;
+    let (app, label, w) = (window.app_handle().clone(), window.label().to_string(), window.clone());
+    let (meta, title) = with_session(&window, move |s| {
+        let stamp = DiskStamp::read(&path).map(|(_, st)| st).map_err(|e| CmdError::new("open-failed", json!({"path": path.to_string_lossy(), "detail": e.to_string()})))?;
+        s.path = Some(path);
+        s.stamp = Some(stamp);
+        s.reported = Reported::Same;
+        docwin::loaded(&app, &label, s);
+        Ok((file_meta(s), s.title()))
+    })
+    .await?;
+    let _ = w.set_title(&title);
+    Ok(meta)
+}
+
+/// A recovery checkpoint (§8.5): the document as a save would write it, into the recovery folder.
+#[tauri::command]
+pub async fn recovery_checkpoint(window: WebviewWindow, request: Value) -> CmdResult<()> {
+    let root = window.state::<AppState>().recovery_root.clone();
+    with_session(&window, move |s| {
+        let snap = request.get("snapshot").ok_or("recovery_checkpoint needs a snapshot")?;
+        let snapshot = wire::snapshot(snap)?;
+        let raw_dominant = snap.get("dominant").and_then(Value::as_str).and_then(Eol::from_name);
+        let text = s.core.text_of(&snapshot, raw_dominant);
+        s.last_checkpoint = Some(text.clone());
+        let Some(root) = root else { return Ok(()) };
+        if s.recovery.is_none() {
+            s.recovery = Some(RecoveryCopy::create(&root, &s.id).map_err(|e| CmdError::internal(format!("recovery folder: {e}")))?);
+        }
+        let meta = json!({
+            "originalPath": s.path.as_ref().map(|p| p.to_string_lossy()),
+            "encoding": s.core.encoding.label(), "bom": s.core.encoding.has_bom(),
+            "forcedEncoding": s.forced.as_ref().map(|f| if *f == (EncodingSpec::Utf8 { bom: true }) { "utf-8-bom".to_string() } else { f.label() }),
+            "eol": s.core.dominant.name(), "view": request.get("view").cloned().unwrap_or(Value::Null),
+            "savedHash": s.stamp.as_ref().map(|st| format!("{:x}", st.hash)),
+            "updatedAt": recovery::now_ms(),
+        });
+        s.recovery.as_ref().expect("created above").write(&text, &meta).map_err(CmdError::internal)
+    })
+    .await
+}
+
+/// The document is clean again (undone back to the file): its recovery copy goes.
+#[tauri::command]
+pub async fn recovery_discard(window: WebviewWindow) -> CmdResult<()> {
+    with_session(&window, |s| {
+        s.last_checkpoint = None;
+        if let Some(copy) = s.recovery.take() {
+            copy.delete();
+        }
+        Ok(())
+    })
+    .await
+}
+
+/// The answer to the recovery dialog (§8.5): `{restore: [id], discard: [id]}`. Restored documents
+/// open by the rule of §12.3 (the first one into the calling window when it holds an untouched
+/// untitled document: then `{reload: true}`). Copies not named stay for the next start.
+#[tauri::command]
+pub async fn recovery_resolve(window: WebviewWindow, request: Value) -> CmdResult<Value> {
+    let app = window.app_handle().clone();
+    let label = window.label().to_string();
+    let ids = |k: &str| request.get(k).and_then(Value::as_array).map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect::<Vec<_>>()).unwrap_or_default();
+    let (restore, discard) = (ids("restore"), ids("discard"));
+    tauri::async_runtime::spawn_blocking(move || -> CmdResult<Value> {
+        if let Some(root) = app.state::<AppState>().recovery_root.clone() {
+            for id in &discard {
+                recovery::discard(&root, id);
+            }
+        }
+        let mut reload = false;
+        for id in restore {
+            reload |= docwin::open(&app, Some(&label), Opening::Restore(id))? == Target::This;
+        }
+        Ok(json!({"reload": reload}))
+    })
+    .await
+    .map_err(CmdError::internal)?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn save_as_offers_the_documents_own_encoding_selected() {
+        let ansi = encoding_rs::WINDOWS_1252;
+        let (items, sel) = encoding_choices(&EncodingSpec::Utf16 { big_endian: false, bom: false }, ansi, None);
+        assert_eq!(items[sel].0, "utf-16le");
+        let (items, sel) = encoding_choices(&EncodingSpec::Legacy(encoding_rs::WINDOWS_1251), ansi, None);
+        assert_eq!(items.len(), 6);
+        assert_eq!(items[sel].0, "windows-1251");
+        assert_eq!(items[4].1, "ANSI (windows-1252)");
+        let (items, sel) = encoding_choices(&EncodingSpec::Utf8 { bom: false }, ansi, Some("utf-8-bom"));
+        assert_eq!(items[sel].0, "utf-8-bom");
+    }
+}

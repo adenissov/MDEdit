@@ -1,13 +1,44 @@
-// The core over Tauri commands (ARCHITECTURE §7.3): the application's implementation of `Core`.
-// Large replies are raw JSON bytes (`tauri::ipc::Response`).
+// The core over Tauri commands (ARCHITECTURE §7.3): the application's implementation of `Core`, plus
+// the window's file, recovery and shell commands. Large replies are raw JSON bytes
+// (`tauri::ipc::Response`). A failed command rejects with `{code, params}` (review F9).
 
 import { invoke } from "@tauri-apps/api/core";
 import type { Eol, EolExceptions } from "./cm/eol.ts";
 import type { Core, DocProbe, Opened, SaveOptions, SaveResult, Snapshot, TextProbe, ToDoc, ToText } from "./ipc.ts";
 import type { Delta } from "./pm/delta.ts";
 
-export type FileMeta = { path: string; name: string; encoding: string; bom: boolean; eol: Eol; mixedEol: boolean; readOnly: boolean; lossy: boolean };
-export type SessionInfo = { file: FileMeta | null; mode: "formatted" | "raw"; rawReason: "large" | "cli" | null; error: string | null };
+export type FileMeta = {
+  path: string | null;
+  name: string;
+  encoding: string;
+  bom: boolean;
+  eol: Eol;
+  mixedEol: boolean;
+  readOnly: boolean;
+  lossy: boolean;
+  /** The file exists (a path given on the command line that does not exist yet has none). */
+  onDisk: boolean;
+};
+
+export type RecoveryOffer = { id: string; path: string | null; updatedAt: number | null; chars: number };
+
+export type SessionInfo = {
+  file: FileMeta;
+  mode: "formatted" | "raw";
+  rawReason: "large" | "cli" | null;
+  error: { code: string; params?: Record<string, unknown> } | null;
+  /** The page applies a recovered text as an unsaved edit (`doc_restore`). */
+  restore: boolean;
+  restoredConflict: boolean;
+  recoveryOffers: RecoveryOffer[];
+};
+
+/** Text with its line endings, as the raw view holds it. */
+export type IncomingText = { text: string; dominant: Eol; exceptions: EolExceptions };
+
+export type SaveChoice = { path: string; encoding: string; changed: boolean };
+
+export type FileChanged = { kind: "modified" | "deleted" | "renamed" | "unchanged"; newPath?: string; newName?: string };
 
 const decoder = new TextDecoder();
 
@@ -26,6 +57,10 @@ export class TauriCore implements Core {
     return raw<Opened>("doc_payload");
   }
 
+  restored(): Promise<IncomingText | null> {
+    return invoke<IncomingText | null>("doc_restore");
+  }
+
   toText(delta: Delta, probes: DocProbe[] = []): Promise<ToText> {
     return raw<ToText>("doc_to_text", { request: { delta, probes } });
   }
@@ -38,8 +73,66 @@ export class TauriCore implements Core {
     return (await raw<{ probes: DocProbe[] }>("text_to_doc", { request: { unchanged: true, probes } })).probes;
   }
 
-  save(snapshot: Snapshot, options: SaveOptions = {}): Promise<SaveResult> {
-    return invoke<SaveResult>("doc_save", { request: { snapshot, saveAs: options.saveAs, utf8: options.utf8, overwrite: options.overwrite } });
+  save(snapshot: Snapshot, options: SaveOptions = {}): Promise<SaveResult & { file?: FileMeta }> {
+    const { saveAs, utf8, overwrite, path, force } = options;
+    return invoke("doc_save", { request: { snapshot, encoding: saveAs, utf8, overwrite, path, force } });
+  }
+
+  /** The Save As dialog (with its encoding box); `null` when cancelled. */
+  saveDialog(encoding?: string): Promise<SaveChoice | null> {
+    return invoke("doc_save_dialog", { request: { encoding } });
+  }
+
+  open(path?: string): Promise<{ target: "this" | "new" | "focused-existing" | "cancelled" | "missing"; path?: string }> {
+    return invoke("doc_open", { request: { path } });
+  }
+
+  newWindow(): Promise<void> {
+    return invoke("doc_new");
+  }
+
+  reload(): Promise<IncomingText & { file: FileMeta }> {
+    return invoke("doc_reload");
+  }
+
+  reopen(encoding: string): Promise<void> {
+    return invoke("doc_reopen", { request: { encoding } });
+  }
+
+  follow(path: string): Promise<FileMeta> {
+    return invoke("doc_follow", { request: { path } });
+  }
+
+  checkpoint(snapshot: Snapshot, view: "pm" | "cm"): Promise<void> {
+    return invoke("recovery_checkpoint", { request: { snapshot, view } });
+  }
+
+  discardCheckpoint(): Promise<void> {
+    return invoke("recovery_discard");
+  }
+
+  resolveRecovery(restore: string[], discard: string[]): Promise<{ reload: boolean }> {
+    return invoke("recovery_resolve", { request: { restore, discard } });
+  }
+
+  closeAck(): Promise<void> {
+    return invoke("close_ack");
+  }
+
+  close(): Promise<void> {
+    return invoke("session_close");
+  }
+
+  exit(): Promise<void> {
+    return invoke("app_exit");
+  }
+
+  recent(): Promise<{ items: { path: string; name: string | null }[] }> {
+    return invoke("recent_list");
+  }
+
+  clearRecent(): Promise<void> {
+    return invoke("recent_clear");
   }
 
   /** Numbers the flips, so Rust can drop one that overtakes a newer one (review F8). */

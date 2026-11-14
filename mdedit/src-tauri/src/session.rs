@@ -1,11 +1,21 @@
 //! DocSession (§2.1, §7.2): one per window. The pure part (bytes, encoding, line endings, slice arena,
-//! save decision, `last_emit`) is `mdedit_core::session::Session`; this adds the file binding.
-//! Watcher, recovery state and image policy come with milestones 5 and 7.
+//! save decision, `last_emit`) is `mdedit_core::session::Session`; this adds the file binding, the
+//! disk stamp and watcher (§8.4), the recovery copy (§8.5) and the page's state.
+//!
+//! A window's session sits in a [`Slot`]. A file given on the command line or opened later is read
+//! and parsed on a worker thread while WebView2 starts (§7.6, review F13); the commands wait for it.
 
+use crate::error::CmdError;
+use crate::files::recovery::RecoveryCopy;
+use crate::files::save::DiskStamp;
+use crate::files::watch::{FileWatcher, Reported};
 use mdedit_core::session::{Opened, Session};
+use mdedit_core::EncodingSpec;
+use serde_json::json;
 use std::collections::HashMap;
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Condvar, Mutex};
 
 /// Why a document opened in raw view (§7.3 `session_init`).
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -17,59 +27,122 @@ pub enum RawReason {
 }
 
 pub struct DocSession {
+    /// Names the recovery folder (§8.5).
+    pub id: String,
     pub core: Session,
     /// The file the document is saved to; `None` for an untitled document.
     pub path: Option<PathBuf>,
-    /// What the webview gets from `doc_payload`, taken once.
+    /// The file as last read or written (§8.3 step 5); `None` while nothing is on disk.
+    pub stamp: Option<DiskStamp>,
+    /// What the window was last told about the file (§8.4).
+    pub reported: Reported,
+    pub watcher: Option<FileWatcher>,
+    /// "Reopen with encoding" forced this one; a reload keeps it.
+    pub forced: Option<EncodingSpec>,
+    pub ansi: &'static encoding_rs::Encoding,
+    /// What the webview gets from `doc_payload` the first time.
     pub opened: Option<Opened>,
     pub raw_reason: Option<RawReason>,
     pub dirty: bool,
     /// Sequence number of the last `session_set_dirty` applied (review F8).
     dirty_seq: u64,
+    /// The document was changed at least once (an untitled window that never was is "untouched"
+    /// and takes the next file opened from it, §12.3).
+    pub ever_dirty: bool,
     /// An error while opening the file, shown by the webview.
-    pub open_error: Option<String>,
+    pub open_error: Option<CmdError>,
+    /// Pages loaded in this window (a second one is a reload: §8.5, review F1).
+    pub page_loads: u32,
+    /// Text the next page applies as an unsaved edit on top of the file (a recovery copy, §8.5).
+    pub restore: Option<String>,
+    /// The recovered copy was made on a version of the file other than the one on disk now.
+    pub restored_conflict: bool,
+    /// The text of the last checkpoint since the last save; served to a reloaded page.
+    pub last_checkpoint: Option<String>,
+    pub recovery: Option<RecoveryCopy>,
+}
+
+static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+
+fn new_id() -> String {
+    let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    format!("{:x}-{:x}-{:x}", t, std::process::id(), NEXT_ID.fetch_add(1, Ordering::Relaxed))
 }
 
 impl DocSession {
-    /// Opens `path`, or a new document when there is none (or it cannot be read).
-    pub fn open(path: Option<PathBuf>, raw: bool, ansi: &'static encoding_rs::Encoding) -> DocSession {
-        let read = path.as_ref().map(|p| std::fs::read(p));
-        let (core, mut opened, open_error, path) = match read {
-            Some(Ok(bytes)) => {
-                let (core, opened) = Session::open(&bytes, ansi, None);
-                (core, opened, None, path)
-            }
-            // A file that does not exist yet keeps its name and is created by the first save, as in
-            // Notepad and VS Code (review F12).
-            Some(Err(e)) if e.kind() == std::io::ErrorKind::NotFound => {
-                let (core, opened) = Session::new_document();
-                (core, opened, None, path)
-            }
-            Some(Err(e)) => {
-                let e = format!("{}: {e}", path.as_ref().map(|p| p.display().to_string()).unwrap_or_default());
-                let (core, opened) = Session::new_document();
-                (core, opened, Some(e), None)
-            }
-            None => {
-                let (core, opened) = Session::new_document();
-                (core, opened, None, None)
-            }
-        };
-        let mut raw_reason = opened.raw_view.then_some(RawReason::Large);
-        if raw && !opened.raw_view {
-            // `--raw`: the raw view shows the text as loaded; the parse stays in the arena.
-            opened.text = Some(mdedit_core::text::eol::disassemble(&core.original_text, core.dominant));
-            opened.doc = None;
-            opened.raw_view = true;
-            raw_reason = Some(RawReason::Cli);
+    fn with(core: Session, opened: Opened, path: Option<PathBuf>, ansi: &'static encoding_rs::Encoding) -> DocSession {
+        let raw_reason = opened.raw_view.then_some(RawReason::Large);
+        DocSession {
+            id: new_id(),
+            core,
+            path,
+            stamp: None,
+            reported: Reported::Same,
+            watcher: None,
+            forced: None,
+            ansi,
+            opened: Some(opened),
+            raw_reason,
+            dirty: false,
+            dirty_seq: 0,
+            ever_dirty: false,
+            open_error: None,
+            page_loads: 0,
+            restore: None,
+            restored_conflict: false,
+            last_checkpoint: None,
+            recovery: None,
         }
-        DocSession { core, path, opened: Some(opened), raw_reason, dirty: false, dirty_seq: 0, open_error }
     }
 
-    /// What `doc_payload` sends: the document as opened; when the page asks again (a reload), the
-    /// document as last loaded or saved, in the same view, so a reload never leaves a dead window
-    /// (review F1). Unsaved edits of the old page are gone in that case; milestone 5 serves the
-    /// recovery checkpoint instead.
+    /// A new, untitled document.
+    pub fn untitled(ansi: &'static encoding_rs::Encoding) -> DocSession {
+        let (core, opened) = Session::new_document();
+        DocSession::with(core, opened, None, ansi)
+    }
+
+    /// Opens `path` (with `forced` encoding, or detected). A file that does not exist yet keeps its
+    /// name and is created by the first save, as in Notepad and VS Code (review F12).
+    pub fn open(path: &Path, raw: bool, ansi: &'static encoding_rs::Encoding, forced: Option<EncodingSpec>) -> DocSession {
+        let path = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+        let mut s = match DiskStamp::read(&path) {
+            Ok((bytes, stamp)) => {
+                let (core, opened) = Session::open(&bytes, ansi, forced.clone());
+                let mut s = DocSession::with(core, opened, Some(path.clone()), ansi);
+                s.stamp = Some(stamp);
+                s.forced = forced;
+                s
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                let (core, opened) = Session::new_document();
+                DocSession::with(core, opened, Some(path.clone()), ansi)
+            }
+            Err(e) => {
+                let mut s = DocSession::untitled(ansi);
+                s.open_error = Some(CmdError::new("open-failed", json!({"path": path.to_string_lossy(), "detail": e.to_string()})));
+                return s;
+            }
+        };
+        if raw && s.raw_reason.is_none() {
+            // `--raw`: the raw view shows the text as loaded; the parse stays in the arena.
+            if let Some(o) = s.opened.as_mut() {
+                o.text = Some(mdedit_core::text::eol::disassemble(&s.core.original_text, s.core.dominant));
+                o.doc = None;
+                o.raw_view = true;
+            }
+            s.raw_reason = Some(RawReason::Cli);
+        }
+        s
+    }
+
+    /// An untitled window that was never changed takes the next file opened from it (§12.3).
+    pub fn untouched(&self) -> bool {
+        self.path.is_none() && !self.ever_dirty && self.core.original_bytes.is_none() && self.restore.is_none() && self.open_error.is_none()
+    }
+
+    /// What `doc_payload` sends: the document as opened; when the page asks again (a reload or a
+    /// renderer crash), the document as last loaded or saved, in the same view, so a reload never
+    /// leaves a dead window (review F1); the page then applies the last checkpoint (`restore`).
     pub fn payload(&mut self) -> Opened {
         self.dirty = false;
         self.dirty_seq = 0;
@@ -85,6 +158,15 @@ impl DocSession {
         }
     }
 
+    /// A page starts (`session_init`). From the second one on it is a reload: the last checkpoint
+    /// comes back as an unsaved edit.
+    pub fn page_started(&mut self) {
+        self.page_loads += 1;
+        if self.page_loads > 1 && self.restore.is_none() {
+            self.restore = self.last_checkpoint.clone();
+        }
+    }
+
     /// Applies a dirty flag sent with sequence number `seq`; false (and no change) for an older one.
     pub fn set_dirty(&mut self, dirty: bool, seq: u64) -> bool {
         if seq <= self.dirty_seq {
@@ -92,29 +174,99 @@ impl DocSession {
         }
         self.dirty_seq = seq;
         self.dirty = dirty;
+        self.ever_dirty |= dirty;
         true
     }
 
     /// The file name for the title bar.
     pub fn name(&self) -> String {
-        self.path.as_ref().and_then(|p| p.file_name()).map_or_else(|| "Untitled".to_string(), |n| n.to_string_lossy().to_string())
+        self.path.as_ref().and_then(|p| p.file_name()).map_or_else(|| crate::strings::plain("app.untitled", &[]), |n| n.to_string_lossy().to_string())
     }
 
     /// `*name - MDEdit` (F-7); the same form as `appTitle` in the webview.
     pub fn title(&self) -> String {
         format!("{}{} - MDEdit", if self.dirty { "*" } else { "" }, self.name())
     }
+
+    /// After a successful save: the file is the saved bytes, the recovery copy goes (§8.3 step 5).
+    pub fn saved(&mut self, path: PathBuf, stamp: Option<DiskStamp>) {
+        self.stamp = stamp;
+        self.reported = Reported::Same;
+        self.path = Some(path);
+        self.last_checkpoint = None;
+        self.restore = None;
+        self.restored_conflict = false;
+        if let Some(copy) = self.recovery.take() {
+            copy.delete();
+        }
+    }
+}
+
+/// A window's session; empty while the file is still being read on a worker thread.
+pub struct Slot {
+    state: Mutex<Option<DocSession>>,
+    ready: Condvar,
+    /// The webview answered the last close request (§7.6). Outside the session's lock, so the
+    /// window's event handler never waits for a save or a parse.
+    pub close_answered: AtomicBool,
+}
+
+impl Slot {
+    pub fn loading() -> Arc<Slot> {
+        Arc::new(Slot { state: Mutex::new(None), ready: Condvar::new(), close_answered: AtomicBool::new(false) })
+    }
+
+    /// Puts a session in (the worker's result, or another document for this window); the old one
+    /// is returned.
+    pub fn fill(&self, s: DocSession) -> Option<DocSession> {
+        let mut state = self.state.lock().unwrap_or_else(|p| p.into_inner());
+        let old = state.replace(s);
+        self.ready.notify_all();
+        old
+    }
+
+    /// Runs `f` on the session, waiting while it loads.
+    pub fn with<T>(&self, f: impl FnOnce(&mut DocSession) -> T) -> Result<T, CmdError> {
+        let mut state = self.state.lock().map_err(|_| CmdError::internal("the session is poisoned"))?;
+        while state.is_none() {
+            state = self.ready.wait(state).map_err(|_| CmdError::internal("the session is poisoned"))?;
+        }
+        Ok(f(state.as_mut().expect("filled")))
+    }
+
+    /// Takes the session out (the window closes).
+    pub fn take(&self) -> Option<DocSession> {
+        self.state.lock().unwrap_or_else(|p| p.into_inner()).take()
+    }
 }
 
 /// All sessions, by window label.
 #[derive(Default)]
 pub struct Sessions {
-    pub map: Mutex<HashMap<String, Arc<Mutex<DocSession>>>>,
+    pub map: Mutex<HashMap<String, Arc<Slot>>>,
 }
 
 impl Sessions {
-    pub fn get(&self, label: &str) -> Result<Arc<Mutex<DocSession>>, String> {
-        self.map.lock().map_err(|_| "session table poisoned".to_string())?.get(label).cloned().ok_or_else(|| format!("no document for window {label}"))
+    pub fn get(&self, label: &str) -> Result<Arc<Slot>, CmdError> {
+        self.find(label).ok_or_else(|| CmdError::internal(format!("no document for window {label}")))
+    }
+
+    pub fn find(&self, label: &str) -> Option<Arc<Slot>> {
+        self.map.lock().ok()?.get(label).cloned()
+    }
+
+    pub fn insert(&self, label: &str, slot: Arc<Slot>) {
+        self.map.lock().unwrap_or_else(|p| p.into_inner()).insert(label.to_string(), slot);
+    }
+
+    pub fn remove(&self, label: &str) -> Option<Arc<Slot>> {
+        self.map.lock().unwrap_or_else(|p| p.into_inner()).remove(label)
+    }
+
+    pub fn labels(&self) -> Vec<String> {
+        let mut l: Vec<String> = self.map.lock().map(|m| m.keys().cloned().collect()).unwrap_or_default();
+        l.sort();
+        l
     }
 }
 
@@ -122,47 +274,63 @@ impl Sessions {
 mod tests {
     use super::*;
 
+    fn temp(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("mdedit-session-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
     #[test]
     fn the_payload_can_be_asked_for_again_after_a_reload() {
-        let dir = std::env::temp_dir().join(format!("mdedit-session-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
+        let dir = temp("reload");
         let file = dir.join("a.md");
-        std::fs::write(&file, "# T
-
-text
-").unwrap();
-        let mut s = DocSession::open(Some(file.clone()), false, encoding_rs::WINDOWS_1252);
+        std::fs::write(&file, "# T\n\ntext\n").unwrap();
+        let mut s = DocSession::open(&file, false, encoding_rs::WINDOWS_1252, None);
+        s.page_started();
         let first = s.payload();
         assert!(first.doc.is_some());
         s.set_dirty(true, 1);
+        s.last_checkpoint = Some("# T\n\nedited\n".into());
+        s.page_started();
         let again = s.payload();
         let doc = again.doc.expect("a document again");
         assert_eq!(doc.doc.content.len(), 2);
-        assert!(!s.dirty, "a reloaded page starts clean");
+        assert!(!s.dirty, "a reloaded page starts from the file");
+        assert_eq!(s.restore.as_deref(), Some("# T\n\nedited\n"), "and gets the last checkpoint back as an edit");
         // Raw view stays raw view.
-        let mut r = DocSession::open(Some(file.clone()), true, encoding_rs::WINDOWS_1252);
+        let mut r = DocSession::open(&file, true, encoding_rs::WINDOWS_1252, None);
         r.payload();
-        assert_eq!(r.payload().text.map(|t| t.0), Some("# T
-
-text
-".to_string()));
+        assert_eq!(r.payload().text.map(|t| t.0), Some("# T\n\ntext\n".to_string()));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
     fn a_missing_file_keeps_its_name() {
         let path = std::env::temp_dir().join("mdedit-no-such-file-4711.md");
-        let s = DocSession::open(Some(path.clone()), false, encoding_rs::WINDOWS_1252);
+        let s = DocSession::open(&path, false, encoding_rs::WINDOWS_1252, None);
         assert_eq!(s.path.as_deref(), Some(path.as_path()));
         assert!(s.open_error.is_none());
+        assert!(s.stamp.is_none());
         assert_eq!(s.title(), "mdedit-no-such-file-4711.md - MDEdit");
     }
 
     #[test]
     fn an_older_dirty_flag_is_ignored() {
-        let mut s = DocSession::open(None, false, encoding_rs::WINDOWS_1252);
+        let mut s = DocSession::untitled(encoding_rs::WINDOWS_1252);
+        assert!(s.untouched());
         assert!(s.set_dirty(true, 2));
         assert!(!s.set_dirty(false, 1));
         assert!(s.dirty);
+        assert!(!s.untouched(), "a changed untitled window keeps its document");
+    }
+
+    #[test]
+    fn a_loading_slot_waits_for_its_session() {
+        let slot = Slot::loading();
+        let s2 = slot.clone();
+        let t = std::thread::spawn(move || s2.with(|s| s.name()).unwrap());
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        slot.fill(DocSession::untitled(encoding_rs::WINDOWS_1252));
+        assert_eq!(t.join().unwrap(), "Untitled");
     }
 }

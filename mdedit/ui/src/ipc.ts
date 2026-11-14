@@ -20,13 +20,20 @@ export type TextProbe = { line: number; col: number };
 /** What the webview sends whenever the document is needed (§3.1). */
 export type Snapshot = { kind: "delta"; delta: Delta } | { kind: "text"; text: string; dominant: Eol; exceptions: EolExceptions };
 
-export type SaveOptions = { saveAs?: string; utf8?: boolean; overwrite?: boolean };
+/**
+ * `saveAs`: write with this encoding (WHATWG label or `utf-8-bom`); `utf8`, `overwrite`: the answers to
+ * `needs-encoding-choice` and `needs-lossy-confirm`; `path`: Save As to this file; `force`: overwrite a
+ * file another program changed (the answer to `conflict`).
+ */
+export type SaveOptions = { saveAs?: string; utf8?: boolean; overwrite?: boolean; path?: string; force?: boolean };
 
 export type SaveResult =
   | { status: "saved"; encoding: string; bom: boolean; eol: Eol; warnings: FidelityWarning[]; rebase: [number, string][] | null; passes?: number; evicted?: number[] }
   | { status: "needs-encoding-choice"; chars: string[] }
   | { status: "needs-lossy-confirm" }
-  | { status: "error"; code: string; message?: string };
+  | { status: "needs-path" }
+  | { status: "conflict" }
+  | { status: "error"; code: string; params?: Record<string, unknown> };
 
 export type ToText = { text: string; dominant: Eol; exceptions: EolExceptions; warnings: FidelityWarning[]; probes?: TextProbe[] };
 export type ToDoc = { doc: object; probes?: DocProbe[]; evicted?: number[] };

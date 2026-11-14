@@ -1,101 +1,219 @@
-//! Application set-up (§7.6): command line, the document session, the window.
+//! Application set-up (§7.6, §12.3): single instance, command line, windows, the close sequence.
 
-use crate::commands::doc;
-use crate::session::{DocSession, Sessions};
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
-use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+use crate::commands::{doc, files, shell};
+use crate::docwin::{self, Opening};
+use crate::files::{recovery, watch};
+use crate::session::Sessions;
+use crate::settings::{self, Settings};
+use crate::state::AppState;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
+use std::sync::Mutex;
+use tauri::{AppHandle, DragDropEvent, Emitter, EventTarget, Manager, Window, WindowEvent};
 
-/// The command line of W-3: `<exe> [--raw] [<file>]`. The full form (several windows, the
-/// single-instance forwarding) is milestone 5.
-struct Args {
-    file: Option<PathBuf>,
-    raw: bool,
+/// The command line of W-3: `<exe> [--raw] [<file> …]`. Every file gets a window; none gives an
+/// untitled document. Relative paths are taken from `cwd` (a later launch forwards its own).
+#[derive(Debug, Default, PartialEq)]
+pub struct Args {
+    pub files: Vec<PathBuf>,
+    pub raw: bool,
 }
 
-fn args() -> Args {
-    let mut out = Args { file: None, raw: false };
-    #[allow(unused_mut)]
-    let mut all: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
-    // The end-to-end tests' WebDriver starts the app itself and cannot pass it a command line; an `e2e`
-    // build (never shipped) takes one from MDEDIT_E2E_ARGS, arguments separated by `|`.
-    #[cfg(feature = "e2e")]
-    if let Some(extra) = std::env::var_os("MDEDIT_E2E_ARGS") {
-        all.extend(extra.to_string_lossy().split('|').filter(|a| !a.is_empty()).map(std::ffi::OsString::from));
-    }
-    for a in all {
-        if a == "--raw" {
+pub fn parse_args(args: impl IntoIterator<Item = OsString>, cwd: Option<&Path>) -> Args {
+    let mut out = Args::default();
+    for a in args {
+        let s = a.to_string_lossy();
+        if s == "--raw" {
             out.raw = true;
-        } else if out.file.is_none() && !a.to_string_lossy().starts_with("--") {
-            out.file = Some(PathBuf::from(a));
+        } else if !s.starts_with("--") && !s.is_empty() {
+            let p = PathBuf::from(&a);
+            out.files.push(match cwd {
+                Some(cwd) if p.is_relative() => cwd.join(p),
+                _ => p,
+            });
         }
     }
     out
 }
 
-/// The WebView2 user-data folder (§2.1): `%LOCALAPPDATA%\MDEdit\WebView2`. An `e2e` build (never
-/// shipped) takes another one from MDEDIT_WEBVIEW_DATA, so the tests never share the user's.
-fn data_dir() -> Option<PathBuf> {
-    if let Some(dir) = std::env::var_os("MDEDIT_WEBVIEW_DATA").filter(|_| cfg!(feature = "e2e")) {
-        return Some(PathBuf::from(dir));
+fn own_args() -> Args {
+    #[allow(unused_mut)]
+    let mut all: Vec<OsString> = std::env::args_os().skip(1).collect();
+    // The end-to-end tests' WebDriver starts the app itself and cannot pass it a command line; an `e2e`
+    // build (never shipped) takes one from MDEDIT_E2E_ARGS, arguments separated by `|`.
+    #[cfg(feature = "e2e")]
+    if let Some(extra) = std::env::var_os("MDEDIT_E2E_ARGS") {
+        all.extend(extra.to_string_lossy().split('|').filter(|a| !a.is_empty()).map(OsString::from));
     }
-    std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("MDEdit").join("WebView2"))
+    parse_args(all, None)
 }
 
-/// Tauri's default browser arguments. (The end-to-end tests' WebDriver adds its debugging port through
-/// WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS, which WebView2 applies as well.)
-const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection";
+/// Opens the windows a command line asks for.
+fn open_args(app: &AppHandle, args: Args) {
+    if args.files.is_empty() {
+        if let Err(e) = docwin::open_window(app, Opening::Untitled) {
+            eprintln!("MDEdit: no window: {e}");
+        }
+    }
+    for path in args.files {
+        if let Err(e) = docwin::open(app, None, Opening::File { path, raw: args.raw }) {
+            eprintln!("MDEdit: no window: {e}");
+        }
+    }
+}
 
-/// Navigation stays inside the app's own pages (§9.4); the Vite dev server only in a debug build.
-fn may_navigate(url: &tauri::Url) -> bool {
-    url.host_str() == Some("tauri.localhost") || url.scheme() == "tauri" || (cfg!(debug_assertions) && url.host_str() == Some("localhost"))
+fn is_document(path: &Path) -> bool {
+    let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    path.is_file() && matches!(ext.as_str(), "md" | "markdown" | "txt")
+}
+
+/// The close sequence (§7.6, F-7): Rust intercepts the close and asks the webview, which answers with
+/// a save prompt or `session_close`. If the webview does not answer within 3 s, a native dialog says
+/// the window is not responding and offers to close it; the recovery copy stays.
+fn close_requested(window: &Window, api: &tauri::CloseRequestApi) {
+    let label = window.label().to_string();
+    let app = window.app_handle().clone();
+    let Some(slot) = app.state::<Sessions>().find(&label) else { return };
+    api.prevent_close();
+    slot.close_answered.store(false, Ordering::SeqCst);
+    let _ = app.emit_to(EventTarget::webview_window(&label), "close-requested", ());
+    #[cfg(windows)]
+    let owner = window.hwnd().map(|h| h.0 as isize).unwrap_or(0);
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(3));
+        if slot.close_answered.load(Ordering::SeqCst) || app.state::<Sessions>().find(&label).is_none() {
+            return;
+        }
+        #[cfg(windows)]
+        let close = mdedit_platform::windows::dialogs::confirm(owner, &crate::strings::plain("notResponding.title", &[]), &crate::strings::plain("notResponding.text", &[]));
+        #[cfg(not(windows))]
+        let close = true;
+        if close && !slot.close_answered.load(Ordering::SeqCst) {
+            if let Some(w) = app.get_webview_window(&label) {
+                let _ = w.destroy();
+            }
+        }
+    });
+}
+
+fn on_window_event(window: &Window, event: &WindowEvent) {
+    if !window.label().starts_with("doc-") {
+        return;
+    }
+    match event {
+        WindowEvent::CloseRequested { api, .. } => close_requested(window, api),
+        // Notifications from network drives are unreliable: look again whenever the window gains
+        // the focus (§8.4).
+        WindowEvent::Focused(true) => {
+            let (app, label) = (window.app_handle().clone(), window.label().to_string());
+            std::thread::spawn(move || watch::check(&app, &label, None, false));
+        }
+        // Markdown and text files dropped on the window open by the rule of §12.3 (W-4); other files
+        // (images) are milestone 7's.
+        WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => {
+            let (app, label) = (window.app_handle().clone(), window.label().to_string());
+            let paths: Vec<PathBuf> = paths.iter().filter(|p| is_document(p)).cloned().collect();
+            tauri::async_runtime::spawn(async move {
+                for path in paths {
+                    if let Ok(docwin::Target::This) = docwin::open(&app, Some(&label), Opening::File { path, raw: false }) {
+                        let _ = app.emit_to(EventTarget::webview_window(&label), "reload-page", ());
+                    }
+                }
+            });
+        }
+        // The session goes with its window. A copy left by a forced close stays for the next start.
+        WindowEvent::Destroyed => {
+            let app = window.app_handle();
+            if let Some(slot) = app.state::<Sessions>().remove(window.label()) {
+                drop(slot.take());
+            }
+        }
+        _ => {}
+    }
 }
 
 pub fn run() {
-    let args = args();
-    tauri::Builder::default()
+    let args = own_args();
+    #[allow(unused_mut)]
+    let mut context = tauri::generate_context!();
+    // End-to-end builds (never shipped): each test run is its own single instance, apart from the
+    // user's MDEdit and from other runs.
+    #[cfg(feature = "e2e")]
+    if let Ok(id) = std::env::var("MDEDIT_INSTANCE") {
+        context.config_mut().identifier = format!("app.mdedit.e2e-{id}");
+    }
+    #[cfg(windows)]
+    let ansi = mdedit_platform::windows::system_ansi_encoding();
+    #[cfg(not(windows))]
+    let ansi = encoding_rs::WINDOWS_1252;
+    let recovery_root = recovery::root();
+    let state = AppState {
+        settings: Mutex::new(Settings::load(settings::locate())),
+        ansi,
+        recovery_root: recovery_root.clone(),
+        offers: Mutex::new(None),
+        dialog_answers: Mutex::new(Default::default()),
+    };
+    let app = tauri::Builder::default()
+        // First, as its documentation requires: a later launch hands its command line over and exits.
+        .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
+            let args = parse_args(argv.into_iter().skip(1).map(OsString::from), Some(Path::new(&cwd)));
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move { open_args(&app, args) });
+        }))
         .manage(Sessions::default())
+        .manage(state)
         .invoke_handler(tauri::generate_handler![
             doc::session_init,
             doc::doc_payload,
+            doc::doc_restore,
             doc::doc_to_text,
             doc::text_to_doc,
-            doc::doc_save,
             doc::session_set_dirty,
             doc::window_ready,
+            files::doc_save,
+            files::doc_save_dialog,
+            files::doc_open,
+            files::doc_new,
+            files::doc_reload,
+            files::doc_reopen,
+            files::doc_follow,
+            files::recovery_checkpoint,
+            files::recovery_discard,
+            files::recovery_resolve,
+            shell::close_ack,
+            shell::session_close,
+            shell::app_exit,
+            shell::recent_list,
+            shell::recent_clear,
+            shell::e2e_dialog_answer,
         ])
         .setup(move |app| {
-            // The file is read and parsed before the window exists (§7.6 does it on a worker thread
-            // while WebView2 starts; milestone 5).
-            let session = DocSession::open(args.file.clone(), args.raw, encoding_rs::WINDOWS_1252);
-            let title = session.title();
-            let label = "doc-1".to_string();
-            app.state::<Sessions>().map.lock().expect("fresh lock").insert(label.clone(), Arc::new(Mutex::new(session)));
-            let mut builder = WebviewWindowBuilder::new(app, &label, WebviewUrl::App("index.html".into()))
-                .title(title)
-                .inner_size(1000.0, 700.0)
-                .visible(false)
-                .additional_browser_args(BROWSER_ARGS)
-                .on_navigation(may_navigate);
-            if let Some(dir) = data_dir() {
-                builder = builder.data_directory(dir);
+            // Copies of documents a crashed process left behind; the first window offers them.
+            if let Some(root) = &recovery_root {
+                *app.state::<AppState>().offers.lock().expect("fresh lock") = Some(recovery::scan(root));
             }
-            let window = builder.build()?;
-            // F5, Ctrl+R and the other browser keys would reload the page and drop the document
-            // (§9.4; review F1).
-            #[cfg(windows)]
-            window.with_webview(|wv| {
-                if let Err(e) = mdedit_platform::windows::disable_browser_accelerator_keys(&wv.controller()) {
-                    eprintln!("MDEdit: browser accelerator keys stay on: {e}");
-                }
-            })?;
-            // The end-to-end tests read the window title (never in the shipped executable).
+            // The end-to-end tests read window titles and list windows (never in the shipped executable).
             #[cfg(feature = "e2e")]
-            app.add_capability(r#"{"identifier": "e2e", "windows": ["doc-*"], "permissions": ["core:window:allow-title"]}"#)?;
-            #[cfg(not(windows))]
-            let _ = window;
+            app.add_capability(r#"{"identifier": "e2e", "windows": ["doc-*"], "permissions": ["core:window:allow-title", "core:window:allow-get-all-windows"]}"#)?;
+            open_args(app.handle(), args);
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running MDEdit");
+        .on_window_event(on_window_event)
+        .build(context)
+        .expect("error while building MDEdit");
+    app.run(|_, _| {});
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_command_line() {
+        let a = parse_args(["--raw", "a.md", "C:\\x\\b.txt"].map(OsString::from), Some(Path::new("D:\\work")));
+        assert_eq!(a, Args { files: vec![PathBuf::from("D:\\work\\a.md"), PathBuf::from("C:\\x\\b.txt")], raw: true });
+        assert_eq!(parse_args(Vec::<OsString>::new(), None), Args::default());
+    }
 }

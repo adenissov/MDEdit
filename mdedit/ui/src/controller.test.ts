@@ -137,6 +137,55 @@ describe("dirty flag (§8.7)", () => {
   });
 });
 
+describe("text from outside: reload and recovery (§8.4, §8.5)", () => {
+  it("a reload is one undoable change and the new clean state; Ctrl+Z brings the edits back", async () => {
+    const { c } = setup();
+    selectPm(c, 4);
+    c.run(cmd.typeText("!"));
+    expect(c.dirty).toBe(true);
+    await c.applyIncoming("one\n\nchanged outside\n", "LF", [], { clean: true });
+    expect(c.pm!.doc.textContent).toBe("onechanged outside");
+    expect(c.dirty).toBe(false);
+    c.undo();
+    expect(c.pm!.doc.textContent).toBe("one!two");
+    expect(c.dirty).toBe(true);
+    c.redo();
+    expect(c.dirty).toBe(false);
+  });
+
+  it("a reload in raw view is one undoable change too", async () => {
+    const { c } = setup();
+    await c.toggle();
+    c.runRaw(replaceText("two", "TWO"));
+    await c.applyIncoming("one\n\nthree", "LF", [], { clean: true });
+    expect(c.cm!.doc.toString()).toBe("one\n\nthree");
+    expect(c.dirty).toBe(false);
+    c.undo();
+    expect(c.cm!.doc.toString()).toBe("one\n\nTWO\n");
+    expect(c.dirty).toBe(true);
+  });
+
+  it("a recovered text is an unsaved edit on top of the file; Ctrl+Z shows the file", async () => {
+    const { c } = setup();
+    await c.applyIncoming("one\n\ntwo recovered\n", "LF", [], { clean: false });
+    expect(c.dirty).toBe(true);
+    expect(c.pm!.doc.textContent).toBe("onetwo recovered");
+    c.undo();
+    expect(c.dirty).toBe(false);
+  });
+
+  it("a file deleted outside keeps the document dirty until it is saved", async () => {
+    const { c } = setup();
+    let changes = 0;
+    c.onChange = () => changes++;
+    c.markDirty();
+    expect(c.dirty).toBe(true);
+    expect(changes).toBe(1);
+    await c.save();
+    expect(c.dirty).toBe(false);
+  });
+});
+
 describe("the selection across a toggle (§5.2)", () => {
   it("goes to the raw view and back", async () => {
     const { c } = setup();

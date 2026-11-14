@@ -34,13 +34,18 @@ export async function removeDir(dir) {
 
 /** A tauri-driver for one application session. */
 export class Driver {
-  /** `appArgs`: the app's command line, passed as MDEDIT_E2E_ARGS (Edge WebDriver cannot pass one). */
-  static async start(appArgs) {
+  /**
+   * `appArgs`: the app's command line, passed as MDEDIT_E2E_ARGS (Edge WebDriver cannot pass one).
+   * `env`: more of the app's environment (an `e2e` build's MDEDIT_LOCAL_DATA, MDEDIT_SETTINGS_DIR,
+   * MDEDIT_INSTANCE); the WebView2 data folder is the run's own unless `env` names one.
+   */
+  static async start(appArgs, env = {}) {
     const port = 4600 + Math.floor(Math.random() * 300);
-    const data = mkdtempSync(join(tmpdir(), "mdedit-e2e-wv2-"));
+    const own = !env.MDEDIT_WEBVIEW_DATA;
+    const data = env.MDEDIT_WEBVIEW_DATA ?? mkdtempSync(join(tmpdir(), "mdedit-e2e-wv2-"));
     // The app gets its own WebView2 data folder (feature `e2e`), inherited through the drivers.
     const child = spawn(tauriDriver(), ["--port", String(port), "--native-port", String(port + 1), "--native-driver", await edgeDriver()], {
-      env: { ...process.env, MDEDIT_WEBVIEW_DATA: data, MDEDIT_E2E_ARGS: appArgs.join("|") },
+      env: { ...process.env, ...env, MDEDIT_WEBVIEW_DATA: data, MDEDIT_E2E_ARGS: appArgs.join("|") },
       stdio: ["ignore", "ignore", "pipe"],
     });
     let stderr = "";
@@ -51,22 +56,23 @@ export class Driver {
       } catch {}
       await sleep(100);
     }
-    return Object.assign(new Driver(), { child, port, data, stderr: () => stderr });
+    return Object.assign(new Driver(), { child, port, data, own, stderr: () => stderr });
   }
 
   async stop() {
     try {
       execFileSync("taskkill", ["/PID", String(this.child.pid), "/T", "/F"], { stdio: "ignore" });
     } catch {}
-    await removeDir(this.data);
+    if (this.own) await removeDir(this.data);
   }
 }
 
 export class App {
-  /** Starts the application on `file` (with `args`) in a WebDriver session. */
-  static async launch(file, { args = [] } = {}) {
+  /** Starts the application on `file` (none: an untitled document; an array: several) in a WebDriver session. */
+  static async launch(file, { args = [], env = {} } = {}) {
     if (!existsSync(EXE)) throw new Error(`build the e2e executable first: ${EXE}`);
-    const driver = await Driver.start([...args, file]).catch((e) => {
+    const files = file === null || file === undefined ? [] : Array.isArray(file) ? file : [file];
+    const driver = await Driver.start([...args, ...files], env).catch((e) => {
       throw new Error(`tauri-driver did not start: ${e.message}`);
     });
     let browser;
@@ -166,9 +172,47 @@ export class App {
     await sleep(80);
   }
 
-  /** The window title, as Rust set it. */
-  title() {
-    return this.eval(`window.__TAURI_INTERNALS__.invoke("plugin:window|title", { label: "doc-1" })`);
+  /** The title of window `label` (the current one by default), as Rust set it. */
+  title(label) {
+    return this.call((l) => window.__TAURI_INTERNALS__.invoke("plugin:window|title", { label: l ?? window.__TAURI_INTERNALS__.metadata.currentWindow.label }), label ?? null);
+  }
+
+  /** The labels of the application's windows. */
+  windows() {
+    return this.eval(`window.__TAURI_INTERNALS__.invoke("plugin:window|get_all_windows")`);
+  }
+
+  /** The label of the window WebDriver talks to. */
+  label() {
+    return this.eval("window.__TAURI_INTERNALS__.metadata.currentWindow.label");
+  }
+
+  /** Makes WebDriver talk to the window `label` (waits for it to appear). */
+  async switchTo(label) {
+    for (let i = 0; i < 100; i++) {
+      for (const h of await this.browser.getWindowHandles()) {
+        try {
+          await this.browser.switchToWindow(h);
+          if ((await this.label()) === label) return true;
+        } catch {}
+      }
+      await sleep(100);
+    }
+    throw new Error(`no window ${label}`);
+  }
+
+  /** Waits until the page of the current window has its editor (after a load or a reload). */
+  async ready() {
+    for (let i = 0; i < 200; i++) {
+      if (await this.eval("!!window.mdedit && !window.mdedit.busy").catch(() => false)) return;
+      await sleep(100);
+    }
+    throw new Error("the editor did not start");
+  }
+
+  /** Invokes one of MDEdit's own commands from the page. */
+  invoke(cmd, args = {}) {
+    return this.call((a) => window.__TAURI_INTERNALS__.invoke(a.cmd, a.args), { cmd, args });
   }
 
   async screenshot() {

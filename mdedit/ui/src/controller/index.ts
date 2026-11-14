@@ -76,6 +76,8 @@ export class DocController {
   host?: ViewHost;
   /** Called when the dirty flag flips (§8.7). */
   onDirty?: (dirty: boolean) => void;
+  /** Called after every change of the active view's document (the recovery checkpointer, §8.5). */
+  onChange?: () => void;
   /** Extensions of the raw view's `EditorView`, for a document (none without a DOM). */
   private readonly rawConfig?: (doc: Text) => Extension;
   /** The raw view as it stood right after the last handover (stale-cache test, §5.1). */
@@ -92,6 +94,10 @@ export class DocController {
   private savedPm?: PMNode;
   private savedCm?: RawSaved;
   private wasDirty = false;
+  /** The file is gone from disk (deleted or renamed outside, §8.4): dirty until the next save. */
+  private forcedDirty = false;
+  /** The active view's document as last seen by `checkDirty`. */
+  private lastSeen?: unknown;
 
   constructor(core: Core, opened: Opened, options: { rawConfig?: (doc: Text) => Extension } = {}) {
     this.core = core;
@@ -150,13 +156,30 @@ export class DocController {
 
   /** The active view's document differs from the file (or the view has no clean reference). */
   get dirty(): boolean {
+    if (this.forcedDirty) return true;
     if (this.active === "pm") return !this.savedPm || !this._pm!.doc.eq(this.savedPm);
     const saved = this.savedCm;
     return !saved || !this._cm!.doc.eq(saved.doc) || !sameEol(this._cm!.field(eolField), saved.eol);
   }
 
+  /** The document counts as unsaved until the next save (the file was deleted or renamed, §8.4). */
+  markDirty(): void {
+    this.forcedDirty = true;
+    this.checkDirty();
+  }
+
+  /** The document is bound to a file again (it was renamed outside and the window follows it). */
+  unmarkDirty(): void {
+    this.forcedDirty = false;
+    this.checkDirty();
+  }
+
   private checkDirty(): void {
+    const doc = this.active === "pm" ? this._pm?.doc : this._cm?.doc;
+    const changed = doc !== this.lastSeen;
+    this.lastSeen = doc;
     const dirty = this.dirty;
+    if (changed || dirty !== this.wasDirty) this.onChange?.();
     if (dirty === this.wasDirty) return;
     this.wasDirty = dirty;
     this.onDirty?.(dirty);
@@ -367,6 +390,49 @@ export class DocController {
     this.baseline.register(this._pm!.doc);
   }
 
+  // ---- text from outside: reload and recovery (§8.4, §8.5) --------------------
+
+  /**
+   * Makes the document `text` (with its line endings) as one undoable change in the active view, the
+   * way a raw → formatted handover does (§5.1 steps 3–5). With `clean` (a reload) the result is the
+   * file's content, so the document is clean and Ctrl+Z brings back what the reload replaced; without
+   * it (a recovered copy) the change is unsaved and Ctrl+Z shows the file's content.
+   */
+  async applyIncoming(text: string, dominant: Eol, exceptions: [number, Eol][], { clean }: { clean: boolean }): Promise<void> {
+    if (this.active === "pm") {
+      const r = await this.core.toDoc(text, exceptions, dominant);
+      if (r.evicted?.length) this.baseline.dropGenerations(r.evicted);
+      const next = PMNode.fromJSON(schema, r.doc);
+      if (!this._pm!.doc.eq(next)) this.applyParsed(next, null);
+      if (clean) {
+        this.savedPm = this._pm!.doc;
+        this.savedCm = undefined;
+      }
+    } else {
+      const eol: EolState = { dominant, marks: marksFor(Text.of(text.split("\n")), exceptions) };
+      if (this._cm!.doc.toString() !== text || !sameEol(this._cm!.field(eolField), eol)) this.applyCm(syncTo(this._cm!, text, eol));
+      if (clean) {
+        this.savedCm = this.rawNow(this._cm!);
+        this.savedPm = undefined;
+      }
+    }
+    if (clean) {
+      this.fileEol = dominant;
+      this.forcedDirty = false;
+    }
+    this.checkDirty();
+  }
+
+  /** The line endings of the document as it stands (status bar, F-4). */
+  eolStatus(fileMixed: boolean): { eol: Eol; mixed: boolean } {
+    if (this.active === "cm" && this._cm) {
+      const f = this._cm.field(eolField);
+      return { eol: f.dominant, mixed: exceptionsOf(this._cm).length > 0 };
+    }
+    const converted = this._pm?.doc.attrs.eol as Eol | null | undefined;
+    return converted ? { eol: converted, mixed: false } : { eol: this.fileEol, mixed: fileMixed };
+  }
+
   // ---- saving -----------------------------------------------------------------
 
   /** Ctrl+S, Save As, and the answers to its questions. */
@@ -377,6 +443,7 @@ export class DocController {
     this.pending = result.status === "saved" || result.status === "error" ? undefined : options;
     if (result.status === "saved") {
       this.fileEol = result.eol;
+      this.forcedDirty = false;
       if (result.evicted?.length) this.baseline.dropGenerations(result.evicted);
       // §8.7: the saved document is the clean reference of its view (after the rebase, which
       // changes only sids); the other view has none.

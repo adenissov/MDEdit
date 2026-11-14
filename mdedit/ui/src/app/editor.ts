@@ -1,10 +1,10 @@
 // The document window's editor (ARCHITECTURE §5, §8.7): the two EditorViews over the
-// DocController, the view toggle with caret and scroll mapping, undo routing, save, dirty flag.
+// DocController, the view toggle with caret and scroll mapping, undo routing, the window's keys and
+// the status bar (mode, encoding, line endings).
 //
 // The controller owns the states; the views only display them (`ViewHost`) and send their own
-// transactions back to it. Shell pieces (menu bar, toolbar, full status bar, dialogs) are
-// milestone 6; this file has the minimum the view toggle needs: Ctrl+/, a status-bar mode field,
-// and an error bar.
+// transactions back to it. What happens with files is `FileOps` (`files.ts`). The menu bar, the
+// toolbar and the rest of the status bar are milestone 6.
 
 import { Transaction as RawTransaction } from "@codemirror/state";
 import type { EditorState as RawState, Extension, Text } from "@codemirror/state";
@@ -16,8 +16,14 @@ import { plainTextFor } from "../cm/plain.ts";
 import * as cmd from "../commands.ts";
 import { DocController } from "../controller/index.ts";
 import type { TauriCore } from "../ipc-tauri.ts";
+import { Bars } from "../shell/bars.ts";
+import { dialogOpen } from "../shell/dialog.ts";
+import { menuOpen } from "../shell/menu.ts";
+import { errorText, plain, t } from "../strings/index.ts";
+import { encodingName } from "./files.ts";
+import type { FileOps } from "./files.ts";
 
-export type Parts = { pmHost: HTMLElement; cmHost: HTMLElement; mode: HTMLElement; bar: HTMLElement };
+export type Parts = { pmHost: HTMLElement; cmHost: HTMLElement; mode: HTMLElement; encoding: HTMLElement; eol: HTMLElement; bars: HTMLElement; fileMenu: HTMLElement };
 
 /**
  * Where a position of the active view stands on screen: its offset from the scroller's top. When the
@@ -40,7 +46,11 @@ export class AppEditor {
   readonly controller: DocController;
   pmView?: EditorView;
   cmView?: RawView;
-  private busy = false;
+  readonly bars: Bars;
+  /** Set by the window once the editor exists. */
+  files?: FileOps;
+  /** A toggle, save or reload is under way. */
+  busy = false;
   private plain = false;
 
   /** Opens the editor; the raw view's code is loaded first when the document opens in raw view. */
@@ -54,6 +64,7 @@ export class AppEditor {
     opened: ConstructorParameters<typeof DocController>[1],
     private readonly parts: Parts,
   ) {
+    this.bars = new Bars(parts.bars);
     this.controller = new DocController(core, opened, { rawConfig: (doc) => this.rawConfig(doc) });
     this.controller.host = {
       pm: (state) => {
@@ -72,6 +83,27 @@ export class AppEditor {
     window.addEventListener("keydown", (e) => this.onKey(e), true);
     for (const host of [parts.pmHost, parts.cmHost]) host.addEventListener("pointerdown", () => (this.touched = true));
     parts.mode.addEventListener("click", () => void this.toggle());
+    parts.encoding.addEventListener("click", () => this.files?.encodingMenu(parts.encoding));
+    parts.eol.addEventListener("click", () => this.files?.eolMenu(parts.eol));
+  }
+
+  /** Waits until no toggle, save or reload is under way. */
+  async idle(): Promise<void> {
+    while (this.busy) await new Promise((r) => setTimeout(r, 20));
+  }
+
+  /** Runs `f` while the editor takes no input (a save or reload must not race a toggle). */
+  async exclusive<T>(f: () => Promise<T>): Promise<T> {
+    await this.idle();
+    this.busy = true;
+    this.pmView?.setProps({});
+    try {
+      return await f();
+    } finally {
+      this.busy = false;
+      this.pmView?.setProps({});
+      this.showStatus();
+    }
   }
 
   // ---- views ------------------------------------------------------------------
@@ -109,9 +141,23 @@ export class AppEditor {
     const raw = this.controller.active === "cm";
     this.parts.pmHost.hidden = raw;
     this.parts.cmHost.hidden = !raw;
-    this.parts.mode.textContent = raw ? (this.plain ? "Raw (plain text)" : "Raw") : "Formatted";
-    this.parts.mode.title = "Switch view (Ctrl+/)";
     document.documentElement.dataset.view = raw ? "raw" : "formatted";
+    this.showStatus();
+  }
+
+  /** The status bar (UI-3): view mode, encoding, line endings. */
+  showStatus(): void {
+    const raw = this.controller.active === "cm";
+    this.parts.mode.textContent = plain(raw ? (this.plain ? "status.mode.rawPlain" : "status.mode.raw") : "status.mode.formatted");
+    this.parts.mode.title = plain("status.mode.title");
+    const f = this.files?.file;
+    if (f) {
+      this.parts.encoding.textContent = encodingName(f.encoding, f.bom);
+      this.parts.encoding.title = plain("status.encoding.title");
+      const e = this.controller.eolStatus(f.mixedEol);
+      this.parts.eol.textContent = e.mixed ? t("status.eol.mixed", { eol: e.eol }) : e.eol;
+      this.parts.eol.title = plain("status.eol.title");
+    }
   }
 
   /** The user has clicked or typed into an editor at least once (prototype P4: before that, no
@@ -126,8 +172,15 @@ export class AppEditor {
   // ---- keys -------------------------------------------------------------------
 
   private onKey(e: KeyboardEvent): void {
-    if (e.isComposing) return;
+    if (e.isComposing || dialogOpen() || menuOpen()) return;
     const key = e.key.toLowerCase();
+    // Alt+F opens the File menu (UI-7; the menu bar of milestone 6 takes over).
+    if (e.altKey && !e.ctrlKey && key === "f") {
+      e.preventDefault();
+      e.stopPropagation();
+      this.parts.fileMenu.click();
+      return;
+    }
     // Browser keys that would reload, print or search the page (§9.4): Rust turns WebView2's browser
     // accelerator keys off; this is the fallback (review F1). Find and print come with milestones 6 and 8.
     const ctrl = e.ctrlKey || e.metaKey;
@@ -139,7 +192,10 @@ export class AppEditor {
     if (!ctrl || e.altKey) return;
     let action: (() => void) | null = null;
     if (key === "/" || e.code === "Slash") action = () => void this.toggle();
-    else if (key === "s" && !e.shiftKey) action = () => void this.save();
+    else if (key === "s" && !e.shiftKey) action = () => void this.files?.save();
+    else if (key === "s" && e.shiftKey) action = () => void this.files?.saveAs();
+    else if (key === "o" && !e.shiftKey) action = () => void this.files?.open();
+    else if (key === "n" && !e.shiftKey) action = () => void this.core.newWindow();
     else if (key === "z" && !e.shiftKey) action = () => this.run(() => this.controller.undo());
     else if (key === "y" || (key === "z" && e.shiftKey)) action = () => this.run(() => this.controller.redo());
     if (!action) return;
@@ -256,7 +312,7 @@ export class AppEditor {
       await loadRaw();
     } catch (e) {
       this.busy = false;
-      this.message(`The raw view could not be loaded: ${String((e as Error)?.message ?? e)}`);
+      this.message(t("error.rawLoad", { detail: errorText(e) }));
       return;
     }
     // The new view takes the focus if the old one had it, or once the user has been in an editor
@@ -283,45 +339,19 @@ export class AppEditor {
       this.showActive();
       if (focused) (this.controller.active === "pm" ? this.pmView : this.cmView)?.focus();
       await this.restore(r.anchors[0] ?? 0, a.offset, r.anchors[1], a.fraction);
-      if (from === "cm" && this.plain) this.message("This document has a very long paragraph: typing in the formatted view will be slow. Ctrl+/ returns to the raw view.");
-      if (r.warnings.length > 0) this.message(`Some content cannot be written exactly as shown (${r.warnings.length} block${r.warnings.length > 1 ? "s" : ""}).`);
+      if (from === "cm" && this.plain) this.bars.show("slow", plain("bar.longParagraph"));
+      if (r.warnings.length > 0) this.bars.show("fidelity", t("bar.fidelity", { count: r.warnings.length }));
     } catch (e) {
       // All-or-nothing: the old view stays active (§5.1).
       this.busy = false;
       this.setRawEditable(true);
       this.pmView?.setProps({});
-      this.message(`The view could not be switched: ${String((e as Error)?.message ?? e)}`);
+      this.message(t("error.toggle", { detail: errorText(e) }));
     }
   }
 
-  // ---- save -------------------------------------------------------------------
-
-  async save(): Promise<void> {
-    if (this.busy) return;
-    this.busy = true;
-    try {
-      const r = await this.controller.save();
-      if (r.status === "error") this.message(r.message ?? r.code);
-      else if (r.status !== "saved") this.message(`The file was not saved (${r.status}); choosing an encoding comes with milestone 5.`);
-      else if (r.warnings.length > 0) this.message(`Saved. Some content could not be written exactly (${r.warnings.length} block${r.warnings.length > 1 ? "s" : ""}).`);
-    } catch (e) {
-      this.message(`The file was not saved: ${String((e as Error)?.message ?? e)}`);
-    } finally {
-      this.busy = false;
-    }
-  }
-
-  /** The error bar. */
+  /** A message bar (errors without actions). */
   message(text: string): void {
-    const bar = this.parts.bar;
-    bar.textContent = "";
-    const span = document.createElement("span");
-    span.textContent = text;
-    const close = document.createElement("button");
-    close.textContent = "×";
-    close.title = "Close";
-    close.onclick = () => (bar.hidden = true);
-    bar.append(span, close);
-    bar.hidden = false;
+    this.bars.show("message", text, [], "warning");
   }
 }

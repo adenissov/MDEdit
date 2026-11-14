@@ -1,0 +1,205 @@
+//! Document windows (§12.3, F-2): one document per window, labelled `doc-<n>`, created hidden and shown
+//! by `window_ready`. Opening a file focuses the window that already has it; otherwise the calling
+//! window takes it if it holds an untouched untitled document; otherwise a new window opens. A file is
+//! read and parsed on a worker thread while WebView2 starts (§7.6, review F13).
+
+use crate::files::{recovery, watch};
+use crate::session::{DocSession, Sessions, Slot};
+use crate::state::AppState;
+use serde_json::Value;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+
+static NEXT_LABEL: AtomicU32 = AtomicU32::new(1);
+
+/// What a new session holds.
+#[derive(Clone, Debug)]
+pub enum Opening {
+    Untitled,
+    File { path: PathBuf, raw: bool },
+    /// A recovery copy left by an earlier process (§8.5), by its id.
+    Restore(String),
+}
+
+/// The WebView2 user-data folder (§2.1): `%LOCALAPPDATA%\MDEdit\WebView2`. An `e2e` build (never
+/// shipped) takes another one from MDEDIT_WEBVIEW_DATA, so the tests never share the user's.
+fn data_dir() -> Option<PathBuf> {
+    if let Some(dir) = std::env::var_os("MDEDIT_WEBVIEW_DATA").filter(|_| cfg!(feature = "e2e")) {
+        return Some(PathBuf::from(dir));
+    }
+    std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("MDEdit").join("WebView2"))
+}
+
+/// Tauri's default browser arguments. (The end-to-end tests' WebDriver adds its debugging port through
+/// WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS, which WebView2 applies as well.)
+const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection";
+
+/// Navigation stays inside the app's own pages (§9.4); the Vite dev server only in a debug build.
+fn may_navigate(url: &tauri::Url) -> bool {
+    url.host_str() == Some("tauri.localhost") || url.scheme() == "tauri" || (cfg!(debug_assertions) && url.host_str() == Some("localhost"))
+}
+
+/// The session for `what` (on a worker thread for files).
+pub fn load(app: &AppHandle, what: &Opening) -> DocSession {
+    let state = app.state::<AppState>();
+    match what {
+        Opening::Untitled => DocSession::untitled(state.ansi),
+        Opening::File { path, raw } => DocSession::open(path, *raw, state.ansi, None),
+        Opening::Restore(id) => restore(&state, id),
+    }
+}
+
+/// A recovered document (§8.5): bound to its original path (or untitled), with the original's
+/// forced encoding; the recovered text comes back as an unsaved edit on top of the file as it is on
+/// disk now, so nothing on disk changes until the user saves, and Ctrl+Z shows the disk version.
+fn restore(state: &AppState, id: &str) -> DocSession {
+    let Some((content, meta)) = state.recovery_root.as_deref().and_then(|r| recovery::read(r, id)) else {
+        return DocSession::untitled(state.ansi);
+    };
+    let forced = meta.get("forcedEncoding").and_then(Value::as_str).and_then(mdedit_core::EncodingSpec::for_save_as);
+    let mut s = match meta.get("originalPath").and_then(Value::as_str) {
+        Some(p) => DocSession::open(Path::new(p), false, state.ansi, forced),
+        None => DocSession::untitled(state.ansi),
+    };
+    let saved_hash = meta.get("savedHash").and_then(Value::as_str).map(String::from);
+    let now_hash = s.stamp.as_ref().map(|st| format!("{:x}", st.hash));
+    s.restored_conflict = saved_hash != now_hash;
+    s.restore = Some(content);
+    s.ever_dirty = true;
+    if let Some(root) = state.recovery_root.as_deref() {
+        if let Ok(copy) = recovery::RecoveryCopy::adopt(root, id) {
+            s.id = id.to_string();
+            s.recovery = Some(copy);
+        }
+    }
+    s
+}
+
+/// What happens once a session is loaded into window `label`: the watcher starts and the file goes
+/// to the recent list.
+pub fn loaded(app: &AppHandle, label: &str, s: &mut DocSession) {
+    s.watcher = None;
+    if let Some(path) = s.path.clone().filter(|_| s.stamp.is_some()) {
+        s.watcher = watch::start(app, label, &path);
+        let state = app.state::<AppState>();
+        if let Ok(mut settings) = state.settings.lock() {
+            crate::recent::add(&mut settings, &path);
+        }
+    }
+}
+
+fn initial_title(what: &Opening) -> String {
+    let name = match what {
+        Opening::File { path, .. } => path.file_name().map(|n| n.to_string_lossy().to_string()),
+        _ => None,
+    };
+    format!("{} - MDEdit", name.unwrap_or_else(|| crate::strings::plain("app.untitled", &[])))
+}
+
+/// A new window for `what`. The session is loaded on a worker thread while the window is created.
+pub fn open_window(app: &AppHandle, what: Opening) -> tauri::Result<String> {
+    let label = format!("doc-{}", NEXT_LABEL.fetch_add(1, Ordering::Relaxed));
+    let slot = Slot::loading();
+    app.state::<Sessions>().insert(&label, slot.clone());
+    {
+        let (app, label, what) = (app.clone(), label.clone(), what.clone());
+        std::thread::spawn(move || {
+            let mut s = load(&app, &what);
+            loaded(&app, &label, &mut s);
+            slot.fill(s);
+        });
+    }
+    build(app, &label, &initial_title(&what))?;
+    Ok(label)
+}
+
+fn build(app: &AppHandle, label: &str, title: &str) -> tauri::Result<WebviewWindow> {
+    let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()))
+        .title(title)
+        .inner_size(1000.0, 700.0)
+        .visible(false)
+        .additional_browser_args(BROWSER_ARGS)
+        .on_navigation(may_navigate);
+    if let Some(dir) = data_dir() {
+        builder = builder.data_directory(dir);
+    }
+    let window = builder.build()?;
+    #[cfg(windows)]
+    {
+        let label = label.to_string();
+        window.with_webview(move |wv| {
+            let controller = wv.controller();
+            // F5, Ctrl+R and the other browser keys would reload the page (§9.4; review F1).
+            if let Err(e) = mdedit_platform::windows::disable_browser_accelerator_keys(&controller) {
+                eprintln!("MDEdit: browser accelerator keys stay on: {e}");
+            }
+            // A dead render process: reload; the page gets the last checkpoint back (§8.5).
+            let l = label.clone();
+            if let Err(e) = mdedit_platform::windows::reload_when_render_process_exits(&controller, Box::new(move || eprintln!("MDEdit: the page of {l} ended; reloading"))) {
+                eprintln!("MDEdit: no render-process handler: {e}");
+            }
+        })?;
+    }
+    Ok(window)
+}
+
+/// The window whose document is `path`.
+pub fn window_with(app: &AppHandle, path: &Path) -> Option<String> {
+    let sessions = app.state::<Sessions>();
+    sessions.labels().into_iter().find(|label| {
+        sessions.find(label).and_then(|slot| slot.with(|s| s.path.as_deref().is_some_and(|p| watch::same_path(p, path))).ok()).unwrap_or(false)
+    })
+}
+
+pub fn focus(app: &AppHandle, label: &str) {
+    if let Some(w) = app.get_webview_window(label) {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+/// Where an opened file went (§7.3 `doc_open`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Target {
+    /// Into the calling window (it held an untouched untitled document): its page reloads.
+    This,
+    New,
+    FocusedExisting,
+}
+
+impl Target {
+    pub fn name(self) -> &'static str {
+        match self {
+            Target::This => "this",
+            Target::New => "new",
+            Target::FocusedExisting => "focused-existing",
+        }
+    }
+}
+
+/// Opens `what` by the rule of §12.3 from window `caller` (none for the command line).
+pub fn open(app: &AppHandle, caller: Option<&str>, what: Opening) -> tauri::Result<Target> {
+    if let Opening::File { path, .. } = &what {
+        if let Some(label) = window_with(app, path) {
+            focus(app, &label);
+            return Ok(Target::FocusedExisting);
+        }
+    }
+    if let Some(caller) = caller {
+        let slot = app.state::<Sessions>().find(caller);
+        if let Some(slot) = slot.filter(|s| s.with(|s| s.untouched()).unwrap_or(false)) {
+            let mut s = load(app, &what);
+            loaded(app, caller, &mut s);
+            let title = s.title();
+            slot.fill(s);
+            if let Some(w) = app.get_webview_window(caller) {
+                let _ = w.set_title(&title);
+            }
+            return Ok(Target::This);
+        }
+    }
+    open_window(app, what)?;
+    Ok(Target::New)
+}

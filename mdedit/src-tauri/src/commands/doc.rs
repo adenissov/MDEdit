@@ -1,33 +1,31 @@
-//! Document commands (§7.3): open payload, view handover, save, dirty flag.
+//! Document commands (§7.3): start of a page, open payload, view handover, dirty flag.
 //!
 //! The session is resolved from the calling window's label. Large replies are raw JSON bytes
 //! (`tauri::ipc::Response`), written straight from the parsed tree. Each command runs on the
-//! blocking pool inside `catch_unwind`: a panic in the core fails that command only (§2.3).
+//! blocking pool inside `catch_unwind`: a panic in the core fails that command only (§2.3). Errors
+//! are `{code, params}` (review F9).
 
+use crate::error::{CmdError, CmdResult};
 use crate::session::{DocSession, RawReason, Sessions};
+use crate::state::AppState;
 use mdedit_core::wire::{self, eol_exceptions, exceptions_json, warnings_json};
 use mdedit_core::{Delta, Eol, Generation};
-use crate::files::save::write_atomically;
 use serde_json::{json, Value};
-use std::sync::{Arc, Mutex};
 use tauri::ipc::Response;
-use tauri::{State, WebviewWindow};
-
-type Shared = Arc<Mutex<DocSession>>;
+use tauri::{Manager, State, WebviewWindow};
 
 /// Runs `f` on the session of `window`, off the main thread and inside `catch_unwind`.
-async fn with_session<T: Send + 'static>(window: &WebviewWindow, sessions: &State<'_, Sessions>, f: impl FnOnce(&mut DocSession) -> Result<T, String> + Send + 'static) -> Result<T, String> {
-    let session: Shared = sessions.get(window.label())?;
+pub async fn with_session<T: Send + 'static>(window: &WebviewWindow, f: impl FnOnce(&mut DocSession) -> CmdResult<T> + Send + 'static) -> CmdResult<T> {
+    let slot = window.state::<Sessions>().get(window.label())?;
     tauri::async_runtime::spawn_blocking(move || {
-        let mut s = session.lock().map_err(|_| "the session is poisoned".to_string())?;
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(&mut s))).unwrap_or_else(|_| Err("the core failed on this request".into()))
+        slot.with(|s| std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(s))).unwrap_or_else(|_| Err(CmdError::internal("the core failed on this request"))))?
     })
     .await
-    .map_err(|e| e.to_string())?
+    .map_err(CmdError::internal)?
 }
 
 /// A JSON object followed by the parsed document as `doc`, as bytes.
-fn reply(fields: Value, doc: Option<&Generation>) -> Response {
+pub fn reply(fields: Value, doc: Option<&Generation>) -> Response {
     let mut line = fields.to_string();
     if let Some(g) = doc {
         line.pop();
@@ -38,15 +36,13 @@ fn reply(fields: Value, doc: Option<&Generation>) -> Response {
     Response::new(line.into_bytes())
 }
 
-/// `FileMeta` of §7.3.
-fn file_meta(s: &DocSession) -> Value {
-    match &s.path {
-        Some(p) => json!({
-            "path": p.to_string_lossy(), "name": s.name(), "encoding": s.core.encoding.label(), "bom": s.core.encoding.has_bom(),
-            "eol": s.core.dominant.name(), "mixedEol": s.core.mixed_eol, "readOnly": false, "lossy": s.core.lossy,
-        }),
-        None => Value::Null,
-    }
+/// `FileMeta` of §7.3 (also for an untitled document, with `path: null`).
+pub fn file_meta(s: &DocSession) -> Value {
+    json!({
+        "path": s.path.as_ref().map(|p| p.to_string_lossy()), "name": s.name(), "encoding": s.core.encoding.label(), "bom": s.core.encoding.has_bom(),
+        "eol": s.core.dominant.name(), "mixedEol": s.core.mixed_eol, "lossy": s.core.lossy, "onDisk": s.stamp.is_some(),
+        "readOnly": s.path.as_ref().and_then(|p| std::fs::metadata(p).ok()).is_some_and(|m| m.permissions().readonly()),
+    })
 }
 
 fn detected(s: &DocSession, raw: bool) -> Value {
@@ -54,29 +50,33 @@ fn detected(s: &DocSession, raw: bool) -> Value {
         "mixed_eol": s.core.mixed_eol, "lossy": s.core.lossy, "view": if raw { "raw" } else { "formatted" }})
 }
 
+/// A page starts: what it shows besides the document. The first window to ask also gets the
+/// recovery copies an earlier process left behind (§8.5).
 #[tauri::command]
-pub async fn session_init(window: WebviewWindow, sessions: State<'_, Sessions>) -> Result<Value, String> {
-    let w = window.clone();
-    let (meta, title) = with_session(&window, &sessions, |s| {
+pub async fn session_init(window: WebviewWindow) -> CmdResult<Value> {
+    let (mut info, title) = with_session(&window, |s| {
+        s.page_started();
         let raw = s.raw_reason.is_some();
-        let meta = json!({
+        let info = json!({
             "file": file_meta(s), "mode": if raw { "raw" } else { "formatted" },
             "rawReason": match s.raw_reason { Some(RawReason::Large) => json!("large"), Some(RawReason::Cli) => json!("cli"), None => Value::Null },
-            "error": s.open_error,
+            "error": s.open_error, "restore": s.restore.is_some(), "restoredConflict": s.restored_conflict,
         });
-        Ok((meta, s.title()))
+        Ok((info, s.title()))
     })
     .await?;
-    let _ = w.set_title(&title);
-    Ok(meta)
+    let offers = window.state::<AppState>().offers.lock().ok().and_then(|mut o| o.take()).unwrap_or_default();
+    info["recoveryOffers"] = json!(offers);
+    let _ = window.set_title(&title);
+    Ok(info)
 }
 
 /// `doc_payload`: formatted `{detected, doc}`; raw `{detected, text, dominant, exceptions}`. Asked
 /// again (the page was reloaded), it serves the document as last loaded or saved (review F1).
 #[tauri::command]
-pub async fn doc_payload(window: WebviewWindow, sessions: State<'_, Sessions>) -> Result<Response, String> {
+pub async fn doc_payload(window: WebviewWindow) -> CmdResult<Response> {
     let w = window.clone();
-    let (response, title) = with_session(&window, &sessions, |s| {
+    let (response, title) = with_session(&window, |s| {
         let opened = s.payload();
         let mut fields = json!({"detected": detected(s, opened.raw_view)});
         if let Some((text, exceptions)) = &opened.text {
@@ -91,10 +91,26 @@ pub async fn doc_payload(window: WebviewWindow, sessions: State<'_, Sessions>) -
     Ok(response)
 }
 
+/// The text a page applies as an unsaved edit on top of the file (a recovery copy or the last
+/// checkpoint before a reload, §8.5): `{text, dominant, exceptions}`, or `null`.
+#[tauri::command]
+pub async fn doc_restore(window: WebviewWindow) -> CmdResult<Value> {
+    with_session(&window, |s| {
+        let Some(text) = s.restore.take() else { return Ok(Value::Null) };
+        // Until the next checkpoint, this is what a reload must bring back.
+        s.last_checkpoint.get_or_insert_with(|| text.clone());
+        let stats = mdedit_core::text::eol::EolStats::of(&text);
+        let dominant = if stats == Default::default() { s.core.dominant } else { stats.dominant() };
+        let (lines, exceptions) = mdedit_core::text::eol::disassemble(&text, dominant);
+        Ok(json!({"text": lines, "dominant": dominant.name(), "exceptions": exceptions_json(&exceptions)}))
+    })
+    .await
+}
+
 /// Formatted → raw (§5.1): `{delta, probes}` → `{text, dominant, exceptions, warnings, probes}`.
 #[tauri::command]
-pub async fn doc_to_text(window: WebviewWindow, sessions: State<'_, Sessions>, request: Value) -> Result<Response, String> {
-    with_session(&window, &sessions, move |s| {
+pub async fn doc_to_text(window: WebviewWindow, request: Value) -> CmdResult<Response> {
+    with_session(&window, move |s| {
         let delta = Delta::from_json(request.get("delta").ok_or("doc_to_text needs a delta")?)?;
         let probes = wire::doc_probes(request.get("probes"))?;
         let out = s.core.to_text(&delta, &probes);
@@ -108,8 +124,8 @@ pub async fn doc_to_text(window: WebviewWindow, sessions: State<'_, Sessions>, r
 /// Raw → formatted (§5.1): `{unchanged: true, probes}` → `{unchanged, probes}`, or
 /// `{text, exceptions, dominant, probes}` → `{gen, doc, probes, evicted}`.
 #[tauri::command]
-pub async fn text_to_doc(window: WebviewWindow, sessions: State<'_, Sessions>, request: Value) -> Result<Response, String> {
-    with_session(&window, &sessions, move |s| {
+pub async fn text_to_doc(window: WebviewWindow, request: Value) -> CmdResult<Response> {
+    with_session(&window, move |s| {
         let probes = wire::text_probes(request.get("probes"))?;
         if request.get("unchanged").and_then(Value::as_bool) == Some(true) {
             let mapped = s.core.map_unchanged(&probes).ok_or("no text was sent to the raw view")?;
@@ -123,41 +139,22 @@ pub async fn text_to_doc(window: WebviewWindow, sessions: State<'_, Sessions>, r
     .await
 }
 
-/// `doc_save {snapshot, saveAs?, utf8?, overwrite?}`: emit, guard, encode, atomic write (§4.4, §8.3).
-#[tauri::command]
-pub async fn doc_save(window: WebviewWindow, sessions: State<'_, Sessions>, request: Value) -> Result<Value, String> {
-    let w = window.clone();
-    let (result, title) = with_session(&window, &sessions, move |s| {
-        let Some(path) = s.path.clone() else {
-            // Save As with a file dialog is milestone 5.
-            return Ok((json!({"status": "error", "code": "no-path", "message": "This document has no file yet; Save As comes with milestone 5."}), s.title()));
-        };
-        let mut result = wire::save(&mut s.core, &request, |bytes| write_atomically(&path, bytes))?;
-        if result["status"] == "saved" {
-            result["file"] = file_meta(s);
-        }
-        Ok((result, s.title()))
-    })
-    .await?;
-    let _ = w.set_title(&title);
-    Ok(result)
-}
-
 /// The dirty flag flipped (§8.7): Rust sets the title (`*name - MDEdit`). `seq` numbers the flips of
 /// one page; the calls run on the thread pool and may arrive out of order, so an older one is ignored
 /// (review F8).
 #[tauri::command]
-pub async fn session_set_dirty(window: WebviewWindow, sessions: State<'_, Sessions>, dirty: bool, seq: u64) -> Result<(), String> {
+pub async fn session_set_dirty(window: WebviewWindow, dirty: bool, seq: u64) -> CmdResult<()> {
     let w = window.clone();
-    let title = with_session(&window, &sessions, move |s| Ok(s.set_dirty(dirty, seq).then(|| s.title()))).await?;
-    match title {
-        Some(t) => w.set_title(&t).map_err(|e| e.to_string()),
-        None => Ok(()),
+    let title = with_session(&window, move |s| Ok(s.set_dirty(dirty, seq).then(|| s.title()))).await?;
+    if let Some(t) = title {
+        w.set_title(&t)?;
     }
+    Ok(())
 }
 
 /// The webview has rendered: show the window (§7.6).
 #[tauri::command]
-pub async fn window_ready(window: WebviewWindow) -> Result<(), String> {
-    window.show().map_err(|e| e.to_string())
+pub async fn window_ready(window: WebviewWindow, _state: State<'_, AppState>) -> CmdResult<()> {
+    window.show()?;
+    Ok(())
 }

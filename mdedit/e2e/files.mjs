@@ -1,0 +1,678 @@
+// End-to-end flows of milestone 5 (ARCHITECTURE §13.5): files. Flow 1 (open, save, bytes unchanged),
+// flow 6 (external change, reload, conflict, undo of the reload), flow 7 (crash recovery after a kill
+// of the process and of the render process), the close prompt (F-7), a UTF-16 CRLF round trip,
+// Save As with an encoding, Reopen with encoding, several windows and the single instance.
+//
+// Input is WebDriver actions (trusted key and pointer events into the page). Closing a window is a
+// WM_CLOSE posted to it (`os-close.ps1`), the message its close button sends; no OS input is sent.
+// Native file dialogs cannot be driven through WebDriver: an `e2e` build takes their answers from
+// `e2e_dialog_answer` (never in the shipped executable). What is checked is read from the disk and
+// from the page independently of the app's own logic where possible.
+
+import { execFileSync, spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
+import { App, EXE, ROOT, removeDir, sleep } from "./app.mjs";
+import { pageFindInFormatted } from "./flows.mjs";
+
+const corpus = (p) => join(ROOT, "corpus", p);
+const HERE = join(ROOT, "e2e");
+
+/** An environment of its own for one or more launches: WebView2, local data (recovery), settings, single-instance id. */
+export function freshEnv(work, name) {
+  const base = join(work, `env-${name}`);
+  mkdirSync(base, { recursive: true });
+  return {
+    MDEDIT_WEBVIEW_DATA: join(base, "wv2"),
+    MDEDIT_LOCAL_DATA: join(base, "local"),
+    MDEDIT_SETTINGS_DIR: join(base, "settings"),
+    MDEDIT_INSTANCE: `${name}-${randomUUID()}`,
+  };
+}
+
+/** Process ids of the e2e executable. */
+function appPids() {
+  try {
+    const out = execFileSync("powershell", ["-NoProfile", "-Command", `Get-Process mdedit -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq '${EXE.replace(/'/g, "''")}' } | ForEach-Object { $_.Id }`], { encoding: "utf8" });
+    return out.split(/\s+/).filter(Boolean).map(Number);
+  } catch {
+    return [];
+  }
+}
+
+async function waitNoApp(ms = 10000) {
+  for (let t = 0; t < ms; t += 200) {
+    if (appPids().length === 0) return true;
+    await sleep(200);
+  }
+  return false;
+}
+
+function killApp() {
+  for (const pid of appPids()) {
+    try {
+      execFileSync("taskkill", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore" });
+    } catch {}
+  }
+}
+
+/** WM_CLOSE to the window whose title contains `title` (the close button's message). */
+function closeWindow(title) {
+  try {
+    return execFileSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(HERE, "os-close.ps1"), "-Title", title], { encoding: "utf8" }).trim();
+  } catch (e) {
+    return String(e.stdout ?? e.message).trim();
+  }
+}
+
+/** Runs the executable directly (a second launch: the single instance forwards it). Resolves with its exit code. */
+function launchDirect(args, env) {
+  return new Promise((resolve) => {
+    const t0 = Date.now();
+    const p = spawn(EXE, args, { env: { ...process.env, ...env }, stdio: "ignore" });
+    const timer = setTimeout(() => {
+      try {
+        p.kill();
+      } catch {}
+      resolve({ code: "timeout", ms: Date.now() - t0 });
+    }, 15000);
+    p.on("exit", (code) => {
+      clearTimeout(timer);
+      resolve({ code, ms: Date.now() - t0 });
+    });
+  });
+}
+
+async function waitFor(f, ms = 8000, step = 100) {
+  for (let t = 0; t < ms; t += step) {
+    const v = await f().catch(() => null);
+    if (v) return v;
+    await sleep(step);
+  }
+  return null;
+}
+
+const dialogText = (app) => app.eval(`document.querySelector(".dialog p")?.textContent ?? null`);
+const barText = (app, id) => app.call((i) => document.querySelector(`[data-bar="${i}"] span`)?.textContent ?? null, id);
+const docText = (app) => app.eval(`window.mdedit.controller.active === "pm" ? window.mdedit.pmView.state.doc.textContent : window.mdedit.cmView.state.doc.toString()`);
+
+/** A real click on the dialog button `id`. */
+async function clickDialog(app, id) {
+  const el = await app.browser.$(`.dialog button[data-id="${id}"]`);
+  await el.waitForExist({ timeout: 5000 });
+  await el.click();
+  await sleep(150);
+}
+
+/** A real click on the action `key` of bar `id`. */
+async function clickBar(app, id, key) {
+  const el = await app.browser.$(`[data-bar="${id}"] button[data-action="${key}"]`);
+  await el.waitForExist({ timeout: 5000 });
+  await el.click();
+  await sleep(200);
+}
+
+/** Clicks into occurrence `n` of `word` in the formatted view and types `text`. */
+async function typeAtWord(app, word, n, text) {
+  const at = await app.call(pageFindInFormatted, { word, n });
+  if (!at) throw new Error(`word ${word} not found`);
+  await app.click(at.x, at.y);
+  await app.type(text);
+}
+
+async function save(app) {
+  await app.key("s", { ctrl: true });
+  await sleep(150);
+  await app.idle();
+  await sleep(150);
+}
+
+function check(results, name, ok, detail = "") {
+  results.push({ name, ok: !!ok, detail });
+  return ok;
+}
+
+// ---- F4: the close prompt (F-7) ---------------------------------------------------------------------
+
+export async function closePrompt(work, log) {
+  const results = [];
+  const file = join(work, "close-test.md");
+  copyFileSync(corpus("c5/docs/sharkdp--fd--readme.md"), file);
+  const original = readFileSync(file);
+  const env = freshEnv(work, "close");
+
+  // Cancel keeps the window and its edits; Don't Save closes and leaves the file as it was.
+  let app = await App.launch(file, { env });
+  try {
+    await app.ready();
+    await typeAtWord(app, "simple", 0, " EDITED");
+    check(results, "dirty after typing", (await app.title()).startsWith("*"));
+    closeWindow("close-test.md");
+    const prompt = await waitFor(() => dialogText(app));
+    check(results, "close of a dirty window asks", prompt === "Do you want to save changes to close-test.md?", prompt);
+    await clickDialog(app, "cancel");
+    check(results, "Cancel keeps the window and the edits", (await docText(app)).includes("EDITED") && appPids().length === 1);
+    closeWindow("close-test.md");
+    await waitFor(() => dialogText(app));
+    await clickDialog(app, "dontSave");
+    check(results, "Don't Save closes the window (and the app)", await waitNoApp());
+    check(results, "Don't Save leaves the file as it was", Buffer.compare(readFileSync(file), original) === 0);
+  } finally {
+    await app.close();
+  }
+
+  // Save saves, then closes.
+  app = await App.launch(file, { env });
+  try {
+    await app.ready();
+    await typeAtWord(app, "simple", 0, " SAVED");
+    closeWindow("close-test.md");
+    await waitFor(() => dialogText(app));
+    await clickDialog(app, "save");
+    check(results, "Save closes the window", await waitNoApp());
+    const text = readFileSync(file, "utf8");
+    check(results, "Save wrote the edit", text.includes("SAVED") && text.replace(" SAVED", "") === original.toString("utf8"), `${text.length} vs ${original.toString("utf8").length}`);
+  } finally {
+    await app.close();
+  }
+
+  // A clean window closes without a question.
+  app = await App.launch(file, { env });
+  try {
+    await app.ready();
+    closeWindow("close-test.md");
+    check(results, "a clean window closes without a prompt", await waitNoApp());
+  } finally {
+    await app.close();
+  }
+
+  // An untitled document: Save goes through Save As.
+  const untitled = join(work, "from-untitled.md");
+  app = await App.launch(null, { env });
+  try {
+    await app.ready();
+    const box = await app.eval(`(() => { const r = window.mdedit.pmView.dom.getBoundingClientRect(); return { x: r.left + 60, y: r.top + 40 }; })()`);
+    await app.click(box.x, box.y);
+    await app.type("Written in an untitled window");
+    closeWindow("Untitled");
+    await waitFor(() => dialogText(app));
+    check(results, "untitled: the prompt names it", (await dialogText(app)) === "Do you want to save changes to Untitled?");
+    await app.invoke("e2e_dialog_answer", { answer: { path: untitled } });
+    await clickDialog(app, "save");
+    check(results, "untitled: Save As, then closed", await waitNoApp());
+    check(results, "untitled: new file is UTF-8 without BOM, CRLF, ends with a line ending", existsSync(untitled) && readFileSync(untitled, "latin1") === "Written in an untitled window\r\n", existsSync(untitled) ? JSON.stringify(readFileSync(untitled, "latin1")) : "missing");
+  } finally {
+    await app.close();
+  }
+  for (const r of results) log(`  ${r.ok ? "ok  " : "FAIL"} ${r.name}${r.ok || !r.detail ? "" : `: ${r.detail}`}`);
+  return results;
+}
+
+// ---- flow 1: open, save, the bytes are unchanged -------------------------------------------------------
+
+export async function flow1(work, files, log) {
+  const results = [];
+  const env = freshEnv(work, "flow1");
+  const dir = join(work, "flow1");
+  mkdirSync(dir, { recursive: true });
+  const BATCH = 8;
+  for (let i = 0; i < files.length; i += BATCH) {
+    const batch = files.slice(i, i + BATCH).map((f) => {
+      const to = join(dir, basename(f));
+      copyFileSync(corpus(f), to);
+      return { src: f, path: to, bytes: readFileSync(to) };
+    });
+    // All of them on one command line: one window each (W-3).
+    const app = await App.launch(batch.map((b) => b.path), { env });
+    try {
+      const labels = await waitFor(async () => {
+        const l = await app.windows();
+        return l.length === batch.length ? l : null;
+      }, 20000);
+      check(results, `batch ${i / BATCH + 1}: one window per file`, labels, JSON.stringify(await app.windows()));
+      for (const label of labels ?? []) {
+        await app.switchTo(label);
+        await app.ready();
+        const title = await app.title();
+        const b = batch.find((x) => title.startsWith(basename(x.path) + " - "));
+        if (!b) {
+          check(results, `window ${label} shows one of the files`, false, title);
+          continue;
+        }
+        await save(app);
+        const same = Buffer.compare(readFileSync(b.path), b.bytes) === 0;
+        const t2 = await app.title();
+        check(results, `${b.src}: clean title, save, bytes unchanged`, !title.startsWith("*") && same && !t2.startsWith("*"), `${title} / ${same ? "same" : "DIFFER"}`);
+      }
+      await app.invoke("app_exit");
+      check(results, `batch ${i / BATCH + 1}: Exit closes every clean window`, await waitNoApp());
+    } finally {
+      await app.close();
+      killApp();
+    }
+  }
+  const failed = results.filter((r) => !r.ok);
+  log(`  ${results.length - failed.length} of ${results.length} checks ok`);
+  for (const r of failed) log(`  FAIL ${r.name}: ${r.detail}`);
+  return results;
+}
+
+/** F5: attributes, alternate data streams and creation time survive a save from the window. */
+export async function metadata(work, log) {
+  const results = [];
+  const file = join(work, "meta.md");
+  copyFileSync(corpus("c5/docs/sharkdp--fd--readme.md"), file);
+  writeFileSync(file + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\n");
+  const ps = (cmd) => execFileSync("powershell", ["-NoProfile", "-Command", cmd], { encoding: "utf8" }).trim();
+  const lit = file.replace(/'/g, "''");
+  ps(`(Get-Item -LiteralPath '${lit}').Attributes = 'Hidden, Archive'; (Get-Item -LiteralPath '${lit}' -Force).CreationTime = '2020-01-02 03:04:05'`);
+  const app = await App.launch(file, { env: freshEnv(work, "meta") });
+  try {
+    await app.ready();
+    await typeAtWord(app, "simple", 0, " META");
+    await save(app);
+    const attrs = ps(`(Get-Item -LiteralPath '${lit}' -Force).Attributes.ToString()`);
+    const created = ps(`(Get-Item -LiteralPath '${lit}' -Force).CreationTime.ToString('yyyy-MM-dd HH:mm:ss')`);
+    const stream = existsSync(file + ":Zone.Identifier") ? readFileSync(file + ":Zone.Identifier", "latin1") : null;
+    check(results, "saved", readFileSync(file, "utf8").includes("META"));
+    check(results, "hidden attribute kept", attrs.includes("Hidden"), attrs);
+    check(results, "creation time kept", created === "2020-01-02 03:04:05", created);
+    check(results, "alternate data stream kept", stream === "[ZoneTransfer]\r\nZoneId=3\r\n", JSON.stringify(stream));
+    check(results, "no temporary file left", readdirSync(work).filter((n) => n.includes("mdedit-tmp")).length === 0);
+  } finally {
+    await app.close();
+    killApp();
+    try {
+      ps(`(Get-Item -LiteralPath '${lit}' -Force).Attributes = 'Archive'`);
+    } catch {}
+  }
+  for (const r of results) log(`  ${r.ok ? "ok  " : "FAIL"} ${r.name}${r.ok || !r.detail ? "" : `: ${r.detail}`}`);
+  return results;
+}
+
+// ---- flow 6: external change, reload, conflict --------------------------------------------------------
+
+export async function flow6(work, log) {
+  const results = [];
+  const file = join(work, "flow6.md");
+  copyFileSync(corpus("c5/docs/sharkdp--fd--readme.md"), file);
+  const original = readFileSync(file, "utf8");
+  const app = await App.launch(file, { env: freshEnv(work, "flow6") });
+  try {
+    await app.ready();
+    await sleep(500);
+    // Changed outside while the document is clean: the reload bar.
+    writeFileSync(file, original + "\nAppended by another program.\n");
+    const bar1 = await waitFor(() => barText(app, "disk"));
+    check(results, "external change: the reload bar appears", bar1 === "flow6.md has been changed by another program.", bar1);
+    await clickBar(app, "disk", "button.reload");
+    await app.idle();
+    check(results, "Reload shows the new content, clean", (await docText(app)).includes("Appended by another program.") && !(await app.title()).startsWith("*"));
+    // With unsaved edits: the conflict bar.
+    await typeAtWord(app, "simple", 0, " MINE");
+    writeFileSync(file, original + "\nSecond change outside.\n");
+    const bar2 = await waitFor(async () => ((await barText(app, "disk"))?.includes("unsaved changes") ? barText(app, "disk") : null));
+    check(results, "external change with unsaved edits: the conflict bar", !!bar2, bar2);
+    await clickBar(app, "disk", "button.reloadDiscard");
+    await app.idle();
+    const afterReload = await docText(app);
+    check(results, "Reload (discard my changes) shows the file", afterReload.includes("Second change outside.") && !afterReload.includes("MINE") && !(await app.title()).startsWith("*"));
+    // The reload is undoable: Ctrl+Z brings the discarded edits back.
+    await app.key("z", { ctrl: true });
+    await sleep(150);
+    const undone = await docText(app);
+    check(results, "Ctrl+Z after the reload brings the edits back (dirty)", undone.includes("MINE") && !undone.includes("Second change outside.") && (await app.title()).startsWith("*"));
+    // Keep mine, then Save: the conflict is asked about before anything is written.
+    writeFileSync(file, original + "\nThird change outside.\n");
+    await waitFor(async () => ((await barText(app, "disk"))?.includes("unsaved changes") ? true : null));
+    await clickBar(app, "disk", "button.keepMine");
+    await app.key("s", { ctrl: true });
+    const conflict = await waitFor(() => dialogText(app));
+    check(results, "Save after Keep mine asks before overwriting", conflict?.includes("has been changed by another program"), conflict);
+    check(results, "nothing written while asking", readFileSync(file, "utf8").includes("Third change outside."));
+    await clickDialog(app, "overwrite");
+    await app.idle();
+    const written = readFileSync(file, "utf8");
+    check(results, "Overwrite writes mine", written.includes("MINE") && !written.includes("Third change outside.") && !(await app.title()).startsWith("*"));
+    // Our own save is not reported as an external change.
+    await sleep(1200);
+    check(results, "own save not reported", !(await barText(app, "disk")));
+    // Deleted outside: the document stays, counts as unsaved; Save creates the file again.
+    unlinkSync(file);
+    const bar3 = await waitFor(() => barText(app, "disk"));
+    check(results, "deleted outside: the bar, and the title shows *", bar3?.includes("deleted") && (await app.title()).startsWith("*"), bar3);
+    await clickBar(app, "disk", "button.save");
+    await app.idle();
+    check(results, "Save re-creates the file", existsSync(file) && readFileSync(file, "utf8").includes("MINE") && !(await app.title()).startsWith("*"));
+    // Renamed outside: Follow the new name.
+    const renamed = join(work, "flow6-renamed.md");
+    await sleep(500);
+    execFileSync("cmd", ["/c", "move", "/y", file, renamed], { stdio: "ignore" });
+    const bar4 = await waitFor(async () => ((await barText(app, "disk"))?.includes("renamed") ? barText(app, "disk") : null));
+    check(results, "renamed outside: the bar names the new name", bar4?.includes("flow6-renamed.md"), bar4);
+    if (bar4) {
+      await clickBar(app, "disk", "button.followName");
+      await sleep(300);
+      check(results, "Follow the new name: title, clean", (await app.title()) === "flow6-renamed.md - MDEdit", await app.title());
+    }
+    const errors = await app.errors();
+    check(results, "no page errors", errors.length === 0, errors.join(" | "));
+  } finally {
+    await app.close();
+    killApp();
+  }
+  for (const r of results) log(`  ${r.ok ? "ok  " : "FAIL"} ${r.name}${r.ok || !r.detail ? "" : `: ${r.detail}`}`);
+  return results;
+}
+
+// ---- flow 7: crash recovery --------------------------------------------------------------------------
+
+function recoveryCopies(env) {
+  const root = join(env.MDEDIT_LOCAL_DATA, "recovery");
+  if (!existsSync(root)) return [];
+  return readdirSync(root).map((id) => ({ id, content: existsSync(join(root, id, "content.md")) ? readFileSync(join(root, id, "content.md"), "utf8") : null }));
+}
+
+function rendererPids(dataDir) {
+  const out = execFileSync(
+    "powershell",
+    ["-NoProfile", "-Command", `Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -like '*--type=renderer*' -and $_.CommandLine -like '*${dataDir.replace(/'/g, "''")}*' } | ForEach-Object { $_.ProcessId }`],
+    { encoding: "utf8" },
+  );
+  return out.split(/\s+/).filter(Boolean).map(Number);
+}
+
+export async function flow7(work, log) {
+  const results = [];
+  const file = join(work, "flow7.md");
+  copyFileSync(corpus("c5/docs/sharkdp--fd--readme.md"), file);
+  const original = readFileSync(file);
+  const env = freshEnv(work, "flow7");
+  // An edit, a wait past the 3 s checkpoint, then the process is killed.
+  let app = await App.launch(file, { env });
+  try {
+    await app.ready();
+    await typeAtWord(app, "simple", 0, " RECOVERED");
+    await sleep(4500);
+    const copies = recoveryCopies(env);
+    check(results, "a recovery copy within 3 s of the last change", copies.length === 1 && copies[0].content?.includes("RECOVERED"), JSON.stringify(copies.map((c) => c.id)));
+    check(results, "the file itself is untouched", Buffer.compare(readFileSync(file), original) === 0);
+    killApp();
+    check(results, "process killed", await waitNoApp());
+  } finally {
+    await app.close();
+  }
+  check(results, "after the crash the file is still untouched", Buffer.compare(readFileSync(file), original) === 0);
+  // The next start offers it; Restore brings the edit back, unsaved.
+  app = await App.launch(null, { env });
+  try {
+    await app.ready();
+    const offer = await waitFor(() => app.eval(`document.querySelector(".recovery-row strong")?.textContent ?? null`));
+    check(results, "the next start offers the document", offer === "flow7.md", offer);
+    await clickDialog(app, "all");
+    await sleep(500);
+    await app.ready();
+    const text = await docText(app);
+    check(results, "Restore: the edit is back, in the untitled window, unsaved", text.includes("RECOVERED") && (await app.title()) === "*flow7.md - MDEdit", await app.title());
+    check(results, "Restore wrote nothing to the file", Buffer.compare(readFileSync(file), original) === 0);
+    check(results, "the restored bar", !!(await barText(app, "restored")));
+    await app.key("z", { ctrl: true });
+    await sleep(200);
+    check(results, "Ctrl+Z shows the file as it is on disk (clean)", !(await docText(app)).includes("RECOVERED") && !(await app.title()).startsWith("*"));
+    await app.key("y", { ctrl: true });
+    await sleep(200);
+    check(results, "Ctrl+Y brings the recovered edit back", (await docText(app)).includes("RECOVERED"));
+    closeWindow("flow7.md");
+    await waitFor(() => dialogText(app));
+    await clickDialog(app, "dontSave");
+    check(results, "Don't Save closes", await waitNoApp());
+    check(results, "a normal close leaves no recovery copy", recoveryCopies(env).length === 0, JSON.stringify(recoveryCopies(env)));
+    check(results, "the file was never written", Buffer.compare(readFileSync(file), original) === 0);
+  } finally {
+    await app.close();
+    killApp();
+  }
+  // Only the render process dies: the window reloads with the last checkpoint.
+  app = await App.launch(file, { env });
+  try {
+    await app.ready();
+    await typeAtWord(app, "simple", 0, " RENDERER");
+    await sleep(4500);
+    const pids = rendererPids(env.MDEDIT_WEBVIEW_DATA);
+    check(results, "the window's render process found", pids.length >= 1, JSON.stringify(pids));
+    for (const pid of pids) {
+      try {
+        execFileSync("taskkill", ["/PID", String(pid), "/F"], { stdio: "ignore" });
+      } catch {}
+    }
+    await sleep(2500);
+    let back = null;
+    for (let i = 0; i < 40 && !back; i++) {
+      try {
+        for (const h of await app.browser.getWindowHandles()) {
+          await app.browser.switchToWindow(h);
+          if (await app.eval("!!window.mdedit && !window.mdedit.busy").catch(() => false)) back = await docText(app);
+        }
+      } catch {}
+      if (!back) await sleep(250);
+    }
+    check(results, "after a render-process crash the page reloads with the checkpoint", back?.includes("RENDERER"), back ? "reloaded" : "no page");
+    check(results, "still unsaved after the reload", (await app.title().catch(() => "")).startsWith("*"));
+    check(results, "the file was never written", Buffer.compare(readFileSync(file), original) === 0);
+  } finally {
+    await app.close();
+    killApp();
+  }
+  for (const r of results) log(`  ${r.ok ? "ok  " : "FAIL"} ${r.name}${r.ok || !r.detail ? "" : `: ${r.detail}`}`);
+  return results;
+}
+
+// ---- UTF-16 with CRLF: byte-for-byte round trips --------------------------------------------------------
+
+function decodeUtf16(b) {
+  const le = b[0] === 0xff && b[1] === 0xfe;
+  const be = b[0] === 0xfe && b[1] === 0xff;
+  const body = le || be ? b.subarray(2) : b;
+  const order = be || (!le && body[0] === 0 && body[1] !== 0) ? "be" : "le";
+  const sw = Buffer.from(body);
+  if (order === "be") sw.swap16();
+  return { bom: le || be, order, text: sw.toString("utf16le") };
+}
+
+export async function utf16(work, log) {
+  const results = [];
+  for (const src of ["c6/utf16le-bom-crlf-final.md", "c6/utf16be-crlf-final.md"]) {
+    const file = join(work, basename(src));
+    copyFileSync(corpus(src), file);
+    const original = readFileSync(file);
+    const before = decodeUtf16(original);
+    const app = await App.launch(file, { env: freshEnv(work, "utf16") });
+    try {
+      await app.ready();
+      const status = await app.eval(`[document.querySelector(".status .encoding").textContent, document.querySelector(".status .eol").textContent]`);
+      check(results, `${src}: status bar shows the encoding and CRLF`, status[0] === (src.includes("le") ? "UTF-16 LE" : "UTF-16 BE") && status[1] === "CRLF", JSON.stringify(status));
+      // Open, edit, undo all, save: the same bytes.
+      await typeAtWord(app, "emphasis", 0, " typed");
+      await app.key("End");
+      await app.key("Enter");
+      await app.type("A new paragraph");
+      check(results, `${src}: dirty after edits`, (await app.title()).startsWith("*"));
+      for (let i = 0; i < 20 && (await app.eval("window.mdedit.controller.dirty")); i++) {
+        await app.key("z", { ctrl: true });
+        await sleep(40);
+      }
+      await save(app);
+      check(results, `${src}: edit, undo all, save: byte-identical`, Buffer.compare(readFileSync(file), original) === 0);
+      // Edit and save: still UTF-16 in the same byte order, the same BOM rule, CRLF everywhere, only the edit changed.
+      await typeAtWord(app, "emphasis", 0, " typed");
+      await app.key("End");
+      await app.key("Enter");
+      await app.type("A new paragraph");
+      await save(app);
+      const after = decodeUtf16(readFileSync(file));
+      const lone = after.text.replace(/\r\n/g, "").match(/[\r\n]/g);
+      check(results, `${src}: saved as UTF-16 ${before.order.toUpperCase()}, BOM ${before.bom ? "kept" : "still none"}`, after.order === before.order && after.bom === before.bom);
+      check(results, `${src}: CRLF everywhere`, !lone, JSON.stringify(after.text));
+      const expected = before.text.replace("emph typedasis", "").replace("*emphasis*.", "*emph typedasis*.\r\n\r\nA new paragraph");
+      const plainBefore = before.text.split("\r\n");
+      const plainAfter = after.text.split("\r\n");
+      const unchangedLines = plainBefore.filter((l) => !l.includes("emphasis")).every((l) => plainAfter.includes(l));
+      check(results, `${src}: only the edited block changed`, unchangedLines && after.text.includes("typed") && after.text.includes("A new paragraph"), JSON.stringify(after.text));
+      void expected;
+      check(results, `${src}: clean after the save`, !(await app.title()).startsWith("*"));
+    } finally {
+      await app.close();
+      killApp();
+    }
+  }
+  for (const r of results) log(`  ${r.ok ? "ok  " : "FAIL"} ${r.name}${r.ok || !r.detail ? "" : `: ${r.detail}`}`);
+  return results;
+}
+
+// ---- Save As with an encoding, unmappable characters, Reopen with encoding -----------------------------
+
+export async function encodings(work, log) {
+  const results = [];
+  const env = freshEnv(work, "enc");
+  // Save As UTF-16 LE from an untitled document: a BOM, CRLF (B9, F-4).
+  const out = join(work, "saved-as-utf16.md");
+  let app = await App.launch(null, { env });
+  try {
+    await app.ready();
+    const box = await app.eval(`(() => { const r = window.mdedit.pmView.dom.getBoundingClientRect(); return { x: r.left + 60, y: r.top + 40 }; })()`);
+    await app.click(box.x, box.y);
+    await app.type("Hello world");
+    await app.invoke("e2e_dialog_answer", { answer: { path: out, encoding: "utf-16le" } });
+    await app.key("s", { ctrl: true, shift: true });
+    await sleep(300);
+    await app.idle();
+    const b = existsSync(out) ? readFileSync(out) : Buffer.alloc(0);
+    check(results, "Save As UTF-16 LE writes a BOM and CRLF", b.length > 2 && b[0] === 0xff && b[1] === 0xfe && b.subarray(2).toString("utf16le") === "Hello world\r\n", JSON.stringify(b.subarray(0, 8)));
+    check(results, "the window is bound to the new file", (await app.title()) === "saved-as-utf16.md - MDEdit", await app.title());
+    check(results, "the status bar shows UTF-16 LE", (await app.eval(`document.querySelector(".status .encoding").textContent`)) === "UTF-16 LE");
+    // Save with encoding UTF-8 (to the same file): no BOM (B9).
+    await app.eval(`window.mdedit.files.saveWithEncoding("utf-8")`);
+    await app.idle();
+    check(results, "Save with encoding UTF-8 writes no BOM", readFileSync(out, "latin1") === "Hello world\r\n");
+    // Save As cancelled: nothing written.
+    await app.invoke("e2e_dialog_answer", { answer: { cancel: true } });
+    await app.key("s", { ctrl: true, shift: true });
+    await sleep(300);
+    check(results, "Save As cancelled: nothing happens", readFileSync(out, "latin1") === "Hello world\r\n" && !(await dialogText(app)));
+  } finally {
+    await app.close();
+    killApp();
+  }
+  // A character windows-1252 cannot hold: the question, then UTF-8 without BOM.
+  const cp = join(work, "cp1252.md");
+  copyFileSync(corpus("c6/cp1252-crlf-final.md"), cp);
+  const cpOriginal = readFileSync(cp);
+  app = await App.launch(cp, { env });
+  try {
+    await app.ready();
+    const enc = await app.eval(`document.querySelector(".status .encoding").textContent`);
+    check(results, "cp1252 file detected as the ANSI code page", enc === "windows-1252", enc);
+    await typeAtWord(app, "emphasis", 0, " Ω");
+    await app.key("s", { ctrl: true });
+    const q = await waitFor(() => dialogText(app));
+    check(results, "unmappable character: asks", q?.includes("Ω"), q);
+    check(results, "nothing written while asking", Buffer.compare(readFileSync(cp), cpOriginal) === 0);
+    await clickDialog(app, "utf8");
+    await app.idle();
+    const saved = readFileSync(cp);
+    check(results, "Save as UTF-8: UTF-8 without BOM, the character kept", saved[0] !== 0xef && saved.toString("utf8").includes("Ω") && saved.toString("utf8").includes("é"));
+  } finally {
+    await app.close();
+    killApp();
+  }
+  // Reopen with encoding: a windows-1251 file shown as windows-1252 becomes Cyrillic.
+  const ru = join(work, "cp1251.md");
+  copyFileSync(corpus("c6/cp1251-lf-final.md"), ru);
+  app = await App.launch(ru, { env });
+  try {
+    await app.ready();
+    await app.eval(`window.mdedit.files.reopenWithEncoding("windows-1251")`);
+    await sleep(500);
+    await app.ready();
+    const text = await docText(app);
+    const enc = await app.eval(`document.querySelector(".status .encoding").textContent`);
+    check(results, "Reopen with windows-1251: Cyrillic text, status bar", text.includes("Привет") && enc === "windows-1251", `${enc}: ${text.slice(0, 80)}`);
+    check(results, "reopened document is clean", !(await app.title()).startsWith("*"));
+  } finally {
+    await app.close();
+    killApp();
+  }
+  for (const r of results) log(`  ${r.ok ? "ok  " : "FAIL"} ${r.name}${r.ok || !r.detail ? "" : `: ${r.detail}`}`);
+  return results;
+}
+
+// ---- several windows, the single instance, the command line, recent files ----------------------------------
+
+export async function windows(work, log) {
+  const results = [];
+  const env = freshEnv(work, "win");
+  const names = ["win-a.md", "win-b.md", "win-c.md", "win-d.md"];
+  const paths = names.map((n) => {
+    const p = join(work, n);
+    copyFileSync(corpus("c5/docs/sharkdp--fd--readme.md"), p);
+    return p;
+  });
+  const app = await App.launch(paths[0], { env });
+  try {
+    await app.ready();
+    const first = await app.label();
+    // A second launch hands its file over and exits.
+    const second = await launchDirect([paths[1]], env);
+    check(results, "a second launch exits at once", second.code === 0 && second.ms < 8000, JSON.stringify(second));
+    const two = await waitFor(async () => ((await app.windows()).length === 2 ? app.windows() : null));
+    check(results, "its file opens in a new window of the first process", two && appPids().length === 1, JSON.stringify(two));
+    // The same file again: no new window.
+    const again = await launchDirect([paths[0]], env);
+    await sleep(1500);
+    check(results, "a file that is already open is not opened twice", again.code === 0 && (await app.windows()).length === 2);
+    // A relative path from the second launch's folder; --raw.
+    const rel = await new Promise((resolve) => {
+      const p = spawn(EXE, ["--raw", names[2]], { env: { ...process.env, ...env }, cwd: work, stdio: "ignore" });
+      p.on("exit", (code) => resolve(code));
+    });
+    const three = await waitFor(async () => ((await app.windows()).length === 3 ? app.windows() : null));
+    check(results, "a relative path is taken from the second launch's folder", rel === 0 && !!three);
+    if (three) {
+      const label = three.find((l) => l !== first && !two.includes(l));
+      await app.switchTo(label);
+      await app.ready();
+      check(results, "--raw from a second launch opens in raw view", (await app.eval("window.mdedit.controller.active")) === "cm" && (await app.title()) === "win-c.md - MDEdit", await app.title());
+    }
+    // Ctrl+N: an untitled window; Ctrl+O there loads the file into it (untouched untitled).
+    await app.switchTo(first);
+    await app.key("n", { ctrl: true });
+    const four = await waitFor(async () => ((await app.windows()).length === 4 ? app.windows() : null));
+    check(results, "Ctrl+N opens a new window", !!four);
+    if (four) {
+      const untitled = four.find((l) => !three?.includes(l));
+      await app.switchTo(untitled);
+      await app.ready();
+      check(results, "the new window is untitled", (await app.title()) === "Untitled - MDEdit", await app.title());
+      await app.invoke("e2e_dialog_answer", { answer: { paths: [paths[3]] } });
+      await app.key("o", { ctrl: true });
+      await sleep(800);
+      await app.ready();
+      check(results, "Ctrl+O in an untouched untitled window loads the file there", (await app.title()) === "win-d.md - MDEdit" && (await app.windows()).length === 4, await app.title());
+    }
+    const recent = await app.invoke("recent_list");
+    const listed = recent.items.map((i) => i.name);
+    check(results, "recent files: newest first", listed[0] === "win-d.md" && names.every((n) => listed.includes(n)), JSON.stringify(listed));
+    // Exit closes every window; the process ends.
+    await app.invoke("app_exit");
+    check(results, "Exit closes all clean windows", await waitNoApp());
+  } finally {
+    await app.close();
+    killApp();
+  }
+  for (const r of results) log(`  ${r.ok ? "ok  " : "FAIL"} ${r.name}${r.ok || !r.detail ? "" : `: ${r.detail}`}`);
+  return results;
+}
+
+export { removeDir, mkdtempSync, tmpdir, rmSync };
