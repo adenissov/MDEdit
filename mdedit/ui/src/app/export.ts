@@ -14,8 +14,9 @@ import { renderJobs } from "../render/jobs.ts";
 import type { Job, JobResult } from "../render/jobs.ts";
 import type { TauriCore } from "../ipc-tauri.ts";
 import type { Bars } from "../shell/bars.ts";
+import { ask } from "../shell/dialog.ts";
 import type { UiSettings } from "../shell/registry.ts";
-import { errorText, t } from "../strings/index.ts";
+import { errorText, plain, t } from "../strings/index.ts";
 import type { AppEditor } from "./editor.ts";
 
 export type PageSetup = UiSettings["pageSetup"];
@@ -26,15 +27,28 @@ const PAPER: Record<PageSetup["size"], [number, number]> = { a4: [210, 297], let
 /** A CSS string literal. */
 const cssString = (s: string) => `"${s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/[\r\n]+/g, " ")}"`;
 
+const BOX = 'font: 9pt "Segoe UI", sans-serif; color: #59636e;';
+
+/**
+ * The page-margin boxes. Every box is written, empty where Page Setup shows nothing: the print
+ * dialog has the browser's own header and footer (date, title, address) on by default and fills a
+ * page margin that has no box of the page's own (milestone 8 review F2).
+ */
+export function marginBoxes(page: PageSetup, title: string): string {
+  const empty = (b: string) => `@${b} { content: ""; }`;
+  const top = page.header ? `@top-center { content: ${cssString(title)}; ${BOX} }` : empty("top-center");
+  const bottom = page.footer ? `@bottom-center { content: counter(page) " / " counter(pages); ${BOX} }` : empty("bottom-center");
+  return [empty("top-left"), top, empty("top-right"), empty("bottom-left"), bottom, empty("bottom-right")].join(" ");
+}
+
 /** The print style: the overlay only, light, with Page Setup's paper, margins, header and footer. */
 export function printCss(page: PageSetup, title: string): string {
   const [w, h] = PAPER[page.size] ?? PAPER.a4;
   const [top, right, bottom, left] = page.margins;
-  const boxes = [page.header ? `@top-center { content: ${cssString(title)}; font: 9pt "Segoe UI", sans-serif; color: #59636e; }` : "", page.footer ? `@bottom-center { content: counter(page) " / " counter(pages); font: 9pt "Segoe UI", sans-serif; color: #59636e; }` : ""].join(" ");
   const light = (githubLight + "\n" + exportCss).replace(/\.markdown-body/g, "#print-root");
   return `@media screen { #print-root { display: none !important; } }
 @media print {
-  @page { size: ${page.landscape ? `${h}mm ${w}mm` : `${w}mm ${h}mm`}; margin: ${top}mm ${right}mm ${bottom}mm ${left}mm; ${boxes} }
+  @page { size: ${page.landscape ? `${h}mm ${w}mm` : `${w}mm ${h}mm`}; margin: ${top}mm ${right}mm ${bottom}mm ${left}mm; ${marginBoxes(page, title)} }
   html, body { height: auto !important; overflow: visible !important; background: #ffffff !important; zoom: 1 !important; }
   body > :not(#print-root) { display: none !important; }
   #print-root { display: block !important; }
@@ -60,10 +74,12 @@ export function sanitizePrint(html: string): string {
   return printPurify(html);
 }
 
+/** The window's title while the overlay is up (the PDF's title, review F5). */
+let savedTitle: string | null = null;
+
 /** Puts `body` into the print overlay; resolves when its fonts and images are ready (5 s at most). */
 export async function showOverlay(body: string, page: PageSetup, title: string): Promise<HTMLElement> {
-  document.getElementById("print-root")?.remove();
-  document.getElementById("print-style")?.remove();
+  removeOverlay();
   const style = document.createElement("style");
   style.id = "print-style";
   style.textContent = printCss(page, title);
@@ -73,6 +89,9 @@ export async function showOverlay(body: string, page: PageSetup, title: string):
   root.innerHTML = sanitizePrint(body);
   document.head.append(style);
   document.body.append(root);
+  // WebView2 writes the page's title into the PDF, and the print dialog would show it.
+  savedTitle = document.title;
+  document.title = title;
   const images = [...root.querySelectorAll("img")].map((img) =>
     img.decode().catch(() => {
       const ph = document.createElement("span");
@@ -88,14 +107,29 @@ export async function showOverlay(body: string, page: PageSetup, title: string):
 export function removeOverlay(): void {
   document.getElementById("print-root")?.remove();
   document.getElementById("print-style")?.remove();
+  if (savedTitle !== null) {
+    document.title = savedTitle;
+    savedTitle = null;
+  }
 }
+
+/** An overlay above this many characters of HTML is a long print (thousands of pages; review F14). */
+export const LARGE_PRINT = 2_000_000;
+/** About this many characters of HTML make one printed page (measured on C5 documents). */
+const CHARS_PER_PAGE = 4_000;
 
 type Prepared = { id: string; jobs: Job[]; raster: boolean; title: string };
 type Finished = { status: "exported"; name: string; copied?: number; folder?: string | null; placeholders: number } | { status: "ready"; body: string; title: string; placeholders: number };
 
+/** The user cancelled an export while it ran. */
+class Cancelled extends Error {}
+
 export class Exporter {
-  /** End-to-end builds: what the last export or print did. */
-  last: { format: string; status: string; detail?: string } | null = null;
+  /** End-to-end builds: what the last export or print did, and how long its steps took (ms). */
+  last: { format: string; status: string; detail?: string; ms?: Record<string, number> } | null = null;
+  /** End-to-end builds: a PDF with the browser's own header and footer on, as the print dialog has
+   *  them by default (review F2); ignored by the shipped application. */
+  e2eBrowserHeaderFooter = false;
 
   constructor(
     private readonly editor: AppEditor,
@@ -112,10 +146,14 @@ export class Exporter {
   private printing = false;
   /** One export or print at a time (a second one while the first runs does nothing). */
   private running = false;
+  private cancelled = false;
+  private ms: Record<string, number> = {};
 
   private async once(f: () => Promise<boolean>): Promise<boolean> {
     if (this.running) return false;
     this.running = true;
+    this.cancelled = false;
+    this.ms = {};
     try {
       return await f();
     } finally {
@@ -123,13 +161,46 @@ export class Exporter {
     }
   }
 
+  private async timed<T>(step: string, f: () => Promise<T>): Promise<T> {
+    const t0 = performance.now();
+    try {
+      return await f();
+    } finally {
+      this.ms[step] = Math.round(performance.now() - t0);
+    }
+  }
+
+  /** The progress bar, with Cancel while the page renders (review F14). */
+  private progress(name: string, done?: number, total?: number): void {
+    const text = done !== undefined && total ? t("export.progress", { name, done, total }) : t("export.working", { name });
+    this.bars.show("export", text, [{ key: "button.cancel", run: () => { this.cancelled = true; } }]);
+  }
+
   /** The document as Rust exports it, with the page's fragments rendered. */
-  private async prepare(format: ExportFormat | "print", target?: string): Promise<Finished> {
+  private async prepare(format: ExportFormat | "print", name: string, target?: string): Promise<Finished> {
     const c = this.editor.controller;
     await this.editor.idle();
-    const p = await this.core.exportPrepare(c.snapshot(), format, target);
-    const results: JobResult[] = await renderJobs((p as Prepared).jobs, (p as Prepared).raster);
-    return this.core.exportFinish((p as Prepared).id, results) as Promise<Finished>;
+    const p = (await this.timed("prepare", () => this.core.exportPrepare(c.snapshot(), format, target))) as Prepared;
+    const results: JobResult[] = await this.timed("render", () =>
+      renderJobs(p.jobs, p.raster, {
+        progress: (done, total) => this.progress(name, done, total),
+        cancelled: () => this.cancelled,
+      }),
+    );
+    if (this.cancelled) throw new Cancelled();
+    return this.timed("finish", () => this.core.exportFinish(p.id, results) as Promise<Finished>);
+  }
+
+  /** A print of thousands of pages takes minutes and cannot be stopped once it runs: asked first. */
+  private async confirmLarge(body: string): Promise<boolean> {
+    if (body.length < LARGE_PRINT) return true;
+    const a = await ask({
+      title: plain("export.large.title"),
+      text: t("export.large.text", { pages: Math.round(body.length / CHARS_PER_PAGE / 100) * 100 }),
+      buttons: [{ id: "go", key: "button.continue" }, { id: "cancel", key: "button.cancel", primary: true }],
+      cancel: "cancel",
+    });
+    return a === "go";
   }
 
   /** File > Export > HTML / PDF / DOCX. */
@@ -143,30 +214,39 @@ export class Exporter {
       choice = await this.core.exportDialog(format);
     } catch (e) {
       this.bars.show("export", errorText(e), [], "warning");
+      this.last = { format, status: "refused", detail: errorText(e) };
       return false;
     }
     if (!choice) return false;
-    this.bars.show("export", t("export.working", { name: choice.name ?? "" }));
+    const name = choice.name ?? "";
+    this.progress(name);
     try {
-      const r = await this.prepare(format, choice.target);
+      const r = await this.prepare(format, name, choice.target);
       if (r.status === "ready") {
-        await showOverlay(r.body, this.page(), r.title);
+        if (!(await this.confirmLarge(r.body))) throw new Cancelled();
+        this.bars.show("export", t("export.printing", { name }));
+        await this.timed("overlay", () => showOverlay(r.body, this.page(), r.title));
         this.printing = true;
         try {
-          await this.core.printRun("pdf", choice.target);
+          await this.timed("print", () => this.core.printRun("pdf", choice.target, this.e2eBrowserHeaderFooter));
         } finally {
           this.printing = false;
           removeOverlay();
         }
       }
       const notes = [r.placeholders ? t("export.placeholders", { count: r.placeholders }) : "", r.status === "exported" && r.copied ? t("export.copied", { count: r.copied, folder: r.folder ?? "" }) : ""].filter(Boolean).join(" ");
-      this.bars.show("export", t(`export.done.${format}`, { name: choice.name ?? "" }) + (notes ? ` ${notes}` : ""));
-      this.last = { format, status: "done", detail: notes };
+      this.bars.show("export", t(`export.done.${format}`, { name }) + (notes ? ` ${notes}` : ""));
+      this.last = { format, status: "done", detail: notes, ms: this.ms };
       return true;
     } catch (e) {
       removeOverlay();
+      if (e instanceof Cancelled) {
+        this.bars.show("export", t("export.cancelled", { name }));
+        this.last = { format, status: "cancelled", ms: this.ms };
+        return false;
+      }
       this.bars.show("export", t("export.failed", { detail: errorText(e) }), [], "warning");
-      this.last = { format, status: "failed", detail: errorText(e) };
+      this.last = { format, status: "failed", detail: errorText(e), ms: this.ms };
       return false;
     }
   }
@@ -177,20 +257,28 @@ export class Exporter {
   }
 
   private async printNow(): Promise<boolean> {
+    const name = plain("export.print.name");
     try {
-      const r = await this.prepare("print");
+      const r = await this.prepare("print", name);
       if (r.status !== "ready") return false;
-      await showOverlay(r.body, this.page(), r.title);
+      if (!(await this.confirmLarge(r.body))) throw new Cancelled();
+      this.bars.hide("export");
+      await this.timed("overlay", () => showOverlay(r.body, this.page(), r.title));
       const shown = await this.core.printRun("dialog");
       // A print to a named printer (end-to-end builds) is finished; the dialog removes the overlay
       // on `afterprint`.
       if (shown.status === "printed") removeOverlay();
-      this.last = { format: "print", status: shown.status };
+      this.last = { format: "print", status: shown.status, ms: this.ms };
       return true;
     } catch (e) {
       removeOverlay();
+      if (e instanceof Cancelled) {
+        this.bars.hide("export");
+        this.last = { format: "print", status: "cancelled", ms: this.ms };
+        return false;
+      }
       this.bars.show("export", t("print.failed", { detail: errorText(e) }), [], "warning");
-      this.last = { format: "print", status: "failed", detail: errorText(e) };
+      this.last = { format: "print", status: "failed", detail: errorText(e), ms: this.ms };
       return false;
     }
   }

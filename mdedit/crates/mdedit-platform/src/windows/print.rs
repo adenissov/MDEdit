@@ -29,6 +29,9 @@ pub struct PageSettings {
     pub landscape: bool,
     /// Top, right, bottom, left.
     pub margins: [f64; 4],
+    /// The browser's own header and footer (date, title, address, page). Off for MDEdit's PDFs; the
+    /// end-to-end tests switch it on to print as the print dialog does by default.
+    pub browser_header_footer: bool,
 }
 
 /// Called once, on the UI thread, with the outcome.
@@ -48,7 +51,7 @@ fn settings(env: &ICoreWebView2Environment, page: &PageSettings) -> Result<ICore
         s.SetMarginLeft(left).map_err(|e| e.to_string())?;
         s.SetScaleFactor(1.0).map_err(|e| e.to_string())?;
         s.SetShouldPrintBackgrounds(true).map_err(|e| e.to_string())?;
-        s.SetShouldPrintHeaderAndFooter(false).map_err(|e| e.to_string())?;
+        s.SetShouldPrintHeaderAndFooter(page.browser_header_footer).map_err(|e| e.to_string())?;
         s.SetShouldPrintSelectionOnly(false).map_err(|e| e.to_string())?;
         Ok(s)
     }

@@ -73,7 +73,7 @@ pub fn page_settings(app: &tauri::AppHandle) -> mdedit_platform::windows::print:
     let (_, w, h) = crate::commands::settings::PAPER.iter().find(|p| page["size"] == p.0).copied().unwrap_or(crate::commands::settings::PAPER[0]);
     let m: Vec<f64> = page["margins"].as_array().map(|a| a.iter().filter_map(Value::as_f64).collect()).unwrap_or_default();
     let mm = |i: usize| m.get(i).copied().unwrap_or(20.0) / 25.4;
-    mdedit_platform::windows::print::PageSettings { width: w / 25.4, height: h / 25.4, landscape: page["landscape"].as_bool().unwrap_or(false), margins: [mm(0), mm(1), mm(2), mm(3)] }
+    mdedit_platform::windows::print::PageSettings { width: w / 25.4, height: h / 25.4, landscape: page["landscape"].as_bool().unwrap_or(false), margins: [mm(0), mm(1), mm(2), mm(3)], browser_header_footer: false }
 }
 
 /// The name an export suggests: the document's name with the format's extension.
@@ -102,6 +102,11 @@ pub async fn export_dialog(window: WebviewWindow, request: Value) -> CmdResult<V
         None => show_dialog(&window, folder, &name, format, &images).await?,
     };
     let Some((path, image_choice)) = chosen else { return Ok(Value::Null) };
+    // Never over a document that is open (this one or another window's): its window would still take
+    // the file for its saved Markdown (review F9).
+    if let Some(name) = open_document_at(window.app_handle(), &path) {
+        return Err(CmdError::new("export-over-document", json!({"name": name})));
+    }
     let name = path.file_name().map(|n| n.to_string_lossy().to_string());
     let target = with_session(&window, move |s| {
         let token = format!("x{:x}-{:x}", crate::files::recovery::now_ms(), s.save_targets);
@@ -111,6 +116,15 @@ pub async fn export_dialog(window: WebviewWindow, request: Value) -> CmdResult<V
     })
     .await?;
     Ok(json!({"target": target, "name": name}))
+}
+
+/// The name of the open document whose file is `path`, if any.
+fn open_document_at(app: &tauri::AppHandle, path: &Path) -> Option<String> {
+    let sessions = app.state::<crate::session::Sessions>();
+    sessions.labels().into_iter().find_map(|label| {
+        let slot = sessions.find(&label)?;
+        slot.with(|s| s.path.as_deref().filter(|p| crate::files::watch::same_path(p, path)).map(|_| s.name())).ok().flatten()
+    })
 }
 
 #[cfg(windows)]
@@ -157,6 +171,16 @@ fn target_path(s: &crate::session::DocSession, token: &str, format: Format) -> C
     }
 }
 
+/// The printers an end-to-end test may print to: they write a file, nothing reaches paper.
+const E2E_PRINTERS: [&str; 2] = ["Microsoft Print to PDF", "Microsoft XPS Document Writer"];
+
+/// Whether an end-to-end test may print to `name`: only a printer that writes a file, never an empty
+/// name (WebView2 prints that to the default printer, a physical one here; review F12).
+#[cfg_attr(not(feature = "e2e"), allow(dead_code))]
+fn e2e_printer_allowed(name: &str) -> bool {
+    E2E_PRINTERS.contains(&name)
+}
+
 /// `print_run {mode: "pdf", target}` writes the page as PDF to the file chosen for it; `{mode:
 /// "dialog"}` opens the print dialog. Answers `{status: "printed" | "shown"}`; a failure is
 /// `{code: "print-failed", params: {detail}}`.
@@ -172,6 +196,10 @@ pub async fn print_run(window: WebviewWindow, request: Value) -> CmdResult<Value
             "pdf" => {
                 let token = request.get("target").and_then(Value::as_str).unwrap_or("").to_string();
                 let (path, _) = with_session(&window, move |s| target_path(s, &token, Format::Pdf)).await?;
+                // End-to-end builds: `browserHeaderFooter` switches the browser's own header and footer on,
+                // as the print dialog has them by default, so a test sees what that path prints (review F2).
+                #[cfg(feature = "e2e")]
+                let page = mdedit_platform::windows::print::PageSettings { browser_header_footer: request.get("browserHeaderFooter").and_then(Value::as_bool).unwrap_or(false), ..page };
                 let tx2 = tx.clone();
                 window.with_webview(move |wv| {
                     let r = mdedit_platform::windows::print::print_to_pdf(&wv.controller(), &wv.environment(), &path, &page, Box::new(move |r| drop(tx2.send(r))));
@@ -187,6 +215,11 @@ pub async fn print_run(window: WebviewWindow, request: Value) -> CmdResult<Value
                 // showing the dialog, which WebDriver cannot drive (§13.5). Not in the shipped build.
                 #[cfg(feature = "e2e")]
                 if let Some(printer) = window.state::<AppState>().e2e_dialog_answer().as_ref().and_then(|a| a.get("printer")).and_then(Value::as_str).map(String::from) {
+                    // Only the printers that write a file; never an empty name, which WebView2 takes
+                    // as the default printer (a physical one here; review F12).
+                    if !e2e_printer_allowed(&printer) {
+                        return Err(CmdError::new("print-failed", json!({"detail": format!("the test printer must be one of {E2E_PRINTERS:?}")})));
+                    }
                     let tx2 = tx.clone();
                     window.with_webview(move |wv| {
                         let r = mdedit_platform::windows::print::print_to_printer(&wv.controller(), &wv.environment(), &printer, &page, Box::new(move |r| drop(tx2.send(r))));
@@ -292,16 +325,23 @@ fn url_segment(s: &str) -> String {
     out
 }
 
-/// A free file name in `dir` for `name` (`a.png`, `a-1.png` …), not one of `taken`.
-fn free_in(dir: &Path, name: &str, taken: &[PathBuf]) -> PathBuf {
+/// The file in `dir` for an image named `name` with these bytes: one that already holds exactly
+/// these bytes (an earlier export's copy, review F6), else a free name (`a.png`, `a-1.png` …), never
+/// one of `taken` and never a file with other content.
+fn free_in(dir: &Path, name: &str, taken: &[PathBuf], bytes: &[u8]) -> PathBuf {
     let p = Path::new(name);
     let stem = p.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "image".into());
     let ext = p.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
     let mut i = 0;
     loop {
         let candidate = dir.join(if i == 0 { format!("{stem}{ext}") } else { format!("{stem}-{i}{ext}") });
-        if !taken.contains(&candidate) && !candidate.exists() {
-            return candidate;
+        if !taken.contains(&candidate) {
+            if !candidate.exists() {
+                return candidate;
+            }
+            if std::fs::metadata(&candidate).is_ok_and(|m| m.len() == bytes.len() as u64) && std::fs::read(&candidate).is_ok_and(|b| b == bytes) {
+                return candidate;
+            }
         }
         i += 1;
     }
@@ -357,7 +397,7 @@ fn image_rewrite(format: Format, target: Option<&(PathBuf, ImageMode)>, found: &
                                 None => {
                                     let taken: Vec<PathBuf> = copies.iter().map(|c| c.1.clone()).collect();
                                     let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "image".into());
-                                    let to = free_in(&files_dir, &name, &taken);
+                                    let to = free_in(&files_dir, &name, &taken, &f.bytes);
                                     copies.push((p.clone(), to.clone()));
                                     to
                                 }
@@ -497,7 +537,7 @@ pub async fn export_finish(window: WebviewWindow, request: Value) -> CmdResult<V
             let m: Vec<f64> = page["margins"].as_array().map(|a| a.iter().filter_map(Value::as_f64).collect()).unwrap_or_default();
             let margin = |i: usize| m.get(i).copied().unwrap_or(20.0);
             let alert = |k: &str| plain(&format!("alert.{k}"), &[]);
-            let opts = docx::Options { title, alert_title: &alert, page: docx::Page { width: w, height: h, landscape: page["landscape"].as_bool().unwrap_or(false), margins: [margin(0), margin(1), margin(2), margin(3)] } };
+            let opts = docx::Options { title, alert_title: &alert, page: docx::Page { width: w, height: h, landscape: page["landscape"].as_bool().unwrap_or(false), margins: [margin(0), margin(1), margin(2), margin(3)] }, header: page["header"].as_bool().unwrap_or(false), footer: page["footer"].as_bool().unwrap_or(true) };
             let bytes = docx::docx(&doc, &assets, &opts);
             crate::files::save::write_atomically(&path, &bytes).map_err(|e| write_failed(&path, e))?;
             let placeholders = mdedit_core::export::assets::image_sources(&doc).iter().filter(|s| docx::Assets::image(&assets, s).is_none()).count();
@@ -510,12 +550,16 @@ pub async fn export_finish(window: WebviewWindow, request: Value) -> CmdResult<V
             return Ok(json!({"status": "ready", "body": filled, "title": title, "placeholders": body.placeholders.len()}));
         }
         let path = target.ok_or(CmdError::from("no export target"))?;
-        let file = html::document(&title, &export_css(body.has_math), &filled);
+        let file = html::document(&title, html::front_matter(&doc, "lang").as_deref(), &export_css(body.has_math), &filled);
         for (from, to) in &copies {
             if let Some(dir) = to.parent() {
                 std::fs::create_dir_all(dir).map_err(|e| CmdError::new("write-failed", json!({"path": dir.to_string_lossy(), "detail": e.to_string()})))?;
             }
             let bytes = std::fs::read(from).map_err(|e| CmdError::new("write-failed", json!({"path": from.to_string_lossy(), "detail": e.to_string()})))?;
+            // An earlier export's copy with these bytes stays as it is.
+            if std::fs::read(to).is_ok_and(|b| b == bytes) {
+                continue;
+            }
             crate::files::save::write_atomically(to, &bytes).map_err(|e| write_failed(to, e))?;
         }
         crate::files::save::write_atomically(&path, file.as_bytes()).map_err(|e| write_failed(&path, e))?;
@@ -531,12 +575,27 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_test_print_path_takes_only_printers_that_write_files() {
+        assert!(e2e_printer_allowed("Microsoft Print to PDF") && e2e_printer_allowed("Microsoft XPS Document Writer"));
+        for bad in ["", " ", "microsoft print to pdf", "Office Laser (USB001)", "Microsoft Print to PDF "] {
+            assert!(!e2e_printer_allowed(bad), "{bad:?}");
+        }
+    }
+
+    #[test]
     fn relative_urls_and_free_names() {
         let dir = Path::new("C:\\out");
         assert_eq!(relative_url(Path::new("C:\\out\\images\\a b.png"), dir).as_deref(), Some("images/a%20b.png"));
         assert_eq!(relative_url(Path::new("C:\\other\\a.png"), dir), None);
         let taken = vec![PathBuf::from("C:\\definitely-not-here-mdedit\\x_files\\a.png")];
-        assert_eq!(free_in(Path::new("C:\\definitely-not-here-mdedit\\x_files"), "a.png", &taken), PathBuf::from("C:\\definitely-not-here-mdedit\\x_files\\a-1.png"));
+        assert_eq!(free_in(Path::new("C:\\definitely-not-here-mdedit\\x_files"), "a.png", &taken, b"x"), PathBuf::from("C:\\definitely-not-here-mdedit\\x_files\\a-1.png"));
+        // Review F6: an earlier copy with the same bytes is reused; one with other bytes is not touched.
+        let dir = std::env::temp_dir().join(format!("mdedit-free-in-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("p.png"), b"same").unwrap();
+        assert_eq!(free_in(&dir, "p.png", &[], b"same"), dir.join("p.png"));
+        assert_eq!(free_in(&dir, "p.png", &[], b"other"), dir.join("p-1.png"));
+        let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(suggested_name("notes.md", Format::Docx), "notes.docx");
         assert_eq!(protocol_url("images/a b.png"), "http://mdimg.localhost/local?src=images%2Fa%20b.png");
         assert_eq!(protocol_url("https://x.example/a.png"), "http://mdimg.localhost/remote?u=https%3A%2F%2Fx.example%2Fa.png");

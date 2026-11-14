@@ -17,8 +17,17 @@ describe("print style (§10.3)", () => {
     expect(css).toContain('@bottom-center { content: counter(page) " / " counter(pages)');
     const land = printCss({ ...page, size: "letter", landscape: true, header: false, footer: false }, "t");
     expect(land).toContain("size: 279.4mm 215.9mm");
-    expect(land).not.toContain("@top-center");
-    expect(land).not.toContain("@bottom-center");
+    // Review F2: with the header or footer off, the margins still hold boxes of the page's own (empty),
+    // so the print dialog's browser header and footer (date, title, address) stay out.
+    for (const b of ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"]) expect(land).toContain('@' + b + ' { content: ""; }');
+    expect(land).not.toContain("counter(page)");
+  });
+
+  it("does not cut off wide tables, code or formulas (review F3)", () => {
+    const css = printCss(page, "t");
+    expect(css).toMatch(/#print-root table \{ display: table !important;[^}]*overflow: visible !important;/);
+    expect(css).toMatch(/#print-root pre, #print-root \.highlight pre \{ overflow: visible !important; white-space: pre-wrap !important;/);
+    expect(css).toContain("#print-root .math-display { overflow: visible !important; }");
   });
 
   it("is light and shows only the overlay when printing", () => {

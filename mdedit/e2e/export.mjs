@@ -12,7 +12,7 @@
 
 import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { App, ROOT, sleep } from "./app.mjs";
 import { freshEnv } from "./files.mjs";
@@ -104,7 +104,33 @@ async function printToPdf(app, path, shot) {
   // The printer writes the file after the job has been spooled.
   await waitFor(() => existsSync(path) && statSync(path).size > 1000, 30000, 300);
   await sleep(1000);
+  if (existsSync(path)) cleanPdf(path);
   return { answered, r, exists: existsSync(path) };
+}
+
+/** Removes the Author (the Windows account's full name, written by "Microsoft Print to PDF") and the
+ *  other personal fields of a PDF, in place (review F13: evidence never holds the user's name). */
+export function cleanPdf(path) {
+  const tmp = `${path}.clean.pdf`;
+  execFileSync("py", ["-I", join(ROOT, "e2e", "pdfclean.py"), path, tmp]);
+  copyFileSync(tmp, path);
+  rmSync(tmp, { force: true });
+}
+
+/** A PDF export that prints with the browser's own header and footer on, as the print dialog does by
+ *  default (review F2): what a user's print shows in the margins. */
+async function exportDialogLike(app, path) {
+  await app.eval("(window.mdedit.shell.exporter.e2eBrowserHeaderFooter = true, true)");
+  try {
+    return await exportVia(app, "pdf", path);
+  } finally {
+    await app.eval("(window.mdedit.shell.exporter.e2eBrowserHeaderFooter = false, true)");
+  }
+}
+
+/** Text the browser's own header and footer would add: a date, a time, the window's title, an address. */
+function browserMargins(info) {
+  return info.pages.flatMap((p) => [...p.text.matchAll(/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b|\b\d{1,2}:\d{2}\s?(AM|PM)?\b|MDEdit|tauri\.localhost|https?:\/\/[a-z.]*localhost|about:blank/g)].map((m) => m[0]));
 }
 
 /** The exported HTML file, parsed in the page: what the checks look at. */
@@ -249,6 +275,20 @@ export async function formats(work, log, evidence) {
     check(results, "File > Export > PDF writes the file", r2.ok && existsSync(pdfFile), JSON.stringify(r2));
     if (existsSync(pdfFile)) pdfChecks(results, pdfInfo(pdfFile), "PDF (A4, header and footer)", { width: 595.3, height: 841.9, header: true, footer: true });
     check(results, "the print overlay is gone after the PDF", !(await app.eval("!!document.getElementById('print-root')")));
+    if (existsSync(pdfFile)) check(results, "the PDF's title is the document's title (review F5)", pdfInfo(pdfFile).metadata.title === "Feature tour", pdfInfo(pdfFile).metadata.title);
+    // Review F2: printed as the print dialog prints (the browser's header and footer on by default),
+    // only Page Setup's header and footer appear: default Page Setup (header off, footer on), then
+    // header on and footer off.
+    for (const [header, footer] of [[false, true], [true, false]]) {
+      await app.invoke("settings_set", { patch: { pageSetup: { header, footer } } });
+      const f = join(out, `dialog-like-${header ? "h" : ""}${footer ? "f" : ""}.pdf`);
+      await exportDialogLike(app, f);
+      const info = existsSync(f) ? pdfInfo(f) : null;
+      const extra = info ? browserMargins(info) : ["no file"];
+      const ours = info && info.pages.every((p, i) => (header ? p.text.includes("Feature tour") : true) && (footer ? p.text.includes(`${i + 1} / ${info.pages.length}`) : !p.text.includes(`${i + 1} / ${info.pages.length}`)));
+      check(results, `as the print dialog prints it (header ${header ? "on" : "off"}, footer ${footer ? "on" : "off"}): no date, time, window title or address, only Page Setup's margins (review F2)`, extra.length === 0 && ours, `${JSON.stringify(extra)} ${info?.pages.map((p) => p.first.concat(p.last).join("|")).join(" ;; ")}`);
+    }
+    await app.invoke("settings_set", { patch: { pageSetup: { header: true, footer: true } } });
     // DOCX (EX-3).
     const docxFile = join(out, "feature-tour.docx");
     const r3 = await exportVia(app, "docx", docxFile);
@@ -452,6 +492,11 @@ export async function menus(work, log, evidence) {
     await waitFor(() => dialogOpen(app), 3000);
     await keys(app, ["Escape"], 300);
     check(results, "Esc closes Page Setup without a change", !(await dialogOpen(app)) && (await app.eval("window.mdedit.shell.settings.pageSetup.size")) === "letter");
+    // Review F9: an export over the document's own file is refused; the file and the window stay as they were.
+    const own = readFileSync(file);
+    const over = await exportVia(app, "html", file);
+    const bar = await app.eval("document.querySelector('.bars')?.textContent ?? ''");
+    check(results, "an export over the open document's own file is refused, the file unchanged (review F9)", !over.ok && readFileSync(file).equals(own) && bar.includes("is open in MDEdit"), `${JSON.stringify(over)} ${bar}`);
     await app.invoke("settings_set", { patch: { pageSetup: { size: "a4", landscape: false, margins: [20, 20, 20, 20], header: false, footer: true } } });
     // Ctrl+P (File > Print) to Microsoft Print to PDF.
     const printed = join(out, "ctrl-p.pdf");
@@ -595,6 +640,14 @@ export async function images(work, log) {
     check(results, "linked into another folder: relative sources only, each file copied into linked_files", srcs.length === 3 && srcs.every((s) => s.startsWith("linked_files/")) && allThere && existsSync(join(out, "linked_files", "in.png")) && existsSync(join(out, "linked_files", "out.png")), JSON.stringify(srcs));
     check(results, "the export says what it copied", (await app.eval("document.querySelector('.bars')?.textContent ?? ''")).includes("copied into the folder linked_files"), await app.eval("document.querySelector('.bars')?.textContent ?? ''"));
     // Linked, next to the document: images under its folder stay where they are; the one outside is copied.
+    // Review F6: the same export again reuses its copies (no `-1` files, the same sources).
+    await exportVia(app, "html", c1, "copy");
+    const again = (await htmlFacts(app, readFileSync(c1, "utf8"))).images.map((i) => i.src);
+    check(results, "exporting again reuses the copied files (no -1 copies)", JSON.stringify(again) === JSON.stringify(srcs) && readdirSync(join(out, "linked_files")).sort().join(",") === "in.png,out.png", `${JSON.stringify(again)} ${readdirSync(join(out, "linked_files"))}`);
+    // A different file of the same name in linked_files is never overwritten.
+    writeFileSync(join(out, "linked_files", "in.png"), Buffer.from("not the image"));
+    await exportVia(app, "html", c1, "copy");
+    check(results, "a different file under the copy's name is left alone; the copy takes another name", readFileSync(join(out, "linked_files", "in.png"), "utf8") === "not the image" && existsSync(join(out, "linked_files", "in-1.png")), readdirSync(join(out, "linked_files")).join(","));
     const c2 = join(dir, "beside.html");
     await exportVia(app, "html", c2, "copy");
     const f3 = await htmlFacts(app, readFileSync(c2, "utf8"));
@@ -640,9 +693,50 @@ export async function corpus(work, log) {
       const xmlOk = existsSync(d) ? await app.call((xml) => !new DOMParser().parseFromString(xml, "application/xml").querySelector("parsererror"), docxParts(d).doc) : false;
       const info = existsSync(p) ? pdfInfo(p) : null;
       check(results, `${name}: HTML (no scripts), DOCX (well-formed XML), PDF (${info?.pages.length ?? 0} pages, fonts embedded)`, r1.ok && r2.ok && r3.ok && f && f.scripts === 0 && f.handlers === 0 && xmlOk && info && info.pages.length > 0 && Object.values(info.fonts).every((x) => x.embedded), JSON.stringify([r1, r2, r3, f?.scripts, xmlOk]));
+      if (f && f.diagrams.length + f.math.katex > 0) check(results, `${name}: every diagram (${f.diagrams.length}) and formula is rendered, none falls back to its source (review F4)`, f.math.source === 0 && f.diagrams.every((d) => d.svg === 1), JSON.stringify([f.math, f.diagrams.filter((d) => d.svg !== 1)]));
     } finally {
       await app.close();
     }
+  }
+  return results;
+}
+
+// ---- 7. pages: wide tables and code are not cut off; harmless text keeps its colours ------------
+
+export async function pages(work, log) {
+  live = log;
+  const results = [];
+  const dir = join(work, "pages");
+  mkdirSync(dir, { recursive: true });
+  const cols = Array.from({ length: 14 }, (_, c) => c);
+  const cell = (r, c) => `R${r}C${String(c).padStart(2, "0")}unbreakabletoken`;
+  const table = [`| ${cols.map((c) => `Head${String(c).padStart(2, "0")}longheading`).join(" | ")} |`, `|${cols.map(() => "---").join("|")}|`, ...[1, 2, 3].map((r) => `| ${cols.map((c) => cell(r, c)).join(" | ")} |`)].join("\n");
+  const longCode = "const x = [" + Array.from({ length: 40 }, (_, i) => `"item${i}"`).join(", ") + "]; // ENDOFLINE";
+  const md = `# Wide content\n\n${table}\n\n\`\`\`js\n${longCode}\nlet link = "javascript:void(0)";\n\`\`\`\n\n\`\`\`css\n@import "base.css";\n.a { background: url(img.png); }\n\`\`\`\n\n\`\`\`mermaid\nflowchart LR\n  A[javascript: is just text] --> B[url of a page]\n\`\`\`\n`;
+  const file = join(dir, "wide.md");
+  writeFileSync(file, md);
+  const { app } = await start(work, "pages", file);
+  try {
+    await app.invoke("settings_set", { patch: { pageSetup: { size: "a4", landscape: false, margins: [20, 20, 20, 20], header: false, footer: true } } });
+    const pdf = join(dir, "wide.pdf");
+    await exportVia(app, "pdf", pdf);
+    const dialogLike = join(dir, "wide-dialog.pdf");
+    await exportDialogLike(app, dialogLike);
+    for (const [label, f] of [["PDF", pdf], ["as the print dialog prints it", dialogLike]]) {
+      const info = existsSync(f) ? pdfInfo(f) : null;
+      const text = info ? info.pages.map((p) => p.text).join("").replace(/\s+/g, "") : "";
+      const missing = [...cols.map((c) => `Head${String(c).padStart(2, "0")}longheading`), ...[1, 2, 3].flatMap((r) => cols.map((c) => cell(r, c))), "ENDOFLINE", "item39"].filter((w) => !text.includes(w));
+      check(results, `${label}: all 14 columns of a wide table and the end of a long code line are on the page (review F3)`, info && missing.length === 0 && info.pages.every((p) => p.outside.length === 0 && p.maxX <= p.width - 20), `missing ${missing.slice(0, 6).join(", ")} (${missing.length}); ${info?.pages.map((p) => p.maxX).join(" ")}`);
+    }
+    // Review F4: a code block about url( and @import, and a diagram whose label says javascript:, keep
+    // their colours and their picture.
+    const html = join(dir, "wide.html");
+    await exportVia(app, "html", html);
+    const f = await htmlFacts(app, readFileSync(html, "utf8"));
+    check(results, "code about url(), @import and javascript: keeps its colours; such a diagram label keeps the diagram (review F4)", f.code.filter(([l, n]) => (l === "css" || l === "js") && n > 0).length === 2 && f.diagrams.length === 1 && f.diagrams[0].svg === 1 && f.diagrams[0].text.includes("javascript:"), JSON.stringify([f.code, f.diagrams]));
+    check(results, "no errors in the page", (await errors(app)).length === 0, JSON.stringify(await errors(app)));
+  } finally {
+    await app.close();
   }
   return results;
 }

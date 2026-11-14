@@ -104,7 +104,7 @@ pub fn html_image_sources(html: &str) -> Vec<String> {
         found.lock().expect("not poisoned").push(s.to_string());
         Some(s.to_string())
     };
-    let _ = super::sanitize::sanitize(html, &rewrite);
+    let _ = super::sanitize::sanitize_export(html, &rewrite);
     found.into_inner().unwrap_or_default()
 }
 

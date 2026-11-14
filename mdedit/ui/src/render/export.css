@@ -14,6 +14,14 @@
 .markdown-body .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); word-wrap: normal; border: 0; }
 .markdown-body .task-list-item-checkbox { margin: 0 0.2em 0.25em -1.4em; vertical-align: middle; }
 @media print {
+  /* Wide tables, code and formulas are not cut off at the page edge (milestone 8 review F3): GitHub's
+     sheet makes a table a scrolling block, which prints as a clipped box with a scrollbar. In print a
+     table is a table again, as wide as the text, and its cells wrap even inside long words; code
+     wraps; a formula wider than the text runs into the margin instead of being cut. */
+  .markdown-body table { display: table !important; width: auto !important; max-width: 100% !important; overflow: visible !important; }
+  .markdown-body table th, .markdown-body table td { overflow-wrap: anywhere; word-break: normal; }
+  .markdown-body pre, .markdown-body .highlight pre { overflow: visible !important; white-space: pre-wrap !important; overflow-wrap: anywhere; }
+  .markdown-body .math-display { overflow: visible !important; }
   .markdown-body pre, .markdown-body table, .markdown-body img, .markdown-body .mermaid-diagram, .markdown-body .math-display, .markdown-body blockquote, .markdown-body .markdown-alert { break-inside: avoid; }
   .markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4, .markdown-body h5, .markdown-body h6 { break-after: avoid; }
   .markdown-body pre { white-space: pre-wrap; word-break: break-word; }

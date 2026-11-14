@@ -351,5 +351,13 @@
   "pageSetup.margin.left": "&Left margin (mm):",
   "pageSetup.header": "&Header: the document's title",
   "pageSetup.footer": "&Footer: the page number",
-  "pageSetup.marginBad": "A margin is a number of millimetres from 0 to 60."
+  "pageSetup.marginBad": "A margin is a number of millimetres from 0 to 60.",
+  "button.continue": "C&ontinue",
+  "export.progress": "Exporting {name}: {done} of {total} formulas, diagrams and code blocks…",
+  "export.printing": "Printing {name} to PDF…",
+  "export.cancelled": "The export of {name} was cancelled.",
+  "export.print.name": "the document",
+  "export.large.title": "Long print",
+  "export.large.text": "This document will print to about {pages} pages. That can take several minutes, during which MDEdit does not respond, and it cannot be stopped once it has started. Continue?",
+  "error.export-over-document": "{name} is open in MDEdit. Choose another file name, so that the document is not replaced by its export."
 }

@@ -1,6 +1,7 @@
 //! Exports over the corpus (ARCHITECTURE §10, §13.1): every CommonMark example (C1) and every real
 //! document (C5) goes through the HTML body and the DOCX writer without a panic; the DOCX parts are
-//! well-formed XML and the HTML holds no script or event handler.
+//! well-formed XML with its property elements in schema order and every link target a URI
+//! reference, and the HTML holds no script or event handler.
 
 use mdedit_core::export::docx::{self, Assets, Picture};
 use mdedit_core::export::html::{self, JobKind};
@@ -81,11 +82,18 @@ fn export_one(name: &str, text: &str) {
     for bad in ["<script", "href=\"javascript:", "src=\"javascript:", "<iframe", "<object"] {
         assert!(!lower.contains(bad), "{name}: {bad} in\n{filled}");
     }
-    let opts = docx::Options { title: name.into(), alert_title: &alert, page: docx::Page { width: 210.0, height: 297.0, landscape: false, margins: [20.0; 4] } };
+    let opts = docx::Options { title: name.into(), alert_title: &alert, page: docx::Page { width: 210.0, height: 297.0, landscape: false, margins: [20.0; 4] }, header: true, footer: true };
     let bytes = docx::docx(&doc, &Nothing, &opts);
     for (part, xml) in parts(&bytes) {
         if let Err(e) = well_formed(&xml) {
             panic!("{name}: {part} is not well-formed: {e}");
+        }
+        // Property children in schema order (review F7); link targets are URI references (F1).
+        if let Err(e) = docx::check::schema_order(&xml) {
+            panic!("{name}: {part}: {e}");
+        }
+        for t in docx::check::external_targets(&xml) {
+            assert!(mdedit_core::export::sanitize::is_uri_reference(&t), "{name}: {part}: link target {t:?} is not a URI reference");
         }
     }
 }

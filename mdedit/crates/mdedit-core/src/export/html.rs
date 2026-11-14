@@ -9,7 +9,7 @@
 //! definitions are not exported; footnotes are collected at the end, numbered in the order of their
 //! first reference, as on GitHub.
 
-use super::sanitize::{self, href_allowed, Rewrite};
+use super::sanitize::{self, export_href, Rewrite};
 use crate::model::doc::{DocNode, Mark};
 use std::collections::HashMap;
 
@@ -103,18 +103,21 @@ pub fn encode_uri_component(s: &str) -> String {
     out
 }
 
+/// A top-level key of the front matter (`key: value`, quotes removed), if set.
+pub fn front_matter(doc: &DocNode, key: &str) -> Option<String> {
+    let fm = doc.content.iter().find(|n| n.ty == "front_matter")?;
+    let prefix = format!("{key}:");
+    fm.str("src").lines().find_map(|line| {
+        let v = line.strip_prefix(&prefix)?.trim();
+        let v = v.strip_prefix('"').and_then(|x| x.strip_suffix('"')).or_else(|| v.strip_prefix('\'').and_then(|x| x.strip_suffix('\''))).unwrap_or(v);
+        (!v.is_empty()).then(|| v.to_string())
+    })
+}
+
 /// The document's title (§10.1): front matter `title`, else the first level-1 heading.
 pub fn title(doc: &DocNode) -> Option<String> {
-    if let Some(fm) = doc.content.iter().find(|n| n.ty == "front_matter") {
-        for line in fm.str("src").lines() {
-            if let Some(v) = line.strip_prefix("title:") {
-                let v = v.trim();
-                let v = v.strip_prefix('"').and_then(|x| x.strip_suffix('"')).or_else(|| v.strip_prefix('\'').and_then(|x| x.strip_suffix('\''))).unwrap_or(v);
-                if !v.is_empty() {
-                    return Some(v.to_string());
-                }
-            }
-        }
+    if let Some(t) = front_matter(doc, "title") {
+        return Some(t);
     }
     doc.content.iter().find(|n| n.ty == "heading" && n.num("level") == Some(1)).map(plain_text).map(|t| t.trim().to_string()).filter(|t| !t.is_empty())
 }
@@ -304,7 +307,7 @@ impl<'a> Writer<'a> {
                 self.out.push_str("</div>\n");
             }
             "html_block" => {
-                let clean = sanitize::sanitize(n.str("src"), self.opts.image);
+                let clean = sanitize::sanitize_export(n.str("src"), self.opts.image);
                 self.out.push_str(&clean);
                 self.out.push('\n');
             }
@@ -350,8 +353,9 @@ impl<'a> Writer<'a> {
             "link" => {
                 let href = m.str("href");
                 let mut tag = String::from("<a");
-                if href_allowed(href) {
-                    tag.push_str(&format!(" href=\"{}\"", escape(href)));
+                // Not live when it cannot be (review F1, F8): network locations, other schemes.
+                if let Some(h) = export_href(href) {
+                    tag.push_str(&format!(" href=\"{}\"", escape(&h)));
                 }
                 if let Some(t) = m.attrs.get("title").and_then(serde_json::Value::as_str).filter(|t| !t.is_empty()) {
                     tag.push_str(&format!(" title=\"{}\"", escape(t)));
@@ -457,7 +461,7 @@ impl<'a> Writer<'a> {
                 self.out.push_str(&format!("<sup><a href=\"#fn-{}\" id=\"{id}\" data-footnote-ref>{number}</a></sup>", slug(&key)));
             }
             "html_inline" => {
-                let clean = sanitize::sanitize(n.str("src"), self.opts.image);
+                let clean = sanitize::sanitize_export(n.str("src"), self.opts.image);
                 self.out.push_str(&clean);
             }
             _ => self.inlines(&n.content),
@@ -526,9 +530,11 @@ pub fn fill(body: &Body, results: &HashMap<usize, String>) -> String {
 
 /// A complete HTML file (EX-1): one style element, the body in `<article class="markdown-body">`,
 /// no scripts.
-pub fn document(title: &str, css: &str, body: &str) -> String {
+/// `lang`: the front matter's `lang`, if any (no language is claimed otherwise; review F13).
+pub fn document(title: &str, lang: Option<&str>, css: &str, body: &str) -> String {
+    let lang: String = lang.map(|l| l.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').collect()).filter(|l: &String| !l.is_empty()).map(|l| format!(" lang=\"{l}\"")).unwrap_or_default();
     format!(
-        "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"generator\" content=\"MDEdit\">\n<title>{}</title>\n<style>\n{}\n</style>\n</head>\n<body>\n<article class=\"markdown-body\">\n{}</article>\n</body>\n</html>\n",
+        "<!doctype html>\n<html{lang}>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"generator\" content=\"MDEdit\">\n<title>{}</title>\n<style>\n{}\n</style>\n</head>\n<body>\n<article class=\"markdown-body\">\n{}</article>\n</body>\n</html>\n",
         escape(title),
         css,
         body

@@ -58,6 +58,9 @@ pub struct Options<'a> {
     pub title: String,
     pub alert_title: &'a dyn Fn(&str) -> String,
     pub page: Page,
+    /// Page Setup's header (the title) and footer (the page number, "n / N") on every page.
+    pub header: bool,
+    pub footer: bool,
 }
 
 /// The formulas and diagrams the page must render for a DOCX (no code colours: code is monospace
@@ -97,6 +100,12 @@ fn x(s: &str) -> String {
         }
     }
     out
+}
+
+/// XML attribute text: as `x`, with line breaks and tabs as character references, so they read back
+/// as written (a diagram's source as alt text; review F11).
+fn xa(s: &str) -> String {
+    x(s).replace('\n', "&#10;").replace('\r', "&#13;").replace('\t', "&#9;")
 }
 
 const EMU_PER_PX: f64 = 9525.0;
@@ -203,8 +212,8 @@ struct Num {
 struct Ctx<'a, 'b> {
     assets: &'b dyn Assets,
     opts: &'b Options<'a>,
-    /// Each list: ordered, its start, a task list.
-    lists: Vec<(bool, u64, bool)>,
+    /// Each list: ordered, its start, a task list, how many ordered lists it is inside.
+    lists: Vec<(bool, u64, bool, usize)>,
     media: Vec<(String, Vec<u8>)>,
     /// Pictures already in the package, by their bytes' hash and length.
     media_index: HashMap<(u64, usize), String>,
@@ -231,6 +240,17 @@ struct Where {
     /// Inside a table cell: the column's alignment.
     align: Option<&'static str>,
     footnote: bool,
+    /// Ordered lists around this block.
+    ol_depth: usize,
+}
+
+/// Paragraph properties beyond style, numbering, indentation and alignment.
+#[derive(Default)]
+struct Extra {
+    keep_next: bool,
+    bottom_border: bool,
+    center: bool,
+    after: Option<u32>,
 }
 
 pub fn docx(doc: &DocNode, assets: &dyn Assets, opts: &Options) -> Vec<u8> {
@@ -245,8 +265,13 @@ pub fn docx(doc: &DocNode, assets: &dyn Assets, opts: &Options) -> Vec<u8> {
     ctx.blocks(&mut body, &doc.content, &Where::default());
     let tw = |mm: f64| (mm * TWIPS_PER_MM).round() as i64;
     let orient = if page.landscape { " w:orient=\"landscape\"" } else { "" };
+    let refs = format!(
+        "{}{}",
+        if opts.header { "<w:headerReference w:type=\"default\" r:id=\"rId5\"/>" } else { "" },
+        if opts.footer { "<w:footerReference w:type=\"default\" r:id=\"rId6\"/>" } else { "" }
+    );
     body.xml.push_str(&format!(
-        "<w:sectPr><w:footnotePr><w:numFmt w:val=\"decimal\"/></w:footnotePr><w:pgSz w:w=\"{}\" w:h=\"{}\"{orient}/><w:pgMar w:top=\"{}\" w:right=\"{}\" w:bottom=\"{}\" w:left=\"{}\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/></w:sectPr>",
+        "<w:sectPr>{refs}<w:footnotePr><w:numFmt w:val=\"decimal\"/></w:footnotePr><w:pgSz w:w=\"{}\" w:h=\"{}\"{orient}/><w:pgMar w:top=\"{}\" w:right=\"{}\" w:bottom=\"{}\" w:left=\"{}\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/></w:sectPr>",
         tw(pw),
         tw(ph),
         tw(mt),
@@ -292,29 +317,51 @@ fn collect_defs<'b>(n: &'b DocNode, defs: &mut HashMap<String, &'b DocNode>) {
 impl<'a, 'b> Ctx<'a, 'b> {
     fn blocks(&mut self, part: &mut Part, blocks: &'b [DocNode], w: &Where) {
         for (i, b) in blocks.iter().enumerate() {
+            if i > 0 {
+                Self::separate(part, &blocks[i - 1], b);
+            }
             // Only the first paragraph of a list item carries its number (and its box).
             let w = if i == 0 { w.clone() } else { Where { num: None, task: None, ..w.clone() } };
             self.block(part, b, &w);
         }
     }
 
-    fn ppr(&self, style: Option<&str>, w: &Where, extra: &str) -> String {
+    /// Two code blocks in a row would read as one shaded block: a thin empty line between them
+    /// (review F11).
+    fn separate(part: &mut Part, before: &DocNode, next: &DocNode) {
+        let code = |n: &DocNode| matches!(n.ty.as_str(), "code_block" | "raw_block");
+        if code(before) && code(next) {
+            part.xml.push_str("<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"120\" w:lineRule=\"exact\"/></w:pPr></w:p>");
+        }
+    }
+
+    /// `w:pPr`, its children in the schema's order (CT_PPrBase: pStyle, keepNext, numPr, pBdr,
+    /// spacing, ind, jc; review F7).
+    fn ppr(&self, style: Option<&str>, w: &Where, extra: Extra) -> String {
         let mut p = String::new();
         let style = style.map(String::from).or_else(|| if w.footnote { Some("FootnoteText".into()) } else if w.quote > 0 { Some("Quote".into()) } else { None });
         if let Some(s) = style {
             p.push_str(&format!("<w:pStyle w:val=\"{s}\"/>"));
         }
+        if extra.keep_next {
+            p.push_str("<w:keepNext/>");
+        }
         if let Some(n) = w.num {
             p.push_str(&format!("<w:numPr><w:ilvl w:val=\"{}\"/><w:numId w:val=\"{}\"/></w:numPr>", n.level, n.id));
         }
-        p.push_str(extra);
+        if extra.bottom_border {
+            p.push_str("<w:pBdr><w:bottom w:val=\"single\" w:sz=\"12\" w:space=\"1\" w:color=\"D1D9E0\"/></w:pBdr>");
+        }
+        if let Some(after) = extra.after {
+            p.push_str(&format!("<w:spacing w:after=\"{after}\"/>"));
+        }
         let indent = w.quote * 360 + w.list_indent;
         if w.num.is_none() && indent > 0 {
             p.push_str(&format!("<w:ind w:left=\"{indent}\"/>"));
         } else if w.num.is_some() && w.quote > 0 {
             p.push_str(&format!("<w:ind w:left=\"{}\" w:hanging=\"360\"/>", indent));
         }
-        if let Some(a) = w.align {
+        if let Some(a) = if extra.center { Some("center") } else { w.align } {
             p.push_str(&format!("<w:jc w:val=\"{a}\"/>"));
         }
         format!("<w:pPr>{p}</w:pPr>")
@@ -327,7 +374,7 @@ impl<'a, 'b> Ctx<'a, 'b> {
                     return;
                 }
                 part.xml.push_str("<w:p>");
-                part.xml.push_str(&self.ppr(None, w, ""));
+                part.xml.push_str(&self.ppr(None, w, Extra::default()));
                 if let Some(checked) = w.task {
                     part.xml.push_str(&format!("<w:r><w:t xml:space=\"preserve\">{} </w:t></w:r>", if checked { '\u{2611}' } else { '\u{2610}' }));
                 }
@@ -338,7 +385,7 @@ impl<'a, 'b> Ctx<'a, 'b> {
                 let level = n.num("level").unwrap_or(1).clamp(1, 6);
                 let name = self.bookmark(&slug(&plain_text(n)));
                 part.xml.push_str("<w:p>");
-                part.xml.push_str(&self.ppr(Some(&format!("Heading{level}")), &Where { footnote: false, ..w.clone() }, ""));
+                part.xml.push_str(&self.ppr(Some(&format!("Heading{level}")), &Where { footnote: false, ..w.clone() }, Extra::default()));
                 let id = self.bookmark_id;
                 self.bookmark_id += 1;
                 part.xml.push_str(&format!("<w:bookmarkStart w:id=\"{id}\" w:name=\"{name}\"/>"));
@@ -354,7 +401,7 @@ impl<'a, 'b> Ctx<'a, 'b> {
                 let inner = Where { quote: w.quote + 1, num: None, task: None, ..w.clone() };
                 let title = (self.opts.alert_title)(n.str("kind"));
                 part.xml.push_str("<w:p>");
-                part.xml.push_str(&self.ppr(None, &inner, "<w:keepNext/>"));
+                part.xml.push_str(&self.ppr(None, &inner, Extra { keep_next: true, ..Extra::default() }));
                 part.xml.push_str(&format!("<w:r><w:rPr><w:b/></w:rPr><w:t xml:space=\"preserve\">{}</w:t></w:r></w:p>", x(&title)));
                 self.blocks(part, &n.content, &inner);
             }
@@ -362,23 +409,23 @@ impl<'a, 'b> Ctx<'a, 'b> {
                 let ordered = n.ty == "ordered_list";
                 let tasks = n.content.iter().any(|i| i.attrs.get("checked").is_some_and(|c| !c.is_null()));
                 let start = n.num("start").unwrap_or(1);
-                self.lists.push((ordered, start, tasks && !ordered));
+                self.lists.push((ordered, start, tasks && !ordered, w.ol_depth));
                 let id = self.lists.len();
                 let level = w.num.map_or(0, |n| n.level + 1).min(8);
                 let level = if w.list_indent > 0 && w.num.is_none() { (w.list_indent / 360).saturating_sub(1).min(8) } else { level };
                 for item in &n.content {
                     let checked = item.attrs.get("checked").and_then(serde_json::Value::as_bool);
-                    let inner = Where { num: Some(Num { id, level }), task: checked, list_indent: 720 + level * 360, ..w.clone() };
+                    let inner = Where { num: Some(Num { id, level }), task: checked, list_indent: 720 + level * 360, ol_depth: w.ol_depth + usize::from(ordered), ..w.clone() };
                     if item.content.is_empty() {
                         part.xml.push_str("<w:p>");
-                        part.xml.push_str(&self.ppr(None, &inner, ""));
+                        part.xml.push_str(&self.ppr(None, &inner, Extra::default()));
                         part.xml.push_str("</w:p>");
                         continue;
                     }
                     // An item that starts with something other than a paragraph gets an empty numbered line.
                     if item.content[0].ty != "paragraph" {
                         part.xml.push_str("<w:p>");
-                        part.xml.push_str(&self.ppr(None, &inner, ""));
+                        part.xml.push_str(&self.ppr(None, &inner, Extra::default()));
                         part.xml.push_str("</w:p>");
                         let rest = Where { num: None, task: None, ..inner.clone() };
                         self.blocks_nested(part, &item.content, &rest, Num { id, level });
@@ -394,7 +441,7 @@ impl<'a, 'b> Ctx<'a, 'b> {
             "math_block" | "diagram" => {
                 let (kind, src) = if n.ty == "diagram" { (JobKind::Diagram, n.str("src")) } else { (JobKind::Math { display: true }, n.str("tex")) };
                 part.xml.push_str("<w:p>");
-                part.xml.push_str(&self.ppr(None, w, "<w:jc w:val=\"center\"/>"));
+                part.xml.push_str(&self.ppr(None, w, Extra { center: true, ..Extra::default() }));
                 match self.assets.rendered(&kind, src) {
                     Some(pic) => {
                         let descr = if n.ty == "diagram" { format!("Diagram: {}", src.trim()) } else { src.trim().to_string() };
@@ -409,7 +456,7 @@ impl<'a, 'b> Ctx<'a, 'b> {
             "table" => self.table(part, n, w),
             "horizontal_rule" => {
                 part.xml.push_str("<w:p>");
-                part.xml.push_str(&self.ppr(None, w, "<w:pBdr><w:bottom w:val=\"single\" w:sz=\"12\" w:space=\"1\" w:color=\"D1D9E0\"/></w:pBdr>"));
+                part.xml.push_str(&self.ppr(None, w, Extra { bottom_border: true, ..Extra::default() }));
                 part.xml.push_str("</w:p>");
             }
             "front_matter" | "link_defs" | "footnote_def" => {}
@@ -420,7 +467,10 @@ impl<'a, 'b> Ctx<'a, 'b> {
     /// The blocks of a list item after its first paragraph: indented to the item, nested lists one
     /// level deeper.
     fn blocks_nested(&mut self, part: &mut Part, blocks: &'b [DocNode], w: &Where, item: Num) {
-        for b in blocks {
+        for (i, b) in blocks.iter().enumerate() {
+            if i > 0 {
+                Self::separate(part, &blocks[i - 1], b);
+            }
             if crate::model::doc::is_list(&b.ty) {
                 let nested = Where { num: Some(item), task: None, list_indent: 0, ..w.clone() };
                 // `block` takes the level from `num`, then clears it for each item's paragraphs.
@@ -437,9 +487,12 @@ impl<'a, 'b> Ctx<'a, 'b> {
 
     fn code_lines(&mut self, part: &mut Part, text: &str, w: &Where) {
         let text = text.strip_suffix('\n').unwrap_or(text);
-        for line in text.split('\n') {
+        let count = text.split('\n').count();
+        for (k, line) in text.split('\n').enumerate() {
             part.xml.push_str("<w:p>");
-            part.xml.push_str(&self.ppr(Some("Code"), &Where { num: None, ..w.clone() }, ""));
+            // The block's last line keeps the space after a paragraph.
+            let extra = Extra { after: (k + 1 == count).then_some(160), ..Extra::default() };
+            part.xml.push_str(&self.ppr(Some("Code"), &Where { num: None, ..w.clone() }, extra));
             let mut runs = String::new();
             for (i, seg) in line.split('\t').enumerate() {
                 if i > 0 {
@@ -456,27 +509,79 @@ impl<'a, 'b> Ctx<'a, 'b> {
         }
     }
 
-    /// An HTML block: its images as pictures and its text, one paragraph per line (§10.4).
+    /// An HTML block: its text and images in their order, a paragraph per line or block element
+    /// (§10.4; review F11). The HTML is the export sanitizer's, so exactly the images the other
+    /// formats show.
     fn html_block(&mut self, part: &mut Part, src: &str, w: &Where) {
-        let images = super::assets::html_image_sources(src);
-        let text = ammonia::Builder::empty().clean(&src.replace("<br>", "\n").replace("</p>", "</p>\n").replace("</div>", "</div>\n")).to_string();
-        let text = text.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&nbsp;", "\u{a0}").replace("&amp;", "&");
-        for src in images {
-            part.xml.push_str("<w:p>");
-            part.xml.push_str(&self.ppr(None, w, ""));
-            match self.assets.image(&src) {
-                Some(pic) => {
-                    let run = self.picture(part, &pic, "");
-                    part.xml.push_str(&run);
+        enum Piece {
+            Text(String),
+            Image(String, String),
+        }
+        let seen = std::sync::Mutex::new(Vec::new());
+        let mark = |s: &str| {
+            let mut v = seen.lock().expect("not poisoned");
+            v.push(s.to_string());
+            Some(format!("mdedit-image-{}", v.len() - 1))
+        };
+        let clean = super::sanitize::sanitize_export(src, &mark);
+        let sources = seen.into_inner().unwrap_or_default();
+        let mut lines: Vec<Vec<Piece>> = vec![Vec::new()];
+        let mut rest = clean.as_str();
+        const BREAKS: [&str; 22] = ["br", "p", "div", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "h7", "h8", "pre", "blockquote", "ul", "ol", "table", "dl", "dt", "dd", "details"];
+        while !rest.is_empty() {
+            let Some(i) = rest.find('<') else {
+                lines.last_mut().expect("one").push(Piece::Text(super::inert::decode_entities(&rest.replace("&nbsp;", "\u{a0}"))));
+                break;
+            };
+            if i > 0 {
+                lines.last_mut().expect("one").push(Piece::Text(super::inert::decode_entities(&rest[..i].replace("&nbsp;", "\u{a0}"))));
+            }
+            let end = rest[i..].find('>').map_or(rest.len(), |e| i + e + 1);
+            let tag = &rest[i..end];
+            let name: String = tag.trim_start_matches(['<', '/']).chars().take_while(|c| c.is_ascii_alphanumeric()).collect::<String>().to_ascii_lowercase();
+            if name == "img" {
+                let attr = |key: &str| {
+                    let k = format!(" {key}=\"");
+                    tag.find(&k).map(|p| {
+                        let v = &tag[p + k.len()..];
+                        super::inert::decode_entities(&v[..v.find('"').unwrap_or(v.len())])
+                    })
+                };
+                let index = attr("src").and_then(|v| v.strip_prefix("mdedit-image-").and_then(|n| n.parse::<usize>().ok()));
+                if let Some(src) = index.and_then(|n| sources.get(n)) {
+                    lines.last_mut().expect("one").push(Piece::Image(src.clone(), attr("alt").unwrap_or_default()));
                 }
-                None => {}
+            } else if BREAKS.contains(&name.as_str()) {
+                lines.push(Vec::new());
+            }
+            rest = &rest[end..];
+        }
+        for line in lines {
+            let empty = line.iter().all(|p| matches!(p, Piece::Text(t) if t.trim().is_empty()));
+            if empty {
+                continue;
+            }
+            part.xml.push_str("<w:p>");
+            part.xml.push_str(&self.ppr(None, w, Extra::default()));
+            let n = line.len();
+            for (k, piece) in line.into_iter().enumerate() {
+                match piece {
+                    Piece::Text(t) => {
+                        let t = t.replace(['\r', '\n'], " ");
+                        let t = if k == 0 { t.trim_start().to_string() } else { t };
+                        let t = if k + 1 == n { t.trim_end().to_string() } else { t };
+                        self.text_run(part, &t, &RunStyle::default());
+                    }
+                    Piece::Image(src, alt) => match self.assets.image(&src) {
+                        Some(pic) => {
+                            let run = self.picture(part, &pic, &alt);
+                            part.xml.push_str(&run);
+                        }
+                        None => self.text_run(part, &format!("[{}]", if alt.is_empty() { "image" } else { alt.as_str() }), &RunStyle { italic: true, ..RunStyle::default() }),
+                    },
+                }
             }
             part.xml.push_str("</w:p>");
-        }
-        for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
-            part.xml.push_str("<w:p>");
-            part.xml.push_str(&self.ppr(None, w, ""));
-            part.xml.push_str(&format!("<w:r><w:t xml:space=\"preserve\">{}</w:t></w:r></w:p>", x(line)));
         }
     }
 
@@ -502,7 +607,7 @@ impl<'a, 'b> Ctx<'a, 'b> {
                     _ => None,
                 };
                 let cw = Where { align, num: None, task: None, quote: 0, list_indent: 0, ..w.clone() };
-                part.xml.push_str(&self.ppr(Some("TableText"), &cw, ""));
+                part.xml.push_str(&self.ppr(Some("TableText"), &cw, Extra::default()));
                 if let Some(cell) = row.content.get(c) {
                     let marks = if r == 0 { vec![Mark::new("strong")] } else { Vec::new() };
                     self.inlines(part, &cell.content, &marks);
@@ -555,8 +660,9 @@ impl<'a, 'b> Ctx<'a, 'b> {
                     let open = if let Some(anchor) = href.strip_prefix('#') {
                         let name = format!("h_{}", slug(anchor).chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).take(36).collect::<String>());
                         format!("<w:hyperlink w:anchor=\"{}\" w:history=\"1\">", x(&name))
-                    } else if super::sanitize::href_allowed(href) && !href.trim().is_empty() {
-                        let id = part.rel(REL_LINK, href.trim(), true);
+                    } else if let Some(target) = super::sanitize::export_href(href) {
+                        // A valid URI reference, or no link (review F1, F8).
+                        let id = part.rel(REL_LINK, &target, true);
                         format!("<w:hyperlink r:id=\"{id}\" w:history=\"1\">")
                     } else {
                         String::new()
@@ -679,7 +785,7 @@ impl<'a, 'b> Ctx<'a, 'b> {
         let (cx, cy) = ((w * EMU_PER_PX).round() as u64, (h * EMU_PER_PX).round() as u64);
         let id = self.pic_id;
         self.pic_id += 1;
-        let descr = x(descr);
+        let descr = xa(descr);
         format!(
             "<w:r><w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\"><wp:extent cx=\"{cx}\" cy=\"{cy}\"/><wp:docPr id=\"{id}\" name=\"Picture {id}\" descr=\"{descr}\"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" noChangeAspect=\"1\"/></wp:cNvGraphicFramePr><a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:nvPicPr><pic:cNvPr id=\"{id}\" name=\"{name}\" descr=\"{descr}\"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed=\"{rid}\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>"
         )
@@ -710,18 +816,19 @@ fn rels_xml(rels: &[(String, String, String, bool)], fixed: &str) -> String {
     s
 }
 
-fn numbering_xml(lists: &[(bool, u64, bool)]) -> String {
+fn numbering_xml(lists: &[(bool, u64, bool, usize)]) -> String {
     let mut s = format!("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:numbering {NS}>");
     const BULLETS: [&str; 3] = ["\u{2022}", "\u{25e6}", "\u{25aa}"];
-    const FORMATS: [&str; 3] = ["decimal", "lowerLetter", "lowerRoman"];
-    for (i, (ordered, start, task)) in lists.iter().enumerate() {
+    // GitHub's style sheet: `ol`, `ol ol` lower-roman, `ol ol ol` lower-alpha.
+    const FORMATS: [&str; 3] = ["decimal", "lowerRoman", "lowerLetter"];
+    for (i, (ordered, start, task, depth)) in lists.iter().enumerate() {
         s.push_str(&format!("<w:abstractNum w:abstractNumId=\"{i}\"><w:multiLevelType w:val=\"hybridMultilevel\"/>"));
         for lvl in 0..9 {
             let left = 720 + lvl * 360;
             let (fmt, text) = if *task {
                 ("none".to_string(), String::new())
             } else if *ordered {
-                (FORMATS[lvl % 3].to_string(), format!("%{}.", lvl + 1))
+                (FORMATS[depth % 3].to_string(), format!("%{}.", lvl + 1))
             } else {
                 ("bullet".to_string(), BULLETS[lvl % 3].to_string())
             };
@@ -754,6 +861,9 @@ fn styles_xml() -> String {
     s.push_str("<w:style w:type=\"paragraph\" w:customStyle=\"1\" w:styleId=\"Code\"><w:name w:val=\"Code\"/><w:basedOn w:val=\"Normal\"/><w:qFormat/><w:pPr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"F6F8FA\"/><w:spacing w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/><w:contextualSpacing/></w:pPr><w:rPr><w:rFonts w:ascii=\"Consolas\" w:hAnsi=\"Consolas\" w:eastAsia=\"Consolas\" w:cs=\"Consolas\"/><w:sz w:val=\"19\"/><w:szCs w:val=\"19\"/></w:rPr></w:style>");
     s.push_str("<w:style w:type=\"character\" w:customStyle=\"1\" w:styleId=\"CodeChar\"><w:name w:val=\"Code Char\"/><w:rPr><w:rFonts w:ascii=\"Consolas\" w:hAnsi=\"Consolas\" w:eastAsia=\"Consolas\" w:cs=\"Consolas\"/><w:sz w:val=\"19\"/><w:szCs w:val=\"19\"/><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"EFF1F3\"/></w:rPr></w:style>");
     s.push_str("<w:style w:type=\"character\" w:styleId=\"Hyperlink\"><w:name w:val=\"Hyperlink\"/><w:uiPriority w:val=\"99\"/><w:unhideWhenUsed/><w:rPr><w:color w:val=\"0969DA\"/><w:u w:val=\"single\"/></w:rPr></w:style>");
+    for (id, name) in [("Header", "header"), ("Footer", "footer")] {
+        s.push_str(&format!("<w:style w:type=\"paragraph\" w:styleId=\"{id}\"><w:name w:val=\"{name}\"/><w:basedOn w:val=\"Normal\"/><w:uiPriority w:val=\"99\"/><w:unhideWhenUsed/><w:pPr><w:spacing w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr><w:rPr><w:color w:val=\"59636E\"/><w:sz w:val=\"18\"/><w:szCs w:val=\"18\"/></w:rPr></w:style>"));
+    }
     s.push_str("<w:style w:type=\"paragraph\" w:styleId=\"FootnoteText\"><w:name w:val=\"footnote text\"/><w:basedOn w:val=\"Normal\"/><w:uiPriority w:val=\"99\"/><w:unhideWhenUsed/><w:pPr><w:spacing w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr><w:rPr><w:sz w:val=\"18\"/><w:szCs w:val=\"18\"/></w:rPr></w:style>");
     s.push_str("<w:style w:type=\"character\" w:styleId=\"FootnoteReference\"><w:name w:val=\"footnote reference\"/><w:uiPriority w:val=\"99\"/><w:unhideWhenUsed/><w:rPr><w:vertAlign w:val=\"superscript\"/></w:rPr></w:style>");
     s.push_str("<w:style w:type=\"paragraph\" w:customStyle=\"1\" w:styleId=\"TableText\"><w:name w:val=\"Table Text\"/><w:basedOn w:val=\"Normal\"/><w:pPr><w:spacing w:before=\"40\" w:after=\"40\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr></w:style>");
@@ -768,7 +878,14 @@ fn package(ctx: &Ctx, body: &Part, notes: &Part, opts: &Options) -> Vec<u8> {
     for (ext, ct) in [("png", "image/png"), ("jpg", "image/jpeg"), ("gif", "image/gif"), ("bmp", "image/bmp")] {
         types.push_str(&format!("<Default Extension=\"{ext}\" ContentType=\"{ct}\"/>"));
     }
-    types.push_str("<Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/><Override PartName=\"/word/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml\"/><Override PartName=\"/word/numbering.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml\"/><Override PartName=\"/word/footnotes.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml\"/><Override PartName=\"/word/settings.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml\"/><Override PartName=\"/docProps/core.xml\" ContentType=\"application/vnd.openxmlformats-package.core-properties+xml\"/><Override PartName=\"/docProps/app.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.extended-properties+xml\"/></Types>");
+    types.push_str("<Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/><Override PartName=\"/word/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml\"/><Override PartName=\"/word/numbering.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml\"/><Override PartName=\"/word/footnotes.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml\"/><Override PartName=\"/word/settings.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml\"/><Override PartName=\"/docProps/core.xml\" ContentType=\"application/vnd.openxmlformats-package.core-properties+xml\"/><Override PartName=\"/docProps/app.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.extended-properties+xml\"/>");
+    if opts.header {
+        types.push_str("<Override PartName=\"/word/header1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml\"/>");
+    }
+    if opts.footer {
+        types.push_str("<Override PartName=\"/word/footer1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml\"/>");
+    }
+    types.push_str("</Types>");
     zip.add("[Content_Types].xml", types.as_bytes());
     zip.add("_rels/.rels", b"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties\" Target=\"docProps/core.xml\"/><Relationship Id=\"rId3\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties\" Target=\"docProps/app.xml\"/></Relationships>");
     zip.add(
@@ -785,7 +902,17 @@ fn package(ctx: &Ctx, body: &Part, notes: &Part, opts: &Options) -> Vec<u8> {
         format!("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:footnotes {NS}><w:footnote w:type=\"separator\" w:id=\"-1\"><w:p><w:pPr><w:spacing w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type=\"continuationSeparator\" w:id=\"0\"><w:p><w:pPr><w:spacing w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>{}</w:footnotes>", notes.xml).as_bytes(),
     );
     let fixed = "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering\" Target=\"numbering.xml\"/><Relationship Id=\"rId3\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes\" Target=\"footnotes.xml\"/><Relationship Id=\"rId4\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings\" Target=\"settings.xml\"/>";
-    zip.add("word/_rels/document.xml.rels", rels_xml(&body.rels, fixed).as_bytes());
+    let mut fixed = fixed.to_string();
+    if opts.header {
+        fixed.push_str("<Relationship Id=\"rId5\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/header\" Target=\"header1.xml\"/>");
+        zip.add("word/header1.xml", format!("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:hdr {NS}><w:p><w:pPr><w:pStyle w:val=\"Header\"/><w:jc w:val=\"center\"/></w:pPr><w:r><w:t xml:space=\"preserve\">{}</w:t></w:r></w:p></w:hdr>", x(&opts.title)).as_bytes());
+    }
+    if opts.footer {
+        fixed.push_str("<Relationship Id=\"rId6\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer\" Target=\"footer1.xml\"/>");
+        let field = |name: &str| format!("<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> {name} </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>");
+        zip.add("word/footer1.xml", format!("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:ftr {NS}><w:p><w:pPr><w:pStyle w:val=\"Footer\"/><w:jc w:val=\"center\"/></w:pPr>{}<w:r><w:t xml:space=\"preserve\"> / </w:t></w:r>{}</w:p></w:ftr>", field("PAGE"), field("NUMPAGES")).as_bytes());
+    }
+    zip.add("word/_rels/document.xml.rels", rels_xml(&body.rels, &fixed).as_bytes());
     zip.add("word/_rels/footnotes.xml.rels", rels_xml(&notes.rels, "").as_bytes());
     for (name, bytes) in &ctx.media {
         zip.add(&format!("word/media/{name}"), bytes);
@@ -833,7 +960,7 @@ mod tests {
     fn export(md: &str) -> Vec<u8> {
         let mut doc = crate::parse::parse_generation(0, Arc::from(md)).doc;
         doc.strip_sids();
-        let opts = Options { title: "T".into(), alert_title: &|k: &str| k.to_uppercase(), page: Page { width: 210.0, height: 297.0, landscape: false, margins: [20.0; 4] } };
+        let opts = Options { title: "T".into(), alert_title: &|k: &str| k.to_uppercase(), page: Page { width: 210.0, height: 297.0, landscape: false, margins: [20.0; 4] }, header: true, footer: true };
         docx(&doc, &NoAssets, &opts)
     }
 
@@ -890,11 +1017,118 @@ mod tests {
     fn landscape_and_task_lists() {
         let mut doc = crate::parse::parse_generation(0, Arc::from("- [ ] open\n- [x] done\n")).doc;
         doc.strip_sids();
-        let opts = Options { title: "T".into(), alert_title: &|k: &str| k.to_string(), page: Page { width: 215.9, height: 279.4, landscape: true, margins: [10.0; 4] } };
+        let opts = Options { title: "T".into(), alert_title: &|k: &str| k.to_string(), page: Page { width: 215.9, height: 279.4, landscape: true, margins: [10.0; 4] }, header: false, footer: false };
         let z = docx(&doc, &NoAssets, &opts);
         let d = part(&z, "word/document.xml");
         assert!(d.contains("w:orient=\"landscape\"") && d.contains("w:w=\"15840\""), "{d}");
         assert!(d.contains("\u{2610} open") || d.contains("\u{2610} </w:t></w:r><w:r><w:t xml:space=\"preserve\">open"), "{d}");
         assert!(part(&z, "word/numbering.xml").contains("<w:numFmt w:val=\"none\"/>"));
+    }
+
+    #[test]
+    fn link_targets_are_uri_references_and_network_paths_are_not_links() {
+        // Review F1: each of these made Word refuse the whole file; F8: network locations.
+        let z = export("[my notes](<my notes.md>), [full](https://example.com/100%), [space url](<https://example.com/a b>), [unc](<\\\\\\\\server\\share\\x.md>), [host](//host/x), [ok](docs\\spec.md), [u](caf\u{e9}.md)\n");
+        let rels = part(&z, "word/_rels/document.xml.rels");
+        let targets = check::external_targets(&rels);
+        assert_eq!(targets, vec!["my%20notes.md", "https://example.com/100%25", "https://example.com/a%20b", "docs/spec.md", "caf%C3%A9.md"], "{rels}");
+        assert!(targets.iter().all(|t| crate::export::sanitize::is_uri_reference(t)));
+        let d = part(&z, "word/document.xml");
+        assert!(d.contains(">unc</w:t>") && d.contains(">host</w:t>"), "the text of an unlinked link stays");
+    }
+
+    #[test]
+    fn paragraph_and_run_properties_are_in_schema_order() {
+        // Review F7: a formula in a quote and in a list item gave pStyle, jc, ind.
+        let z = export("> $$\n> x\n> $$\n\n- $$\n  y\n  $$\n\n  ---\n\n> - **b** *i* ~~s~~ <ins>u</ins> <sub>2</sub> `c`\n\n| a |\n|:-:|\n| 1 |\n");
+        for name in ["word/document.xml", "word/styles.xml", "word/footnotes.xml", "word/header1.xml", "word/footer1.xml"] {
+            check::schema_order(&part(&z, name)).unwrap_or_else(|e| panic!("{name}: {e}"));
+        }
+        assert!(check::schema_order("<w:pPr><w:pStyle w:val=\"Quote\"/><w:jc w:val=\"center\"/><w:ind w:left=\"360\"/></w:pPr>").is_err());
+    }
+
+    #[test]
+    fn header_footer_numbering_code_blocks_html_blocks_alt_text() {
+        let z = export("1. one\n   1. sub\n      1. subsub\n\n```\na\n```\n```\nb\n```\n\n<p>Before <img src=\"ok.png\" alt=\"pic\"> after</p>\n\n```mermaid\nflowchart TD\n  A-->B\n```\n");
+        // Page Setup's header and footer (review F11).
+        assert!(part(&z, "word/header1.xml").contains(">T</w:t>"));
+        let f = part(&z, "word/footer1.xml");
+        assert!(f.contains(" PAGE ") && f.contains(" NUMPAGES "), "{f}");
+        let d = part(&z, "word/document.xml");
+        assert!(d.contains("<w:headerReference w:type=\"default\" r:id=\"rId5\"/><w:footerReference w:type=\"default\" r:id=\"rId6\"/>"));
+        assert!(part(&z, "[Content_Types].xml").contains("/word/header1.xml"));
+        // Nested ordered lists: decimal, lower-roman, lower-alpha (GitHub).
+        let n = part(&z, "word/numbering.xml");
+        let first = |id: usize| n.split("<w:abstractNum ").nth(id + 1).unwrap().split("<w:numFmt w:val=\"").nth(1).unwrap().split('"').next().unwrap().to_string();
+        assert_eq!((first(0), first(1), first(2)), ("decimal".into(), "lowerRoman".into(), "lowerLetter".into()));
+        // Two code blocks in a row stay two blocks.
+        let a = d.find(">a</w:t>").unwrap();
+        let b = d.find(">b</w:t>").unwrap();
+        assert!(d[a..b].contains("w:lineRule=\"exact\""), "{}", &d[a..b]);
+        // An HTML block keeps its order: text, picture, text.
+        let before = d.find(">Before </w:t>").unwrap();
+        let pic = d.find("descr=\"pic\"").unwrap();
+        let after = d.find("> after</w:t>").unwrap();
+        assert!(before < pic && pic < after);
+        // Line breaks in alt text are character references.
+        assert!(d.contains("descr=\"Diagram: flowchart TD&#10;  A--&gt;B\""), "{d}");
+    }
+}
+
+/// Checks of a package's XML, for the tests (here and over the corpus).
+pub mod check {
+    /// Paragraph and run property children in the schema's order (CT_PPrBase, CT_RPr), for the
+    /// elements MDEdit writes.
+    const PPR: [&str; 12] = ["pStyle", "keepNext", "keepLines", "numPr", "pBdr", "shd", "spacing", "ind", "contextualSpacing", "jc", "outlineLvl", "rPr"];
+    const RPR: [&str; 15] = ["rStyle", "rFonts", "b", "bCs", "i", "iCs", "strike", "color", "sz", "szCs", "highlight", "u", "shd", "vertAlign", "lang"];
+
+    /// The children of every `w:pPr` and `w:rPr` follow the schema's order.
+    pub fn schema_order(xml: &str) -> Result<(), String> {
+        for (tag, order) in [("w:pPr", &PPR[..]), ("w:rPr", &RPR[..])] {
+            let open = format!("<{tag}>");
+            let close = format!("</{tag}>");
+            let mut rest = xml;
+            while let Some(i) = rest.find(&open) {
+                let body = &rest[i + open.len()..];
+                let end = body.find(&close).ok_or(format!("unclosed {tag}"))?;
+                let inner = &body[..end];
+                // Direct children: names of elements at depth 0.
+                let mut depth = 0i32;
+                let mut last = 0usize;
+                let mut k = 0;
+                while let Some(j) = inner[k..].find('<') {
+                    let at = k + j;
+                    let t = &inner[at..];
+                    let name: String = t.trim_start_matches(['<', '/']).trim_start_matches("w:").chars().take_while(|c| c.is_ascii_alphanumeric()).collect();
+                    let self_closing = t[..t.find('>').unwrap_or(t.len())].ends_with('/');
+                    if t.starts_with("</") {
+                        depth -= 1;
+                    } else {
+                        if depth == 0 {
+                            let pos = order.iter().position(|o| *o == name).ok_or(format!("{name} is not expected in {tag}"))?;
+                            if pos < last {
+                                return Err(format!("{name} after {} in {tag}: {inner}", order[last]));
+                            }
+                            last = pos;
+                        }
+                        if !self_closing {
+                            depth += 1;
+                        }
+                    }
+                    k = at + 1;
+                }
+                rest = &body[end..];
+            }
+        }
+        Ok(())
+    }
+
+    /// The targets of the external relationships of a `.rels` part, as written (XML-unescaped).
+    pub fn external_targets(rels: &str) -> Vec<String> {
+        rels.split("<Relationship ")
+            .filter(|r| r.contains("TargetMode=\"External\""))
+            .filter_map(|r| r.split("Target=\"").nth(1).and_then(|t| t.split('"').next()))
+            .map(|t| t.replace("&amp;", "&").replace("&quot;", "\"").replace("&lt;", "<").replace("&gt;", ">"))
+            .collect()
     }
 }

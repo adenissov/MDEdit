@@ -3,4 +3,5 @@
 pub mod html;
 pub mod docx;
 pub mod sanitize;
+pub mod inert;
 pub mod assets;

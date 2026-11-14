@@ -56,12 +56,30 @@ async function html(job: Job): Promise<string | null> {
   }
 }
 
-/** Renders every job; a job that fails is left out (Rust then writes its source). */
-export async function renderJobs(jobs: Job[], raster: boolean): Promise<JobResult[]> {
+/** Progress and cancelling of a long export (milestone 8 review F14). */
+export type JobControl = { progress?: (done: number, total: number) => void; cancelled?: () => boolean };
+
+/** Every so many jobs the page yields to its event loop: the window stays responsive, the progress
+ *  bar is drawn and its Cancel button can be pressed. */
+const BATCH = 20;
+
+const yieldNow = () => new Promise((r) => setTimeout(r, 0));
+
+/** Renders every job; a job that fails is left out (Rust then writes its source). Stops early when
+ *  cancelled. */
+export async function renderJobs(jobs: Job[], raster: boolean, control: JobControl = {}): Promise<JobResult[]> {
   const out: JobResult[] = [];
+  const step = async (i: number) => {
+    if (i % BATCH === 0 && i > 0) {
+      control.progress?.(i, jobs.length);
+      await yieldNow();
+    }
+    return control.cancelled?.() ?? false;
+  };
   if (raster) {
     const { rasterize } = await import("./raster.ts");
-    for (const job of jobs) {
+    for (const [i, job] of jobs.entries()) {
+      if (await step(i)) return out;
       try {
         const pic = await rasterize(job);
         if (pic) out.push({ id: job.id, ...pic });
@@ -71,7 +89,8 @@ export async function renderJobs(jobs: Job[], raster: boolean): Promise<JobResul
     }
     return out;
   }
-  for (const job of jobs) {
+  for (const [i, job] of jobs.entries()) {
+    if (await step(i)) return out;
     try {
       const h = await html(job);
       if (h !== null) out.push({ id: job.id, html: h });

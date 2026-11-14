@@ -42,6 +42,74 @@ pub fn href_allowed(href: &str) -> bool {
     lower.starts_with("http:") || lower.starts_with("https:") || lower.starts_with("mailto:") || h.starts_with('#') || !h.contains(':')
 }
 
+/// A link target as an export writes it (milestone 8 review F1, F8), or `None` when the link must not
+/// be live there.
+/// - Only what the view keeps (`href_allowed`): http, https, mailto, `#` and relative targets.
+/// - Network locations (`\\host\share`, `//host/x`) are not links in an export: opened from a file,
+///   a click would make Windows contact that host.
+/// - The result is a valid URI reference, as GitHub writes it: `\` becomes `/`; spaces, non-ASCII
+///   and other characters a URI cannot hold are percent-encoded, as is a `%` not followed by two hex
+///   digits and every `#` after the first. Word refuses a whole DOCX whose link target is not one.
+pub fn export_href(href: &str) -> Option<String> {
+    let h = href.trim();
+    if h.is_empty() || !href_allowed(h) {
+        return None;
+    }
+    let b = h.as_bytes();
+    let mut out = String::with_capacity(h.len() + 8);
+    let mut hash = false;
+    let mut i = 0;
+    while i < b.len() {
+        let c = b[i];
+        match c {
+            b'\\' => out.push('/'),
+            b'%' if i + 2 < b.len() && b[i + 1].is_ascii_hexdigit() && b[i + 2].is_ascii_hexdigit() => out.push('%'),
+            b'#' if !hash => {
+                hash = true;
+                out.push('#');
+            }
+            c if c.is_ascii_alphanumeric() || b"-._~:/?@!$&'()*+,;=".contains(&c) => out.push(c as char),
+            c => out.push_str(&format!("%{c:02X}")),
+        }
+        i += 1;
+    }
+    if out.starts_with("//") {
+        return None;
+    }
+    Some(out)
+}
+
+/// Whether `s` is a URI reference (RFC 3986): only URI characters and `%HH`, at most one `#`, and a
+/// well-formed scheme if it has one. What Word and other strict readers accept as a link target.
+pub fn is_uri_reference(s: &str) -> bool {
+    let b = s.as_bytes();
+    let mut i = 0;
+    while i < b.len() {
+        let c = b[i];
+        if c == b'%' {
+            if i + 2 >= b.len() || !b[i + 1].is_ascii_hexdigit() || !b[i + 2].is_ascii_hexdigit() {
+                return false;
+            }
+            i += 3;
+            continue;
+        }
+        if !(c.is_ascii_alphanumeric() || b"-._~:/?#[]@!$&'()*+,;=".contains(&c)) {
+            return false;
+        }
+        i += 1;
+    }
+    if s.matches('#').count() > 1 {
+        return false;
+    }
+    match s.find(':') {
+        Some(k) if !s[..k].contains(['/', '?', '#']) => {
+            let scheme = &s[..k];
+            !scheme.is_empty() && scheme.as_bytes()[0].is_ascii_alphabetic() && scheme.bytes().all(|c| c.is_ascii_alphanumeric() || b"+-.".contains(&c))
+        }
+        _ => true,
+    }
+}
+
 fn rewrite_srcset(value: &str, rewrite: Rewrite) -> Option<String> {
     let mut parts = Vec::new();
     for p in value.split(',') {
@@ -54,8 +122,17 @@ fn rewrite_srcset(value: &str, rewrite: Rewrite) -> Option<String> {
     Some(parts.join(", "))
 }
 
-/// Sanitized HTML of a document's HTML block or inline tag.
+/// Sanitized HTML of a document's HTML block or inline tag, as the view shows it.
 pub fn sanitize(html: &str, rewrite: Rewrite) -> String {
+    sanitize_with(html, rewrite, false)
+}
+
+/// The same for an export: links as `export_href` writes them (review F1, F8).
+pub fn sanitize_export(html: &str, rewrite: Rewrite) -> String {
+    sanitize_with(html, rewrite, true)
+}
+
+fn sanitize_with(html: &str, rewrite: Rewrite, export: bool) -> String {
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::sync::{Arc, Mutex};
     static CALLS: AtomicU64 = AtomicU64::new(1);
@@ -85,6 +162,7 @@ pub fn sanitize(html: &str, rewrite: Rewrite) -> String {
                 seen.push((attribute == "srcset", value.to_string()));
                 Some(format!("{nonce_f}{}z", seen.len() - 1).into())
             }
+            (_, "href") if export => export_href(value).map(Into::into),
             (_, "href") => href_allowed(value).then(|| value.into()),
             // `src` anywhere else (none is allowed by the list today) never reaches a file.
             (_, "src" | "srcset") => None,
@@ -109,80 +187,12 @@ pub fn sanitize(html: &str, rewrite: Rewrite) -> String {
 pub fn sanitize_pair(open: &str, tag: &str, rewrite: Rewrite) -> Option<(String, String)> {
     const MARK: &str = "\u{E000}";
     let tag = tag.to_ascii_lowercase();
-    let clean = sanitize(&format!("{open}{MARK}</{tag}>"), rewrite);
+    let clean = sanitize_export(&format!("{open}{MARK}</{tag}>"), rewrite);
     let (before, after) = clean.split_once(MARK)?;
     (!before.is_empty() && after == format!("</{tag}>")).then(|| (before.to_string(), after.to_string()))
 }
 
-/// Whether HTML that the page rendered (a formula, a diagram, code colours) is free of anything that
-/// could run or load: no script, frame, object, form or foreign object, no event handler, no
-/// external link or `url()`. A fragment that fails is not used (defence in depth: KaTeX runs with
-/// `trust: false`, Mermaid in strict mode, and the page cleans its SVG).
-pub fn inert_fragment(html: &str) -> bool {
-    let lower = html.to_ascii_lowercase();
-    for bad in ["<script", "<iframe", "<object", "<embed", "<foreignobject", "<form", "<base", "<meta", "<link", "<img", "<image", "javascript:", "@import", "<animate", "<set"] {
-        if lower.contains(bad) {
-            return false;
-        }
-    }
-    // Attributes: no `on…=`, every `href` points inside the fragment.
-    let b = lower.as_bytes();
-    let mut i = 0;
-    while i < b.len() {
-        if b[i] == b'<' {
-            // Inside a tag: scan attribute names.
-            let mut j = i + 1;
-            let mut quote: Option<u8> = None;
-            while j < b.len() {
-                let c = b[j];
-                match quote {
-                    Some(q) => {
-                        if c == q {
-                            quote = None;
-                        }
-                    }
-                    None if c == b'"' || c == b'\'' => quote = Some(c),
-                    None if c == b'>' => break,
-                    None if c == b'=' => {
-                        // The attribute's name: the word before the `=`.
-                        let mut e = j;
-                        while e > i + 1 && b[e - 1].is_ascii_whitespace() {
-                            e -= 1;
-                        }
-                        let mut s = e;
-                        while s > i + 1 && (b[s - 1].is_ascii_alphanumeric() || b"-_:.".contains(&b[s - 1])) {
-                            s -= 1;
-                        }
-                        let name = &lower[s..e];
-                        if name.starts_with("on") {
-                            return false;
-                        }
-                        if name == "href" || name.ends_with(":href") || name == "src" {
-                            let value = lower[j + 1..].trim_start().trim_start_matches(['"', '\'']);
-                            if !value.starts_with('#') {
-                                return false;
-                            }
-                        }
-                    }
-                    None => {}
-                }
-                j += 1;
-            }
-            i = j;
-        }
-        i += 1;
-    }
-    // `url(…)` only to fragments or embedded fonts (KaTeX's style sheet is not part of a fragment).
-    let mut rest = lower.as_str();
-    while let Some(k) = rest.find("url(") {
-        let after = rest[k + 4..].trim_start().trim_start_matches(['"', '\'', ' ']);
-        if !after.starts_with('#') {
-            return false;
-        }
-        rest = &rest[k + 4..];
-    }
-    true
-}
+pub use super::inert::inert_fragment;
 
 #[cfg(test)]
 mod tests {
@@ -204,6 +214,37 @@ mod tests {
             return None;
         }
         Some(format!("http://mdimg.localhost/local?src={}", crate::export::html::encode_uri_component(s)))
+    }
+
+    #[test]
+    fn export_links_are_uri_references_and_network_locations_are_not_links() {
+        for (href, want) in [
+            ("my notes.md", Some("my%20notes.md")),
+            ("https://example.com/100%", Some("https://example.com/100%25")),
+            ("https://example.com/a b", Some("https://example.com/a%20b")),
+            ("https://example.com/%C3%BC", Some("https://example.com/%C3%BC")),
+            ("docs\\spec.md", Some("docs/spec.md")),
+            ("caf\u{e9}.md#Section Two", Some("caf%C3%A9.md#Section%20Two")),
+            ("a|b.md#x#y", Some("a%7Cb.md#x%23y")),
+            ("mailto:a@b.c", Some("mailto:a@b.c")),
+            ("#top", Some("#top")),
+            ("\\\\server\\share\\x.md", None),
+            ("//host/x", None),
+            ("\\/host/x", None),
+            ("javascript:alert(1)", None),
+            ("file:///C:/x.md", None),
+            ("", None),
+        ] {
+            let got = export_href(href);
+            assert_eq!(got.as_deref(), want, "{href}");
+            if let Some(g) = got {
+                assert!(is_uri_reference(&g), "{g}");
+            }
+        }
+        assert!(!is_uri_reference("a b") && !is_uri_reference("100%") && !is_uri_reference("\\\\s\\x") && !is_uri_reference("a#b#c") && is_uri_reference("https://x/a?b=c#d"));
+        // In an HTML block of an export, too.
+        let out = sanitize_export(r#"<a href="my notes.md">n</a><a href="//host/x">h</a>"#, &|s: &str| Some(s.to_string()));
+        assert!(out.contains(r#"href="my%20notes.md""#) && out.contains("<a>h</a>"), "{out}");
     }
 
     #[derive(serde::Deserialize)]
@@ -245,14 +286,5 @@ mod tests {
         assert_eq!(sanitize_pair("<span title=\"t\" onclick=\"x()\">", "span", &protocol), Some(("<span title=\"t\">".into(), "</span>".into())));
         assert_eq!(sanitize_pair("<font color=red>", "font", &protocol), None);
         assert_eq!(sanitize_pair("<a href=\"javascript:x\">", "a", &protocol), Some(("<a>".into(), "</a>".into())));
-    }
-
-    #[test]
-    fn rendered_fragments_are_checked() {
-        assert!(inert_fragment(r##"<span class="katex"><span style="height:1em">x</span></span>"##));
-        assert!(inert_fragment(r##"<svg id="m"><style>#m .a{fill:red}</style><path marker-end="url(#arrow)" d="M0 0"/><a xlink:href="#x">t</a></svg>"##));
-        for bad in [r#"<svg onload="x()">"#, r#"<span><img src=x></span>"#, r#"<a href="https://x">"#, r#"<svg><foreignObject>"#, r#"<p style="background:url(https://x/t.png)">"#, r#"<script>x</script>"#, r#"<div ONCLICK = 'x'>"#] {
-            assert!(!inert_fragment(bad), "{bad}");
-        }
     }
 }

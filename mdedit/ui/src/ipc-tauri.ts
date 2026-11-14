@@ -241,7 +241,7 @@ export class TauriCore implements Core {
   }
 
   /** Prints the page with its overlay: to the PDF file chosen (`target`), or through the print dialog. */
-  printRun(mode: "pdf" | "dialog", target?: string): Promise<{ status: "printed" | "shown" }> {
-    return invoke("print_run", { request: { mode, target } });
+  printRun(mode: "pdf" | "dialog", target?: string, browserHeaderFooter = false): Promise<{ status: "printed" | "shown" }> {
+    return invoke("print_run", { request: { mode, target, browserHeaderFooter } });
   }
 }

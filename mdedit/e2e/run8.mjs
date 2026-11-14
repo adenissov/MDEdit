@@ -3,7 +3,7 @@
 // (unsaved edits, the raw view, an open source editor, an untitled document, zoom and dark theme),
 // the real key and menu paths with Page Setup and the real print dialog, the sanitizers' agreement,
 // images (embedded, copied, remote blocked until allowed), and real documents of the corpus.
-//   node e2e/run8.mjs [--evidence <dir>] [--only formats,sequences,menus,sanitize,images,corpus]
+//   node e2e/run8.mjs [--evidence <dir>] [--only formats,word,sequences,menus,sanitize,images,corpus,pages]
 // Needs PyMuPDF (`py -I e2e/pdfinfo.py`) and the "Microsoft Print to PDF" printer. Nothing is sent to
 // a physical printer. With MDEDIT_E2E_WORD=1 the DOCX is also opened in Word (os-word.ps1), if installed.
 // Exit code 0 when every check passes.
@@ -13,7 +13,7 @@ import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { removeDir, ROOT } from "./app.mjs";
-import { corpus, formats, images, menus, sanitize, sequences } from "./export.mjs";
+import { corpus, formats, images, menus, pages, sanitize, sequences } from "./export.mjs";
 
 const argv = process.argv.slice(2);
 const evidence = argv.includes("--evidence") ? resolve(argv[argv.indexOf("--evidence") + 1]) : null;
@@ -55,6 +55,7 @@ const sections = [
   ["sanitize", "§9.3: the view's sanitizer and the export's agree on the shared vectors", (w) => sanitize(w, log)],
   ["images", "EX-1, IMG-6: embedded, copied, remote images blocked until allowed", (w) => images(w, log)],
   ["corpus", "real documents (C5) in every format", (w) => corpus(w, log)],
+  ["pages", "review F3, F4: wide tables and code are not cut off; harmless text keeps its colours", (w) => pages(w, log)],
 ];
 
 const all = {};
