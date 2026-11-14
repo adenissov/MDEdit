@@ -113,10 +113,12 @@ export function removeOverlay(): void {
   }
 }
 
-/** An overlay above this many characters of HTML is a long print (thousands of pages; review F14). */
-export const LARGE_PRINT = 2_000_000;
-/** About this many characters of HTML make one printed page (measured on C5 documents). */
-const CHARS_PER_PAGE = 4_000;
+/** About this many characters of the overlay's HTML make one printed A4 page (measured: 2.1 MB of
+ *  HTML gave 1,334 pages; review F14). */
+const CHARS_PER_PAGE = 1_600;
+/** A print of more pages than this is asked about first: it takes about 10 ms a page, during which
+ *  the window does not respond (measured: 1,334 pages in 13 s, plus 3 s to lay the overlay out). */
+export const LARGE_PRINT = 500 * CHARS_PER_PAGE;
 
 type Prepared = { id: string; jobs: Job[]; raster: boolean; title: string };
 type Finished = { status: "exported"; name: string; copied?: number; folder?: string | null; placeholders: number } | { status: "ready"; body: string; title: string; placeholders: number };
@@ -196,7 +198,7 @@ export class Exporter {
     if (body.length < LARGE_PRINT) return true;
     const a = await ask({
       title: plain("export.large.title"),
-      text: t("export.large.text", { pages: Math.round(body.length / CHARS_PER_PAGE / 100) * 100 }),
+      text: t("export.large.text", { pages: Math.max(100, Math.round(body.length / CHARS_PER_PAGE / 100) * 100) }),
       buttons: [{ id: "go", key: "button.continue" }, { id: "cancel", key: "button.cancel", primary: true }],
       cancel: "cancel",
     });

@@ -358,6 +358,6 @@
   "export.cancelled": "The export of {name} was cancelled.",
   "export.print.name": "the document",
   "export.large.title": "Long print",
-  "export.large.text": "This document will print to about {pages} pages. That can take several minutes, during which MDEdit does not respond, and it cannot be stopped once it has started. Continue?",
+  "export.large.text": "This document will print to about {pages} pages. That can take a minute or more, during which MDEdit does not respond, and it cannot be stopped once it has started. Continue?",
   "error.export-over-document": "{name} is open in MDEdit. Choose another file name, so that the document is not replaced by its export."
 }
