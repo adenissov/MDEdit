@@ -14,7 +14,20 @@ pub struct AppState {
     /// Recovery copies left by an earlier process, found at start; the first window asks about
     /// them (§8.5).
     pub offers: Mutex<Option<Vec<Value>>>,
+    /// The ids of those copies: `recovery_resolve` acts on these only (review F5).
+    pub offered: Mutex<std::collections::HashSet<String>>,
     /// End-to-end builds only: answers for the next native file dialogs, instead of showing them
-    /// (§13.5: native dialogs cannot be driven through WebDriver).
+    /// (§13.5: native dialogs cannot be driven through WebDriver). Not in the shipped build (review F6).
+    #[cfg(feature = "e2e")]
     pub dialog_answers: Mutex<std::collections::VecDeque<Value>>,
+}
+
+impl AppState {
+    /// The answer an end-to-end test queued for the next file dialog; always none in the shipped build.
+    pub fn e2e_dialog_answer(&self) -> Option<Value> {
+        #[cfg(feature = "e2e")]
+        return self.dialog_answers.lock().ok().and_then(|mut q| q.pop_front());
+        #[cfg(not(feature = "e2e"))]
+        None
+    }
 }

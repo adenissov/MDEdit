@@ -65,12 +65,11 @@ pub fn recent_clear(app: AppHandle) -> CmdResult<()> {
 }
 
 /// End-to-end builds only (§13.5): the answer the next native file dialog gives instead of showing
-/// itself — Save As `{path, encoding?}` or `{cancel: true}`, Open `{paths: [...]}`.
+/// itself — Save As `{path, encoding?}` or `{cancel: true}`, Open `{paths: [...]}`. Not compiled into
+/// the shipped build (review F6).
+#[cfg(feature = "e2e")]
 #[tauri::command]
 pub fn e2e_dialog_answer(app: AppHandle, answer: Value) -> CmdResult<()> {
-    if !cfg!(feature = "e2e") {
-        return Err(CmdError::internal("not an end-to-end build"));
-    }
     app.state::<AppState>().dialog_answers.lock().map_err(|_| CmdError::internal("poisoned"))?.push_back(answer);
     Ok(())
 }

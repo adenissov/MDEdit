@@ -134,39 +134,11 @@ fn on_window_event(window: &Window, event: &WindowEvent) {
     }
 }
 
-pub fn run() {
-    crate::timing::mark("main", "");
-    let args = own_args();
-    #[allow(unused_mut)]
-    let mut context = tauri::generate_context!();
-    // End-to-end builds (never shipped): each test run is its own single instance, apart from the
-    // user's MDEdit and from other runs.
-    #[cfg(feature = "e2e")]
-    if let Ok(id) = std::env::var("MDEDIT_INSTANCE") {
-        context.config_mut().identifier = format!("app.mdedit.e2e-{id}");
-    }
-    #[cfg(windows)]
-    let ansi = mdedit_platform::windows::system_ansi_encoding();
-    #[cfg(not(windows))]
-    let ansi = encoding_rs::WINDOWS_1252;
-    let recovery_root = recovery::root();
-    let state = AppState {
-        settings: Mutex::new(Settings::load(settings::locate())),
-        ansi,
-        recovery_root: recovery_root.clone(),
-        offers: Mutex::new(None),
-        dialog_answers: Mutex::new(Default::default()),
-    };
-    let app = tauri::Builder::default()
-        // First, as its documentation requires: a later launch hands its command line over and exits.
-        .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
-            let args = parse_args(argv.into_iter().skip(1).map(OsString::from), Some(Path::new(&cwd)));
-            let app = app.clone();
-            tauri::async_runtime::spawn(async move { open_args(&app, args) });
-        }))
-        .manage(Sessions::default())
-        .manage(state)
-        .invoke_handler(tauri::generate_handler![
+/// MDEdit's commands (§7.3). The end-to-end build adds its dialog answers; the shipped build does
+/// not contain that command at all (review F6).
+macro_rules! commands {
+    ($($extra:path),*) => {
+        tauri::generate_handler![
             doc::session_init,
             doc::doc_payload,
             doc::doc_restore,
@@ -188,14 +160,64 @@ pub fn run() {
             shell::session_close,
             shell::app_exit,
             shell::recent_list,
-            shell::recent_clear,
-            shell::e2e_dialog_answer,
-        ])
+            shell::recent_clear
+            $(, $extra)*
+        ]
+    };
+}
+
+type Handler = Box<dyn Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync>;
+
+fn handlers() -> Handler {
+    #[cfg(feature = "e2e")]
+    return Box::new(commands!(shell::e2e_dialog_answer));
+    #[cfg(not(feature = "e2e"))]
+    Box::new(commands!())
+}
+
+pub fn run() {
+    crate::timing::mark("main", "");
+    let args = own_args();
+    #[allow(unused_mut)]
+    let mut context = tauri::generate_context!();
+    // End-to-end builds (never shipped): each test run is its own single instance, apart from the
+    // user's MDEdit and from other runs.
+    #[cfg(feature = "e2e")]
+    if let Ok(id) = std::env::var("MDEDIT_INSTANCE") {
+        context.config_mut().identifier = format!("app.mdedit.e2e-{id}");
+    }
+    #[cfg(windows)]
+    let ansi = mdedit_platform::windows::system_ansi_encoding();
+    #[cfg(not(windows))]
+    let ansi = encoding_rs::WINDOWS_1252;
+    let recovery_root = recovery::root();
+    let state = AppState {
+        settings: Mutex::new(Settings::load(settings::locate())),
+        ansi,
+        recovery_root: recovery_root.clone(),
+        offers: Mutex::new(None),
+        offered: Mutex::new(Default::default()),
+        #[cfg(feature = "e2e")]
+        dialog_answers: Mutex::new(Default::default()),
+    };
+    let app = tauri::Builder::default()
+        // First, as its documentation requires: a later launch hands its command line over and exits.
+        .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
+            let args = parse_args(argv.into_iter().skip(1).map(OsString::from), Some(Path::new(&cwd)));
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move { open_args(&app, args) });
+        }))
+        .manage(Sessions::default())
+        .manage(state)
+        .invoke_handler(handlers())
         .setup(move |app| {
             crate::timing::mark("setup", "");
             // Copies of documents a crashed process left behind; the first window offers them.
             if let Some(root) = &recovery_root {
-                *app.state::<AppState>().offers.lock().expect("fresh lock") = Some(recovery::scan(root));
+                let offers = recovery::scan(root);
+                let state = app.state::<AppState>();
+                *state.offered.lock().expect("fresh lock") = offers.iter().filter_map(|o| o["id"].as_str().map(String::from)).collect();
+                *state.offers.lock().expect("fresh lock") = Some(offers);
             }
             // The end-to-end tests read window titles and list windows (never in the shipped executable).
             #[cfg(feature = "e2e")]

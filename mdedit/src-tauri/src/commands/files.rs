@@ -20,9 +20,10 @@ fn path_param(v: Option<&Value>) -> Option<PathBuf> {
     v.and_then(Value::as_str).filter(|p| !p.is_empty()).map(PathBuf::from)
 }
 
-/// `doc_save {snapshot, path?, encoding?, utf8?, overwrite?, force?}` (§4.4, §8.3).
+/// `doc_save {snapshot, target?, encoding?, utf8?, overwrite?, force?}` (§4.4, §8.3).
 ///
-/// - `path`: Save As to this file (chosen in `doc_save_dialog`); without it, the document's own file.
+/// - `target`: Save As to the file chosen in `doc_save_dialog` (its token); without it, the
+///   document's own file.
 ///   An untitled document answers `{status: "needs-path"}`.
 /// - `encoding`: write with this encoding (Save As, "Save with encoding"); B9 decides the BOM.
 /// - `force`: the user chose to overwrite a file another program changed (`{status: "conflict"}`).
@@ -34,7 +35,14 @@ pub async fn doc_save(window: WebviewWindow, request: Value) -> CmdResult<Value>
     let (w, app) = (window.clone(), window.app_handle().clone());
     let label = window.label().to_string();
     let (result, title) = with_session(&window, move |s| {
-        let save_as = path_param(request.get("path"));
+        // Save As: the file chosen in the dialog, by its token (review F5).
+        let save_as = match request.get("target").and_then(Value::as_str) {
+            Some(token) => match &s.save_target {
+                Some((t, p)) if t == token => Some(p.clone()),
+                _ => return Err(CmdError::from("unknown Save As target")),
+            },
+            None => None,
+        };
         let Some(path) = save_as.clone().or_else(|| s.path.clone()) else {
             return Ok((json!({"status": "needs-path"}), s.title()));
         };
@@ -72,6 +80,7 @@ pub async fn doc_save(window: WebviewWindow, request: Value) -> CmdResult<Value>
             s.forced = forced_after_save(&s.core.encoding, detected.as_ref());
             let rebind = !same_file || s.watcher.is_none();
             s.saved(path.clone(), stamp);
+            s.save_target = None;
             if rebind {
                 docwin::loaded(&app, &label, s);
             } else if let Ok(mut settings) = app.state::<AppState>().settings.lock() {
@@ -115,7 +124,7 @@ fn encoding_choices(current: &EncodingSpec, ansi: &'static encoding_rs::Encoding
 }
 
 /// The Save As dialog with its encoding box (§8.1): `{encoding?}` (to select first) →
-/// `{path, encoding, changed}` or `null` when cancelled. `changed` is false when the encoding is still
+/// `{target, name, encoding, changed}` or `null` when cancelled; `target` is a token for the chosen file. `changed` is false when the encoding is still
 /// the document's own: the save then keeps the file's encoding and BOM exactly.
 #[tauri::command]
 pub async fn doc_save_dialog(window: WebviewWindow, request: Value) -> CmdResult<Value> {
@@ -129,7 +138,7 @@ pub async fn doc_save_dialog(window: WebviewWindow, request: Value) -> CmdResult
     .await?;
     let (items, selected) = encoding_choices(&current, ansi, preselect.as_deref());
     let own = encoding_choices(&current, ansi, None).1;
-    let answer = window.state::<AppState>().dialog_answers.lock().ok().and_then(|mut q| q.pop_front()).filter(|_| cfg!(feature = "e2e"));
+    let answer = window.state::<AppState>().e2e_dialog_answer();
     let chosen: Option<(PathBuf, usize)> = match answer {
         Some(a) if a.get("cancel").and_then(Value::as_bool) == Some(true) => None,
         Some(a) => {
@@ -139,10 +148,17 @@ pub async fn doc_save_dialog(window: WebviewWindow, request: Value) -> CmdResult
         }
         None => show_save_dialog(&window, folder, &name, &items, selected).await?,
     };
-    Ok(match chosen {
-        None => Value::Null,
-        Some((path, i)) => json!({"path": path.to_string_lossy(), "encoding": items[i].0, "changed": i != own || preselect.is_some()}),
+    let Some((path, i)) = chosen else { return Ok(Value::Null) };
+    // The path stays here; the page gets a token for it (review F5: the page never names a file).
+    let name = path.file_name().map(|n| n.to_string_lossy().to_string());
+    let target = with_session(&window, move |s| {
+        let token = format!("{:x}-{:x}", crate::files::recovery::now_ms(), s.save_targets);
+        s.save_targets += 1;
+        s.save_target = Some((token.clone(), path));
+        Ok(token)
     })
+    .await?;
+    Ok(json!({"target": target, "name": name, "encoding": items[i].0, "changed": i != own || preselect.is_some()}))
 }
 
 #[cfg(windows)]
@@ -194,13 +210,22 @@ async fn show_open_dialog(_: &WebviewWindow, _: Option<PathBuf>) -> CmdResult<Ve
     Err(CmdError::new("dialog-failed", json!({"detail": "no file dialog on this platform"})))
 }
 
-/// `doc_open {path?}` (§12.3): without a path the Open dialog (several files may be chosen). Each
+/// `doc_open {recent?}` (§12.3): a file of the recent list, or without it the Open dialog (several files may be chosen). Each
 /// file opens by the rule of §12.3. → `{target: "this" | "new" | "focused-existing" | "cancelled" |
 /// "missing"}`; "this" means the calling page must reload (it took the file).
 #[tauri::command]
 pub async fn doc_open(window: WebviewWindow, request: Value) -> CmdResult<Value> {
     let app = window.app_handle().clone();
-    let paths = match path_param(request.get("path")) {
+    // A path from the page only if it is on the recent list (review F5); other files come from the
+    // dialog, the command line, a drop or a later launch.
+    let recent = path_param(request.get("recent"));
+    if let Some(p) = &recent {
+        let listed = app.state::<AppState>().settings.lock().map(|s| crate::recent::list(&s)).unwrap_or_default();
+        if !listed.iter().any(|x| watch::same_path(Path::new(x), p)) {
+            return Err(CmdError::from("not a recent file"));
+        }
+    }
+    let paths = match recent {
         Some(p) if !p.is_file() => {
             // A recent entry that no longer exists is removed when chosen (§8.6).
             if let Ok(mut settings) = app.state::<AppState>().settings.lock() {
@@ -210,7 +235,7 @@ pub async fn doc_open(window: WebviewWindow, request: Value) -> CmdResult<Value>
         }
         Some(p) => vec![p],
         None => {
-            let answer = app.state::<AppState>().dialog_answers.lock().ok().and_then(|mut q| q.pop_front()).filter(|_| cfg!(feature = "e2e"));
+            let answer = app.state::<AppState>().e2e_dialog_answer();
             match answer {
                 Some(a) => a.get("paths").and_then(Value::as_array).map(|v| v.iter().filter_map(|p| p.as_str().map(PathBuf::from)).collect()).unwrap_or_default(),
                 None => {
@@ -368,7 +393,13 @@ pub async fn recovery_resolve(window: WebviewWindow, request: Value) -> CmdResul
     let app = window.app_handle().clone();
     let label = window.label().to_string();
     let ids = |k: &str| request.get(k).and_then(Value::as_array).map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect::<Vec<_>>()).unwrap_or_default();
-    let (restore, discard) = (ids("restore"), ids("discard"));
+    // Only copies this start offered (review F5); each is resolved once.
+    let (restore, discard) = {
+        let state = app.state::<AppState>();
+        let mut offered = state.offered.lock().map_err(|_| CmdError::internal("poisoned"))?;
+        let mut take = |k: &str| ids(k).into_iter().filter(|id| offered.remove(id)).collect::<Vec<_>>();
+        (take("restore"), take("discard"))
+    };
     tauri::async_runtime::spawn_blocking(move || -> CmdResult<Value> {
         if let Some(root) = app.state::<AppState>().recovery_root.clone() {
             for id in &discard {

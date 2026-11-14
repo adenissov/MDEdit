@@ -1,11 +1,12 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capabilities of document windows: events only; MDEdit's own commands need no permission (§9.4)",
+  "description": "Capabilities of document windows: listening to Rust's events only (no emit, so one page cannot raise events in another; review F5); MDEdit's own commands need no permission (§9.4)",
   "windows": [
     "doc-*"
   ],
   "permissions": [
-    "core:event:default"
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
   ]
 }

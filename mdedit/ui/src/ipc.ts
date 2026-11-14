@@ -22,10 +22,11 @@ export type Snapshot = { kind: "delta"; delta: Delta } | { kind: "text"; text: s
 
 /**
  * `saveAs`: write with this encoding (WHATWG label or `utf-8-bom`); `utf8`, `overwrite`: the answers to
- * `needs-encoding-choice` and `needs-lossy-confirm`; `path`: Save As to this file; `force`: overwrite a
- * file another program changed (the answer to `conflict`).
+ * `needs-encoding-choice` and `needs-lossy-confirm`; `target`: Save As to the file chosen in the dialog
+ * (a token: the page never names a file); `force`: overwrite a file another program changed (the
+ * answer to `conflict`); `checkpointSeq`: the last recovery checkpoint the page sent before saving.
  */
-export type SaveOptions = { saveAs?: string; utf8?: boolean; overwrite?: boolean; path?: string; force?: boolean };
+export type SaveOptions = { saveAs?: string; utf8?: boolean; overwrite?: boolean; target?: string; force?: boolean; checkpointSeq?: number };
 
 export type SaveResult =
   | { status: "saved"; encoding: string; bom: boolean; eol: Eol; warnings: FidelityWarning[]; rebase: [number, string][] | null; passes?: number; evicted?: number[] }

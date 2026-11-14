@@ -60,6 +60,9 @@ pub struct DocSession {
     /// The text of the last checkpoint since the last save; served to a reloaded page.
     pub last_checkpoint: Option<String>,
     pub recovery: Option<RecoveryCopy>,
+    /// The file chosen in the last Save As dialog, and the token the page names it by (review F5).
+    pub save_target: Option<(String, PathBuf)>,
+    pub save_targets: u64,
 }
 
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
@@ -92,6 +95,8 @@ impl DocSession {
             restored_conflict: false,
             last_checkpoint: None,
             recovery: None,
+            save_target: None,
+            save_targets: 0,
         }
     }
 

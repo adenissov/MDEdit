@@ -36,7 +36,8 @@ export type SessionInfo = {
 /** Text with its line endings, as the raw view holds it. */
 export type IncomingText = { text: string; dominant: Eol; exceptions: EolExceptions };
 
-export type SaveChoice = { path: string; encoding: string; changed: boolean };
+/** The file chosen in Save As stays in Rust; `target` names it (review F5). */
+export type SaveChoice = { target: string; name: string | null; encoding: string; changed: boolean };
 
 export type FileChanged = { kind: "modified" | "deleted" | "renamed" | "unchanged"; newPath?: string; newName?: string };
 
@@ -74,8 +75,8 @@ export class TauriCore implements Core {
   }
 
   save(snapshot: Snapshot, options: SaveOptions = {}): Promise<SaveResult & { file?: FileMeta }> {
-    const { saveAs, utf8, overwrite, path, force } = options;
-    return invoke("doc_save", { request: { snapshot, encoding: saveAs, utf8, overwrite, path, force } });
+    const { saveAs, utf8, overwrite, target, force, checkpointSeq } = options;
+    return invoke("doc_save", { request: { snapshot, encoding: saveAs, utf8, overwrite, target, force, checkpointSeq } });
   }
 
   /** The Save As dialog (with its encoding box); `null` when cancelled. */
@@ -83,8 +84,9 @@ export class TauriCore implements Core {
     return invoke("doc_save_dialog", { request: { encoding } });
   }
 
-  open(path?: string): Promise<{ target: "this" | "new" | "focused-existing" | "cancelled" | "missing"; path?: string }> {
-    return invoke("doc_open", { request: { path } });
+  /** A file of the recent list (`recent`), or the Open dialog. */
+  open(recent?: string): Promise<{ target: "this" | "new" | "focused-existing" | "cancelled" | "missing"; path?: string }> {
+    return invoke("doc_open", { request: { recent } });
   }
 
   newWindow(): Promise<void> {

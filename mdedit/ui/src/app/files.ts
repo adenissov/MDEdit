@@ -143,7 +143,7 @@ export class FileOps {
       return false;
     }
     if (!choice) return false;
-    return this.saveWith({ path: choice.path, saveAs: choice.changed ? choice.encoding : undefined });
+    return this.saveWith({ target: choice.target, saveAs: choice.changed ? choice.encoding : undefined });
   }
 
   /** "Save with encoding…" (status bar): saves to the same file in that encoding (VS Code). */
