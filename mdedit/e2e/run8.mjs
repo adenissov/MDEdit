@@ -11,12 +11,12 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { removeDir, ROOT } from "./app.mjs";
 import { corpus, formats, images, menus, sanitize, sequences } from "./export.mjs";
 
 const argv = process.argv.slice(2);
-const evidence = argv.includes("--evidence") ? argv[argv.indexOf("--evidence") + 1] : null;
+const evidence = argv.includes("--evidence") ? resolve(argv[argv.indexOf("--evidence") + 1]) : null;
 const only = argv.includes("--only") ? argv[argv.indexOf("--only") + 1].split(",") : null;
 if (evidence) mkdirSync(evidence, { recursive: true });
 const lines = [];

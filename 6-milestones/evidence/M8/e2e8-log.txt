@@ -1,0 +1,93 @@
+Ends with: the feature document exported to HTML, PDF and DOCX, and printed
+  ok   File > Export > HTML writes one file
+  ok   HTML: title, one article, no scripts, no event handlers
+  ok   HTML: headings 1–6 with GitHub anchors
+  ok   HTML: bold, italic, strike, underline, sub, sup and code
+  ok   HTML: links, the extended autolink and the footnote
+  ok   HTML: lists (nested), numbered list, task list with one item checked
+  ok   HTML: quotes, nested quote, WARNING and TIP alerts
+  ok   HTML: code blocks with their language and GitHub's colours (pl-*)
+  ok   HTML: the table with its right-aligned column, and the rule
+  ok   HTML: three images embedded as data URLs, with alt, width and title
+  ok   HTML: math pre-rendered by KaTeX with MathML, its fonts embedded (EX-1)
+  ok   HTML: the diagram is inline SVG without HTML labels (strict Mermaid)
+  ok   HTML: nothing outside the file is loaded (no remote or file: sources)
+  ok   HTML: front matter and the raw syntax are not in the text
+  ok   File > Export > PDF writes the file
+  ok   PDF (A4, header and footer): 2 page(s) of 595.3 × 841.9 pt
+  ok   PDF (A4, header and footer): the document's text is there (headings, list, table, footnote, alert)
+  ok   PDF (A4, header and footer): every font is embedded (11)
+  ok   PDF (A4, header and footer): KaTeX fonts are used for the formulas
+  ok   PDF (A4, header and footer): the images are in the PDF (2)
+  ok   PDF (A4, header and footer): no text outside the page (nothing clipped)
+  ok   PDF (A4, header and footer): the pages are light (white background, V-7)
+  ok   PDF (A4, header and footer): footer page numbers present
+  ok   PDF (A4, header and footer): header with the title present on every page
+  ok   the print overlay is gone after the PDF
+  ok   File > Export > DOCX writes the file
+  ok   DOCX: headings are Word heading styles (Heading1 … Heading6)
+  ok   DOCX: lists are real numbering (numPr; bullet and decimal formats; nested level 1)
+  ok   DOCX: task items carry their boxes
+  ok   DOCX: the table is a Word table with a header row
+  ok   DOCX: code is monospace (Code and CodeChar styles)
+  ok   DOCX: bold, italic, strike, underline, sub- and superscript
+  ok   DOCX: hyperlinks are external relationships
+  ok   DOCX: the footnote is a Word footnote
+  ok   DOCX: quotes and alerts use the Quote style; alerts have their title
+  ok   DOCX: images, formulas and the diagram are pictures (6) in the package (5 files)
+  ok   DOCX: pictures carry alt text: the image's, the formula's source, the diagram's source
+  ok   DOCX: the horizontal rule, the title and no front matter
+  ok   File > Print to Microsoft Print to PDF: its Save dialog answered, the file written
+  ok   printed (A4, header and footer): 2 page(s) of 595.3 × 841.9 pt, as many as the PDF export
+  ok   printed (A4, header and footer): the pages are light and not blank
+  ok   printed (A4, header and footer): every page looks like the PDF export's (difference 1.6, 0.9 of 255)
+  ok   no errors in the page
+EX-3: the DOCX opened in Word (optional)
+  ok   Word 12.0 opens the DOCX: headings, 8 list paragraphs, 1 table, 6 pictures, 1 footnote, 2 links, 2 pages
+exports reflect what a save would write now: unsaved edits, raw view, open editor, untitled, zoom and theme
+  ok   an edit not yet saved is in the export; the file is untouched; the title keeps its *
+  ok   with the raw view active, its text is exported
+  ok   with the raw view active, DOCX has its text
+  ok   with a formula's source editor open, its text is exported
+  ok   the exported list starts where the saved file does
+  ok   PDF at 200 % zoom in the dark theme: the same pages as at 100 % (unzoomed)
+  ok   PDF in the dark theme is light
+  ok   printed at 200 % zoom in the dark theme, against the PDF at 100 % in light: 1 page(s) of 595.3 × 841.9 pt, as many as the PDF export
+  ok   printed at 200 % zoom in the dark theme, against the PDF at 100 % in light: the pages are light and not blank
+  ok   printed at 200 % zoom in the dark theme, against the PDF at 100 % in light: every page looks like the PDF export's (difference 0.8 of 255)
+  ok   cancelling the export dialog writes nothing
+  ok   no errors in the page
+  ok   an untitled document exports, titled by its name, its relative image a placeholder
+  ok   an untitled document exports to DOCX
+  ok   the untitled document is still untitled and unsaved
+the real key and menu paths, Page Setup, the real print dialog
+  ok   Alt+F, T, H (File > Export > HTML) exports
+  ok   Alt+F, T, W (File > Export > Word Document) exports
+  ok   Alt+F, U (File > Page Setup): the choices are stored
+  ok   the PDF follows Page Setup: Letter landscape (792 × 612 pt), title and page numbers
+  ok   the PDF follows Page Setup: 12 mm margins
+  ok   Esc closes Page Setup without a change
+  ok   Ctrl+P prints (to Microsoft Print to PDF, its Save dialog answered)
+  ok   the print is A4 portrait (Page Setup)
+  ok   the overlay is gone after the print
+  ok   File > Print without a test printer opens the browser's print dialog with the overlay
+  ok   Esc closes the print dialog; the overlay goes with it (afterprint)
+  ok   no errors in the page
+§9.3: the view's sanitizer and the export's agree on the shared vectors
+  ok   view (DOMPurify) and export (ammonia) agree on 21 of 21 vectors
+  ok   the exported HTML file has none of the vectors' forbidden markup
+EX-1, IMG-6: embedded, copied, remote images blocked until allowed
+  ok   embedded: local images as data URLs; the remote and the missing one are placeholders; no request made
+  ok   PDF and DOCX with remote images blocked: no request; DOCX has the alt text instead
+  ok   linked into another folder: relative sources only, each file copied into linked_files
+  ok   the export says what it copied
+  ok   linked beside the document: images/in.png stays, ../outside/out.png is copied into beside_files
+  ok   after Load remote images: the remote image is embedded
+  ok   after Load remote images: DOCX has the remote picture
+  ok   no errors in the page
+real documents (C5) in every format
+  ok   rust-lang--book--src-ch08-02-strings.md: HTML (no scripts), DOCX (well-formed XML), PDF (9 pages, fonts embedded)
+  ok   katex--katex--readme.md: HTML (no scripts), DOCX (well-formed XML), PDF (4 pages, fonts embedded)
+  ok   mermaid-js--mermaid--readme.md: HTML (no scripts), DOCX (well-formed XML), PDF (14 pages, fonts embedded)
+  ok   microsoft--vscode--readme.md: HTML (no scripts), DOCX (well-formed XML), PDF (3 pages, fonts embedded)
+all 85 end-to-end checks passed

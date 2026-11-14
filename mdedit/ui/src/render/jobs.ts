@@ -29,13 +29,25 @@ export async function codeHtml(text: string, lang: string): Promise<string | nul
   return out + esc(text.slice(at));
 }
 
+let exportSeq = 0;
+
+/**
+ * The diagram's SVG with ids of its own. Mermaid's SVG names its markers and style by its id, and
+ * the view's copy of the same diagram (cached) has the same id: in the print overlay `url(#…)` would
+ * find the hidden copy in the window first and the arrowheads would vanish (milestone 8).
+ */
+export function ownIds(svg: string): string {
+  const id = /^<svg[^>]*\sid="([^"]+)"/.exec(svg)?.[1];
+  return id ? svg.split(id).join(`mdedit-export-${++exportSeq}`) : svg;
+}
+
 async function html(job: Job): Promise<string | null> {
   switch (job.kind) {
     case "math":
       return texToString(job.src, !!job.display);
     case "diagram": {
       const r = await renderDiagram(job.src, false);
-      return "svg" in r ? r.svg : null;
+      return "svg" in r ? ownIds(r.svg) : null;
     }
     case "code":
       return codeHtml(job.src, job.lang ?? "");

@@ -1,0 +1,462 @@
+{
+  "formats": {
+    "results": [
+      {
+        "name": "File > Export > HTML writes one file",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "HTML: title, one article, no scripts, no event handlers",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "HTML: headings 1–6 with GitHub anchors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "HTML: bold, italic, strike, underline, sub, sup and code",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "HTML: links, the extended autolink and the footnote",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "HTML: lists (nested), numbered list, task list with one item checked",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "HTML: quotes, nested quote, WARNING and TIP alerts",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "HTML: code blocks with their language and GitHub's colours (pl-*)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "HTML: the table with its right-aligned column, and the rule",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "HTML: three images embedded as data URLs, with alt, width and title",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "HTML: math pre-rendered by KaTeX with MathML, its fonts embedded (EX-1)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "HTML: the diagram is inline SVG without HTML labels (strict Mermaid)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "HTML: nothing outside the file is loaded (no remote or file: sources)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "HTML: front matter and the raw syntax are not in the text",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "File > Export > PDF writes the file",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "PDF (A4, header and footer): 2 page(s) of 595.3 × 841.9 pt",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "PDF (A4, header and footer): the document's text is there (headings, list, table, footnote, alert)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "PDF (A4, header and footer): every font is embedded (11)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "PDF (A4, header and footer): KaTeX fonts are used for the formulas",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "PDF (A4, header and footer): the images are in the PDF (2)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "PDF (A4, header and footer): no text outside the page (nothing clipped)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "PDF (A4, header and footer): the pages are light (white background, V-7)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "PDF (A4, header and footer): footer page numbers present",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "PDF (A4, header and footer): header with the title present on every page",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the print overlay is gone after the PDF",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "File > Export > DOCX writes the file",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "DOCX: headings are Word heading styles (Heading1 … Heading6)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "DOCX: lists are real numbering (numPr; bullet and decimal formats; nested level 1)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "DOCX: task items carry their boxes",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "DOCX: the table is a Word table with a header row",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "DOCX: code is monospace (Code and CodeChar styles)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "DOCX: bold, italic, strike, underline, sub- and superscript",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "DOCX: hyperlinks are external relationships",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "DOCX: the footnote is a Word footnote",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "DOCX: quotes and alerts use the Quote style; alerts have their title",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "DOCX: images, formulas and the diagram are pictures (6) in the package (5 files)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "DOCX: pictures carry alt text: the image's, the formula's source, the diagram's source",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "DOCX: the horizontal rule, the title and no front matter",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "File > Print to Microsoft Print to PDF: its Save dialog answered, the file written",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "printed (A4, header and footer): 2 page(s) of 595.3 × 841.9 pt, as many as the PDF export",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "printed (A4, header and footer): the pages are light and not blank",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "printed (A4, header and footer): every page looks like the PDF export's (difference 1.6, 0.9 of 255)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "no errors in the page",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 15891
+  },
+  "word": {
+    "results": [
+      {
+        "name": "Word 12.0 opens the DOCX: headings, 8 list paragraphs, 1 table, 6 pictures, 1 footnote, 2 links, 2 pages",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 8475
+  },
+  "sequences": {
+    "results": [
+      {
+        "name": "an edit not yet saved is in the export; the file is untouched; the title keeps its *",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "with the raw view active, its text is exported",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "with the raw view active, DOCX has its text",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "with a formula's source editor open, its text is exported",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the exported list starts where the saved file does",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "PDF at 200 % zoom in the dark theme: the same pages as at 100 % (unzoomed)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "PDF in the dark theme is light",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "printed at 200 % zoom in the dark theme, against the PDF at 100 % in light: 1 page(s) of 595.3 × 841.9 pt, as many as the PDF export",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "printed at 200 % zoom in the dark theme, against the PDF at 100 % in light: the pages are light and not blank",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "printed at 200 % zoom in the dark theme, against the PDF at 100 % in light: every page looks like the PDF export's (difference 0.8 of 255)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "cancelling the export dialog writes nothing",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "no errors in the page",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "an untitled document exports, titled by its name, its relative image a placeholder",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "an untitled document exports to DOCX",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the untitled document is still untitled and unsaved",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 23972
+  },
+  "menus": {
+    "results": [
+      {
+        "name": "Alt+F, T, H (File > Export > HTML) exports",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Alt+F, T, W (File > Export > Word Document) exports",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Alt+F, U (File > Page Setup): the choices are stored",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the PDF follows Page Setup: Letter landscape (792 × 612 pt), title and page numbers",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the PDF follows Page Setup: 12 mm margins",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Esc closes Page Setup without a change",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Ctrl+P prints (to Microsoft Print to PDF, its Save dialog answered)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the print is A4 portrait (Page Setup)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the overlay is gone after the print",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "File > Print without a test printer opens the browser's print dialog with the overlay",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Esc closes the print dialog; the overlay goes with it (afterprint)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "no errors in the page",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 20731
+  },
+  "sanitize": {
+    "results": [
+      {
+        "name": "view (DOMPurify) and export (ammonia) agree on 21 of 21 vectors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the exported HTML file has none of the vectors' forbidden markup",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 5604
+  },
+  "images": {
+    "results": [
+      {
+        "name": "embedded: local images as data URLs; the remote and the missing one are placeholders; no request made",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "PDF and DOCX with remote images blocked: no request; DOCX has the alt text instead",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "linked into another folder: relative sources only, each file copied into linked_files",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the export says what it copied",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "linked beside the document: images/in.png stays, ../outside/out.png is copied into beside_files",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "after Load remote images: the remote image is embedded",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "after Load remote images: DOCX has the remote picture",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "no errors in the page",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 5492
+  },
+  "corpus": {
+    "results": [
+      {
+        "name": "rust-lang--book--src-ch08-02-strings.md: HTML (no scripts), DOCX (well-formed XML), PDF (9 pages, fonts embedded)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "katex--katex--readme.md: HTML (no scripts), DOCX (well-formed XML), PDF (4 pages, fonts embedded)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "mermaid-js--mermaid--readme.md: HTML (no scripts), DOCX (well-formed XML), PDF (14 pages, fonts embedded)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "microsoft--vscode--readme.md: HTML (no scripts), DOCX (well-formed XML), PDF (3 pages, fonts embedded)",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 28104
+  }
+}

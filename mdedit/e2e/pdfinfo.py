@@ -20,7 +20,8 @@ def main(path):
         for f in page.get_fonts(full=True):
             xref, ext, ftype, basefont = f[0], f[1], f[2], f[3]
             # A font is embedded when its file stream exists (extension other than "n/a").
-            fonts[basefont] = {"type": ftype, "embedded": ext not in ("n/a", "")}
+            # A Type 3 font is drawn by the PDF itself: always "embedded".
+            fonts[basefont or f"type3-{xref}"] = {"type": ftype, "embedded": ftype == "Type3" or ext not in ("n/a", "")}
         # The page's colour: the most common colour of a small rendering.
         pix = page.get_pixmap(matrix=fitz.Matrix(0.2, 0.2))
         samples = pix.samples

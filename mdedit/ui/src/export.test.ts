@@ -4,7 +4,7 @@
 import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
 import { makePrintSanitizer, printCss } from "./app/export";
-import { codeHtml } from "./render/jobs";
+import { codeHtml, ownIds } from "./render/jobs";
 
 const page = { size: "a4" as const, landscape: false, margins: [20, 15, 25, 10] as [number, number, number, number], header: true, footer: true };
 
@@ -47,6 +47,18 @@ describe("the overlay's sanitizer (§10.3 step 2)", () => {
   it("removes what could run", () => {
     const out = clean('<svg onload="x()"><foreignObject><img src=x onerror=y()></foreignObject></svg><script>z()</script><iframe src="https://x"></iframe><a href="javascript:q()">a</a>');
     for (const bad of ["onload", "foreignObject", "onerror", "<script", "<iframe", "javascript:"]) expect(out).not.toContain(bad);
+  });
+});
+
+describe("diagrams in exports", () => {
+  it("get ids of their own, so their markers do not point at the view's copy", () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" id="mdedit-diagram-3" class="flowchart"><style>#mdedit-diagram-3 .node{fill:red}</style><marker id="mdedit-diagram-3_pointEnd"/><path marker-end="url(#mdedit-diagram-3_pointEnd)"/></svg>';
+    const out = ownIds(svg);
+    expect(out).not.toContain("mdedit-diagram-3");
+    const id = /id="([^"]+)"/.exec(out)![1];
+    expect(out).toContain(`#${id} .node`);
+    expect(out).toContain(`url(#${id}_pointEnd)`);
+    expect(ownIds(svg)).not.toContain(`id="${id}"`);
   });
 });
 
