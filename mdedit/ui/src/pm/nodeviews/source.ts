@@ -25,6 +25,18 @@ export function sourceEditorOpen(): boolean {
   return open.size > 0;
 }
 
+/** Whether an open editor holds text not yet written into the document (the document is dirty, F-7). */
+export function sourceEditorsPending(): boolean {
+  for (const e of open) if (e.pending) return true;
+  return false;
+}
+
+let onInput: (() => void) | null = null;
+/** Called on every change in an open editor (the window: dirty flag, title, recovery checkpoints). */
+export function onSourceInput(f: () => void): void {
+  onInput = f;
+}
+
 export type SourceKind = "math" | "diagram" | "html" | "yaml" | "markdown" | "text";
 
 export type SourceEditorOptions = {
@@ -63,6 +75,7 @@ export class SourceEditor {
     const m = await load();
     const extensions: Extension[] = await m.extensions(this.o.kind, this.o.label, this.o.singleLine ?? false, {
       onChange: (text) => {
+        onInput?.();
         clearTimeout(this.timer);
         this.timer = setTimeout(() => this.o.onInput?.(text), 150);
       },
@@ -73,6 +86,11 @@ export class SourceEditor {
     this.view = new m.EditorView({ parent: this.dom, state: m.EditorState.create({ doc: this.o.text, extensions }) });
     if (this.o.selectAll) this.view.dispatch({ selection: { anchor: 0, head: this.o.text.length } });
     this.view.focus();
+  }
+
+  /** The editor holds text the document does not have yet. */
+  get pending(): boolean {
+    return this.text !== this.committed;
   }
 
   get text(): string {
@@ -96,6 +114,7 @@ export class SourceEditor {
     clearTimeout(this.timer);
     open.delete(this);
     this.view?.destroy();
+    onInput?.();
     this.dom.remove();
     this.o.onClose?.(toEditor);
   }

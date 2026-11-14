@@ -518,6 +518,33 @@ export function tableMove(dir: 1 | -1 | "down"): Command {
   };
 }
 
+/**
+ * ArrowDown in a table's last row and ArrowUp in its first leave the table (milestone 7 review F2),
+ * to the text before or after it, or to a new paragraph when there is none. Between rows the browser
+ * moves the caret itself.
+ */
+export function tableArrow(dir: 1 | -1): Command {
+  return (state, dispatch, view) => {
+    const at = cellAt(state);
+    if (!at || !state.selection.empty) return false;
+    if (view && !view.endOfTextblock(dir > 0 ? "down" : "up")) return false;
+    const table = state.doc.nodeAt(at.table)!;
+    if (dir > 0 ? at.row < table.childCount : at.row > 1) return false;
+    const edge = dir > 0 ? at.table + table.nodeSize : at.table;
+    const next = Selection.findFrom(state.doc.resolve(edge), dir, true);
+    if (!dispatch) return true;
+    const tr = state.tr;
+    // Only text past the table's own container counts (not a cell of a table inside a list item's next table).
+    if (next && (dir > 0 ? next.from >= edge : next.from <= edge)) tr.setSelection(next);
+    else {
+      tr.insert(edge, nodes.paragraph.create());
+      tr.setSelection(TextSelection.create(tr.doc, edge + 1));
+    }
+    dispatch(tr.scrollIntoView());
+    return true;
+  };
+}
+
 /** A new table of `rows` × `cols` empty cells, the first row the header (Insert > Table's grid picker, CMD-14). */
 export function emptyTable(rows: number, cols: number): PMNode {
   return buildBlock({ kind: "table", rows: Array.from({ length: Math.max(1, rows) }, () => Array.from({ length: Math.max(1, cols) }, () => "")) });

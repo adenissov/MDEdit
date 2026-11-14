@@ -88,6 +88,53 @@ describe("table navigation (§6.6)", () => {
   });
 });
 
+describe("leaving a table; gap cursors (review F2)", () => {
+  const doc = () =>
+    docOf(
+      cmd.buildBlock({ kind: "quote", text: "q" }),
+      cmd.buildBlock({ kind: "table", rows: [["h1", "h2"], ["a", "b"]] }),
+      cmd.buildBlock({ kind: "list", style: "bullet", items: ["x", "y"] }),
+      cmd.buildBlock({ kind: "alert", type: "note", text: "n" }),
+      nodes.footnote_def.create({ label: "1" }, p("f")),
+      cmd.buildBlock({ kind: "table", rows: [["t"], ["u"]] }),
+    );
+  it("ArrowDown in the last row and ArrowUp in the first leave the table", () => {
+    const d = doc();
+    let t = -1;
+    d.forEach((n, pos) => {
+      if (n.type === nodes.table && t < 0) t = pos;
+    });
+    const end = t + d.nodeAt(t)!.nodeSize;
+    // In "b" (last row): down goes to the list's first item.
+    let s = run(stateAt(d, end - 3), cmd.tableArrow(1));
+    expect(s.selection.$from.parent.textContent).toBe("x");
+    s = run(stateAt(d, t + 3), cmd.tableArrow(-1));
+    expect(s.selection.$from.parent.textContent).toBe("q");
+    // Not from the header row downwards: the browser moves between rows.
+    expect(cmd.tableArrow(1)(stateAt(d, t + 3))).toBe(false);
+    // A table at the end of the document: a new paragraph after it.
+    const last = d.content.size - 3;
+    s = run(stateAt(d, last), cmd.tableArrow(1));
+    expect(s.doc.lastChild!.type).toBe(nodes.paragraph);
+    expect(s.selection.$from.parent).toBe(s.doc.lastChild);
+  });
+
+  it("no gap cursor inside a table; text typed at any other gap goes into a paragraph", async () => {
+    const { GapCursor } = await import("prosemirror-gapcursor");
+    const d = doc();
+    for (let pos = 0; pos <= d.content.size; pos++) {
+      const $pos = d.resolve(pos);
+      if (!(GapCursor as unknown as { valid($p: typeof $pos): boolean }).valid($pos)) continue;
+      expect([nodes.table, nodes.table_row]).not.toContain($pos.parent.type);
+      // What the gap cursor wraps typed text in (prosemirror-gapcursor's beforeinput).
+      const wrap = $pos.parent.contentMatchAt($pos.index()).findWrapping(schema.nodes.text);
+      expect(wrap, `at ${pos} in ${$pos.parent.type.name}`).not.toBeNull();
+      expect(wrap!.map((t) => t.name)).not.toContain("table_cell");
+      expect(wrap!.map((t) => t.name)).not.toContain("table_header");
+    }
+  });
+});
+
 describe("typing rules (§6.5)", () => {
   const plugin = typingRules() as Plugin & { props: { handleTextInput: (v: unknown, from: number, to: number, text: string) => boolean } };
   /** Types `text` character by character through the input rules, as the view would. */

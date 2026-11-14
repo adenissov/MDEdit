@@ -81,6 +81,9 @@ export class DocController {
   /** Called before the document is read for Rust (save, view switch, checkpoint): an open source
    *  editor writes its text into the document first (§6.4). */
   flush?: () => void;
+  /** Whether an open source editor holds text the document does not have yet: the document counts as
+   *  dirty meanwhile (title, close prompt, recovery; milestone 7 review F1). */
+  pendingEdits?: () => boolean;
   /** Extensions of the raw view's `EditorView`, for a document (none without a DOM). */
   private readonly rawConfig?: (doc: Text) => Extension;
   /** The raw view as it stood right after the last handover (stale-cache test, §5.1). */
@@ -159,10 +162,16 @@ export class DocController {
 
   /** The active view's document differs from the file (or the view has no clean reference). */
   get dirty(): boolean {
-    if (this.forcedDirty) return true;
+    if (this.forcedDirty || this.pendingEdits?.()) return true;
     if (this.active === "pm") return !this.savedPm || !this._pm!.doc.eq(this.savedPm);
     const saved = this.savedCm;
     return !saved || !this._cm!.doc.eq(saved.doc) || !sameEol(this._cm!.field(eolField), saved.eol);
+  }
+
+  /** An open source editor changed: the dirty flag and the recovery checkpoint follow (review F1). */
+  editsChanged(): void {
+    this.checkDirty();
+    this.onChange?.();
   }
 
   /** The document counts as unsaved until the next save (the file was deleted or renamed, §8.4). */

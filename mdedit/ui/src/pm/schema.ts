@@ -42,8 +42,10 @@ const nodes: Record<string, NodeSpec> = {
   math_block: atomBlock({ tex: { default: "" }, form: { default: "dollars" } }),
   diagram: atomBlock({ src: { default: "" }, info: { default: "mermaid" } }),
   html_block: atomBlock({ src: { default: "" } }),
-  table: { group: "block", content: "table_row+", isolating: true, attrs: { ...sid, aligns: { default: [] } } },
-  table_row: { content: "(table_header | table_cell)+", attrs: sid },
+  // No gap cursor between rows or after the last cell: text typed there would become a cell no row
+  // can hold (milestone 7 review F2).
+  table: { group: "block", content: "table_row+", isolating: true, allowGapCursor: false, attrs: { ...sid, aligns: { default: [] } } },
+  table_row: { content: "(table_header | table_cell)+", allowGapCursor: false, attrs: sid },
   table_header: { content: "inline*", isolating: true },
   table_cell: { content: "inline*", isolating: true },
   horizontal_rule: atomBlock({ raw: { default: null } }),

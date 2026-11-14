@@ -24,7 +24,7 @@ import { findHighlight } from "../pm/find.ts";
 import { enterRules, typingRules, undoInputRule } from "../pm/inputrules.ts";
 import { nodeViews } from "../pm/nodeviews/index.ts";
 import type { ViewsHost } from "../pm/nodeviews/index.ts";
-import { flushSourceEditors } from "../pm/nodeviews/source.ts";
+import { flushSourceEditors, onSourceInput, sourceEditorsPending } from "../pm/nodeviews/source.ts";
 import { clipboardPlugin } from "../pm/paste/index.ts";
 import { clicks, codeColours } from "../pm/plugins/view.ts";
 import { setImageRewrite } from "../render/sanitize.ts";
@@ -86,6 +86,8 @@ export class AppEditor {
     // A source editor that is open writes its text into the document before a save, a view switch
     // or a recovery checkpoint reads it (§6.4).
     this.controller.flush = () => flushSourceEditors();
+    this.controller.pendingEdits = () => sourceEditorsPending();
+    onSourceInput(() => this.controller.editsChanged());
     setImageRewrite(imageUrl);
     this.controller.host = {
       pm: (state) => {
@@ -198,6 +200,8 @@ export class AppEditor {
         Tab: chainCommands(cmd.tableMove(1), cmd.indent),
         "Shift-Tab": chainCommands(cmd.tableMove(-1), cmd.outdent),
         // Ctrl+Home / Ctrl+End also from a selected block (a formula, a diagram), where the browser has no caret to move.
+        ArrowDown: cmd.tableArrow(1),
+        ArrowUp: cmd.tableArrow(-1),
         "Mod-Home": (s, d) => (d?.(s.tr.setSelection(Selection.atStart(s.doc)).scrollIntoView()), true),
         "Mod-End": (s, d) => (d?.(s.tr.setSelection(Selection.atEnd(s.doc)).scrollIntoView()), true),
       }),

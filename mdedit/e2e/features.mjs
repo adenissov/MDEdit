@@ -984,6 +984,22 @@ export async function nested(work, log) {
     check(results, "Ctrl+/ with the editor open: the raw view has its text", raw.includes("E=mc^2 - 3"), raw);
     await app.toggle();
     check(results, "no errors in the page", (await errors(app)).length === 0, JSON.stringify(await errors(app)));
+    // Review F1: typing in an open editor makes the document dirty at once (title *), and closing the
+    // window then asks; Save writes the editor's text.
+    await saveNow(app, file);
+    await openMath();
+    await keys(app, chord("Ctrl+End"));
+    await app.type(" + 4");
+    const starred = await waitFor(async () => (await app.title()).startsWith("*"), 3000);
+    check(results, "review F1: typing in an open source editor shows * in the title", starred, await app.title());
+    const posted = execFileSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(ROOT, "e2e", "os-close.ps1"), "-Title", "nested.md"], { encoding: "utf8" }).trim();
+    const asked = await waitFor(() => app.eval("document.querySelector('.dialog p')?.textContent?.startsWith('Do you want to save changes') ?? false"), 5000);
+    check(results, "review F1: closing the window with an edit in an open editor asks to save", posted === "posted" && asked, `${posted} ${asked}`);
+    if (asked) {
+      await app.browser.$('.dialog button[data-id="save"]').then((b) => b.click()).catch(() => undefined);
+      await sleep(1500);
+      check(results, "review F1: Save writes the editor's text before the window closes", readFileSync(file, "utf8").includes("E=mc^2 - 3 + 4"), readFileSync(file, "utf8"));
+    }
   } finally {
     await app.close();
   }
@@ -1054,6 +1070,19 @@ export async function sequences(work, log) {
     await keys(app, chord("Ctrl+Z"));
     s = await saveNow(app, file);
     check(results, "insert a formula, edit it, save, toggle, back, undo twice: the original", formula && raw.includes("$$\na+b\n$$") && s === original, `${formula} ${raw}\n${s}`);
+    // Review F2: ArrowDown out of a table's last row, then typing: a paragraph after the table, no new cell.
+    await caretAfter(app, "First paragraph.", true);
+    await menu(app, "i", "t");
+    await waitFor(() => dialogOpen(app));
+    await keys(app, ["Up", "Left"]);
+    await keys(app, ["Enter"]);
+    await app.type("x");
+    await keys(app, ["Down"]);
+    await keys(app, ["Down"]);
+    await app.type("After table");
+    s = await saveNow(app, file);
+    check(results, "review F2: ArrowDown leaves a table from its last row; the text typed then is a paragraph, not a cell", /\| x +\| +\|\r\n\| -+ +\| -+ +\|\r\n\| +\| +\|\r\n\r\nAfter table/.test(s) && !/After table *\|/.test(s), s);
+    for (let i = 0; i < 4; i++) await keys(app, chord("Ctrl+Z"));
     // Typing rules: **x** converts; Backspace takes the conversion back (undoInputRule).
     await caretAfter(app, "Last paragraph.", true);
     await app.type(" **bold**");
