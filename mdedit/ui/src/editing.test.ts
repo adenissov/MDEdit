@@ -13,7 +13,8 @@ import type { Command, Plugin } from "prosemirror-state";
 import { afterAll, describe, expect, it } from "vitest";
 import { CliCore } from "../../drivers/coder-2/cli-core";
 import * as cmd from "./commands";
-import { enterRules, pipeCells, typingRules } from "./pm/inputrules";
+import { enterRuleMemory, enterRules, pipeCells, typingRules, undoEnterRule } from "./pm/inputrules";
+import { history, undo, undoDepth } from "prosemirror-history";
 import { schema } from "./pm/schema";
 
 const { nodes, marks } = schema;
@@ -191,7 +192,41 @@ describe("typing rules (§6.5)", () => {
     const table = run(at("| a | b |"), enterRules).doc.firstChild!;
     expect([table.type, table.childCount, table.firstChild!.textContent]).toEqual([nodes.table, 2, "ab"]);
     expect(enterRules(at("plain text"))).toBe(false);
-    expect(pipeCells("a | b")).toEqual(["a", "b"]);
+    // Review F5: a sentence with a pipe is no table.
+    expect(pipeCells("a | b")).toBeNull();
+    expect(enterRules(at("Use the a | b form here"))).toBe(false);
+    expect(pipeCells("| a | b |")).toEqual(["a", "b"]);
+    expect(pipeCells("| a")).toBeNull();
+  });
+
+  it("Backspace right after an Enter rule gives the line back; the conversion is its own undo step (review F5)", () => {
+    const base = EditorState.create({ doc: docOf(p("| a | b |")), plugins: [enterRuleMemory, history()] });
+    let s = base.apply(base.tr.setSelection(TextSelection.create(base.doc, 10)));
+    s = run(s, enterRules);
+    expect(s.doc.firstChild!.type).toBe(nodes.table);
+    const back = run(s, undoEnterRule);
+    expect(back.doc.firstChild!.textContent).toBe("| a | b |");
+    expect(back.selection.from).toBe(10);
+    // Once something else happens, Backspace is Backspace again.
+    s = run(s, cmd.typeText("x"));
+    expect(undoEnterRule(s)).toBe(false);
+    // Undo takes back the conversion only, not the line typed before it.
+    let h = EditorState.create({ doc: docOf(p()), plugins: [history(), enterRuleMemory] });
+    h = h.apply(h.tr.insertText("| a | b |", 1));
+    h = run(h, enterRules);
+    expect(undoDepth(h)).toBe(2);
+    h = run(h, undo);
+    expect(h.doc.firstChild!.type).toBe(nodes.paragraph);
+    expect(h.doc.firstChild!.textContent).toBe("| a | b |");
+  });
+
+  it("Ctrl+Enter leaves a code block into the empty paragraph after it (review F4)", () => {
+    const d = docOf(nodes.code_block.create(null, schema.text("x")), p(), p("after"));
+    let s = run(stateAt(d, 2), cmd.exitCodeBlock);
+    expect(s.doc.childCount).toBe(3);
+    expect(s.selection.from).toBe(4);
+    s = run(stateAt(docOf(nodes.code_block.create(null, schema.text("x")), p("after")), 2), cmd.exitCodeBlock);
+    expect(s.doc.childCount).toBe(3);
     expect(pipeCells("|---|---|")).toEqual(["---", "---"]);
   });
 });

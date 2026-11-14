@@ -3,7 +3,7 @@
 // makes one transaction, so one command is one undo entry (§5.4). None of them writes Markdown:
 // they change the document, and Rust serializes it.
 
-import { chainCommands, createParagraphNear, joinBackward, joinForward, lift, liftEmptyBlock, newlineInCode, selectNodeBackward, selectNodeForward, splitBlock, toggleMark, wrapIn } from "prosemirror-commands";
+import { chainCommands, createParagraphNear, exitCode, joinBackward, joinForward, lift, liftEmptyBlock, newlineInCode, selectNodeBackward, selectNodeForward, splitBlock, toggleMark, wrapIn } from "prosemirror-commands";
 import { Fragment } from "prosemirror-model";
 import type { Attrs, MarkType, Node as PMNode } from "prosemirror-model";
 import { liftListItem, sinkListItem, splitListItem, wrapInList } from "prosemirror-schema-list";
@@ -120,6 +120,19 @@ export const enter: Command = keepSplitStarts(chainCommands(
   liftEmptyBlock,
   splitBlock,
 ));
+
+/** Ctrl+Enter in a code block: to the empty paragraph right after it, or a new paragraph there. */
+export const exitCodeBlock: Command = (state, dispatch) => {
+  const { $head } = state.selection;
+  if (!$head.parent.type.spec.code) return false;
+  const after = $head.after();
+  const next = state.doc.resolve(after).nodeAfter;
+  if (next?.type === nodes.paragraph && next.childCount === 0) {
+    dispatch?.(state.tr.setSelection(TextSelection.create(state.doc, after + 1)).scrollIntoView());
+    return true;
+  }
+  return exitCode(state, dispatch);
+};
 
 /** Shift+Enter: a hard line break (the serializer picks its form: backslash, two spaces, `<br>` in a table). */
 export const hardBreak: Command = (state, dispatch) => {

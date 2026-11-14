@@ -588,8 +588,10 @@ export async function document(work, log, evidence) {
     await app.close();
     const again = await start(work, "feature-reopen", file);
     try {
-      const outline = await again.app.eval("(() => { const out = []; window.mdedit.controller.pm.doc.forEach((n) => out.push(n.type.name)); return out.join(' '); })()");
-      check(results, "the saved file reopens with every block in place", outline === JSON.parse(before).content.map((n) => n.type).join(" "), `${outline}\nvs\n${JSON.parse(before).content.map((n) => n.type).join(" ")}`);
+      // Empty paragraphs have no Markdown form (the emitter skips them, ARCHITECTURE §4.7): not compared (review F4).
+      const outline = await again.app.eval("(() => { const out = []; window.mdedit.controller.pm.doc.forEach((n) => { if (!(n.type.name === 'paragraph' && n.childCount === 0)) out.push(n.type.name); }); return out.join(' '); })()");
+      const wanted = JSON.parse(before).content.filter((n) => !(n.type === "paragraph" && !n.content?.length)).map((n) => n.type).join(" ");
+      check(results, "the saved file reopens with every block in place", outline === wanted, `${outline}\nvs\n${wanted}`);
       check(results, "no errors in the page", (await errors(again.app)).length === 0, JSON.stringify(await errors(again.app)));
       if (evidence) writeFileSync(join(evidence, "feature-tour.png"), await again.app.screenshot());
     } finally {

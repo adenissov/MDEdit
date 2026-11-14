@@ -21,7 +21,7 @@ import * as cmd from "../commands.ts";
 import { DocController } from "../controller/index.ts";
 import type { TauriCore } from "../ipc-tauri.ts";
 import { findHighlight } from "../pm/find.ts";
-import { enterRules, typingRules, undoInputRule } from "../pm/inputrules.ts";
+import { enterRuleMemory, enterRules, typingRules, undoEnterRule, undoInputRule } from "../pm/inputrules.ts";
 import { nodeViews } from "../pm/nodeviews/index.ts";
 import type { ViewsHost } from "../pm/nodeviews/index.ts";
 import { flushSourceEditors, onSourceInput, sourceEditorsPending } from "../pm/nodeviews/source.ts";
@@ -195,7 +195,9 @@ export class AppEditor {
       keymap({
         Enter: chainCommands(cmd.tableMove("down"), typedEnter, cmd.enter),
         "Shift-Enter": cmd.hardBreak,
-        Backspace: chainCommands(undoInputRule, cmd.backspace),
+        Backspace: chainCommands(undoInputRule, undoEnterRule, cmd.backspace),
+        // Out of a code block: into the empty paragraph after it if there is one (review F4), else a new one.
+        "Mod-Enter": cmd.exitCodeBlock,
         Delete: cmd.deleteForward,
         Tab: chainCommands(cmd.tableMove(1), cmd.indent),
         "Shift-Tab": chainCommands(cmd.tableMove(-1), cmd.outdent),
@@ -221,6 +223,7 @@ export class AppEditor {
       clicks({ run: (x) => this.viewsHost.run(x), openLink: (href) => void this.shell?.followLink(href) }),
       codeColours(),
       findHighlight,
+      enterRuleMemory,
       gapCursor(),
     ];
     c.pm = c.pm!.reconfigure({ plugins: [...own, ...(this.typing ? [this.typingPlugin] : []), ...c.pm!.plugins] });

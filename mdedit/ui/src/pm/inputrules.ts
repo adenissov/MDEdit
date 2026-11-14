@@ -9,8 +9,9 @@
 
 import { InputRule, inputRules, textblockTypeInputRule, undoInputRule, wrappingInputRule } from "prosemirror-inputrules";
 import type { MarkType, Node as PMNode } from "prosemirror-model";
-import { NodeSelection, TextSelection } from "prosemirror-state";
-import type { Command, EditorState, Plugin } from "prosemirror-state";
+import { closeHistory } from "prosemirror-history";
+import { NodeSelection, Plugin, PluginKey, TextSelection } from "prosemirror-state";
+import type { Command, EditorState } from "prosemirror-state";
 import { buildBlock } from "../commands.ts";
 import { schema } from "./schema.ts";
 
@@ -122,10 +123,12 @@ function plainLine(node: PMNode): string | null {
 /** The cells of a pipe row (`| a | b |` or `a | b`), or null. */
 export function pipeCells(line: string): string[] | null {
   const t = line.trim();
-  if (!t.includes("|")) return null;
+  // A table header line starts with a pipe and has another (Typora; milestone 7 review F5: "use the a | b
+  // form" is a sentence, not a table).
+  if (!t.startsWith("|") || t.indexOf("|", 1) < 0) return null;
   const inner = t.replace(/^\|/, "").replace(/\|$/, "");
   const cells = inner.split(/(?<!\\)\|/).map((c) => c.trim());
-  return cells.length >= 2 || t.startsWith("|") ? cells : null;
+  return cells;
 }
 
 /**
@@ -162,7 +165,40 @@ export const enterRules: Command = (state, dispatch) => {
       const t = tr.doc.nodeAt(at)!;
       tr.setSelection(TextSelection.create(tr.doc, at + 1 + t.child(0).nodeSize + 2));
     } else tr.setSelection(NodeSelection.create(tr.doc, at));
-    dispatch(tr.scrollIntoView());
+    // Its own undo step (not grouped with the typing before it), and Backspace right after it gives
+    // the line back (review F5), as Backspace does after an input rule.
+    const size = tr.doc.content.size - state.doc.content.size + (end - at);
+    tr.setMeta(enterUndoKey, { from: at, to: at + size, text: line });
+    dispatch(closeHistory(tr).scrollIntoView());
+  }
+  return true;
+};
+
+type EnterUndo = { from: number; to: number; text: string } | null;
+const enterUndoKey = new PluginKey<EnterUndo>("enterRuleUndo");
+
+/** Remembers the last Enter rule until anything else changes the document. */
+export const enterRuleMemory = new Plugin<EnterUndo>({
+  key: enterUndoKey,
+  state: {
+    init: () => null,
+    apply(tr, value) {
+      const m = tr.getMeta(enterUndoKey) as EnterUndo | undefined;
+      if (m !== undefined) return m;
+      return tr.docChanged || tr.selectionSet ? null : value;
+    },
+  },
+});
+
+/** Backspace right after an Enter rule: the block becomes the typed line again (one undo step). */
+export const undoEnterRule: Command = (state, dispatch) => {
+  const u = enterUndoKey.getState(state);
+  if (!u || u.to > state.doc.content.size) return false;
+  if (dispatch) {
+    const tr = state.tr.replaceWith(u.from, u.to, nodes.paragraph.create(null, schema.text(u.text)));
+    tr.setSelection(TextSelection.create(tr.doc, u.from + 1 + u.text.length));
+    tr.setMeta(enterUndoKey, null);
+    dispatch(closeHistory(tr).scrollIntoView());
   }
   return true;
 };
