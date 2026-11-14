@@ -125,7 +125,8 @@ fn is_delimited(ty: &str) -> bool {
 /// - a link whose label resolves in the current definitions takes the definition's target;
 /// - a footnote reference without a definition is its literal text;
 /// - in a heading of level 3–6 a line break is a space (B6 (a));
-/// - whitespace at the edges of an emphasis, strong or strikethrough run is outside the run;
+/// - whitespace at the edges of an emphasis, strong or strikethrough run is outside the run, and so
+///   is whitespace where the writer closes such a run and opens it again (`unmark_piece_edges`);
 /// - spaces around line breaks and at the block's edges are dropped, and so is a line break at the
 ///   start or the end of the block (Markdown cannot write one there);
 /// - a soft break directly after another line break is dropped (it would be a blank line);
@@ -148,6 +149,7 @@ pub fn prep_inline(nodes: &[DocNode], cur: &Current, breaks_as_space: bool) -> V
         for ty in ["em", "strong", "strike"] {
             out = unmark_edges(out, ty);
         }
+        out = unmark_piece_edges(out);
     }
     // Spaces around breaks and at the edges.
     let len = out.len();
@@ -209,6 +211,66 @@ fn merge(nodes: Vec<DocNode>) -> Vec<DocNode> {
         }
     }
     out
+}
+
+/// The writer's mark stack (`regen_inline::write_inline`), node by node: how many of the marks open
+/// before the node stay open, and the marks opened at the node, in order (the one that lasts longest
+/// first, so that it encloses the others). Code is not a stacked mark.
+pub fn mark_stack(nodes: &[DocNode]) -> Vec<(usize, Vec<Mark>)> {
+    let mut active: Vec<&Mark> = Vec::new();
+    let mut steps = Vec::with_capacity(nodes.len());
+    for (i, n) in nodes.iter().enumerate() {
+        let wanted: Vec<&Mark> = n.marks.iter().filter(|m| m.ty != "code").collect();
+        let keep = active.iter().take_while(|m| wanted.contains(m)).count();
+        active.truncate(keep);
+        let run_len = |m: &Mark| nodes[i..].iter().take_while(|x| x.marks.contains(m)).count();
+        let mut to_open: Vec<&Mark> = wanted.into_iter().filter(|m| !active.contains(m)).collect();
+        to_open.sort_by_key(|m| (std::cmp::Reverse(run_len(m)), mark_rank(&m.ty)));
+        active.extend(&to_open);
+        steps.push((keep, to_open.into_iter().cloned().collect()));
+    }
+    steps
+}
+
+/// Where a mark it encloses ends, the writer closes an emphasis, strong or strikethrough run and
+/// opens it again (`*a **b*** **c**` for bold on "b c" in italic "a b"). A delimiter next to
+/// whitespace there could neither close nor open, so the whitespace at that edge is taken out of the
+/// run, as at the run's own edges.
+fn unmark_piece_edges(mut nodes: Vec<DocNode>) -> Vec<DocNode> {
+    let plain_text = |n: &DocNode| n.is_text() && !n.has_mark("code");
+    let without = |n: &DocNode, text: &str, m: &Mark| DocNode::text(text, n.marks.iter().filter(|x| *x != m).cloned().collect());
+    'again: loop {
+        let steps = mark_stack(&nodes);
+        for i in 1..nodes.len() {
+            for m in steps[i].1.iter().filter(|m| is_delimited(&m.ty) && nodes[i - 1].marks.contains(m)) {
+                let (before, after) = (&nodes[i - 1], &nodes[i]);
+                let trailing = if plain_text(before) { before.txt().len() - before.txt().trim_end_matches([' ', '\t']).len() } else { 0 };
+                let leading = if plain_text(after) { after.txt().len() - after.txt().trim_start_matches([' ', '\t']).len() } else { 0 };
+                if trailing == 0 && leading == 0 {
+                    continue;
+                }
+                let (bt, at) = (before.txt().to_string(), after.txt().to_string());
+                let mut edge: Vec<DocNode> = Vec::with_capacity(4);
+                if trailing > 0 {
+                    let cut = bt.len() - trailing;
+                    edge.push(DocNode { text: Some(bt[..cut].to_string()), ..before.clone() });
+                    edge.push(without(before, &bt[cut..], m));
+                } else {
+                    edge.push(before.clone());
+                }
+                if leading > 0 {
+                    edge.push(without(after, &at[..leading], m));
+                    edge.push(DocNode { text: Some(at[leading..].to_string()), ..after.clone() });
+                } else {
+                    edge.push(after.clone());
+                }
+                edge.retain(|n| !(n.is_text() && n.txt().is_empty()));
+                nodes.splice(i - 1..=i, edge);
+                continue 'again;
+            }
+        }
+        return nodes;
+    }
 }
 
 /// Takes the mark `ty` off the whitespace at both edges of every run that carries it.

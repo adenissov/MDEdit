@@ -289,3 +289,33 @@ fn b6_a_hard_break_at_the_end_of_a_wrapped_line() {
     });
     assert_eq!(out, text.replace("wrapped\n", "wrapped\\\n"));
 }
+
+#[test]
+fn b4_bold_across_the_edge_of_italic_text() {
+    // Bold on "words here", which starts inside italic text and ends after it: the writer closes the
+    // bold with the italic and opens it again before " here". A `**` before a space cannot open, so
+    // the space goes outside the bold, and the guard reads that as the same document.
+    let (em, strong) = (mdedit_core::Mark::new("em"), mdedit_core::Mark::new("strong"));
+    let text = "# Notes\n\nSome *quiet words* here and more.\n";
+    let out = open(text).after(|doc| {
+        doc.content[1].content = vec![
+            DocNode::text("Some ", vec![]),
+            DocNode::text("quiet ", vec![em.clone()]),
+            DocNode::text("words", vec![em.clone(), strong.clone()]),
+            DocNode::text(" here", vec![strong.clone()]),
+            DocNode::text(" and more.", vec![]),
+        ];
+    });
+    assert_eq!(out, "# Notes\n\nSome *quiet **words*** **here** and more.\n");
+    // The mirror: bold on "Begin with", which ends inside the italic text.
+    let text = "Begin *with italic words* end.\n";
+    let out = open(text).after(|doc| {
+        doc.content[0].content = vec![
+            DocNode::text("Begin ", vec![strong.clone()]),
+            DocNode::text("with", vec![strong.clone(), em.clone()]),
+            DocNode::text(" italic words", vec![em.clone()]),
+            DocNode::text(" end.", vec![]),
+        ];
+    });
+    assert_eq!(out, "**Begin *with*** *italic words* end.\n");
+}

@@ -4,7 +4,7 @@
 
 use crate::arena::StyleProfile;
 use crate::emit::escape::Pieces;
-use crate::guard::normalize::{mark_rank, Current};
+use crate::guard::normalize::{mark_stack, Current};
 use crate::model::doc::{DocNode, Mark};
 use crate::parse::events::normalize_label;
 use crate::parse::{autolink, html_pair};
@@ -25,16 +25,17 @@ pub struct InlineStyle<'a> {
 
 /// Writes prepared inline content (see `normalize::prep_inline`).
 pub fn write_inline(nodes: &[DocNode], st: &InlineStyle<'_>, p: &mut Pieces) {
+    // The guard normalizes with the same stack (whitespace where a run is closed and opened again).
+    let steps = mark_stack(nodes);
     let mut active: Vec<(Mark, String)> = Vec::new(); // open marks with their closing text
     let mut i = 0;
     while i < nodes.len() {
         let n = &nodes[i];
-        let wanted: Vec<&Mark> = n.marks.iter().filter(|m| m.ty != "code").collect();
-        let keep = active.iter().take_while(|(m, _)| wanted.contains(&m)).count();
-        close(&mut active, keep, p);
+        let (keep, to_open) = &steps[i];
+        // An autolink written as its literal (a one-node run with no other mark) is not pushed here;
+        // it is the only mark on the stack of `steps`, so the marks below are the same.
+        close(&mut active, *keep, p);
         let run_len = |m: &Mark| nodes[i..].iter().take_while(|x| x.marks.contains(m)).count();
-        let mut to_open: Vec<&Mark> = wanted.iter().filter(|m| !active.iter().any(|(a, _)| a == **m)).copied().collect();
-        to_open.sort_by_key(|m| (std::cmp::Reverse(run_len(m)), mark_rank(&m.ty)));
         let mut consumed = false;
         for m in to_open {
             let len = run_len(m);
