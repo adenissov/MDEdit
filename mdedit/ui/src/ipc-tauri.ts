@@ -189,6 +189,11 @@ export class TauriCore implements Core {
     return invoke("image_save_pasted", bytes);
   }
 
+  /** A picture Word pasted as a file of its temporary folder: copied into the images folder (review F8). */
+  imageImportPasted(url: string): Promise<{ src: string }> {
+    return invoke("image_import_pasted", { url });
+  }
+
   /** Edit > Paste of a bitmap on the clipboard (IMG-2); null when there is none. */
   imagePasteClipboard(): Promise<{ src: string } | null> {
     return invoke("image_paste_clipboard");

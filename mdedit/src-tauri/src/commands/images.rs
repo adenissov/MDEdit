@@ -79,23 +79,59 @@ pub async fn image_import(window: WebviewWindow, request: Value) -> CmdResult<Va
         _ => return Err("image_import needs mode link or copy".into()),
     };
     let folder = images_folder(window.app_handle());
-    with_session(&window, move |s| {
+    // The session lock is held only to look things up: the file is read and written outside it
+    // (review F12: a large file must not block the window's other commands).
+    let (path, dir) = with_session(&window, move |s| {
         let path = s.images.files.get(&token).cloned().ok_or_else(|| CmdError::new("no-image", json!({})))?;
-        let dir = s.path.as_ref().and_then(|p| p.parent()).map(Path::to_path_buf);
-        let bytes = std::fs::read(&path).map_err(|e| CmdError::new("image-read", json!({"path": path.to_string_lossy(), "detail": e.to_string()})))?;
-        let Some(ct) = images::sniff(&bytes) else { return Err(CmdError::new("not-image", json!({"path": path.to_string_lossy()}))) };
-        if !copy {
-            return Ok(json!({"src": images::src_for(&path, dir.as_deref())}));
-        }
-        let Some(dir) = dir else { return Err(CmdError::new("needs-path", json!({}))) };
-        let stem = path.file_stem().map(|n| n.to_string_lossy().to_string()).filter(|n| !n.is_empty()).unwrap_or_else(|| "image".into());
-        let ext = path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).filter(|e| images::has_image_extension(Path::new(&format!("x.{e}")))).unwrap_or_else(|| images::extension(ct).to_string());
-        Ok(json!({"src": save_into_images(&dir, &folder, &stem, &ext, &bytes)?}))
+        Ok((path, s.path.as_ref().and_then(|p| p.parent()).map(Path::to_path_buf)))
     })
-    .await
+    .await?;
+    tauri::async_runtime::spawn_blocking(move || import_file(&path, dir.as_deref(), &folder, copy)).await.map_err(CmdError::internal)?
 }
 
-/// A pasted image (IMG-2): the raw request body holds its bytes. Saved into the images folder as
+/// Reads an image file (at most 64 MB, sniffed as an image) and links or copies it.
+fn import_file(path: &Path, dir: Option<&Path>, folder: &str, copy: bool) -> CmdResult<Value> {
+    let bytes = read_image(path)?;
+    let Some(ct) = images::sniff(&bytes) else { return Err(CmdError::new("not-image", json!({"path": path.to_string_lossy()}))) };
+    if !copy {
+        return Ok(json!({"src": images::src_for(path, dir)}));
+    }
+    let Some(dir) = dir else { return Err(CmdError::new("needs-path", json!({}))) };
+    let stem = path.file_stem().map(|n| n.to_string_lossy().to_string()).filter(|n| !n.is_empty()).unwrap_or_else(|| "image".into());
+    let ext = path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).filter(|e| images::has_image_extension(Path::new(&format!("x.{e}")))).unwrap_or_else(|| images::extension(ct).to_string());
+    Ok(json!({"src": save_into_images(dir, folder, &stem, &ext, &bytes)?}))
+}
+
+/// The bytes of an image file: refused above 64 MB before anything is read (review F12).
+fn read_image(path: &Path) -> CmdResult<Vec<u8>> {
+    let err = |e: std::io::Error| CmdError::new("image-read", json!({"path": path.to_string_lossy(), "detail": e.to_string()}));
+    let meta = std::fs::metadata(path).map_err(err)?;
+    if !meta.is_file() || meta.len() > images::MAX_LOCAL_BYTES {
+        return Err(CmdError::new("not-image", json!({"path": path.to_string_lossy()})));
+    }
+    std::fs::read(path).map_err(err)
+}
+
+/// A picture another program pasted as a file of the temporary folder (Word's `clip_image001.png`,
+/// review F8): copied into the images folder, `{src}`. Only files under the user's temporary folder
+/// are accepted, so the page cannot name any other file.
+#[tauri::command]
+pub async fn image_import_pasted(window: WebviewWindow, url: String) -> CmdResult<Value> {
+    let folder = images_folder(window.app_handle());
+    let dir = with_session(&window, |s| Ok(s.path.as_ref().and_then(|p| p.parent()).map(Path::to_path_buf))).await?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let images::Source::Local(path) = images::resolve(&url, None) else { return Err(CmdError::new("not-image", json!({"path": url}))) };
+        if !images::in_temp_folder(&path) {
+            return Err(CmdError::new("not-image", json!({"path": url})));
+        }
+        import_file(&path, dir.as_deref(), &folder, true)
+    })
+    .await
+    .map_err(CmdError::internal)?
+}
+
+
+// A pasted image (IMG-2): the raw request body holds its bytes. Saved into the images folder as
 /// `image-YYYYMMDD-HHMMSS[-n].<type>` (a screenshot arrives as PNG); `{src}`. An untitled document
 /// answers `needs-path` (IMG-3).
 #[tauri::command]

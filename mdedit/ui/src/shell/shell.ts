@@ -370,6 +370,9 @@ export class Shell implements ShellApi {
 
   /** The source to write for a chosen or dropped file; an untitled document is saved first for a copy. */
   private async importImage(token: string, mode: "link" | "copy"): Promise<string | null> {
+    // An untitled document is saved first also for Link: else the source would be an absolute
+    // file:/// path (with the user's profile in it) that stays absolute after the save (review F7).
+    if (!this.fileOps.file.path && !(await this.ensureSaved())) return null;
     try {
       return (await this.core.imageImport(token, mode)).src;
     } catch (e) {
@@ -435,6 +438,14 @@ export class Shell implements ShellApi {
     return {
       parseFragment: (text) => this.core.parseFragment(text),
       clipboardWrite: (html, delta) => this.core.clipboardWrite(html, delta as never),
+      importPastedFile: async (url) => {
+        try {
+          return (await this.core.imageImportPasted(url)).src;
+        } catch (e) {
+          if (isCoreError(e) && e.code === "needs-path" && (await this.ensureSaved())) return (await this.core.imageImportPasted(url)).src;
+          return null;
+        }
+      },
       savePastedImage: async (bytes) => {
         try {
           return (await this.core.imageSavePasted(bytes)).src;

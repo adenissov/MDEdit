@@ -203,6 +203,15 @@ pub fn same_drive(path: &Path, doc_dir: Option<&Path>) -> bool {
     matches!((drive_of(path), doc_dir.and_then(drive_of)), (Some(a), Some(b)) if a == b)
 }
 
+/// Whether `path` is a file inside the user's temporary folder (where Word puts the pictures it
+/// pastes). Both are resolved on disk, so `..` and links cannot point elsewhere.
+pub fn in_temp_folder(path: &Path) -> bool {
+    let (Ok(file), Ok(temp)) = (std::fs::canonicalize(path), std::fs::canonicalize(std::env::temp_dir())) else { return false };
+    let lower = |p: &Path| p.to_string_lossy().to_lowercase();
+    let (f, t) = (lower(&file), lower(&temp));
+    f.len() > t.len() && f.starts_with(&t) && matches!(f.as_bytes()[t.len()], b'\\' | b'/')
+}
+
 /// The image type of these bytes (their first bytes, not the file name), or `None`.
 pub fn sniff(bytes: &[u8]) -> Option<&'static str> {
     let starts = |p: &[u8]| bytes.starts_with(p);
@@ -445,6 +454,19 @@ mod tests {
         for bad in ["", "..", "../x", "a/../b", "C:\\x", "C:", "a:b", "a/./b", "x?", " "] {
             assert_eq!(valid_images_folder(bad), None, "{bad}");
         }
+    }
+
+    #[test]
+    fn only_files_of_the_temporary_folder_count_as_pasted_files() {
+        let dir = std::env::temp_dir().join(format!("mdedit-temp-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("clip_image001.png");
+        std::fs::write(&f, b"\x89PNG\r\n\x1a\n").unwrap();
+        assert!(in_temp_folder(&f));
+        assert!(!in_temp_folder(&dir.join("..").join("..").join("..")));
+        assert!(!in_temp_folder(Path::new("C:\\Windows\\win.ini")));
+        assert!(!in_temp_folder(&dir.join("missing.png")));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

@@ -179,6 +179,7 @@ macro_rules! commands {
             shell::clipboard_write,
             images::image_pick,
             images::image_import,
+            images::image_import_pasted,
             images::image_save_pasted,
             images::image_paste_clipboard,
             images::images_allow_remote,
@@ -239,7 +240,7 @@ pub fn run() {
         // thread; a remote image may take up to 10 s.
         .register_asynchronous_uri_scheme_protocol("mdimg", |ctx, request, responder| {
             let (app, label) = (ctx.app_handle().clone(), ctx.webview_label().to_string());
-            std::thread::spawn(move || responder.respond(crate::protocol::handle(&app, &label, &request)));
+            crate::protocol::submit(move || responder.respond(crate::protocol::handle(&app, &label, &request)));
         })
         .setup(move |app| {
             crate::timing::mark("setup", "");

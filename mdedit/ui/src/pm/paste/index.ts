@@ -21,6 +21,7 @@ import type { Command, EditorState } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 import * as cmd from "../../commands.ts";
 import { schema } from "../schema.ts";
+import { t } from "../../strings/index.ts";
 
 const { nodes } = schema;
 
@@ -28,6 +29,8 @@ export interface ClipHost {
   parseFragment(text: string): Promise<object[]>;
   /** Rust writes the copied blocks as Markdown and puts it on the clipboard with the HTML. */
   clipboardWrite(html: string, delta: object): Promise<unknown>;
+  /** Copies a picture another program pasted as a temporary file into the images folder (Word); null when refused. */
+  importPastedFile(url: string): Promise<string | null>;
   /** Saves a pasted image's bytes into the images folder; the source to write. */
   savePastedImage(bytes: Uint8Array): Promise<string>;
   /** IMG-3: an untitled document is saved first; true when it has a folder now. */
@@ -120,7 +123,9 @@ let pendingSeq = 0;
 function holdDataImages(fragment: Fragment): Fragment {
   const out: PMNode[] = [];
   fragment.forEach((n) => {
-    if (n.type === nodes.image && /^data:image\//i.test(n.attrs.src)) {
+    // `data:` images, and local files: Word pastes its pictures as files of its temporary folder,
+    // which it deletes later (review F8); Rust copies them into the images folder or refuses.
+    if (n.type === nodes.image && (/^data:image\//i.test(n.attrs.src) || /^file:/i.test(n.attrs.src))) {
       const key = `mdedit-pending:${++pendingSeq}`;
       pending.set(key, n.attrs.src);
       out.push(nodes.image.create({ ...n.attrs, src: key }, null, n.marks));
@@ -145,11 +150,14 @@ async function savePending(view: EditorView, host: ClipHost): Promise<void> {
   if (pending.size === 0) return;
   const keys = [...pending.keys()];
   const saved = await host.ensureSaved();
+  let dropped = 0;
   for (const key of keys) {
-    const bytes = dataBytes(pending.get(key)!);
+    const url = pending.get(key)!;
     pending.delete(key);
+    const bytes = dataBytes(url);
     let src = "";
-    if (saved && bytes) {
+    if (saved && /^file:/i.test(url)) src = (await host.importPastedFile(url).catch(() => null)) ?? "";
+    else if (saved && bytes) {
       try {
         src = await host.savePastedImage(bytes);
       } catch (e) {
@@ -162,7 +170,9 @@ async function savePending(view: EditorView, host: ClipHost): Promise<void> {
       return at < 0;
     });
     if (at >= 0) host.run(src ? cmd.setImage(at, { src }) : cmd.deleteInline(at));
+    if (!src) dropped++;
   }
+  if (dropped) host.message(t("paste.imagesDropped", { count: dropped }));
 }
 
 // ---- text and images ----------------------------------------------------------------

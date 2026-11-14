@@ -135,3 +135,34 @@ fn fetch(url: &str) -> Option<(&'static str, Vec<u8>)> {
     let bytes = response.body_mut().with_config().limit(images::MAX_REMOTE_BYTES).read_to_vec().ok()?;
     images::sniff(&bytes).map(|ct| (ct, bytes))
 }
+
+/// Workers that answer the protocol's requests (review F12): a document with thousands of images
+/// queues them here instead of starting a thread each; a slow remote image holds one worker.
+const WORKERS: usize = 8;
+
+type Job = Box<dyn FnOnce() + Send>;
+
+/// Runs `job` on one of the protocol's workers.
+pub fn submit(job: impl FnOnce() + Send + 'static) {
+    static POOL: std::sync::OnceLock<std::sync::Mutex<std::sync::mpsc::Sender<Job>>> = std::sync::OnceLock::new();
+    let pool = POOL.get_or_init(|| {
+        let (tx, rx) = std::sync::mpsc::channel::<Job>();
+        let rx = Arc::new(std::sync::Mutex::new(rx));
+        for _ in 0..WORKERS {
+            let rx = rx.clone();
+            std::thread::spawn(move || {
+                loop {
+                    let next = rx.lock().map(|r| r.recv());
+                    match next {
+                        Ok(Ok(job)) => job(),
+                        _ => break,
+                    }
+                }
+            });
+        }
+        std::sync::Mutex::new(tx)
+    });
+    if let Ok(tx) = pool.lock() {
+        let _ = tx.send(Box::new(job));
+    }
+}

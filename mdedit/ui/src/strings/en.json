@@ -317,5 +317,6 @@
   "error.image-write": "The image could not be saved to {path}: {detail}",
   "error.image-read": "{path} could not be read: {detail}",
   "error.no-image": "The image file is no longer available.",
-  "error.not-document": "Only Markdown and text files open from a link: {href}"
+  "error.not-document": "Only Markdown and text files open from a link: {href}",
+  "paste.imagesDropped": "{count} pasted image(s) could not be copied into the images folder and were left out."
 }

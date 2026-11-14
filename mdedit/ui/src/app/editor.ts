@@ -216,6 +216,7 @@ export class AppEditor {
         parseFragment: (t) => shell().clipHost().parseFragment(t),
         clipboardWrite: (h, d) => shell().clipHost().clipboardWrite(h, d),
         savePastedImage: (b) => shell().clipHost().savePastedImage(b),
+        importPastedFile: (u) => shell().clipHost().importPastedFile(u),
         ensureSaved: () => shell().clipHost().ensureSaved(),
         run: (x) => shell().runPm(x),
         message: (t) => this.message(t),
