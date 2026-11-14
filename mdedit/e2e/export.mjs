@@ -712,7 +712,8 @@ export async function pages(work, log) {
   const cell = (r, c) => `R${r}C${String(c).padStart(2, "0")}unbreakabletoken`;
   const table = [`| ${cols.map((c) => `Head${String(c).padStart(2, "0")}longheading`).join(" | ")} |`, `|${cols.map(() => "---").join("|")}|`, ...[1, 2, 3].map((r) => `| ${cols.map((c) => cell(r, c)).join(" | ")} |`)].join("\n");
   const longCode = "const x = [" + Array.from({ length: 40 }, (_, i) => `"item${i}"`).join(", ") + "]; // ENDOFLINE";
-  const md = `# Wide content\n\n${table}\n\n\`\`\`js\n${longCode}\nlet link = "javascript:void(0)";\n\`\`\`\n\n\`\`\`css\n@import "base.css";\n.a { background: url(img.png); }\n\`\`\`\n\n\`\`\`mermaid\nflowchart LR\n  A[javascript: is just text] --> B[url of a page]\n\`\`\`\n`;
+  const tallCode = Array.from({ length: 120 }, (_, i) => `line ${i}`).join("\n") + "\nLASTLINEOFTALLCODE";
+  const md = `# Wide content\n\n${table}\n\n\`\`\`js\n${longCode}\nlet link = "javascript:void(0)";\n\`\`\`\n\n\`\`\`\n${tallCode}\n\`\`\`\n\n\`\`\`css\n@import "base.css";\n.a { background: url(img.png); }\n\`\`\`\n\n\`\`\`mermaid\nflowchart LR\n  A[javascript: is just text] --> B[url of a page]\n\`\`\`\n`;
   const file = join(dir, "wide.md");
   writeFileSync(file, md);
   const { app } = await start(work, "pages", file);
@@ -725,8 +726,8 @@ export async function pages(work, log) {
     for (const [label, f] of [["PDF", pdf], ["as the print dialog prints it", dialogLike]]) {
       const info = existsSync(f) ? pdfInfo(f) : null;
       const text = info ? info.pages.map((p) => p.text).join("").replace(/\s+/g, "") : "";
-      const missing = [...cols.map((c) => `Head${String(c).padStart(2, "0")}longheading`), ...[1, 2, 3].flatMap((r) => cols.map((c) => cell(r, c))), "ENDOFLINE", "item39"].filter((w) => !text.includes(w));
-      check(results, `${label}: all 14 columns of a wide table and the end of a long code line are on the page (review F3)`, info && missing.length === 0 && info.pages.every((p) => p.outside.length === 0 && p.maxX <= p.width - 20), `missing ${missing.slice(0, 6).join(", ")} (${missing.length}); ${info?.pages.map((p) => p.maxX).join(" ")}`);
+      const missing = [...cols.map((c) => `Head${String(c).padStart(2, "0")}longheading`), ...[1, 2, 3].flatMap((r) => cols.map((c) => cell(r, c))), "ENDOFLINE", "item39", "LASTLINEOFTALLCODE"].filter((w) => !text.includes(w));
+      check(results, `${label}: all 14 columns of a wide table, the end of a long code line and of a code block taller than a page are on the pages (review F3)`, info && missing.length === 0 && info.pages.every((p) => p.outside.length === 0 && p.maxX <= p.width - 20), `missing ${missing.slice(0, 6).join(", ")} (${missing.length}); ${info?.pages.map((p) => p.maxX).join(" ")}`);
     }
     // Review F4: a code block about url( and @import, and a diagram whose label says javascript:, keep
     // their colours and their picture.

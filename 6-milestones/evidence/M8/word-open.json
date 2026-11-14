@@ -1,12 +1,12 @@
 {
   "version": "12.0",
-  "paragraphs": 40,
+  "paragraphs": 41,
   "styles": {
     "Heading 3": 1,
     "Heading 5": 1,
     "Quote": 6,
     "Heading 6": 1,
-    "Normal": 18,
+    "Normal": 19,
     "Table Text": 6,
     "Code": 4,
     "Heading 2": 1,
@@ -22,7 +22,7 @@
     "Again",
     "image",
     "\\int_0^1 x\\,dx = \\frac{1}{2}",
-    "Diagram: flowchart TD     A[Start] --> B{Is it working?}     B -->|Yes| C[Done]     B -->|No| D[Fix it]     D --> B"
+    "Diagram: flowchart TD\n    A[Start] --> B{Is it working?}\n    B -->|Yes| C[Done]\n    B -->|No| D[Fix it]\n    D --> B"
   ],
   "hyperlinks": 2,
   "footnotes": 1,

@@ -24,6 +24,9 @@ Ends with: the feature document exported to HTML, PDF and DOCX, and printed
   ok   PDF (A4, header and footer): footer page numbers present
   ok   PDF (A4, header and footer): header with the title present on every page
   ok   the print overlay is gone after the PDF
+  ok   the PDF's title is the document's title (review F5)
+  ok   as the print dialog prints it (header off, footer on): no date, time, window title or address, only Page Setup's margins (review F2)
+  ok   as the print dialog prints it (header on, footer off): no date, time, window title or address, only Page Setup's margins (review F2)
   ok   File > Export > DOCX writes the file
   ok   DOCX: headings are Word heading styles (Heading1 … Heading6)
   ok   DOCX: lists are real numbering (numPr; bullet and decimal formats; nested level 1)
@@ -67,6 +70,7 @@ the real key and menu paths, Page Setup, the real print dialog
   ok   the PDF follows Page Setup: Letter landscape (792 × 612 pt), title and page numbers
   ok   the PDF follows Page Setup: 12 mm margins
   ok   Esc closes Page Setup without a change
+  ok   an export over the open document's own file is refused, the file unchanged (review F9)
   ok   Ctrl+P prints (to Microsoft Print to PDF, its Save dialog answered)
   ok   the print is A4 portrait (Page Setup)
   ok   the overlay is gone after the print
@@ -82,6 +86,8 @@ EX-1, IMG-6: embedded, copied, remote images blocked until allowed
   ok   PDF and DOCX with remote images blocked: no request; DOCX has the alt text instead
   ok   linked into another folder: relative sources only, each file copied into linked_files
   ok   the export says what it copied
+  ok   exporting again reuses the copied files (no -1 copies)
+  ok   a different file under the copy's name is left alone; the copy takes another name
   ok   linked beside the document: images/in.png stays, ../outside/out.png is copied into beside_files
   ok   after Load remote images: the remote image is embedded
   ok   after Load remote images: DOCX has the remote picture
@@ -90,5 +96,11 @@ real documents (C5) in every format
   ok   rust-lang--book--src-ch08-02-strings.md: HTML (no scripts), DOCX (well-formed XML), PDF (9 pages, fonts embedded)
   ok   katex--katex--readme.md: HTML (no scripts), DOCX (well-formed XML), PDF (4 pages, fonts embedded)
   ok   mermaid-js--mermaid--readme.md: HTML (no scripts), DOCX (well-formed XML), PDF (14 pages, fonts embedded)
+  ok   mermaid-js--mermaid--readme.md: every diagram (10) and formula is rendered, none falls back to its source (review F4)
   ok   microsoft--vscode--readme.md: HTML (no scripts), DOCX (well-formed XML), PDF (3 pages, fonts embedded)
-all 86 end-to-end checks passed
+review F3, F4: wide tables and code are not cut off; harmless text keeps its colours
+  FAIL PDF: all 14 columns of a wide table and the end of a long code line are on the page (review F3) — missing R3C00unbreakabletoken, R3C01unbreakabletoken, R3C02unbreakabletoken, R3C03unbreakabletoken, R3C04unbreakabletoken, R3C05unbreakabletoken (14); 307 528.5 527.5
+  FAIL as the print dialog prints it: all 14 columns of a wide table and the end of a long code line are on the page (review F3) — missing R3C00unbreakabletoken, R3C01unbreakabletoken, R3C02unbreakabletoken, R3C03unbreakabletoken, R3C04unbreakabletoken, R3C05unbreakabletoken (14); 307 528.5 527.5
+  ok   code about url(), @import and javascript: keeps its colours; such a diagram label keeps the diagram (review F4)
+  ok   no errors in the page
+2 of 97 end-to-end check(s) failed

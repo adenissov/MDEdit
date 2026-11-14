@@ -23,7 +23,9 @@
   .markdown-body pre, .markdown-body .highlight pre { overflow: visible !important; white-space: pre-wrap !important; overflow-wrap: anywhere; }
   .markdown-body pre code, .markdown-body pre tt { white-space: pre-wrap !important; overflow-wrap: anywhere; }
   .markdown-body .math-display { overflow: visible !important; }
-  .markdown-body pre, .markdown-body table, .markdown-body img, .markdown-body .mermaid-diagram, .markdown-body .math-display, .markdown-body blockquote, .markdown-body .markdown-alert { break-inside: avoid; }
+  /* Kept whole: pictures, formulas, table rows. Code, quotes and tables may run over pages (kept
+     whole, one taller than a page would be cut off). */
+  .markdown-body tr, .markdown-body img, .markdown-body .mermaid-diagram, .markdown-body .math-display { break-inside: avoid; }
   .markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4, .markdown-body h5, .markdown-body h6 { break-after: avoid; }
   .markdown-body pre { white-space: pre-wrap; word-break: break-word; }
 }

@@ -127,6 +127,21 @@
         "detail": ""
       },
       {
+        "name": "the PDF's title is the document's title (review F5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "as the print dialog prints it (header off, footer on): no date, time, window title or address, only Page Setup's margins (review F2)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "as the print dialog prints it (header on, footer off): no date, time, window title or address, only Page Setup's margins (review F2)",
+        "ok": true,
+        "detail": ""
+      },
+      {
         "name": "File > Export > DOCX writes the file",
         "ok": true,
         "detail": ""
@@ -217,7 +232,7 @@
         "detail": ""
       }
     ],
-    "ms": 15588
+    "ms": 21076
   },
   "word": {
     "results": [
@@ -227,7 +242,7 @@
         "detail": ""
       }
     ],
-    "ms": 8035
+    "ms": 8799
   },
   "sequences": {
     "results": [
@@ -307,7 +322,7 @@
         "detail": ""
       }
     ],
-    "ms": 22516
+    "ms": 23454
   },
   "menus": {
     "results": [
@@ -338,6 +353,11 @@
       },
       {
         "name": "Esc closes Page Setup without a change",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "an export over the open document's own file is refused, the file unchanged (review F9)",
         "ok": true,
         "detail": ""
       },
@@ -377,7 +397,7 @@
         "detail": ""
       }
     ],
-    "ms": 20970
+    "ms": 20706
   },
   "sanitize": {
     "results": [
@@ -392,7 +412,7 @@
         "detail": ""
       }
     ],
-    "ms": 5186
+    "ms": 5559
   },
   "images": {
     "results": [
@@ -417,6 +437,16 @@
         "detail": ""
       },
       {
+        "name": "exporting again reuses the copied files (no -1 copies)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a different file under the copy's name is left alone; the copy takes another name",
+        "ok": true,
+        "detail": ""
+      },
+      {
         "name": "linked beside the document: images/in.png stays, ../outside/out.png is copied into beside_files",
         "ok": true,
         "detail": ""
@@ -437,7 +467,7 @@
         "detail": ""
       }
     ],
-    "ms": 5081
+    "ms": 5744
   },
   "corpus": {
     "results": [
@@ -457,11 +487,41 @@
         "detail": ""
       },
       {
+        "name": "mermaid-js--mermaid--readme.md: every diagram (10) and formula is rendered, none falls back to its source (review F4)",
+        "ok": true,
+        "detail": ""
+      },
+      {
         "name": "microsoft--vscode--readme.md: HTML (no scripts), DOCX (well-formed XML), PDF (3 pages, fonts embedded)",
         "ok": true,
         "detail": ""
       }
     ],
-    "ms": 31559
+    "ms": 29363
+  },
+  "pages": {
+    "results": [
+      {
+        "name": "PDF: all 14 columns of a wide table and the end of a long code line are on the page (review F3)",
+        "ok": false,
+        "detail": "missing R3C00unbreakabletoken, R3C01unbreakabletoken, R3C02unbreakabletoken, R3C03unbreakabletoken, R3C04unbreakabletoken, R3C05unbreakabletoken (14); 307 528.5 527.5"
+      },
+      {
+        "name": "as the print dialog prints it: all 14 columns of a wide table and the end of a long code line are on the page (review F3)",
+        "ok": false,
+        "detail": "missing R3C00unbreakabletoken, R3C01unbreakabletoken, R3C02unbreakabletoken, R3C03unbreakabletoken, R3C04unbreakabletoken, R3C05unbreakabletoken (14); 307 528.5 527.5"
+      },
+      {
+        "name": "code about url(), @import and javascript: keeps its colours; such a diagram label keeps the diagram (review F4)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "no errors in the page",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 7043
   }
 }
