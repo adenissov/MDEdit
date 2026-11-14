@@ -1,0 +1,174 @@
+// The shell's own dialogs (ARCHITECTURE §11.4): Settings, Insert / Edit Link, Keyboard Shortcuts,
+// About. Modal HTML dialogs through `ask` (focus kept inside, Esc cancels, access keys).
+
+import { label, plain, t } from "../strings/index.ts";
+import { ask } from "./dialog.ts";
+import { renderLabel } from "./menu.ts";
+import { MENUS, menuCommands } from "./menus.ts";
+import { COMMANDS, command, shortcutText } from "./registry.ts";
+import type { UiSettings } from "./registry.ts";
+
+let fieldSeq = 0;
+
+/** A labelled field: the label's access key moves the focus to it (Alt+letter in the dialog). */
+function field(form: HTMLElement, key: string, control: HTMLElement): HTMLElement {
+  const row = document.createElement("label");
+  row.className = "field";
+  const id = `fld-${++fieldSeq}`;
+  control.id = id;
+  row.htmlFor = id;
+  const text = document.createElement("span");
+  renderLabel(text, label(key));
+  row.append(text, control);
+  form.append(row);
+  return row;
+}
+
+function check(form: HTMLElement, key: string, on: boolean): HTMLInputElement {
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.checked = on;
+  const row = field(form, key, box);
+  row.classList.add("check");
+  row.prepend(box);
+  return box;
+}
+
+/** Access keys of fields (Alt+letter focuses the field), as the buttons have. */
+function fieldKeys(form: HTMLElement): void {
+  form.addEventListener("keydown", (e) => {
+    if (!e.altKey || e.ctrlKey || e.key.length !== 1) return;
+    const k = e.key.toLowerCase();
+    for (const row of form.querySelectorAll<HTMLLabelElement>("label.field")) {
+      const u = row.querySelector("span u");
+      if (u?.textContent?.toLowerCase() === k) {
+        e.preventDefault();
+        e.stopPropagation();
+        const c = row.control as HTMLInputElement | null;
+        if (c?.type === "checkbox") c.click();
+        else c?.focus();
+        return;
+      }
+    }
+  });
+}
+
+/** File > Settings (§11.5): theme, the raw view's line numbers and word wrap, toolbar, status bar. */
+export async function settingsDialog(current: UiSettings): Promise<Partial<UiSettings> | null> {
+  const form = document.createElement("div");
+  form.className = "form";
+  const theme = document.createElement("select");
+  for (const v of ["system", "light", "dark"] as const) {
+    const o = document.createElement("option");
+    o.value = v;
+    o.textContent = plain(`cmd.theme.${v}`);
+    theme.append(o);
+  }
+  theme.value = current.theme;
+  field(form, "settings.theme", theme);
+  const zoom = document.createElement("select");
+  for (const z of ZOOM_STEPS) {
+    const o = document.createElement("option");
+    o.value = String(z);
+    o.textContent = `${Math.round(z * 100)} %`;
+    zoom.append(o);
+  }
+  zoom.value = String(ZOOM_STEPS.includes(current.zoom) ? current.zoom : 1);
+  field(form, "settings.zoom", zoom);
+  const toolbar = check(form, "settings.toolbar", current.showToolbar);
+  const status = check(form, "settings.statusBar", current.showStatusBar);
+  const numbers = check(form, "settings.lineNumbers", current.raw.lineNumbers);
+  const wrap = check(form, "settings.wordWrap", current.raw.wordWrap);
+  fieldKeys(form);
+  const a = await ask({
+    title: plain("settings.title"),
+    text: "",
+    body: form,
+    focus: theme,
+    buttons: [{ id: "ok", key: "button.ok", primary: true }, { id: "cancel", key: "button.cancel" }],
+    cancel: "cancel",
+  });
+  if (a !== "ok") return null;
+  return {
+    theme: theme.value as UiSettings["theme"],
+    zoom: Number(zoom.value),
+    showToolbar: toolbar.checked,
+    showStatusBar: status.checked,
+    raw: { lineNumbers: numbers.checked, wordWrap: wrap.checked },
+  };
+}
+
+export const ZOOM_STEPS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4];
+
+/** Insert > Link (Ctrl+K) and the link's Edit…: the text and the address. */
+export async function linkDialog(text: string, href: string, editing: boolean): Promise<{ text: string; href: string } | null> {
+  const form = document.createElement("div");
+  form.className = "form";
+  const textIn = document.createElement("input");
+  textIn.type = "text";
+  textIn.value = text;
+  field(form, "link.text", textIn);
+  const hrefIn = document.createElement("input");
+  hrefIn.type = "text";
+  hrefIn.value = href;
+  hrefIn.spellcheck = false;
+  field(form, "link.href", hrefIn);
+  fieldKeys(form);
+  const a = await ask({
+    title: plain(editing ? "link.editTitle" : "link.title"),
+    text: "",
+    body: form,
+    focus: text ? hrefIn : textIn,
+    buttons: [{ id: "ok", key: "button.ok", primary: true }, { id: "cancel", key: "button.cancel" }],
+    cancel: "cancel",
+    check: () => hrefIn.value.trim() !== "" && (textIn.value !== "" || hrefIn.value.trim() !== ""),
+  });
+  if (a !== "ok") return null;
+  const h = hrefIn.value.trim();
+  return { text: textIn.value || h, href: h };
+}
+
+/** Help > Keyboard Shortcuts (UI-7): every command with a shortcut, by menu. */
+export async function shortcutsDialog(): Promise<void> {
+  const body = document.createElement("div");
+  body.className = "shortcuts";
+  body.tabIndex = 0;
+  for (const m of MENUS) {
+    const shown = menuCommands(m.items)
+      .map((id) => command(id))
+      .filter((c) => c.keys && c.id !== "view.formatted" && c.id !== "view.raw");
+    if (m.id === "view") shown.unshift(command("view.toggle"));
+    if (shown.length === 0) continue;
+    const h = document.createElement("h3");
+    h.textContent = label(m.label).text;
+    const table = document.createElement("table");
+    for (const c of shown) {
+      const tr = document.createElement("tr");
+      const name = document.createElement("td");
+      name.textContent = plain(c.label);
+      const keys = document.createElement("td");
+      keys.textContent = (c.keys ?? []).map((k) => k.replace(/\+=$/, "+Plus").replace(/\+-$/, "+Minus")).join(", ");
+      tr.append(name, keys);
+      table.append(tr);
+    }
+    body.append(h, table);
+  }
+  const alt = document.createElement("p");
+  alt.className = "muted";
+  alt.textContent = plain("shortcuts.menus");
+  body.append(alt);
+  await ask({ title: plain("shortcuts.title"), text: "", body, buttons: [{ id: "ok", key: "button.close", primary: true }], cancel: "ok" });
+}
+
+/** Help > About. */
+export async function aboutDialog(version: string, webview: string): Promise<void> {
+  await ask({
+    title: plain("about.title"),
+    text: t("about.text", { version, webview }),
+    buttons: [{ id: "ok", key: "button.ok", primary: true }],
+    cancel: "ok",
+  });
+}
+
+/** For tests: every command id. */
+export const allCommandIds = () => [...COMMANDS.keys()];

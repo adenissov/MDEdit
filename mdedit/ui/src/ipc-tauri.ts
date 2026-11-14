@@ -6,6 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { Eol, EolExceptions } from "./cm/eol.ts";
 import type { Core, DocProbe, Opened, SaveOptions, SaveResult, Snapshot, TextProbe, ToDoc, ToText } from "./ipc.ts";
 import type { Delta } from "./pm/delta.ts";
+import type { UiSettings } from "./shell/registry.ts";
 
 export type FileMeta = {
   path: string | null;
@@ -32,6 +33,10 @@ export type SessionInfo = {
   restore: boolean;
   restoredConflict: boolean;
   recoveryOffers: RecoveryOffer[];
+  /** The settings the page knows (§11.5). */
+  settings: UiSettings;
+  version?: string;
+  webview?: string;
 };
 
 /** Text with its line endings, as the raw view holds it. */
@@ -146,6 +151,26 @@ export class TauriCore implements Core {
 
   setDirty(dirty: boolean): void {
     void invoke("session_set_dirty", { dirty, seq: ++this.dirtySeq });
+  }
+
+  /** Changes settings; theme and zoom apply to every window (§11.5, §11.6). */
+  settingsSet(patch: Record<string, unknown>): Promise<{ settings: UiSettings }> {
+    return invoke("settings_set", { patch });
+  }
+
+  /** The clipboard's text and HTML, for Edit > Paste from a menu (§6.7). */
+  clipboardRead(): Promise<{ text: string | null; html: string | null }> {
+    return invoke("clipboard_read");
+  }
+
+  /** A link's Open: http, https and mailto only (§9.3). */
+  openExternal(url: string): Promise<void> {
+    return invoke("open_external", { url });
+  }
+
+  /** The page's items for the native context menu about to open (§11.3). */
+  contextMenuSpec(items: unknown[]): Promise<void> {
+    return invoke("context_menu_spec", { items });
   }
 
   windowReady(): Promise<void> {

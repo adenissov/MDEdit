@@ -1,0 +1,536 @@
+// The window's shell (ARCHITECTURE §11): menu bar, toolbar, find bar, status bar, context menus,
+// settings, theme and zoom around the two views. It implements what the registry's commands need
+// (`ShellApi`) on top of the editor (`AppEditor`), the file operations (`FileOps`) and Rust.
+//
+// Keys: one handler in the capture phase of the window, before the editors (§6.6): the menu bar's
+// Alt / F10 / Alt+letter, the registry's shortcuts, F3, F6, and the browser keys that must do
+// nothing (F5, Ctrl+R; §9.4). The editors' own keys (typing, Ctrl+C / X / V / A, Tab) pass through.
+
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { TextSelection } from "prosemirror-state";
+import type { Command as PMCommand } from "prosemirror-state";
+import type { Eol } from "../cm/eol.ts";
+import { rawLink } from "../cm/format.ts";
+import { findReplace as rawFindReplace, rawMatches } from "../cm/raw.ts";
+import type { RawCommand } from "../cm/raw.ts";
+import * as cmd from "../commands.ts";
+import type { AppEditor } from "../app/editor.ts";
+import { encodingName } from "../app/files.ts";
+import type { FileOps } from "../app/files.ts";
+import type { SessionInfo, TauriCore } from "../ipc-tauri.ts";
+import { showMatches } from "../pm/find.ts";
+import { schema } from "../pm/schema.ts";
+import { errorText, plain, t } from "../strings/index.ts";
+import { dialogOpen } from "./dialog.ts";
+import { aboutDialog, linkDialog, settingsDialog, shortcutsDialog, ZOOM_STEPS } from "./dialogs.ts";
+import { FindBar } from "./findbar.ts";
+import type { FindTarget, Query, Range } from "./findbar.ts";
+import { closeMenus, menuOpen, openMenu, setChromeZoom } from "./menu.ts";
+import type { MenuItem } from "./menu.ts";
+import { MenuBar } from "./menubar.ts";
+import { MENUS } from "./menus.ts";
+import type { Menu, MenuEntry } from "./menus.ts";
+import { COMMANDS, command, commandForKey, isActive, isEnabled, linkAt, shortcutText } from "./registry.ts";
+import type { SettingsPatch, ShellApi, Target, UiSettings } from "./registry.ts";
+import { countWords, StatusBar } from "./statusbar.ts";
+import { Toolbar } from "./toolbar.ts";
+
+export type ShellParts = { menubar: HTMLElement; toolbar: HTMLElement; findbar: HTMLElement; status: HTMLElement; views: HTMLElement };
+
+/** A context-menu item as Rust's bridge takes it (§11.3). */
+type SpecItem = { id: string; label: string; kind?: "command" | "check" | "radio" | "separator" | "submenu"; enabled?: boolean; checked?: boolean; children?: SpecItem[] };
+
+const nodes = schema.nodes;
+
+/** Commands that still run while the focus is in a text field of the shell (the find bar). */
+const IN_FIELD = /^(file\.|view\.(toggle|zoom)|edit\.(find|replace)$|help\.)/;
+
+export class Shell implements ShellApi {
+  settings: UiSettings;
+  target: Target = {};
+  readonly menubar: MenuBar;
+  readonly toolbar: Toolbar;
+  readonly status: StatusBar;
+  readonly findbar: FindBar;
+  /** The commands run, in order (diagnosis and the end-to-end tests). */
+  readonly ran: string[] = [];
+  private refreshQueued = false;
+  private wordsTimer?: ReturnType<typeof setTimeout>;
+  private wordsDoc: unknown = null;
+  private lastDoc: unknown = null;
+  private wheel = 0;
+  private wheelAt = 0;
+
+  constructor(
+    readonly editor: AppEditor,
+    readonly fileOps: FileOps,
+    readonly core: TauriCore,
+    readonly info: SessionInfo,
+    private readonly parts: ShellParts,
+  ) {
+    this.settings = info.settings;
+    this.menubar = new MenuBar(parts.menubar, MENUS, (m) => this.itemsFor(m));
+    this.toolbar = new Toolbar(parts.toolbar, this, (id) => void this.run(id));
+    this.status = new StatusBar(parts.status);
+    this.findbar = new FindBar(parts.findbar, () => this.findTarget(), () => this.refresh());
+    const s = this.status.parts;
+    s.mode.onclick = () => void this.run("view.toggle");
+    s.zoom.onclick = () => void this.run("view.zoomReset");
+    s.encoding.onclick = () => fileOps.encodingMenu(s.encoding);
+    s.eol.onclick = () => this.eolMenu(s.eol);
+    for (const el of [s.mode, s.zoom, s.encoding, s.eol]) el.onmousedown = (e) => e.preventDefault();
+    editor.onUpdate = () => this.refresh();
+    editor.onStatus = () => this.showStatus();
+    window.addEventListener("keydown", (e) => this.onKey(e), true);
+    window.addEventListener("keyup", (e) => this.onKey(e), true);
+    window.addEventListener("wheel", (e) => this.onWheel(e), { capture: true, passive: false });
+    document.addEventListener("contextmenu", (e) => this.onContextMenu(e), true);
+    const me = getCurrentWebviewWindow();
+    void me.listen<{ id: string }>("command", (e) => void this.run(e.payload.id));
+    void me.listen<{ settings: UiSettings }>("settings-changed", (e) => this.applySettings(e.payload.settings));
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => this.applyTheme());
+    this.applySettings(this.settings);
+  }
+
+  // ---- ShellApi ---------------------------------------------------------------------
+
+  get view(): "pm" | "cm" {
+    return this.editor.controller.active;
+  }
+
+  get pm() {
+    return this.editor.controller.active === "pm" ? this.editor.controller.pm : undefined;
+  }
+
+  get hasFile(): boolean {
+    return !!this.fileOps.file.path;
+  }
+
+  runPm(c: PMCommand): boolean {
+    const done = this.editor.controller.run(c);
+    this.editor.afterCommand();
+    return done;
+  }
+
+  runCm(c: RawCommand): boolean {
+    const done = this.editor.controller.runRaw(c);
+    this.editor.afterCommand();
+    return done;
+  }
+
+  undo(): void {
+    this.editor.controller.undo();
+    this.editor.afterCommand();
+  }
+
+  redo(): void {
+    this.editor.controller.redo();
+    this.editor.afterCommand();
+  }
+
+  /** Edit > Cut / Copy from a menu: the editor's own clipboard handling, on its selection. */
+  clipboard(action: "cut" | "copy"): void {
+    this.editor.focusActive();
+    document.execCommand(action);
+  }
+
+  /** Edit > Paste / Paste as Plain Text from a menu (§6.7): the clipboard from Rust, through the
+   *  editor's own paste handling. */
+  async paste(plainText: boolean): Promise<void> {
+    let clip: { text: string | null; html: string | null };
+    try {
+      clip = await this.core.clipboardRead();
+    } catch (e) {
+      this.editor.message(errorText(e));
+      return;
+    }
+    this.editor.focusActive();
+    if (this.view === "pm") {
+      const v = this.editor.pmView!;
+      if (!plainText && clip.html) v.pasteHTML(clip.html);
+      else if (clip.text) v.pasteText(clip.text);
+    } else if (clip.text) {
+      const v = this.editor.cmView!;
+      v.dispatch(v.state.replaceSelection(clip.text), { userEvent: "input.paste", scrollIntoView: true });
+    }
+  }
+
+  async toggleView(to?: "pm" | "cm"): Promise<void> {
+    if (to && to === this.view) return;
+    await this.editor.toggle();
+    this.findbar.update(true);
+    this.applyRawLook();
+    this.refresh();
+  }
+
+  find(replace: boolean): void {
+    this.findbar.open(replace, this.selectedText());
+  }
+
+  private selectedText(): string {
+    if (this.view === "pm") {
+      const s = this.pm!.selection;
+      return this.pm!.doc.textBetween(s.from, s.to, "\n");
+    }
+    const st = this.editor.controller.cm!;
+    return st.sliceDoc(st.selection.main.from, st.selection.main.to);
+  }
+
+  /** Insert > Link (Ctrl+K): over the selection, or a new link at the caret. Inside a link: edit it. */
+  async insertLink(): Promise<void> {
+    if (this.view === "cm") {
+      const r = await linkDialog(this.selectedText(), "", false);
+      if (r) this.runCm(rawLink(r.text, r.href));
+      return;
+    }
+    const state = this.pm!;
+    const here = linkAt(state.doc, state.selection.from);
+    if (state.selection.empty && here) {
+      this.target = { ...this.target, link: { from: here.from, to: here.to, href: here.mark.attrs.href } };
+      return this.editLink();
+    }
+    const text = this.selectedText();
+    const r = await linkDialog(text, here?.mark.attrs.href ?? "", false);
+    if (!r) return;
+    if (!state.selection.empty && r.text === text) this.runPm(cmd.setLink(r.href));
+    else this.runPm(cmd.insertInline({ kind: "link", text: r.text, href: r.href }));
+  }
+
+  /** The link's "Edit…" (context menu): its text and address. */
+  async editLink(): Promise<void> {
+    const l = this.target.link;
+    if (!l || this.view !== "pm") return;
+    const doc = this.pm!.doc;
+    const text = doc.textBetween(l.from, l.to);
+    const r = await linkDialog(text, l.href, true);
+    if (!r) return;
+    this.editor.controller.pm = this.pm!.apply(this.pm!.tr.setSelection(TextSelection.create(doc, l.from, l.to)));
+    if (r.text === text) this.runPm(cmd.setLink(r.href));
+    else this.runPm(cmd.insertInline({ kind: "link", text: r.text, href: r.href }));
+  }
+
+  async openLink(): Promise<void> {
+    const href = this.target.link?.href;
+    if (!href) return;
+    try {
+      await this.core.openExternal(href);
+    } catch (e) {
+      this.editor.message(errorText(e));
+    }
+  }
+
+  async settingsDialog(): Promise<void> {
+    const r = await settingsDialog(this.settings);
+    if (r) await this.setSettings(r);
+  }
+
+  shortcutsDialog(): Promise<void> {
+    return shortcutsDialog();
+  }
+
+  aboutDialog(): Promise<void> {
+    return aboutDialog(this.info.version ?? "", this.info.webview ?? "");
+  }
+
+  async setSettings(patch: SettingsPatch): Promise<void> {
+    try {
+      const r = await this.core.settingsSet(patch);
+      this.applySettings(r.settings);
+    } catch (e) {
+      this.editor.message(errorText(e));
+    }
+  }
+
+  /** Ctrl+Plus / Ctrl+Minus / Ctrl+wheel: the next step of the zoom range, 50 – 400 % (V-8). */
+  zoomStep(dir: 1 | -1): void {
+    const z = this.settings.zoom;
+    const next = dir > 0 ? ZOOM_STEPS.find((s) => s > z + 0.001) : [...ZOOM_STEPS].reverse().find((s) => s < z - 0.001);
+    if (next !== undefined) void this.setSettings({ zoom: next });
+  }
+
+  convertEol(to: Eol): void {
+    this.editor.controller.convertEol(to);
+    this.showStatus();
+  }
+
+  files = {
+    newWindow: () => void this.core.newWindow(),
+    open: () => void this.fileOps.open(),
+    save: () => void this.fileOps.save(),
+    saveAs: () => void this.fileOps.saveAs(),
+    close: () => void this.fileOps.closeRequested(),
+    exit: () => void this.core.exit(),
+  };
+
+  // ---- running commands -------------------------------------------------------------
+
+  /** Runs a registry command (menus, toolbar, keys, context menu). Disabled commands do nothing. */
+  async run(id: string): Promise<void> {
+    const c = COMMANDS.get(id);
+    if (!c || this.editor.busy || !isEnabled(c, this)) return;
+    this.ran.push(id);
+    try {
+      await c.run(this);
+    } catch (e) {
+      this.editor.message(errorText(e));
+    }
+    this.refresh();
+  }
+
+  /** UI-5: toolbar states, the status bar and the find bar follow the editor (once per frame). */
+  refresh(): void {
+    if (this.refreshQueued) return;
+    this.refreshQueued = true;
+    requestAnimationFrame(() => {
+      this.refreshQueued = false;
+      this.toolbar.refresh();
+      this.showStatus();
+      const doc = this.view === "pm" ? this.editor.controller.pm?.doc : this.editor.controller.cm?.doc;
+      if (doc !== this.lastDoc) {
+        this.lastDoc = doc;
+        this.findbar.update();
+      }
+    });
+  }
+
+  /** The status bar (UI-3). The word count runs at most twice a second (§7.5). */
+  showStatus(): void {
+    const c = this.editor.controller;
+    const s = this.status.parts;
+    const raw = c.active === "cm";
+    s.mode.textContent = plain(raw ? (this.editor.isPlain ? "status.mode.rawPlain" : "status.mode.raw") : "status.mode.formatted");
+    const f = this.fileOps.file;
+    s.encoding.textContent = encodingName(f.encoding, f.bom);
+    const e = c.eolStatus(f.mixedEol);
+    s.eol.textContent = e.mixed ? t("status.eol.mixed", { eol: e.eol }) : e.eol;
+    this.status.zoom(this.settings.zoom);
+    if (raw && c.cm) {
+      const head = c.cm.selection.main.head;
+      const line = c.cm.doc.lineAt(head);
+      this.status.position(t("status.lineCol", { line: line.number, col: head - line.from + 1 }));
+    } else if (c.pm && c.pm.doc !== this.wordsDoc && !this.wordsTimer) {
+      this.wordsTimer = setTimeout(() => {
+        this.wordsTimer = undefined;
+        const doc = this.editor.controller.pm?.doc;
+        if (!doc || this.editor.controller.active !== "pm") return;
+        this.wordsDoc = doc;
+        this.status.position(t("status.words", { count: countWords(doc.textBetween(0, doc.content.size, " ", " ")) }));
+      }, this.wordsDoc === null ? 0 : 500);
+    } else if (!raw && c.pm && this.wordsDoc === null) this.status.position("");
+  }
+
+  // ---- menus ------------------------------------------------------------------------
+
+  private entry(e: MenuEntry): MenuItem | null {
+    if (e === "-") return { separator: true };
+    if (typeof e === "string") {
+      const c = command(e);
+      return { key: c.label, id: c.id, shortcut: shortcutText(c), disabled: !isEnabled(c, this), role: c.kind, checked: c.kind ? isActive(c, this) : undefined, run: () => void this.run(c.id) };
+    }
+    if ("submenu" in e) return { key: e.label, id: `menu.${e.submenu}`, submenu: () => this.entries(e.items) };
+    const f = this.fileOps;
+    if (e.dynamic === "recent") return { key: e.label, id: "menu.recent", submenu: () => f.recentItems() };
+    if (e.dynamic === "saveEncoding") return { key: e.label, id: "menu.saveEncoding", submenu: () => f.encodingItems((enc) => void f.saveWithEncoding(enc)) };
+    return { key: e.label, id: "menu.reopenEncoding", disabled: !f.file.path || !f.file.onDisk, submenu: () => f.encodingItems((enc) => void f.reopenWithEncoding(enc)) };
+  }
+
+  private entries(items: MenuEntry[]): MenuItem[] {
+    return items.map((e) => this.entry(e)).filter((x): x is MenuItem => x !== null);
+  }
+
+  async itemsFor(menu: Menu): Promise<MenuItem[]> {
+    return this.entries(menu.items);
+  }
+
+  private eolMenu(anchor: HTMLElement): void {
+    openMenu(anchor, this.entries(["edit.eolCrlf", "edit.eolLf"]), { up: true, name: plain("menu.edit.eol") });
+  }
+
+  // ---- keys -------------------------------------------------------------------------
+
+  private onKey(e: KeyboardEvent): void {
+    if (e.isComposing || dialogOpen()) return;
+    if (this.menubar.onKey(e)) return;
+    if (e.type !== "keydown" || menuOpen()) return;
+    const key = e.key;
+    const ctrl = e.ctrlKey || e.metaKey;
+    // Browser keys that would reload the page (§9.4): Rust turns them off; this is the fallback.
+    if (key === "F5" || (ctrl && !e.altKey && key.toLowerCase() === "r")) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    if (key === "F3") {
+      e.preventDefault();
+      if (this.findbar.isOpen) this.findbar.step(e.shiftKey ? -1 : 1);
+      else this.find(false);
+      return;
+    }
+    if (key === "F6") {
+      e.preventDefault();
+      e.stopPropagation();
+      this.cyclePanes(e.shiftKey ? -1 : 1);
+      return;
+    }
+    if (key === "Escape" && this.findbar.isOpen && this.editor.hasFocus()) {
+      this.findbar.close();
+      return;
+    }
+    const c = commandForKey(e);
+    if (!c) {
+      // A shortcut of a command that is not built yet (Ctrl+P) does nothing, rather than the browser's.
+      if (ctrl && key.toLowerCase() === "p") e.preventDefault();
+      return;
+    }
+    const field = (e.target as HTMLElement | null)?.matches?.("input, textarea, select") ?? false;
+    if (field && !IN_FIELD.test(c.id)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    void this.run(c.id);
+  }
+
+  /** F6 / Shift+F6: menu bar, toolbar, editor, status bar (§6.6). */
+  private cyclePanes(dir: 1 | -1): void {
+    const panes: (HTMLElement | null)[] = [
+      this.parts.menubar.querySelector<HTMLElement>("[tabindex='0']"),
+      this.parts.toolbar.hidden ? null : this.parts.toolbar.querySelector<HTMLElement>("button[tabindex='0']"),
+      this.findbar.isOpen ? this.parts.findbar.querySelector<HTMLElement>("input") : null,
+      this.editor.activeDom(),
+      this.parts.status.hidden ? null : this.parts.status.querySelector<HTMLElement>("button"),
+    ];
+    const list = panes.filter((p): p is HTMLElement => !!p);
+    const at = list.findIndex((p) => p.contains(document.activeElement) || p.parentElement?.contains(document.activeElement));
+    const next = list[(at + dir + list.length) % list.length];
+    if (next === this.editor.activeDom()) this.editor.focusActive(true);
+    else next?.focus();
+  }
+
+  private onWheel(e: WheelEvent): void {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    // One step per notch; a touchpad's small deltas add up.
+    this.wheel += e.deltaY;
+    const now = Date.now();
+    if (Math.abs(this.wheel) < 50 || now - this.wheelAt < 60) return;
+    this.wheelAt = now;
+    const dir = this.wheel < 0 ? 1 : -1;
+    this.wheel = 0;
+    this.zoomStep(dir);
+  }
+
+  // ---- context menus (§11.3, UI-4) ---------------------------------------------------
+
+  private item(id: string): SpecItem {
+    const c = command(id);
+    // With its access key (`&`), as WebView2's own items have theirs.
+    return { id, label: t(c.label), kind: c.kind ?? "command", enabled: isEnabled(c, this), checked: isActive(c, this) };
+  }
+
+  /** What the menu offers at this point, after WebView2's spelling items and Cut / Copy / Paste. */
+  contextItems(e: { clientX: number; clientY: number; target: EventTarget | null }): SpecItem[] {
+    const el = e.target as HTMLElement | null;
+    this.target = {};
+    if (this.view === "cm" && this.editor.cmView?.dom.contains(el)) return [this.item("edit.pastePlain")];
+    const v = this.editor.pmView;
+    if (this.view !== "pm" || !v || !v.dom.contains(el)) return [];
+    const hit = v.posAtCoords({ left: e.clientX, top: e.clientY });
+    const items: SpecItem[] = [this.item("edit.pastePlain")];
+    if (!hit) return items;
+    const doc = v.state.doc;
+    const $pos = doc.resolve(hit.pos);
+    const sep = (): SpecItem => ({ id: "", label: "", kind: "separator" });
+    const link = linkAt(doc, hit.pos);
+    if (link) {
+      this.target.link = { from: link.from, to: link.to, href: link.mark.attrs.href };
+      items.push(sep(), this.item("link.edit"), this.item("link.open"), this.item("link.remove"));
+    }
+    const atom = hit.inside >= 0 ? doc.nodeAt(hit.inside) : null;
+    if (atom?.type === nodes.image || $pos.nodeAfter?.type === nodes.image) items.push(sep(), this.item("image.properties"));
+    for (let d = $pos.depth; d > 0; d--) {
+      const n = $pos.node(d);
+      if (n.type === nodes.table) {
+        const row = $pos.index(d) + 1;
+        const col = d + 1 <= $pos.depth ? $pos.index(d + 1) + 1 : 1;
+        this.target.table = { pos: $pos.before(d), row, col };
+        items.push(
+          sep(),
+          this.item("table.rowAbove"),
+          this.item("table.rowBelow"),
+          this.item("table.colLeft"),
+          this.item("table.colRight"),
+          sep(),
+          this.item("table.deleteRow"),
+          this.item("table.deleteCol"),
+          { id: "menu.align", label: t("menu.table.align"), kind: "submenu", children: ["table.alignLeft", "table.alignCenter", "table.alignRight", "table.alignNone"].map((x) => this.item(x)) },
+          sep(),
+          this.item("table.delete"),
+        );
+        break;
+      }
+    }
+    if ($pos.depth >= 1 && $pos.node(1).type === nodes.alert) {
+      this.target.alert = $pos.before(1);
+      items.push(sep(), { id: "menu.alert", label: t("menu.alert.type"), kind: "submenu", children: ["note", "tip", "important", "warning", "caution"].map((k) => this.item(`alert.${k}`)) });
+    }
+    return items;
+  }
+
+  private onContextMenu(e: MouseEvent): void {
+    closeMenus();
+    // The native menu is not cancelled: WebView2 draws it with the spelling suggestions, and Rust
+    // adds these items (§11.3).
+    const items = this.contextItems(e);
+    void this.core.contextMenuSpec(items).catch(() => undefined);
+  }
+
+  // ---- find (§6.8) ---------------------------------------------------------------------
+
+  private findTarget(): FindTarget {
+    const ed = this.editor;
+    if (this.view === "pm") {
+      return {
+        regex: false,
+        matches: (q) => cmd.findRanges(ed.controller.pm!.doc, q).map(([from, to]) => ({ from, to })),
+        caret: () => ed.controller.pm!.selection.from,
+        show: (ranges, current) => ed.pmView?.dispatch(showMatches(ed.pmView.state, { ranges, current })),
+        select: (r) => ed.pmView?.dispatch(ed.pmView.state.tr.setSelection(TextSelection.create(ed.pmView.state.doc, r.from, r.to)).scrollIntoView()),
+        replace: (q: Query, at: Range | null) => this.runPm(cmd.findReplace({ find: q.find, with: q.with, matchCase: q.matchCase, wholeWord: q.wholeWord, all: at === null, from: at?.from })),
+      };
+    }
+    return {
+      regex: true,
+      matches: (q) => rawMatches(ed.controller.cm!.doc.toString(), q)?.map(([from, to]) => ({ from, to })) ?? null,
+      caret: () => ed.controller.cm!.selection.main.from,
+      show: (ranges, current) => ed.showRawMatches(ranges, current),
+      select: (r) => ed.cmView?.dispatch({ selection: { anchor: r.from, head: r.to }, scrollIntoView: true }),
+      replace: (q: Query, at: Range | null) => this.runCm(rawFindReplace({ ...q, all: at === null, from: at?.from })),
+    };
+  }
+
+  // ---- settings, theme, zoom (§11.5, §11.6) ----------------------------------------------
+
+  applySettings(s: UiSettings): void {
+    this.settings = s;
+    this.applyTheme();
+    const z = s.zoom;
+    document.documentElement.style.setProperty("--chrome-zoom", String(1 / z));
+    setChromeZoom(1 / z);
+    this.parts.toolbar.hidden = !s.showToolbar;
+    this.parts.status.hidden = !s.showStatusBar;
+    this.applyRawLook();
+    this.refresh();
+  }
+
+  /** `data-theme` names the theme in effect: the setting, or Windows' (through WebView2's
+   *  preferred colour scheme, which Rust sets with the window theme). */
+  private applyTheme(): void {
+    const root = document.documentElement;
+    root.dataset.themeSetting = this.settings.theme;
+    const dark = this.settings.theme === "dark" || (this.settings.theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+    root.dataset.theme = dark ? "dark" : "light";
+  }
+
+  private applyRawLook(): void {
+    this.editor.setRawLook(this.settings.raw.lineNumbers, this.settings.raw.wordWrap);
+  }
+}

@@ -181,8 +181,11 @@ pub fn open_window(app: &AppHandle, what: Opening) -> tauri::Result<String> {
 }
 
 fn build(app: &AppHandle, label: &str, title: &str) -> tauri::Result<WebviewWindow> {
+    // Theme and zoom are the application's (§11.6): a new window starts with them.
+    let ui = app.state::<AppState>().settings.lock().map(|s| crate::commands::settings::ui_settings(&s)).unwrap_or_default();
     let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()))
         .title(title)
+        .theme(crate::commands::settings::tauri_theme(ui["theme"].as_str().unwrap_or("system")))
         .inner_size(1000.0, 700.0)
         .visible(false)
         .additional_browser_args(BROWSER_ARGS)
@@ -191,12 +194,25 @@ fn build(app: &AppHandle, label: &str, title: &str) -> tauri::Result<WebviewWind
         builder = builder.data_directory(dir);
     }
     let window = builder.build()?;
+    if let Some(z) = ui["zoom"].as_f64().filter(|z| *z != 1.0) {
+        let _ = window.set_zoom(z);
+    }
     #[cfg(windows)]
     {
         let label = label.to_string();
         let owner = window.hwnd().map(|h| h.0 as isize).unwrap_or(0);
+        let app = app.clone();
         window.with_webview(move |wv| {
             let controller = wv.controller();
+            // DevTools stay for debug builds and for the end-to-end tests' WebDriver (§9.4).
+            if let Err(e) = mdedit_platform::windows::apply_webview_settings(&controller, cfg!(debug_assertions) || cfg!(feature = "e2e")) {
+                eprintln!("MDEdit: WebView2 settings not applied: {e}");
+            }
+            // The context menu: spelling suggestions, Cut / Copy / Paste and the page's own items (§11.3).
+            let hooks = context_menu_hooks(&app, &label);
+            if let Err(e) = mdedit_platform::windows::contextmenu::install(&label, &controller, &wv.environment(), hooks) {
+                eprintln!("MDEdit: no context menu handler: {e}");
+            }
             // F5, Ctrl+R and the other browser keys would reload the page (§9.4; review F1).
             if let Err(e) = mdedit_platform::windows::disable_browser_accelerator_keys(&controller) {
                 eprintln!("MDEdit: browser accelerator keys stay on: {e}");
@@ -214,6 +230,26 @@ fn build(app: &AppHandle, label: &str, title: &str) -> tauri::Result<WebviewWind
         })?;
     }
     Ok(window)
+}
+
+/// What the context-menu handler of window `label` needs from the application: a timer on the UI
+/// thread, and the `command` event for a chosen item (§7.4).
+#[cfg(windows)]
+fn context_menu_hooks(app: &AppHandle, label: &str) -> mdedit_platform::windows::contextmenu::MenuHooks {
+    use tauri::Emitter;
+    let (a, b, l) = (app.clone(), app.clone(), label.to_string());
+    mdedit_platform::windows::contextmenu::MenuHooks {
+        schedule: std::sync::Arc::new(move |delay, f| {
+            let a = a.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(delay);
+                let _ = a.run_on_main_thread(f);
+            });
+        }),
+        selected: std::sync::Arc::new(move |id| {
+            let _ = b.emit_to(tauri::EventTarget::webview_window(&l), "command", serde_json::json!({"id": id}));
+        }),
+    }
 }
 
 /// The window whose document is `path`.

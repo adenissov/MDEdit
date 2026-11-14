@@ -13,8 +13,12 @@ export type AskOptions = {
   buttons: Button[];
   /** The button Esc means. */
   cancel: string;
-  /** Extra content under the text (the recovery list). */
+  /** Extra content under the text (the recovery list, a form). */
   body?: HTMLElement;
+  /** What takes the focus first (default: the primary button). */
+  focus?: HTMLElement;
+  /** Called with the chosen button before the dialog closes; false keeps it open (a form check). */
+  check?: (choice: string) => boolean;
 };
 
 let open = 0;
@@ -55,7 +59,7 @@ function show(o: AskOptions): Promise<string> {
     const backdrop = document.createElement("div");
     backdrop.className = "modal-backdrop";
     const box = document.createElement("div");
-    box.className = "dialog";
+    box.className = "dialog chrome";
     box.setAttribute("role", "dialog");
     box.setAttribute("aria-modal", "true");
     box.setAttribute("aria-labelledby", `${id}-t`);
@@ -70,6 +74,7 @@ function show(o: AskOptions): Promise<string> {
     row.className = "buttons";
     const keys = new Map<string, HTMLButtonElement>();
     const done = (choice: string) => {
+      if (o.check && choice !== o.cancel && !o.check(choice)) return;
       backdrop.remove();
       open--;
       document.removeEventListener("keydown", onKey, true);
@@ -90,7 +95,7 @@ function show(o: AskOptions): Promise<string> {
     box.append(row);
     backdrop.append(box);
     document.body.append(backdrop);
-    const focusables = () => [...box.querySelectorAll<HTMLElement>("button, input, select")].filter((e) => !(e as HTMLButtonElement).disabled);
+    const focusables = () => [...box.querySelectorAll<HTMLElement>("button, input, select, [tabindex='0']")].filter((e) => !(e as HTMLButtonElement).disabled && !e.closest("[hidden]"));
     function onKey(e: KeyboardEvent) {
       if (!document.body.contains(box)) return;
       if (e.key === "Escape") {
@@ -108,6 +113,16 @@ function show(o: AskOptions): Promise<string> {
         return;
       }
       const k = e.key.toLowerCase();
+      // In a text field a letter is typed; there the access keys need Alt.
+      const inField = (e.target as HTMLElement | null)?.matches?.("input[type=text], input:not([type]), textarea, select") ?? false;
+      if (inField && !e.altKey) {
+        if (e.key === "Enter" && (e.target as HTMLElement).tagName !== "TEXTAREA") {
+          e.preventDefault();
+          e.stopPropagation();
+          (row.querySelector<HTMLButtonElement>(".primary") ?? row.querySelector<HTMLButtonElement>("button"))?.click();
+        } else e.stopPropagation();
+        return;
+      }
       if (!e.ctrlKey && k.length === 1 && keys.has(k)) {
         e.preventDefault();
         e.stopPropagation();
@@ -115,12 +130,14 @@ function show(o: AskOptions): Promise<string> {
         return;
       }
       // Nothing else reaches the editor underneath (Enter and Space press the focused button).
-      if (e.key !== "Enter" && e.key !== " " && !e.key.startsWith("Arrow")) {
+      const control = (e.target as HTMLElement | null)?.matches?.("input, select") ?? false;
+      if (e.key !== "Enter" && e.key !== " " && !e.key.startsWith("Arrow") && !control) {
         e.preventDefault();
         e.stopPropagation();
       }
     }
     document.addEventListener("keydown", onKey, true);
-    (row.querySelector<HTMLElement>(".primary") ?? row.querySelector<HTMLElement>("button"))?.focus();
+    (o.focus ?? row.querySelector<HTMLElement>(".primary") ?? row.querySelector<HTMLElement>("button"))?.focus();
+    if (o.focus instanceof HTMLInputElement) o.focus.select();
   });
 }

@@ -11,6 +11,7 @@ use std::path::PathBuf;
 pub mod windows;
 pub mod unsupported;
 pub mod fs;
+pub mod menu;
 
 pub trait Platform: Send + Sync {
     /// AppUserModelID (§12.2).

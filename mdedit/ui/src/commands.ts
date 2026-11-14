@@ -501,12 +501,21 @@ export const tableSetAlign = (pos: number, col: number, align: "left" | "center"
 
 // ---- find and replace -------------------------------------------------------
 
-export type FindOptions = { find: string; with: string; matchCase?: boolean; wholeWord?: boolean; all?: boolean };
+export type FindOptions = {
+  find: string;
+  with: string;
+  matchCase?: boolean;
+  wholeWord?: boolean;
+  all?: boolean;
+  /** With `all: false`: the first match at or after this position (wrapping round); without it, the
+   *  first match in document order (the contract runner's rule). */
+  from?: number;
+};
 
 const WORD = /[\p{L}\p{N}_]/u;
 
 /** Matches of `find` in `text`: (start, end) pairs. Whole word: no letter, digit or `_` on either side. */
-export function findMatches(text: string, o: FindOptions): [number, number][] {
+export function findMatches(text: string, o: { find: string } & Partial<FindOptions>): [number, number][] {
   const out: [number, number][] = [];
   if (!o.find) return out;
   const hay = o.matchCase ? text : text.toLowerCase();
@@ -520,29 +529,45 @@ export function findMatches(text: string, o: FindOptions): [number, number][] {
   return out;
 }
 
+/**
+ * Edit > Find in formatted view (CMD-9): the matches over the visible text, as document ranges in
+ * order. A match never spans a break or an inline atom; code blocks are not searched.
+ */
+export function findRanges(doc: PMNode, o: { find: string } & Partial<FindOptions>): [number, number][] {
+  const found: [number, number][] = [];
+  if (!o.find) return found;
+  doc.descendants((node, pos) => {
+    if (!node.isTextblock || node.type.spec.code) return !node.isTextblock;
+    let text = "";
+    let start = pos + 1;
+    const flush = () => {
+      for (const [a, b] of findMatches(text, o)) found.push([start + a, start + b]);
+      text = "";
+    };
+    node.forEach((child, offset) => {
+      if (child.isText) {
+        if (!text) start = pos + 1 + offset;
+        text += child.text;
+      } else flush();
+    });
+    flush();
+    return false;
+  });
+  return found;
+}
+
+/** The one match Replace acts on: the first at or after `from`, wrapping round; without `from`, the first. */
+export function pickMatch<T extends [number, number]>(found: T[], from?: number): T[] {
+  if (found.length === 0) return [];
+  if (from === undefined) return found.slice(0, 1);
+  return [found.find(([a]) => a >= from) ?? found[0]];
+}
+
 /** Edit > Replace in formatted view: over the visible text; each match is replaced as typing would. */
 export function findReplace(o: FindOptions): Command {
   return (state, dispatch) => {
-    const found: [number, number][] = [];
-    state.doc.descendants((node, pos) => {
-      if (!node.isTextblock || node.type.spec.code) return !node.isTextblock;
-      // Runs of text between inline leaves (a match never spans a break or an inline atom).
-      let text = "";
-      let start = pos + 1;
-      const flush = () => {
-        for (const [a, b] of findMatches(text, o)) found.push([start + a, start + b]);
-        text = "";
-      };
-      node.forEach((child, offset) => {
-        if (child.isText) {
-          if (!text) start = pos + 1 + offset;
-          text += child.text;
-        } else flush();
-      });
-      flush();
-      return false;
-    });
-    const targets = o.all === false ? found.slice(0, 1) : found;
+    const found = findRanges(state.doc, o);
+    const targets = o.all === false ? pickMatch(found, o.from) : found;
     if (targets.length === 0) return false;
     const tr = state.tr;
     for (const [from, to] of targets.reverse()) tr.insertText(o.with, from, to);

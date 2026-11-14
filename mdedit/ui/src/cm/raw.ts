@@ -53,33 +53,43 @@ export function replaceText(find: string, replacement: string, occurrence = 1): 
   });
 }
 
-export type RawFindOptions = { find: string; with: string; matchCase?: boolean; wholeWord?: boolean; all?: boolean; regex?: boolean };
+export type RawFindOptions = { find: string; with: string; matchCase?: boolean; wholeWord?: boolean; all?: boolean; regex?: boolean; from?: number };
 
 const WORD = /[\p{L}\p{N}_]/u;
 
-/** Edit > Replace in raw view, over the source. With `regex`, `$1`… in the replacement are groups. */
+/** A match in the source: its range and the text that replaces it (`$1`… filled in with `regex`). */
+export type RawMatch = [number, number, string];
+
+/** Edit > Find in raw view (CMD-9), over the source; null when the regular expression is invalid. */
+export function rawMatches(text: string, o: Omit<RawFindOptions, "all" | "from">): RawMatch[] | null {
+  if (!o.find) return [];
+  const escaped = o.regex ? o.find : o.find.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  let re: RegExp;
+  try {
+    re = new RegExp(escaped, `g${o.matchCase ? "" : "i"}u`);
+  } catch {
+    return null;
+  }
+  const out: RawMatch[] = [];
+  for (const m of text.matchAll(re)) {
+    const [from, to] = [m.index, m.index + m[0].length];
+    if (from === to) continue;
+    const before = from > 0 ? [...text.slice(Math.max(0, from - 2), from)].pop() ?? "" : "";
+    const after = [...text.slice(to, to + 2)][0] ?? "";
+    if (o.wholeWord && (WORD.test(before) || WORD.test(after))) continue;
+    out.push([from, to, o.regex ? m[0].replace(new RegExp(escaped, `${o.matchCase ? "" : "i"}u`), o.with) : o.with]);
+  }
+  return out;
+}
+
+/** Edit > Replace in raw view, over the source. With `regex`, `$1`… in the replacement are groups.
+ *  `all: false` replaces the first match (at or after `from`, wrapping round, when given). */
 export function findReplace(o: RawFindOptions): RawCommand {
   return command((state) => {
-    const text = state.doc.toString();
-    const escaped = o.regex ? o.find : o.find.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    let re: RegExp;
-    try {
-      re = new RegExp(escaped, `g${o.matchCase ? "" : "i"}u`);
-    } catch {
-      return null;
-    }
-    const changes: { from: number; to: number; insert: string }[] = [];
-    for (const m of text.matchAll(re)) {
-      const [from, to] = [m.index, m.index + m[0].length];
-      if (from === to) continue;
-      const before = from > 0 ? [...text.slice(Math.max(0, from - 2), from)].pop() ?? "" : "";
-      const after = [...text.slice(to, to + 2)][0] ?? "";
-      if (o.wholeWord && (WORD.test(before) || WORD.test(after))) continue;
-      const insert = o.regex ? m[0].replace(new RegExp(escaped, `${o.matchCase ? "" : "i"}u`), o.with) : o.with;
-      changes.push({ from, to, insert });
-      if (o.all === false) break;
-    }
-    return changes.length > 0 ? { changes } : null;
+    const found = rawMatches(state.doc.toString(), o);
+    if (!found || found.length === 0) return null;
+    const targets = o.all === false ? [o.from === undefined ? found[0] : found.find(([a]) => a >= o.from!) ?? found[0]] : found;
+    return { changes: targets.map(([from, to, insert]) => ({ from, to, insert })) };
   });
 }
 

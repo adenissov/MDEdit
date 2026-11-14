@@ -2,10 +2,12 @@
 //! this holds the WebView2 settings the window needs at creation (§9.4, §8.5) and the native file and
 //! message dialogs (§8.1, §7.6).
 
+pub mod clipboard;
+pub mod contextmenu;
 pub mod dialogs;
 
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    ICoreWebView2Controller, ICoreWebView2Settings3, COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC, COREWEBVIEW2_PROCESS_FAILED_KIND,
+    ICoreWebView2Controller, ICoreWebView2Settings3, ICoreWebView2Settings4, COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC, COREWEBVIEW2_PROCESS_FAILED_KIND,
     COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED,
 };
 use webview2_com::ProcessFailedEventHandler;
@@ -19,6 +21,24 @@ pub fn disable_browser_accelerator_keys(controller: &ICoreWebView2Controller) ->
         let settings = controller.CoreWebView2().and_then(|w| w.Settings()).map_err(|e| e.to_string())?;
         let settings3: ICoreWebView2Settings3 = settings.cast().map_err(|e| e.to_string())?;
         settings3.SetAreBrowserAcceleratorKeysEnabled(false).map_err(|e| e.to_string())
+    }
+}
+
+/// The other WebView2 settings of §9.4: no status bubble for links, no built-in error page, no
+/// password saving or autofill, WebView2's own zoom keys and Ctrl+wheel off (the shell zooms, V-8),
+/// and DevTools off unless `devtools` (debug and end-to-end builds; WebDriver needs them).
+pub fn apply_webview_settings(controller: &ICoreWebView2Controller, devtools: bool) -> Result<(), String> {
+    unsafe {
+        let settings = controller.CoreWebView2().and_then(|w| w.Settings()).map_err(|e| e.to_string())?;
+        settings.SetIsStatusBarEnabled(false).map_err(|e| e.to_string())?;
+        settings.SetIsBuiltInErrorPageEnabled(false).map_err(|e| e.to_string())?;
+        settings.SetIsZoomControlEnabled(false).map_err(|e| e.to_string())?;
+        settings.SetAreDevToolsEnabled(devtools).map_err(|e| e.to_string())?;
+        if let Ok(s4) = settings.cast::<ICoreWebView2Settings4>() {
+            s4.SetIsPasswordAutosaveEnabled(false).map_err(|e| e.to_string())?;
+            s4.SetIsGeneralAutofillEnabled(false).map_err(|e| e.to_string())?;
+        }
+        Ok(())
     }
 }
 

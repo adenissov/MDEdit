@@ -4,6 +4,10 @@ import "github-markdown-css/github-markdown.css";
 import "./pm/formatted.css";
 import "./app/window.css";
 import App from "./App.svelte";
+import { setAlertTitles } from "./pm/schema.ts";
+import { plain } from "./strings/index.ts";
+
+setAlertTitles((kind) => plain(`alert.${kind}`));
 
 const target = document.getElementById("app");
 if (!target) throw new Error("#app missing");

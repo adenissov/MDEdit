@@ -7,11 +7,12 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { languages } from "@codemirror/language-data";
 import { HighlightStyle, syntaxHighlighting, syntaxTree } from "@codemirror/language";
 import { defaultKeymap } from "@codemirror/commands";
-import { Compartment, Prec, RangeSetBuilder } from "@codemirror/state";
+import { Compartment, Prec, RangeSetBuilder, StateEffect, StateField } from "@codemirror/state";
 import type { EditorState, Extension, Text, Transaction } from "@codemirror/state";
-import { Decoration, drawSelection, EditorView, highlightSpecialChars, keymap, ViewPlugin } from "@codemirror/view";
+import { Decoration, drawSelection, EditorView, highlightActiveLineGutter, highlightSpecialChars, keymap, lineNumbers, ViewPlugin } from "@codemirror/view";
 import type { DecorationSet, ViewUpdate } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
+import { plain } from "../strings/index.ts";
 import { plainTextFor } from "./plain.ts";
 
 const style = HighlightStyle.define([
@@ -86,6 +87,9 @@ const theme = EditorView.theme({
   ".cm-scroller": { fontFamily: "ui-monospace, 'Cascadia Mono', Consolas, 'Liberation Mono', monospace", fontSize: "14px", lineHeight: "1.5" },
   ".cm-content": { padding: "16px 0", maxWidth: "980px", margin: "0 auto", caretColor: "var(--cm-fg)" },
   ".cm-line": { padding: "0 32px" },
+  ".cm-gutters": { backgroundColor: "var(--cm-bg)", color: "var(--cm-comment)", border: "none" },
+  ".find-match": { backgroundColor: "var(--find-bg)" },
+  ".find-match.current": { backgroundColor: "var(--find-current-bg)", outline: "1px solid var(--find-current-border)" },
   "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": { backgroundColor: "var(--cm-selection) !important" },
 });
 
@@ -96,6 +100,35 @@ export function languageFor(doc: Text): Extension {
   return plainTextFor(doc) ? [] : [markdown({ base: markdownLanguage, codeLanguages: languages }), spellcheckScope];
 }
 
+/** Line numbers and word wrap (View menu, settings `raw`; §6.9). */
+export const gutter = new Compartment();
+export const wrapping = new Compartment();
+export const gutterExt = (on: boolean): Extension => (on ? [lineNumbers(), highlightActiveLineGutter()] : []);
+export const wrapExt = (on: boolean): Extension => (on ? EditorView.lineWrapping : []);
+
+/** The view's look options, set from the settings. */
+export const rawLook = { lineNumbers: false, wordWrap: true };
+
+// ---- find highlights (§6.8) ----------------------------------------------------------------------
+
+export const setFound = StateEffect.define<{ ranges: { from: number; to: number }[]; current: number }>();
+const match = Decoration.mark({ class: "find-match" });
+const currentMatch = Decoration.mark({ class: "find-match current" });
+const findField = StateField.define({
+  create: () => Decoration.none,
+  update(set, tr) {
+    for (const e of tr.effects) {
+      if (e.is(setFound)) {
+        const b = new RangeSetBuilder<Decoration>();
+        e.value.ranges.forEach((r, i) => r.to <= tr.state.doc.length && b.add(r.from, r.to, i === e.value.current ? currentMatch : match));
+        return b.finish();
+      }
+    }
+    return tr.docChanged ? set.map(tr.changes) : set;
+  },
+  provide: (f) => EditorView.decorations.from(f),
+});
+
 /** The extensions of the raw view in the window (the model's own are in `raw.ts`). `keys` comes first. */
 export function rawViewExtensions(keys: Extension, doc: Text): Extension {
   return [
@@ -104,8 +137,10 @@ export function rawViewExtensions(keys: Extension, doc: Text): Extension {
     syntaxHighlighting(style),
     highlightSpecialChars(),
     drawSelection(),
-    EditorView.lineWrapping,
-    EditorView.contentAttributes.of({ spellcheck: "true", "aria-label": "Markdown source" }),
+    gutter.of(gutterExt(rawLook.lineNumbers)),
+    wrapping.of(wrapExt(rawLook.wordWrap)),
+    findField,
+    EditorView.contentAttributes.of({ spellcheck: "true", "aria-label": plain("view.rawLabel") }),
     theme,
   ];
 }

@@ -3,7 +3,6 @@
 // recovery checkpoints and the recovery dialog (F-11).
 
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import type { Eol } from "../cm/eol.ts";
 import type { SaveOptions, SaveResult } from "../ipc.ts";
 import type { FileChanged, FileMeta, RecoveryOffer, SessionInfo, TauriCore } from "../ipc-tauri.ts";
 import type { Bars } from "../shell/bars.ts";
@@ -278,7 +277,7 @@ export class FileOps {
 
   // ---- encodings (§8.1) ----------------------------------------------------------
 
-  private encodingItems(run: (label: string) => void, ansi?: string): MenuItem[] {
+  encodingItems(run: (label: string) => void, ansi?: string): MenuItem[] {
     const unicode = ["utf-8", "utf-8-bom", "utf-16le", "utf-16be"].map((k) => ({ key: `encoding.${k}`, run: () => run(k) }));
     const pages = CODE_PAGES.map((k) => ({ key: "", text: k === ansi ? plain("encoding.ansi", { name: k }) : k, run: () => run(k) }));
     return [...unicode, { separator: true }, ...pages];
@@ -289,8 +288,8 @@ export class FileOps {
     openMenu(
       anchor,
       [
-        { key: "menu.file.saveWithEncoding", run: () => openMenu(anchor, this.encodingItems((e) => void this.saveWithEncoding(e)), { up: true, name: plain("prompt.encoding.save") }) },
-        { key: "menu.file.reopenWithEncoding", disabled: !this.file.path || !this.file.onDisk, run: () => openMenu(anchor, this.encodingItems((e) => void this.reopenWithEncoding(e)), { up: true, name: plain("prompt.encoding.reopen") }) },
+        { key: "menu.file.saveWithEncoding", submenu: () => this.encodingItems((e) => void this.saveWithEncoding(e)) },
+        { key: "menu.file.reopenWithEncoding", disabled: !this.file.path || !this.file.onDisk, submenu: () => this.encodingItems((e) => void this.reopenWithEncoding(e)) },
       ],
       { up: true },
     );
@@ -313,15 +312,6 @@ export class FileOps {
     } catch (e) {
       this.bars.show("open", errorText(e), [], "warning");
     }
-  }
-
-  /** The status bar's line-ending field: convert the whole document (F-4). */
-  eolMenu(anchor: HTMLElement): void {
-    const to = (eol: Eol) => () => {
-      this.editor.controller.convertEol(eol);
-      this.editor.showStatus();
-    };
-    openMenu(anchor, [{ key: "", text: "CRLF (Windows)", run: to("CRLF") }, { key: "", text: "LF (Unix)", run: to("LF") }], { up: true });
   }
 
   // ---- external changes (§8.4, F-8) ----------------------------------------------

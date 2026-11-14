@@ -1,6 +1,6 @@
 //! Application set-up (§7.6, §12.3): single instance, command line, windows, the close sequence.
 
-use crate::commands::{doc, files, shell};
+use crate::commands::{doc, files, settings as settings_cmd, shell};
 use crate::docwin::{self, Opening};
 use crate::files::{recovery, watch};
 use crate::session::Sessions;
@@ -125,6 +125,11 @@ fn on_window_event(window: &Window, event: &WindowEvent) {
         // The session goes with its window. A copy left by a forced close stays for the next start.
         WindowEvent::Destroyed => {
             let app = window.app_handle();
+            #[cfg(windows)]
+            {
+                let label = window.label().to_string();
+                let _ = window.run_on_main_thread(move || mdedit_platform::windows::contextmenu::forget(&label));
+            }
             if let Some(slot) = app.state::<Sessions>().remove(window.label()) {
                 // Off the main thread: a command may still hold the session.
                 std::thread::spawn(move || drop(slot.take()));
@@ -160,7 +165,11 @@ macro_rules! commands {
             shell::session_close,
             shell::app_exit,
             shell::recent_list,
-            shell::recent_clear
+            shell::recent_clear,
+            shell::clipboard_read,
+            shell::open_external,
+            shell::context_menu_spec,
+            settings_cmd::settings_set
             $(, $extra)*
         ]
     };
@@ -170,7 +179,7 @@ type Handler = Box<dyn Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync>
 
 fn handlers() -> Handler {
     #[cfg(feature = "e2e")]
-    return Box::new(commands!(shell::e2e_dialog_answer));
+    return Box::new(commands!(shell::e2e_dialog_answer, shell::e2e_context_menu));
     #[cfg(not(feature = "e2e"))]
     Box::new(commands!())
 }

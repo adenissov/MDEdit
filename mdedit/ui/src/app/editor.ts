@@ -3,8 +3,8 @@
 // the status bar (mode, encoding, line endings).
 //
 // The controller owns the states; the views only display them (`ViewHost`) and send their own
-// transactions back to it. What happens with files is `FileOps` (`files.ts`). The menu bar, the
-// toolbar and the rest of the status bar are milestone 6.
+// transactions back to it. What happens with files is `FileOps` (`files.ts`); the menu bar, the
+// toolbar, the status bar and the keys are the shell's (`shell/shell.ts`).
 
 import { Transaction as RawTransaction } from "@codemirror/state";
 import type { EditorState as RawState, Extension, Text } from "@codemirror/state";
@@ -16,14 +16,13 @@ import { plainTextFor } from "../cm/plain.ts";
 import * as cmd from "../commands.ts";
 import { DocController } from "../controller/index.ts";
 import type { TauriCore } from "../ipc-tauri.ts";
+import { findHighlight } from "../pm/find.ts";
 import { Bars } from "../shell/bars.ts";
-import { dialogOpen } from "../shell/dialog.ts";
-import { menuOpen } from "../shell/menu.ts";
 import { errorText, plain, t } from "../strings/index.ts";
-import { encodingName } from "./files.ts";
 import type { FileOps } from "./files.ts";
+import type { Shell } from "../shell/shell.ts";
 
-export type Parts = { pmHost: HTMLElement; cmHost: HTMLElement; mode: HTMLElement; encoding: HTMLElement; eol: HTMLElement; bars: HTMLElement; fileMenu: HTMLElement };
+export type Parts = { pmHost: HTMLElement; cmHost: HTMLElement; bars: HTMLElement };
 
 /**
  * Where a position of the active view stands on screen: its offset from the scroller's top. When the
@@ -49,9 +48,15 @@ export class AppEditor {
   readonly bars: Bars;
   /** Set by the window once the editor exists. */
   files?: FileOps;
+  /** The window's shell (menus, toolbar, status bar), set by the window. */
+  shell?: Shell;
   /** A toggle, save or reload is under way. */
   busy = false;
   private plain = false;
+  /** Called after every change of either view's state (the shell's toolbar and status bar). */
+  onUpdate?: () => void;
+  /** The status bar is to be shown again (file, view, line endings). */
+  onStatus?: () => void;
 
   /** Opens the editor; the raw view's code is loaded first when the document opens in raw view. */
   static async create(core: TauriCore, opened: ConstructorParameters<typeof DocController>[1], parts: Parts): Promise<AppEditor> {
@@ -70,21 +75,22 @@ export class AppEditor {
       pm: (state) => {
         if (this.pmView) this.pmView.updateState(state);
         else this.createPmView();
+        this.onUpdate?.();
       },
       cm: (change) => {
         if (!this.cmView) this.createCmView();
         else if (change instanceof RawTransaction) this.cmView.update([change]);
         else this.cmView.setState(change);
+        this.onUpdate?.();
       },
     };
     if (this.controller.pm) this.createPmView();
     if (this.controller.cm) this.createCmView();
     this.showActive();
-    window.addEventListener("keydown", (e) => this.onKey(e), true);
-    for (const host of [parts.pmHost, parts.cmHost]) host.addEventListener("pointerdown", () => (this.touched = true));
-    parts.mode.addEventListener("click", () => void this.toggle());
-    parts.encoding.addEventListener("click", () => this.files?.encodingMenu(parts.encoding));
-    parts.eol.addEventListener("click", () => this.files?.eolMenu(parts.eol));
+    for (const host of [parts.pmHost, parts.cmHost]) {
+      host.addEventListener("pointerdown", () => (this.touched = true));
+      host.addEventListener("keydown", () => (this.touched = true));
+    }
   }
 
   /** Waits until no toggle, save or reload is under way. */
@@ -110,7 +116,31 @@ export class AppEditor {
 
   private rawConfig(doc: Text): Extension {
     this.plain = plainTextFor(doc);
+    if (rawModule) Object.assign(rawModule.rawLook, this.rawLook);
     return rawModule?.windowRawConfig(doc) ?? [];
+  }
+
+  /** The raw view is plain text (a very long paragraph, §6.9). */
+  get isPlain(): boolean {
+    return this.plain;
+  }
+
+  private rawLook = { lineNumbers: false, wordWrap: true };
+
+  /** View > Line Numbers and Word Wrap (settings `raw`). */
+  setRawLook(lineNumbers: boolean, wordWrap: boolean): void {
+    if (this.rawLook.lineNumbers === lineNumbers && this.rawLook.wordWrap === wordWrap) return;
+    this.rawLook = { lineNumbers, wordWrap };
+    if (!rawModule) return;
+    Object.assign(rawModule.rawLook, this.rawLook);
+    if (this.controller.cm) {
+      this.controller.updateRaw({ effects: [rawModule.gutter.reconfigure(rawModule.gutterExt(lineNumbers)), rawModule.wrapping.reconfigure(rawModule.wrapExt(wordWrap))] });
+    }
+  }
+
+  /** The find bar's highlights in the raw view. */
+  showRawMatches(ranges: { from: number; to: number }[], current: number): void {
+    if (rawModule && this.cmView) this.cmView.dispatch({ effects: rawModule.setFound.of({ ranges, current }) });
   }
 
   private createPmView(): void {
@@ -118,7 +148,7 @@ export class AppEditor {
     this.pmView = new EditorView(this.parts.pmHost, {
       state: c.pm!,
       dispatchTransaction: (tr) => c.dispatchPm(tr),
-      attributes: { class: "markdown-body", spellcheck: "true", "aria-label": "Document" },
+      attributes: { class: "markdown-body", spellcheck: "true", "aria-label": plain("view.formattedLabel") },
       editable: () => !this.busy,
     });
     // The view's own plugins (keymaps) are added to the model's state.
@@ -126,7 +156,7 @@ export class AppEditor {
       keymap({ Enter: cmd.enter, "Shift-Enter": cmd.hardBreak, Backspace: cmd.backspace, Delete: cmd.deleteForward, Tab: cmd.indent, "Shift-Tab": cmd.outdent }),
       keymap(baseKeymap),
     ];
-    c.pm = c.pm!.reconfigure({ plugins: [...keys, ...c.pm!.plugins] });
+    c.pm = c.pm!.reconfigure({ plugins: [...keys, findHighlight, ...c.pm!.plugins] });
   }
 
   private createCmView(): void {
@@ -145,67 +175,38 @@ export class AppEditor {
     this.showStatus();
   }
 
-  /** The status bar (UI-3): view mode, encoding, line endings. */
+  /** The status bar is the shell's (UI-3). */
   showStatus(): void {
-    const raw = this.controller.active === "cm";
-    this.parts.mode.textContent = plain(raw ? (this.plain ? "status.mode.rawPlain" : "status.mode.raw") : "status.mode.formatted");
-    this.parts.mode.title = plain("status.mode.title");
-    const f = this.files?.file;
-    if (f) {
-      this.parts.encoding.textContent = encodingName(f.encoding, f.bom);
-      this.parts.encoding.title = plain("status.encoding.title");
-      const e = this.controller.eolStatus(f.mixedEol);
-      this.parts.eol.textContent = e.mixed ? t("status.eol.mixed", { eol: e.eol }) : e.eol;
-      this.parts.eol.title = plain("status.eol.title");
-    }
+    this.onStatus?.();
   }
 
   /** The user has clicked or typed into an editor at least once (prototype P4: before that, no
    *  programmatic focus, or the open document is never spell-checked). */
   private touched = false;
 
-  private hasFocus(): boolean {
+  hasFocus(): boolean {
     const el = document.activeElement;
     return !!el && (this.parts.pmHost.contains(el) || this.parts.cmHost.contains(el));
   }
 
-  // ---- keys -------------------------------------------------------------------
-
-  private onKey(e: KeyboardEvent): void {
-    if (e.isComposing || dialogOpen() || menuOpen()) return;
-    const key = e.key.toLowerCase();
-    // Alt+F opens the File menu (UI-7; the menu bar of milestone 6 takes over).
-    if (e.altKey && !e.ctrlKey && key === "f") {
-      e.preventDefault();
-      e.stopPropagation();
-      this.parts.fileMenu.click();
-      return;
-    }
-    // Browser keys that would reload, print or search the page (§9.4): Rust turns WebView2's browser
-    // accelerator keys off; this is the fallback (review F1). Find and print come with milestones 6 and 8.
-    const ctrl = e.ctrlKey || e.metaKey;
-    if (key === "f5" || (ctrl && !e.altKey && (key === "r" || key === "p" || key === "f"))) {
-      e.preventDefault();
-      e.stopPropagation();
-      return;
-    }
-    if (!ctrl || e.altKey) return;
-    let action: (() => void) | null = null;
-    if (key === "/" || e.code === "Slash") action = () => void this.toggle();
-    else if (key === "s" && !e.shiftKey) action = () => void this.files?.save();
-    else if (key === "s" && e.shiftKey) action = () => void this.files?.saveAs();
-    else if (key === "o" && !e.shiftKey) action = () => void this.files?.open();
-    else if (key === "n" && !e.shiftKey) action = () => void this.core.newWindow();
-    else if (key === "z" && !e.shiftKey) action = () => this.run(() => this.controller.undo());
-    else if (key === "y" || (key === "z" && e.shiftKey)) action = () => this.run(() => this.controller.redo());
-    if (!action) return;
-    e.preventDefault();
-    e.stopPropagation();
-    if (!this.busy) action();
+  /** The editable element of the active view. */
+  activeDom(): HTMLElement | null {
+    return (this.controller.active === "pm" ? this.pmView?.dom : this.cmView?.contentDOM) ?? null;
   }
 
-  private run(f: () => void): void {
-    f();
+  /**
+   * Gives the active editor the keyboard focus — after a menu or toolbar command, or F6 — but never
+   * before the user has been in the editor (`force`: the user asked for the editor itself; prototype
+   * P4: a programmatic focus before the first click stops the whole-document spell check).
+   */
+  focusActive(force = false): void {
+    if (!force && !this.touched) return;
+    if (!this.touched && force) this.touched = true;
+    (this.controller.active === "pm" ? this.pmView : this.cmView)?.focus();
+  }
+
+  /** After a command from a menu, the toolbar or a key: the caret stays in view. */
+  afterCommand(): void {
     this.scrollCaretIntoView();
   }
 

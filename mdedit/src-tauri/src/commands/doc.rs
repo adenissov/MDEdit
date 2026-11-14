@@ -18,7 +18,7 @@ use tauri::{Manager, WebviewWindow};
 pub async fn with_session<T: Send + 'static>(window: &WebviewWindow, f: impl FnOnce(&mut DocSession) -> CmdResult<T> + Send + 'static) -> CmdResult<T> {
     let slot = window.state::<Sessions>().get(window.label())?;
     tauri::async_runtime::spawn_blocking(move || {
-        slot.with(|s| std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(s))).unwrap_or_else(|_| Err(CmdError::internal("the core failed on this request"))))?
+        slot.with(|s| std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(s))).unwrap_or_else(|_| Err(CmdError::new("core-failed", json!({})))))?
     })
     .await
     .map_err(CmdError::internal)?
@@ -68,6 +68,10 @@ pub async fn session_init(window: WebviewWindow) -> CmdResult<Value> {
     .await?;
     let offers = window.state::<AppState>().offers.lock().ok().and_then(|mut o| o.take()).unwrap_or_default();
     info["recoveryOffers"] = json!(offers);
+    let state = window.state::<AppState>();
+    info["settings"] = state.settings.lock().map(|s| crate::commands::settings::ui_settings(&s)).unwrap_or(Value::Null);
+    info["version"] = json!(window.app_handle().package_info().version.to_string());
+    info["webview"] = json!(tauri::webview_version().unwrap_or_default());
     let _ = window.set_title(&title);
     Ok(info)
 }

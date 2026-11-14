@@ -92,6 +92,12 @@ const marks: Record<string, MarkSpec> = {
 
 type Out = DOMOutputSpec;
 const noSpell = { spellcheck: "false" };
+/** The title shown on an alert ("Note", "Tip" …); the window sets it from its strings file (TC-7). */
+let alertTitle = (kind: string): string => kind[0].toUpperCase() + kind.slice(1);
+export function setAlertTitles(f: (kind: string) => string): void {
+  alertTitle = f;
+}
+
 const source = (cls: string, text: (n: PMNode) => string) => (n: PMNode): Out => ["pre", { class: `md-source ${cls}`, ...noSpell, contenteditable: "false" }, text(n)];
 
 const render: Record<string, Pick<NodeSpec, "toDOM" | "parseDOM">> = {
@@ -104,7 +110,7 @@ const render: Record<string, Pick<NodeSpec, "toDOM" | "parseDOM">> = {
   alert: {
     toDOM: (n) => {
       const kind = String(n.attrs.kind);
-      return ["div", { class: `markdown-alert markdown-alert-${kind}` }, ["p", { class: "markdown-alert-title", contenteditable: "false" }, kind[0].toUpperCase() + kind.slice(1)], ["div", 0]];
+      return ["div", { class: `markdown-alert markdown-alert-${kind}` }, ["p", { class: "markdown-alert-title", contenteditable: "false" }, alertTitle(kind)], ["div", 0]];
     },
   },
   bullet_list: { toDOM: () => ["ul", 0], parseDOM: [{ tag: "ul" }] },

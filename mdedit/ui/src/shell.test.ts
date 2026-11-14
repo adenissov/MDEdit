@@ -1,0 +1,137 @@
+import { EditorState as RawState } from "@codemirror/state";
+import { describe, expect, it } from "vitest";
+import { rawCodeBlock, rawInsertLines, rawLinePrefix, rawLink, rawWrap } from "./cm/format";
+import { createRawState, findReplace as rawFindReplace, rawMatches } from "./cm/raw";
+import type { RawCommand } from "./cm/raw";
+import en from "./strings/en.json";
+import { label } from "./strings/index";
+import { MENUS, menuCommands } from "./shell/menus";
+import type { MenuEntry } from "./shell/menus";
+import { COMMANDS, commandForKey, keyMatches, shortcutText } from "./shell/registry";
+
+const strings = en as Record<string, string>;
+
+/** The label keys of a menu's entries (commands and sub-menus). */
+function labels(items: MenuEntry[]): string[] {
+  return items.filter((e) => e !== "-").map((e) => (typeof e === "string" ? COMMANDS.get(e)!.label : e.label));
+}
+
+describe("menus (UI-1, UI-7)", () => {
+  it("hold exactly the items UI-1 lists, each a known command", () => {
+    const names = (id: string) => labels(MENUS.find((m) => m.id === id)!.items).map((k) => label(k).text.replace(/…$/, ""));
+    expect(MENUS.map((m) => label(m.label).text)).toEqual(["File", "Edit", "Format", "Insert", "View", "Help"]);
+    expect(names("file")).toEqual(expect.arrayContaining(["New", "Open", "Open Recent", "Save", "Save As", "Export", "Page Setup", "Print", "Settings", "Exit"]));
+    expect(names("edit")).toEqual(expect.arrayContaining(["Undo", "Redo", "Cut", "Copy", "Paste", "Paste as Plain Text", "Select All", "Find", "Replace"]));
+    expect(names("format")).toEqual(expect.arrayContaining(["Normal", "Heading 1", "Heading 6", "Bold", "Italic", "Strikethrough", "Underline", "Subscript", "Superscript", "Inline Code", "Quote", "Bullet List", "Numbered List", "Task List", "Indent", "Outdent", "Table", "Clear Formatting"]));
+    expect(names("insert")).toEqual(["Link", "Image", "Table", "Code Block", "Math", "Diagram", "Alert", "Footnote", "Horizontal Rule", "Front Matter"]);
+    expect(names("view")).toEqual(expect.arrayContaining(["Formatted", "Raw", "Zoom In", "Zoom Out", "Reset Zoom", "Theme", "Line Numbers", "Word Wrap", "Toolbar", "Status Bar"]));
+    expect(names("help")).toEqual(["Keyboard Shortcuts", "About MDEdit"]);
+    for (const id of menuCommands()) expect(COMMANDS.has(id), id).toBe(true);
+  });
+
+  it("give every item an access key, unique within its menu", () => {
+    const check = (name: string, items: MenuEntry[]) => {
+      const keys = labels(items).map((k) => label(k).key);
+      expect(keys.every((k) => k !== null), `${name}: ${labels(items).filter((k) => !label(k).key)}`).toBe(true);
+      expect(new Set(keys).size, `${name}: ${keys}`).toBe(keys.length);
+      for (const e of items) if (typeof e === "object" && "submenu" in e) check(e.submenu, e.items);
+    };
+    check("menu bar", MENUS.map((m) => m.label as MenuEntry).map((l) => ({ dynamic: "recent", label: l as string }) as MenuEntry));
+    for (const m of MENUS) check(m.id, m.items);
+  });
+
+  it("have every label, and every string has a value", () => {
+    for (const c of COMMANDS.values()) expect(strings[c.label], c.label).toBeTruthy();
+    for (const [k, v] of Object.entries(strings)) expect(typeof v === "string" && v.length > 0, k).toBe(true);
+  });
+
+  it("show shortcuts that do not collide", () => {
+    const seen = new Map<string, string>();
+    for (const c of COMMANDS.values()) {
+      if (c.native || c.id === "view.formatted" || c.id === "view.raw") continue;
+      for (const k of c.keys ?? []) {
+        expect(seen.get(k), `${k}: ${c.id} and ${seen.get(k)}`).toBeUndefined();
+        seen.set(k, c.id);
+      }
+    }
+    expect(shortcutText(COMMANDS.get("view.zoomIn")!)).toBe("Ctrl+Plus");
+  });
+});
+
+describe("keys (§5.5)", () => {
+  const ev = (key: string, code: string, mods: { ctrl?: boolean; shift?: boolean; alt?: boolean } = {}) => ({ key, code, ctrlKey: !!mods.ctrl, shiftKey: !!mods.shift, altKey: !!mods.alt, metaKey: false });
+  it("match letters by key and digits and punctuation by the physical key", () => {
+    expect(keyMatches("Ctrl+B", ev("b", "KeyB", { ctrl: true }))).toBe(true);
+    expect(keyMatches("Ctrl+B", ev("b", "KeyB", { ctrl: true, shift: true }))).toBe(false);
+    expect(keyMatches("Ctrl+Shift+7", ev("&", "Digit7", { ctrl: true, shift: true }))).toBe(true);
+    expect(keyMatches("Ctrl+Shift+.", ev(">", "Period", { ctrl: true, shift: true }))).toBe(true);
+    expect(keyMatches("Ctrl+/", ev("/", "Slash", { ctrl: true }))).toBe(true);
+    expect(keyMatches("Ctrl+=", ev("=", "Equal", { ctrl: true }))).toBe(true);
+    expect(keyMatches("Ctrl+0", ev("0", "Digit0", { ctrl: true }))).toBe(true);
+  });
+  it("find the command of GitHub's and Typora's shortcuts", () => {
+    const of = (key: string, code: string, mods: { ctrl?: boolean; shift?: boolean }) => commandForKey(ev(key, code, mods) as KeyboardEvent)?.id;
+    expect(of("e", "KeyE", { ctrl: true })).toBe("format.code");
+    expect(of("k", "KeyK", { ctrl: true })).toBe("insert.link");
+    expect(of("*", "Digit8", { ctrl: true, shift: true })).toBe("format.bulletList");
+    expect(of("3", "Digit3", { ctrl: true })).toBe("format.h3");
+    expect(of("0", "Digit0", { ctrl: true })).toBe("format.paragraph");
+    expect(of("/", "Slash", { ctrl: true })).toBe("view.toggle");
+    expect(of("+", "Equal", { ctrl: true, shift: true })).toBe("view.zoomIn");
+    expect(of("-", "Minus", { ctrl: true })).toBe("view.zoomOut");
+    // The editors' own: never intercepted.
+    expect(of("c", "KeyC", { ctrl: true })).toBeUndefined();
+    expect(of("v", "KeyV", { ctrl: true, shift: true })).toBeUndefined();
+  });
+});
+
+function run(text: string, from: number, to: number, c: RawCommand): { text: string; sel: [number, number] } {
+  let state: RawState = createRawState(text, "LF", []);
+  state = state.update({ selection: { anchor: from, head: to } }).state;
+  c({ state, dispatch: (tr) => (state = tr.state) });
+  return { text: state.doc.toString(), sel: [state.selection.main.from, state.selection.main.to] };
+}
+
+describe("raw-view formatting (§6.6)", () => {
+  it("wraps and unwraps the selection", () => {
+    expect(run("a word b", 2, 6, rawWrap("**"))).toEqual({ text: "a **word** b", sel: [4, 8] });
+    expect(run("a **word** b", 4, 8, rawWrap("**"))).toEqual({ text: "a word b", sel: [2, 6] });
+    expect(run("a **word** b", 2, 10, rawWrap("**"))).toEqual({ text: "a word b", sel: [2, 6] });
+    expect(run("ab", 1, 1, rawWrap("<ins>", "</ins>")).text).toBe("a<ins></ins>b");
+  });
+  it("sets and toggles line prefixes", () => {
+    expect(run("one\ntwo", 0, 7, rawLinePrefix("heading", 2)).text).toBe("## one\n## two");
+    expect(run("## one", 0, 0, rawLinePrefix("heading", 2)).text).toBe("one");
+    expect(run("# one", 0, 0, rawLinePrefix("heading", 3)).text).toBe("### one");
+    expect(run("# one", 0, 0, rawLinePrefix("paragraph")).text).toBe("one");
+    expect(run("a\nb", 0, 3, rawLinePrefix("ordered")).text).toBe("1. a\n2. b");
+    expect(run("- a\n- b", 0, 7, rawLinePrefix("bullet")).text).toBe("a\nb");
+    expect(run("- a", 0, 0, rawLinePrefix("task")).text).toBe("- [ ] a");
+    expect(run("a", 0, 0, rawLinePrefix("quote")).text).toBe("> a");
+    expect(run("> a", 0, 0, rawLinePrefix("quote")).text).toBe("a");
+  });
+  it("inserts links, fences and lines", () => {
+    expect(run("see here", 4, 8, rawLink("here", "https://x.y")).text).toBe("see [here](https://x.y)");
+    expect(run("a\nb", 0, 3, rawCodeBlock).text).toBe("```\na\nb\n```");
+    expect(run("text", 2, 2, rawInsertLines("---")).text).toBe("text\n\n---\n");
+  });
+  it("is one undo entry per command", async () => {
+    const { undo } = await import("@codemirror/commands");
+    let state: RawState = createRawState("a word", "LF", []);
+    state = state.update({ selection: { anchor: 2, head: 6 } }).state;
+    rawWrap("**")({ state, dispatch: (tr) => (state = tr.state) });
+    undo({ state, dispatch: (tr) => (state = tr.state) });
+    expect(state.doc.toString()).toBe("a word");
+  });
+});
+
+describe("find (CMD-9)", () => {
+  it("replaces the match at or after the caret, wrapping round", () => {
+    const text = "cat, cat, cat";
+    expect(run(text, 0, 0, rawFindReplace({ find: "cat", with: "dog", all: false, from: 3 })).text).toBe("cat, dog, cat");
+    expect(run(text, 0, 0, rawFindReplace({ find: "cat", with: "dog", all: false, from: 12 })).text).toBe("dog, cat, cat");
+    expect(run(text, 0, 0, rawFindReplace({ find: "cat", with: "dog", all: false })).text).toBe("dog, cat, cat");
+    expect(rawMatches("a(b", { find: "(", with: "", regex: true })).toBeNull();
+    expect(rawMatches("Cat cat", { find: "cat", with: "", matchCase: true })?.map((m) => m[0])).toEqual([4]);
+  });
+});

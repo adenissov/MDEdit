@@ -1,11 +1,14 @@
-/* The document window: File menu, info bars, views, status bar, dialogs. Colours follow the system
-   theme (V-7; the manual override and the GitHub dark style of the views come with milestone 6). */
+/* The document window: menu bar, toolbar, find bar, info bars, views, status bar, dialogs (§11).
+   Colours follow `prefers-color-scheme`, which Rust sets for WebView2 from the theme setting (light,
+   dark, or the Windows setting; V-7, §11.6). github-markdown.css follows the same query, so both views
+   and all the chrome switch together. The chrome carries the inverse of the document's zoom. */
 :root {
   --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --border: #d1d9e0; --bar-bg: #fff8c5; --bar-border: #d4a72c;
   --cm-bg: #ffffff; --cm-fg: #1f2328; --cm-heading: #0550ae; --cm-link: #0969da; --cm-code: #953800; --cm-quote: #59636e;
   --cm-syntax: #8c959f; --cm-keyword: #cf222e; --cm-string: #0a3069; --cm-number: #0550ae; --cm-comment: #6e7781;
   --cm-entity: #8250df; --cm-tag: #116329; --cm-selection: #b6d7ff;
   --panel: #f6f8fa; --hover: #eaeef2; --accent: #0969da; --accent-fg: #ffffff; --warn-bg: #fff1e5; --warn-border: #fb8f44; --shadow: rgba(31, 35, 40, 0.15);
+  --pressed: #ddf4ff; --pressed-fg: #0969da; --find-bg: #fff8c5; --find-current-bg: #f2cc60; --find-current-border: #bf8700;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -15,33 +18,79 @@
     --cm-syntax: #6e7681; --cm-keyword: #ff7b72; --cm-string: #a5d6ff; --cm-number: #79c0ff; --cm-comment: #8b949e;
     --cm-entity: #d2a8ff; --cm-tag: #7ee787; --cm-selection: #264f78;
     --panel: #151b23; --hover: #262c36; --accent: #1f6feb; --accent-fg: #ffffff; --warn-bg: #2b1d12; --warn-border: #bd561d; --shadow: rgba(1, 4, 9, 0.6);
+    --pressed: #121d2f; --pressed-fg: #4493f8; --find-bg: #4d3f0b; --find-current-bg: #9e6a03; --find-current-border: #d29922;
   }
 }
 html, body, #app { height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--fg); font-family: "Segoe UI", system-ui, sans-serif; overflow: hidden; }
 .window { display: flex; flex-direction: column; height: 100%; }
-.menubar { display: flex; border-bottom: 1px solid var(--border); background: var(--panel); font-size: 13px; }
-.menubar button { border: none; background: none; color: inherit; font: inherit; padding: 4px 10px; cursor: default; }
-.menubar button:hover, .menubar button[aria-expanded="true"] { background: var(--hover); }
+.chrome { zoom: var(--chrome-zoom, 1); }
+
+/* Menu bar (§11.1): access keys are underlined while the bar has the keyboard, and in menus. */
+.menubar { display: flex; background: var(--panel); font-size: 13px; }
+.menubar button { border: none; background: none; color: inherit; font: inherit; padding: 4px 10px; cursor: default; outline: none; }
+.menubar button:hover, .menubar button[aria-expanded="true"], .menubar button:focus-visible { background: var(--hover); }
+.menubar u { text-decoration: none; }
+.menubar.keys u { text-decoration: underline; }
+
+/* Toolbar (§11.2). */
+.toolbar { display: flex; align-items: center; gap: 2px; padding: 3px 8px; border-bottom: 1px solid var(--border); background: var(--panel); font-size: 13px; }
+.toolbar[hidden] { display: none; }
+.toolbar button { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; border: 1px solid transparent; border-radius: 6px;
+  background: none; color: var(--fg); font: inherit; cursor: pointer; }
+.toolbar button:hover:not(:disabled) { background: var(--hover); }
+.toolbar button[aria-pressed="true"] { background: var(--pressed); color: var(--pressed-fg); border-color: var(--border); }
+.toolbar button:disabled { opacity: 0.4; cursor: default; }
+.toolbar button:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.toolbar .heading-list { min-width: 120px; justify-content: space-between; border-color: var(--border); }
+.toolbar .heading-list::after { content: "▾"; margin-left: 8px; opacity: 0.7; }
+.toolbar .tb-separator { width: 1px; height: 18px; margin: 0 6px; background: var(--border); }
+.toolbar .tb-spacer { flex: 1; }
+.toolbar .tb-views { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.toolbar .tb-views button { border-radius: 0; border: none; padding: 0 12px; }
+
+/* Find bar (§6.8). */
+.findbar { display: flex; flex-direction: column; gap: 4px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--panel); font-size: 13px; }
+.findbar[hidden], .find-row[hidden] { display: none; }
+.find-row { display: flex; align-items: center; gap: 4px; }
+.find-row input { width: 260px; padding: 3px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg); font: inherit; }
+.find-row input.invalid { border-color: var(--warn-border); }
+.find-row button { border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: inherit; font: inherit; padding: 2px 8px; cursor: pointer; }
+.find-row button.find-toggle { font-family: ui-monospace, Consolas, monospace; min-width: 30px; }
+.find-row button[aria-pressed="true"] { background: var(--pressed); color: var(--pressed-fg); }
+.find-row button:disabled { opacity: 0.4; }
+.find-row button.close { border: none; background: none; font-size: 16px; }
+.find-count { min-width: 90px; color: var(--muted); padding: 0 6px; }
+.markdown-body .find-match { background: var(--find-bg); border-radius: 2px; }
+.markdown-body .find-match.current { background: var(--find-current-bg); outline: 1px solid var(--find-current-border); }
+
+/* Info bars (§11.4). */
 .bars:empty { display: none; }
 .bar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--bar-bg); border-bottom: 1px solid var(--bar-border); font-size: 13px; }
 .bar.warning { background: var(--warn-bg); border-bottom-color: var(--warn-border); }
 .bar span { flex: 1; }
 .bar button.action { border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: inherit; font: inherit; padding: 2px 10px; cursor: pointer; }
 .bar button.close { border: none; background: none; font-size: 16px; cursor: pointer; color: inherit; }
-.menu { position: fixed; z-index: 20; min-width: 220px; max-width: 70vw; max-height: 70vh; overflow: auto; padding: 4px 0; background: var(--bg); color: var(--fg);
+
+/* Pop-up menus. */
+.menu { position: fixed; z-index: 20; min-width: 220px; max-width: 70vw; max-height: 80vh; overflow: auto; padding: 4px 0; background: var(--bg); color: var(--fg);
   border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 8px 24px var(--shadow); font-size: 13px; }
-.menu [role="menuitem"] { display: flex; gap: 24px; justify-content: space-between; padding: 4px 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none; }
-.menu [role="menuitem"]:focus { background: var(--accent); color: var(--accent-fg); }
-.menu [role="menuitem"][aria-disabled="true"] { opacity: 0.5; }
+.menu [role^="menuitem"] { display: flex; gap: 8px; align-items: baseline; padding: 4px 16px 4px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none; }
+.menu [role^="menuitem"] .check { width: 16px; text-align: center; flex: none; }
+.menu [role^="menuitem"] .text { flex: 1; margin-right: 24px; }
+.menu [role^="menuitem"]:focus { background: var(--accent); color: var(--accent-fg); }
+.menu [role^="menuitem"][aria-disabled="true"] { opacity: 0.5; }
 .menu .shortcut { opacity: 0.7; }
 .menu .separator { height: 1px; margin: 4px 0; background: var(--border); }
 .menu .heading { padding: 4px 16px; color: var(--muted); }
+
+/* Dialogs (§11.4). */
 .modal-backdrop { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.3); }
-.dialog { min-width: 340px; max-width: min(640px, 90vw); padding: 16px 20px; background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 8px;
+.dialog { min-width: 340px; max-width: min(640px, 90vw); max-height: 90vh; overflow: auto; padding: 16px 20px; background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 8px;
   box-shadow: 0 8px 24px var(--shadow); font-size: 14px; }
 .dialog h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
 .dialog p { margin: 0 0 16px; white-space: pre-line; }
+.dialog p:empty { display: none; }
 .dialog .buttons { display: flex; justify-content: flex-end; gap: 8px; }
 .dialog button { min-width: 80px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); color: inherit; font: inherit; padding: 4px 12px; cursor: pointer; }
 .dialog button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
@@ -49,13 +98,36 @@ body { background: var(--bg); color: var(--fg); font-family: "Segoe UI", system-
 .recovery-list { display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px; max-height: 50vh; overflow: auto; }
 .recovery-row { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; }
 .recovery-row .muted, .muted { color: var(--muted); font-size: 12px; }
+.form { display: flex; flex-direction: column; gap: 10px; margin: 0 0 16px; }
+.form .field { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 8px; }
+.form .field.check { display: flex; gap: 8px; }
+.form input[type="text"], .form select { padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg); font: inherit; min-width: 260px; }
+.form input:focus-visible, .form select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.shortcuts { max-height: 60vh; overflow: auto; margin: 0 0 16px; }
+.shortcuts h3 { margin: 12px 0 4px; font-size: 13px; }
+.shortcuts table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.shortcuts td { padding: 2px 8px; border-bottom: 1px solid var(--border); }
+.shortcuts td:last-child { text-align: right; color: var(--muted); white-space: nowrap; }
+
+/* The views. */
 .views { flex: 1; min-height: 0; position: relative; }
 .pm-host, .cm-host { position: absolute; inset: 0; }
-.pm-host { overflow: auto; }
+.pm-host { overflow: auto; background: var(--bg); }
 .pm-host[hidden], .cm-host[hidden] { display: none; }
 .pm-host > .ProseMirror { box-sizing: border-box; max-width: 980px; margin: 0 auto; padding: 32px; min-height: 100%; outline: none; }
-.status { display: flex; justify-content: flex-end; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+
+/* Status bar (§11.2). */
+.status { display: flex; align-items: center; border-top: 1px solid var(--border); background: var(--panel); font-size: 12px; color: var(--muted); }
+.status[hidden] { display: none; }
+.status .notice { flex: 1; padding: 3px 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.status .position { padding: 3px 12px; }
 .status button { border: none; background: none; color: inherit; font: inherit; padding: 3px 12px; cursor: pointer; }
-.status button:hover { background: var(--border); }
-.status button:empty { display: none; }
-@media (forced-colors: active) { .menu [role="menuitem"]:focus { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
+.status button:hover, .status button:focus-visible { background: var(--hover); outline: none; }
+.status button:empty, .status .position:empty { display: none; }
+
+/* High contrast (NF-5). */
+@media (forced-colors: active) {
+  .menu [role^="menuitem"]:focus, .menubar button:focus-visible { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .toolbar button[aria-pressed="true"], .find-row button[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .markdown-body .find-match { forced-color-adjust: none; background: Mark; color: MarkText; }
+}
