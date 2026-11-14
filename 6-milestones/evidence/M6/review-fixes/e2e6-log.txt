@@ -1,0 +1,191 @@
+UI-7: every command of the menus by access keys, and every shortcut
+  ok   the menus name 80 commands, each with an access-key path
+  ok   file.new (Alt+letter: f n): window
+  ok   file.open (Alt, letter: f o)
+  ok   file.save (F10, letter: f s)
+  ok   file.saveAs (Alt+letter: f a)
+  ok   file.exportHtml (f t h): shown disabled, milestone 8 builds it
+  ok   file.exportPdf (f t p): shown disabled, milestone 8 builds it
+  ok   file.exportDocx (f t w): shown disabled, milestone 8 builds it
+  ok   file.pageSetup (f u): shown disabled, milestone 8 builds it
+  ok   file.print (f p): shown disabled, milestone 8 builds it
+  ok   file.settings (Alt+letter: f g): dialog
+  ok   edit.undo (Alt, letter: e u)
+  ok   edit.redo (F10, letter: e r)
+  ok   edit.cut (Alt+letter: e t)
+  ok   edit.copy (Alt, letter: e c)
+  ok   edit.paste (F10, letter: e p)
+  ok   edit.pastePlain (Alt+letter: e x)
+  ok   edit.selectAll (Alt, letter: e a)
+  ok   edit.find (F10, letter: e f): findbar
+  ok   edit.replace (Alt+letter: e e): findbar
+  ok   edit.eolCrlf (Alt, letter: e l w): changed
+  ok   edit.eolLf (F10, letter: e l u): changed
+  ok   format.paragraph (Alt+letter: o n)
+  ok   format.h1 (Alt, letter: o 1): changed
+  ok   format.h2 (F10, letter: o 2): changed
+  ok   format.h3 (Alt+letter: o 3): changed
+  ok   format.h4 (Alt, letter: o 4): changed
+  ok   format.h5 (F10, letter: o 5): changed
+  ok   format.h6 (Alt+letter: o 6): changed
+  ok   format.codeBlock (Alt, letter: o k): changed
+  ok   format.bold (F10, letter: o b): changed
+  ok   format.italic (Alt+letter: o i): changed
+  ok   format.strike (Alt, letter: o s): changed
+  ok   format.underline (F10, letter: o u): changed
+  ok   format.sub (Alt+letter: o p): changed
+  ok   format.sup (Alt, letter: o r): changed
+  ok   format.code (F10, letter: o c): changed
+  ok   format.quote (Alt+letter: o q): changed
+  ok   format.bulletList (Alt, letter: o l): changed
+  ok   format.orderedList (F10, letter: o m): changed
+  ok   format.taskList (Alt+letter: o a): changed
+  ok   format.indent (Alt, letter: o t)
+  ok   format.outdent (F10, letter: o o)
+  ok   table.rowAbove (Alt+letter: o e a): changed
+  ok   table.rowBelow (Alt, letter: o e b): changed
+  ok   table.colLeft (F10, letter: o e l): changed
+  ok   table.colRight (Alt+letter: o e r): changed
+  ok   table.deleteRow (Alt, letter: o e w): changed
+  ok   table.deleteCol (F10, letter: o e m): changed
+  ok   table.alignLeft (Alt+letter: o e f): changed
+  ok   table.alignCenter (Alt, letter: o e c): changed
+  ok   table.alignRight (F10, letter: o e g): changed
+  ok   table.alignNone (Alt+letter: o e n)
+  ok   table.delete (Alt, letter: o e d): changed
+  ok   format.clear (F10, letter: o f): changed
+  ok   insert.link (Alt+letter: i l): dialog
+  ok   insert.image (i i): shown disabled, milestone 7 builds it
+  ok   insert.table (i t): shown disabled, milestone 7 builds it
+  ok   insert.codeBlock (i c): shown disabled, milestone 7 builds it
+  ok   insert.math (i m): shown disabled, milestone 7 builds it
+  ok   insert.diagram (i d): shown disabled, milestone 7 builds it
+  ok   insert.alert (Alt+letter: i a): changed
+  ok   insert.footnote (Alt, letter: i f): changed
+  ok   insert.hr (F10, letter: i h): changed
+  ok   insert.frontMatter (i r): shown disabled, milestone 7 builds it
+  ok   view.formatted (Alt, letter: v f)
+  ok   view.raw (F10, letter: v r)
+  ok   view.zoomIn (Alt+letter: v i)
+  ok   view.zoomOut (Alt, letter: v o)
+  ok   view.zoomReset (F10, letter: v z)
+  ok   theme.system (Alt+letter: v t s)
+  ok   theme.light (Alt, letter: v t l)
+  ok   theme.dark (F10, letter: v t d)
+  ok   view.lineNumbers (Alt+letter: v n)
+  ok   view.wordWrap (Alt, letter: v w)
+  ok   view.toolbar (F10, letter: v b)
+  ok   view.statusBar (Alt+letter: v s)
+  ok   help.shortcuts (Alt, letter: h k): dialog
+  ok   help.about (F10, letter: h a): dialog
+  ok   file.close (Alt+letter: f c): asks about the unsaved document; Cancel keeps the window
+  ok   file.exit (Alt, letter: f x): asks about the unsaved document; Cancel keeps the window
+  ok   shortcut Ctrl+N: file.new (window)
+  ok   shortcut Ctrl+O: file.open
+  ok   shortcut Ctrl+S: file.save
+  ok   shortcut Ctrl+Shift+S: file.saveAs
+  ok   shortcut Ctrl+Z: edit.undo
+  ok   shortcut Ctrl+Y: edit.redo
+  ok   shortcut Ctrl+Shift+Z: edit.redo
+  ok   shortcut Ctrl+F: edit.find (findbar)
+  ok   shortcut Ctrl+H: edit.replace (findbar)
+  ok   shortcut Ctrl+0: format.paragraph
+  ok   shortcut Ctrl+1: format.h1 (changed)
+  ok   shortcut Ctrl+2: format.h2 (changed)
+  ok   shortcut Ctrl+3: format.h3 (changed)
+  ok   shortcut Ctrl+4: format.h4 (changed)
+  ok   shortcut Ctrl+5: format.h5 (changed)
+  ok   shortcut Ctrl+6: format.h6 (changed)
+  ok   shortcut Ctrl+B: format.bold (changed)
+  ok   shortcut Ctrl+I: format.italic (changed)
+  ok   shortcut Ctrl+Shift+X: format.strike (changed)
+  ok   shortcut Ctrl+U: format.underline (changed)
+  ok   shortcut Ctrl+E: format.code (changed)
+  ok   shortcut Ctrl+Shift+.: format.quote (changed)
+  ok   shortcut Ctrl+Shift+8: format.bulletList (changed)
+  ok   shortcut Ctrl+Shift+7: format.orderedList (changed)
+  ok   shortcut Ctrl+K: insert.link (dialog)
+  ok   shortcut Ctrl+=: view.zoomIn
+  ok   shortcut Ctrl+Shift+=: view.zoomIn
+  ok   shortcut Ctrl+NumpadAdd: view.zoomIn
+  ok   shortcut Ctrl+-: view.zoomOut
+  ok   shortcut Ctrl+NumpadSubtract: view.zoomOut
+  ok   shortcut Ctrl+/: view.toggle
+  ok   shortcut Ctrl+P: nothing until milestone 8 (no browser print dialog)
+  ok   Ctrl+A (the editor's): selects the whole document
+  skip Ctrl+C, Ctrl+V, Ctrl+X (the editor's) (uses the system clipboard; set MDEDIT_E2E_CLIPBOARD=1 to run it)
+  ok   Tab / Shift+Tab (the editor's): indent and outdent a list item
+  skip Edit > Copy, Edit > Paste, Paste as Plain Text through the clipboard (uses the system clipboard; set MDEDIT_E2E_CLIPBOARD=1 to run it)
+  ok   no page errors
+V-7: light, dark, follow system; both views, all the chrome, no restart; persisted
+  ok   the setting starts at "follow system" (Windows: light)
+  ok   dark: formatted view, menu bar, toolbar, status bar are dark
+  ok   dark: menus, dialogs and the find bar are dark
+  ok   dark: raw view is dark
+  ok   dark: the title bar is dark too
+  ok   dark: a new window opens dark
+  ok   light chosen in the other window: this window is light too (application-wide)
+  ok   light: formatted view, menu bar, toolbar, status bar are light
+  ok   light: menus, dialogs and the find bar are light
+  ok   light: raw view is light
+  ok   light: the title bar is light
+  ok   system: formatted view, menu bar, toolbar, status bar are light
+  ok   system: menus, dialogs and the find bar are light
+  ok   system: raw view is light
+  ok   follow system: the title bar follows Windows (light)
+  ok   the theme is saved in the settings file
+  ok   no page errors
+  ok   a new start opens dark
+V-8: 50–400 %, both views, the ends clamp, chrome unscaled, persisted
+  ok   Ctrl+Plus: up to 400 %, then no further (clamped)
+  ok   400 %: the document scales ×4 (heading, paragraph)
+  ok   400 %: menu bar, toolbar and status bar keep their size
+  ok   400 %: a menu opens right under its name
+  ok   Ctrl+Minus: down to 50 %, then no further (clamped)
+  ok   50 %: the document scales ×0.5; the chrome keeps its size
+  ok   raw view: 200 % doubles the line height; the chrome keeps its size
+  ok   Ctrl+wheel up: one step (200 % → 250 %)
+  ok   a click on the zoom figure in the status bar resets to 100 %
+  ok   the zoom is saved in the settings file (150 %)
+  ok   no page errors
+  ok   a new start opens at 150 %, document scaled, chrome not
+  ok   Ctrl+0 leaves the zoom alone (it is Normal paragraph, §5.5)
+UI-4, SP-2: the native context menu with spelling, the app's items, keyboard
+  ok   the window is in front (the native menu needs it; keys go only to it)
+  ok   spelling: WebView2's suggestion first, then Cut / Copy / Paste, then the app's Paste as Plain Text
+  ok   spelling: WebView2's Undo, Redo, Select All, Emoji and browser items are gone
+  ok   spelling: choosing the suggestion (Enter) corrects the word in the editor
+  ok   spelling: Ctrl+Z undoes the correction (it went through the editor)
+  ok   table: Insert Row Above / Below, Insert Column Left / Right, Delete Row / Column, Column Alignment, Delete Table
+  ok   table: B (Insert Row Below) adds a row under the clicked one
+  ok   keyboard: Shift+F10 opens the context menu at the caret; B inserts a row (context commands are reachable by keyboard)
+  ok   link: Edit Link, Open Link, Remove Link
+  ok   link: V (Remove Link) removes the link, the text stays
+  ok   alert: Alert Type > Warning (Y, W) changes the alert's type
+  ok   status bar: no context menu (nothing to offer there)
+  ok   dark: the native menu has the spelling suggestion first and the app's items (drawn dark: picture in the evidence)
+  ok   raw view: Cut / Copy / Paste and Paste as Plain Text, no Undo / Redo
+  ok   no page errors
+CMD-9: find and replace in both views
+  ok   Ctrl+F: the find bar takes the focus; typing counts the matches (1 of 2)
+  ok   Enter / Shift+Enter: next and previous match, selected in the document
+  ok   Alt+C (match case): ITEM has no match
+  ok   regular expressions are offered in raw view only
+  ok   Replace (Alt+E): the current match only
+  ok   Esc, Ctrl+Z: the replacement is undone in the document
+  ok   Replace All (Alt+A): every match
+  ok   Esc closes the bar and returns to the editor; one Ctrl+Z undoes Replace All
+  ok   raw view: the query survives the toggle; regex with $1 replaces both items
+  ok   no page errors
+§11.5: settings, toolbar state, the page's limits, Help
+  ok   UI-5: Bold is pressed in bold text; the heading list says Heading 1 in the title
+  ok   Settings (keyboard): toolbar and status bar hidden, raw view with line numbers and without wrap; saved
+  ok   View > Toolbar, Status Bar, Line Numbers, Word Wrap switch them back
+  ok   raw view: Ctrl+B, Ctrl+2 and the Bullet List button write **, ## and - ; Ctrl+Z takes each back
+  ok   status bar: Ln, Col in raw view, the word count again after switching back without edits
+  ok   a nested editor keeps Ctrl+B and Ctrl+2 to itself: no window command runs
+  ok   the page cannot store other settings, open files through Open Link, or send a malformed menu
+  ok   Help > Keyboard Shortcuts lists the shortcuts (Ctrl+B, Ctrl+Shift+7, Ctrl+/, Ctrl+Plus)
+  ok   no page errors
+  ok   Alt+F4 (a real key press, window in front) closes the clean window
+all 182 end-to-end checks passed
