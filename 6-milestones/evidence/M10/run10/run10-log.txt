@@ -1,0 +1,148 @@
+F-10, NF-2: the C7 documents in both views: open, typing latency (Event Timing), memory
+  prose-500k.md formatted: shown 3765 ms, settled 4041 ms; typing ET p50 32 / p95 40 / max 72 ms over 60 keys (next frame p95 31 ms); memory 266 MB private, 461 MB working set (7 processes); window front
+  ok   prose-500k.md formatted: opens, the typed text is in the document, no page errors
+  prose-500k.md raw: shown 11850 ms, settled 12353 ms; typing ET p50 24 / p95 32 / max 48 ms over 60 keys (next frame p95 26 ms); memory 206 MB private, 393 MB working set (7 processes); window front
+  ok   prose-500k.md raw: opens, the typed text is in the document, no page errors
+  tables-lists-500k.md formatted: shown 4744 ms, settled 5052 ms; typing ET p50 32 / p95 32 / max 56 ms over 60 keys (next frame p95 25 ms); memory 319 MB private, 507 MB working set (7 processes); window front
+  ok   tables-lists-500k.md formatted: opens, the typed text is in the document, no page errors
+  tables-lists-500k.md raw: shown 2109 ms, settled 2626 ms; typing ET p50 16 / p95 32 / max 56 ms over 60 keys (next frame p95 23 ms); memory 241 MB private, 423 MB working set (7 processes); window front
+  ok   tables-lists-500k.md raw: opens, the typed text is in the document, no page errors
+  one-paragraph-500k.md formatted: shown 6373 ms, settled 6373 ms; typing ET p50 112 / p95 192 / max 208 ms over 60 keys (next frame p95 196 ms); memory 364 MB private, 553 MB working set (7 processes); window front
+  ok   one-paragraph-500k.md formatted: opens, the typed text is in the document, no page errors
+  one-paragraph-500k.md raw: shown 8472 ms, settled 8472 ms; typing ET p50 32 / p95 40 / max 72 ms over 60 keys (next frame p95 26 ms); memory 253 MB private, 435 MB working set (7 processes); window front
+  ok   one-paragraph-500k.md raw: opens, the typed text is in the document, no page errors
+  prose-2m.md formatted: shown 2878 ms, settled 3546 ms; typing ET p50 80 / p95 120 / max 120 ms over 60 keys (next frame p95 116 ms); memory 447 MB private, 634 MB working set (7 processes); window front
+  ok   prose-2m.md formatted: opens, the typed text is in the document, no page errors
+  prose-2m.md raw: shown 2215 ms, settled 2607 ms; typing ET p50 32 / p95 32 / max 40 ms over 60 keys (next frame p95 23 ms); memory 279 MB private, 461 MB working set (7 processes); window front
+  ok   prose-2m.md raw: opens, the typed text is in the document, no page errors
+NF-5: axe-core on every state of the shell; roles and names in the accessibility tree
+  ok   accessibility tree: the menu bar is a menubar named "Menu bar" with menuitems
+  ok   accessibility tree: the toolbar is a toolbar named "Formatting"; all 15 buttons have a name
+  ok   accessibility tree: toolbar buttons are buttons with their names; toggles report pressed
+  ok   accessibility tree: the formatted view is a multi-line textbox named "Document"
+  ok   accessibility tree: the status bar is a contentinfo landmark named "Status bar" (not a live region: typing is not announced)
+  ok   accessibility tree: the status bar's notice is a polite live region (save messages are announced)
+  ok   accessibility tree: the views are in the main landmark
+  ok   axe: window, formatted view (light) (left: region)
+  ok   menu file opens (Alt+f)
+  ok   axe: menu file open (left: region)
+  ok   menu edit opens (Alt+e)
+  ok   axe: menu edit open (left: region)
+  ok   menu format opens (Alt+o)
+  ok   axe: menu format open (left: region)
+  ok   menu insert opens (Alt+i)
+  ok   axe: menu insert open (left: region)
+  ok   menu view opens (Alt+v)
+  ok   axe: menu view open (left: region)
+  ok   menu help opens (Alt+h)
+  ok   axe: menu help open (left: region)
+  ok   a submenu opens with Right
+  ok   axe: File menu with a submenu open (left: region)
+  ok   axe: toolbar heading list open (left: region)
+  ok   axe: status bar encoding menu open (left: region)
+  ok   axe: status bar eol menu open (left: region)
+  ok   dialog Settings (file.settings) opens
+  ok   axe: dialog Settings (left: region)
+  ok   dialog Page Setup (file.pageSetup) opens
+  ok   axe: dialog Page Setup (left: region)
+  ok   dialog Insert Link (insert.link) opens
+  ok   axe: dialog Insert Link (left: region)
+  ok   dialog Insert Table (insert.table) opens
+  ok   axe: dialog Insert Table (left: region)
+  ok   dialog Insert Code Block (insert.codeBlock) opens
+  ok   axe: dialog Insert Code Block (left: region)
+  ok   dialog Insert Image (insert.image) opens
+  ok   axe: dialog Insert Image (left: region)
+  ok   dialog Keyboard Shortcuts (help.shortcuts) opens
+  ok   axe: dialog Keyboard Shortcuts (left: region)
+  ok   dialog About (help.about) opens
+  ok   axe: dialog About (left: region)
+  ok   the document has unsaved edits
+  ok   dialog: save prompt (Close with unsaved edits) opens
+  ok   axe: dialog: save prompt (left: region)
+  ok   axe: find and replace bar open, with matches (left: region)
+  ok   info bar: remote images is shown
+  ok   info bar: changed on disk is shown
+  ok   axe: info bars: remote images, changed on disk (with unsaved edits), a warning (left: region)
+  ok   accessibility tree: the raw view is a multi-line textbox named "Markdown source"
+  ok   axe: window, raw view (left: page-has-heading-one, region, scrollable-region-focusable)
+  ok   axe: window, dark theme (left: region)
+  ok   axe: menu Edit open, dark theme (left: region)
+  ok   axe: dialog Settings, dark theme (left: region)
+  ok   no page errors
+NF-5, UI-7: keyboard only: menus, dialogs, F6 panes, toolbar arrows; the focus always visible
+  ok   F10: the focus is on the menu bar
+  ok   F10: the focus is visible
+  ok   Down: the File menu opens with the focus on its first item
+  ok   menu file: Down visits the items (13 of 13), the focus stays in the menu and is visible
+  ok   menu file: Up keeps the focus in the menu
+  ok   menu file: Right opens the next menu (Edit)
+  ok   menu edit: Down visits the items (10 of 10), the focus stays in the menu and is visible
+  ok   menu edit: Up keeps the focus in the menu
+  ok   menu edit: Right opens the next menu (Format)
+  ok   menu format: Down visits the items (23 of 23), the focus stays in the menu and is visible
+  ok   menu format: Up keeps the focus in the menu
+  ok   menu format: Right opens the next menu (Insert)
+  ok   menu insert: Down visits the items (10 of 10), the focus stays in the menu and is visible
+  ok   menu insert: Up keeps the focus in the menu
+  ok   menu insert: Right opens the next menu (View)
+  ok   menu view: Down visits the items (10 of 10), the focus stays in the menu and is visible
+  ok   menu view: Up keeps the focus in the menu
+  ok   menu view: Right opens the next menu (Help)
+  ok   menu help: Down visits the items (2 of 2), the focus stays in the menu and is visible
+  ok   menu help: Up keeps the focus in the menu
+  ok   Esc closes the menu; the focus is on the menu bar
+  ok   Esc again: the focus is back in the editor
+  ok   dialog Settings: the focus starts inside, Tab and Shift+Tab stay inside (13 controls)
+  ok   dialog Settings: every focused control shows its focus
+  ok   dialog Settings: Esc closes it and the editor has the focus again
+  ok   dialog Page Setup: the focus starts inside, Tab and Shift+Tab stay inside (10 controls)
+  ok   dialog Page Setup: every focused control shows its focus
+  ok   dialog Page Setup: Esc closes it and the editor has the focus again
+  ok   dialog Insert Link: the focus starts inside, Tab and Shift+Tab stay inside (4 controls)
+  ok   dialog Insert Link: every focused control shows its focus
+  ok   dialog Insert Link: Esc closes it and the editor has the focus again
+  ok   dialog Insert Table: the focus starts inside, Tab and Shift+Tab stay inside (5 controls)
+  ok   dialog Insert Table: every focused control shows its focus
+  ok   dialog Insert Table: Esc closes it and the editor has the focus again
+  ok   dialog Insert Code Block: the focus starts inside, Tab and Shift+Tab stay inside (3 controls)
+  ok   dialog Insert Code Block: every focused control shows its focus
+  ok   dialog Insert Code Block: Esc closes it and the editor has the focus again
+  ok   dialog Insert Image: the focus starts inside, Tab and Shift+Tab stay inside (7 controls)
+  ok   dialog Insert Image: every focused control shows its focus
+  ok   dialog Insert Image: Esc closes it and the editor has the focus again
+  ok   dialog Keyboard Shortcuts: the focus starts inside, Tab and Shift+Tab stay inside (2 controls)
+  ok   dialog Keyboard Shortcuts: every focused control shows its focus
+  ok   dialog Keyboard Shortcuts: Esc closes it and the editor has the focus again
+  ok   dialog About: the focus starts inside, Tab and Shift+Tab stay inside (1 controls)
+  ok   dialog About: every focused control shows its focus
+  ok   dialog About: Esc closes it and the editor has the focus again
+  ok   F6 cycles menu bar, toolbar, info bar, editor, status bar, each with a visible focus: status > menubar > toolbar > bars > editor > status > menubar
+  ok   toolbar: Right, End and Home move the focus (Normal, Paragraph style > Bold > Raw > Normal, Paragraph style)
+  ok   F6 back to the editor
+  ok   no page errors
+NF-5: Windows contrast themes (emulated forced colors, dark and light palettes)
+  ok   a dark contrast theme (like Night sky / Aquatic): forced colors are in effect (Canvas rgb(0, 0, 0), CanvasText rgb(255, 255, 255), Highlight rgb(26, 235, 255))
+  ok   a dark contrast theme (like Night sky / Aquatic): every visible text (51) has contrast >= 4.5:1 with its background
+  ok   a dark contrast theme (like Night sky / Aquatic): a pressed toolbar button is drawn in Highlight (Formatted)
+  ok   a dark contrast theme (like Night sky / Aquatic): toolbar icons are drawn in the button's text colour (12)
+  ok   a dark contrast theme (like Night sky / Aquatic): the focused toolbar button shows a focus ring
+  ok   a dark contrast theme (like Night sky / Aquatic): the focused menu item is drawn in Highlight
+  ok   a dark contrast theme (like Night sky / Aquatic): Settings dialog: framed (solid 1px), its texts readable, its focused control shows its focus
+  ok   a dark contrast theme (like Night sky / Aquatic): find matches are drawn in Mark, the current one in Highlight
+  ok   a dark contrast theme (like Night sky / Aquatic): table cell borders, the alert's bar, the code block's frame and links are drawn (links in LinkText)
+  ok   a dark contrast theme (like Night sky / Aquatic): raw view: every visible text (98) has contrast >= 4.5:1
+  ok   a light contrast theme (like Desert): forced colors are in effect (Canvas rgb(255, 255, 255), CanvasText rgb(0, 0, 0), Highlight rgb(55, 0, 110))
+  ok   a light contrast theme (like Desert): every visible text (51) has contrast >= 4.5:1 with its background
+  ok   a light contrast theme (like Desert): a pressed toolbar button is drawn in Highlight (Formatted)
+  ok   a light contrast theme (like Desert): toolbar icons are drawn in the button's text colour (12)
+  ok   a light contrast theme (like Desert): the focused toolbar button shows a focus ring
+  ok   a light contrast theme (like Desert): the focused menu item is drawn in Highlight
+  ok   a light contrast theme (like Desert): Settings dialog: framed (solid 1px), its texts readable, its focused control shows its focus
+  ok   a light contrast theme (like Desert): find matches are drawn in Mark, the current one in Highlight
+  ok   a light contrast theme (like Desert): table cell borders, the alert's bar, the code block's frame and links are drawn (links in LinkText)
+  ok   a light contrast theme (like Desert): raw view: every visible text (98) has contrast >= 4.5:1
+  ok   the emulation ends with the check: forced colors off again
+  ok   no page errors
+  ok   the user's state: muicache unchanged, pca unchanged, mdedittest unchanged
+all 135 end-to-end checks passed

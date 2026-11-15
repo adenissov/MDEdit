@@ -1,0 +1,1015 @@
+{
+  "perf": {
+    "results": [
+      {
+        "name": "prose-500k.md formatted: opens, the typed text is in the document, no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "prose-500k.md raw: opens, the typed text is in the document, no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "tables-lists-500k.md formatted: opens, the typed text is in the document, no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "tables-lists-500k.md raw: opens, the typed text is in the document, no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "one-paragraph-500k.md formatted: opens, the typed text is in the document, no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "one-paragraph-500k.md raw: opens, the typed text is in the document, no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "prose-2m.md formatted: opens, the typed text is in the document, no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "prose-2m.md raw: opens, the typed text is in the document, no page errors",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 299383
+  },
+  "a11y": {
+    "results": [
+      {
+        "name": "accessibility tree: the menu bar is a menubar named \"Menu bar\" with menuitems",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "accessibility tree: the toolbar is a toolbar named \"Formatting\"; all 15 buttons have a name",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "accessibility tree: toolbar buttons are buttons with their names; toggles report pressed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "accessibility tree: the formatted view is a multi-line textbox named \"Document\"",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "accessibility tree: the status bar is a contentinfo landmark named \"Status bar\" (not a live region: typing is not announced)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "accessibility tree: the status bar's notice is a polite live region (save messages are announced)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "accessibility tree: the views are in the main landmark",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "axe: window, formatted view (light) (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "menu file opens (Alt+f)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "axe: menu file open (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".menu :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "menu edit opens (Alt+e)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "axe: menu edit open (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".menu :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "menu format opens (Alt+o)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "axe: menu format open (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".menu :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "menu insert opens (Alt+i)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "axe: menu insert open (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".menu :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "menu view opens (Alt+v)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "axe: menu view open (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".menu :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "menu help opens (Alt+h)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "axe: menu help open (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".menu :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "a submenu opens with Right",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "axe: File menu with a submenu open (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks",
+              "div[aria-label=\"File\"] :: Fix any of the following: Some page content is not contained by landmarks",
+              "div[aria-label=\"Open Recent\"] :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "axe: toolbar heading list open (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".menu :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "axe: status bar encoding menu open (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".menu :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "axe: status bar eol menu open (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".menu :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "dialog Settings (file.settings) opens",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "axe: dialog Settings (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "dialog Page Setup (file.pageSetup) opens",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "axe: dialog Page Setup (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "dialog Insert Link (insert.link) opens",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "axe: dialog Insert Link (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "dialog Insert Table (insert.table) opens",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "axe: dialog Insert Table (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "dialog Insert Code Block (insert.codeBlock) opens",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "axe: dialog Insert Code Block (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "dialog Insert Image (insert.image) opens",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "axe: dialog Insert Image (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "dialog Keyboard Shortcuts (help.shortcuts) opens",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "axe: dialog Keyboard Shortcuts (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "dialog About (help.about) opens",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "axe: dialog About (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "the document has unsaved edits",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog: save prompt (Close with unsaved edits) opens",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "axe: dialog: save prompt (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "axe: find and replace bar open, with matches (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "info bar: remote images is shown",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "info bar: changed on disk is shown",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "axe: info bars: remote images, changed on disk (with unsaved edits), a warning (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "accessibility tree: the raw view is a multi-line textbox named \"Markdown source\"",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "axe: window, raw view (left: page-has-heading-one, region, scrollable-region-focusable)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "Page should contain a level-one heading",
+            "id": "page-has-heading-one",
+            "impact": "moderate",
+            "nodes": [
+              "html :: Fix all of the following: Page must have a level-one heading"
+            ]
+          },
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          },
+          {
+            "help": "Scrollable region must have keyboard access",
+            "id": "scrollable-region-focusable",
+            "impact": "serious",
+            "nodes": [
+              ".cm-scroller :: Fix any of the following: Element should have focusable content Element should be focusable"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "axe: window, dark theme (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "axe: menu Edit open, dark theme (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".menu :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "axe: dialog Settings, dark theme (left: region)",
+        "ok": true,
+        "detail": "",
+        "axe": [
+          {
+            "help": "All page content should be contained by landmarks",
+            "id": "region",
+            "impact": "moderate",
+            "nodes": [
+              ".menubar :: Fix any of the following: Some page content is not contained by landmarks",
+              ".toolbar :: Fix any of the following: Some page content is not contained by landmarks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "no page errors",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 28784
+  },
+  "keys": {
+    "results": [
+      {
+        "name": "F10: the focus is on the menu bar",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "F10: the focus is visible",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Down: the File menu opens with the focus on its first item",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "menu file: Down visits the items (13 of 13), the focus stays in the menu and is visible",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "menu file: Up keeps the focus in the menu",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "menu file: Right opens the next menu (Edit)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "menu edit: Down visits the items (10 of 10), the focus stays in the menu and is visible",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "menu edit: Up keeps the focus in the menu",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "menu edit: Right opens the next menu (Format)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "menu format: Down visits the items (23 of 23), the focus stays in the menu and is visible",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "menu format: Up keeps the focus in the menu",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "menu format: Right opens the next menu (Insert)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "menu insert: Down visits the items (10 of 10), the focus stays in the menu and is visible",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "menu insert: Up keeps the focus in the menu",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "menu insert: Right opens the next menu (View)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "menu view: Down visits the items (10 of 10), the focus stays in the menu and is visible",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "menu view: Up keeps the focus in the menu",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "menu view: Right opens the next menu (Help)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "menu help: Down visits the items (2 of 2), the focus stays in the menu and is visible",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "menu help: Up keeps the focus in the menu",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Esc closes the menu; the focus is on the menu bar",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Esc again: the focus is back in the editor",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog Settings: the focus starts inside, Tab and Shift+Tab stay inside (13 controls)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog Settings: every focused control shows its focus",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog Settings: Esc closes it and the editor has the focus again",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog Page Setup: the focus starts inside, Tab and Shift+Tab stay inside (10 controls)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog Page Setup: every focused control shows its focus",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog Page Setup: Esc closes it and the editor has the focus again",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog Insert Link: the focus starts inside, Tab and Shift+Tab stay inside (4 controls)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog Insert Link: every focused control shows its focus",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog Insert Link: Esc closes it and the editor has the focus again",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog Insert Table: the focus starts inside, Tab and Shift+Tab stay inside (5 controls)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog Insert Table: every focused control shows its focus",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog Insert Table: Esc closes it and the editor has the focus again",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog Insert Code Block: the focus starts inside, Tab and Shift+Tab stay inside (3 controls)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog Insert Code Block: every focused control shows its focus",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog Insert Code Block: Esc closes it and the editor has the focus again",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog Insert Image: the focus starts inside, Tab and Shift+Tab stay inside (7 controls)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog Insert Image: every focused control shows its focus",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog Insert Image: Esc closes it and the editor has the focus again",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog Keyboard Shortcuts: the focus starts inside, Tab and Shift+Tab stay inside (2 controls)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog Keyboard Shortcuts: every focused control shows its focus",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog Keyboard Shortcuts: Esc closes it and the editor has the focus again",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog About: the focus starts inside, Tab and Shift+Tab stay inside (1 controls)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog About: every focused control shows its focus",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "dialog About: Esc closes it and the editor has the focus again",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "F6 cycles menu bar, toolbar, info bar, editor, status bar, each with a visible focus: status > menubar > toolbar > bars > editor > status > menubar",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "toolbar: Right, End and Home move the focus (Normal, Paragraph style > Bold > Raw > Normal, Paragraph style)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "F6 back to the editor",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "no page errors",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 32265
+  },
+  "contrast": {
+    "results": [
+      {
+        "name": "a dark contrast theme (like Night sky / Aquatic): forced colors are in effect (Canvas rgb(0, 0, 0), CanvasText rgb(255, 255, 255), Highlight rgb(26, 235, 255))",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a dark contrast theme (like Night sky / Aquatic): every visible text (51) has contrast >= 4.5:1 with its background",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a dark contrast theme (like Night sky / Aquatic): a pressed toolbar button is drawn in Highlight (Formatted)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a dark contrast theme (like Night sky / Aquatic): toolbar icons are drawn in the button's text colour (12)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a dark contrast theme (like Night sky / Aquatic): the focused toolbar button shows a focus ring",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a dark contrast theme (like Night sky / Aquatic): the focused menu item is drawn in Highlight",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a dark contrast theme (like Night sky / Aquatic): Settings dialog: framed (solid 1px), its texts readable, its focused control shows its focus",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a dark contrast theme (like Night sky / Aquatic): find matches are drawn in Mark, the current one in Highlight",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a dark contrast theme (like Night sky / Aquatic): table cell borders, the alert's bar, the code block's frame and links are drawn (links in LinkText)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a dark contrast theme (like Night sky / Aquatic): raw view: every visible text (98) has contrast >= 4.5:1",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a light contrast theme (like Desert): forced colors are in effect (Canvas rgb(255, 255, 255), CanvasText rgb(0, 0, 0), Highlight rgb(55, 0, 110))",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a light contrast theme (like Desert): every visible text (51) has contrast >= 4.5:1 with its background",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a light contrast theme (like Desert): a pressed toolbar button is drawn in Highlight (Formatted)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a light contrast theme (like Desert): toolbar icons are drawn in the button's text colour (12)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a light contrast theme (like Desert): the focused toolbar button shows a focus ring",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a light contrast theme (like Desert): the focused menu item is drawn in Highlight",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a light contrast theme (like Desert): Settings dialog: framed (solid 1px), its texts readable, its focused control shows its focus",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a light contrast theme (like Desert): find matches are drawn in Mark, the current one in Highlight",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a light contrast theme (like Desert): table cell borders, the alert's bar, the code block's frame and links are drawn (links in LinkText)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a light contrast theme (like Desert): raw view: every visible text (98) has contrast >= 4.5:1",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the emulation ends with the check: forced colors off again",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "no page errors",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 18243
+  },
+  "state": {
+    "results": [
+      {
+        "name": "MuiCache, Program Compatibility Assistant store and the tests' key unchanged",
+        "ok": true,
+        "detail": "[[\"muicache\",true],[\"pca\",true],[\"mdedittest\",true]]"
+      }
+    ]
+  }
+}
