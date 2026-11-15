@@ -8,7 +8,7 @@
 // Opt-ins are passed through from the environment: MDEDIT_E2E_SHELL_TESTS (run9's real-shell section),
 // MDEDIT_E2E_CLIPBOARD, MDEDIT_E2E_WORD, MDEDIT_CMARK_GFM (run7, run8). Exit code 0 when every suite passed.
 
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { freemem } from "node:os";
 import { dirname, join } from "node:path";
@@ -73,9 +73,17 @@ for (const [id, title] of SUITES) {
   const args = [join(HERE, `${id}.mjs`)];
   if (evidence) args.push("--evidence", join(evidence, id));
   const t0 = Date.now();
-  const r = spawnSync(process.execPath, args, { stdio: ["ignore", "pipe", "inherit"], encoding: "utf8", maxBuffer: 256 << 20, cwd: dirname(HERE) });
-  process.stdout.write(r.stdout ?? "");
-  const last = (r.stdout ?? "").trim().split(/\r?\n/).filter((l) => /checks? (passed|failed)|check\(s\) failed/.test(l)).pop() ?? "";
+  // The suite's output is shown as it comes, and kept for the summary line.
+  let out = "";
+  const r = await new Promise((resolve) => {
+    const child = spawn(process.execPath, args, { stdio: ["ignore", "pipe", "inherit"], cwd: dirname(HERE) });
+    child.stdout.on("data", (d) => {
+      out += d;
+      process.stdout.write(d);
+    });
+    child.on("close", (status, signal) => resolve({ status, signal }));
+  });
+  const last = out.trim().split(/\r?\n/).filter((l) => /checks? (passed|failed)|check\(s\) failed/.test(l)).pop() ?? "";
   summary.push({ id, title, status: r.status === 0 ? "passed" : r.signal ? `killed (${r.signal})` : `failed (exit ${r.status})`, line: last, ms: Date.now() - t0 });
 }
 cleanup();
