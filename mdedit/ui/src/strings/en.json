@@ -119,6 +119,7 @@
   "toolbar.heading": "Paragraph style",
   "view.formattedLabel": "Document",
   "view.rawLabel": "Markdown source",
+  "task.checkbox": "Done",
   "status.mode.formatted": "Formatted",
   "status.mode.raw": "Raw",
   "status.mode.rawPlain": "Raw (plain text)",

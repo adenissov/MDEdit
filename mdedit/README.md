@@ -1,0 +1,62 @@
+# MDEdit
+
+A WYSIWYG Markdown editor for Windows (GitHub-flavoured Markdown), in one portable executable.
+Release candidate **0.1.0-rc.1** (milestone 10). Requirements: `../1-requirements/REQUIREMENTS.md`;
+design: `../2-architecture/ARCHITECTURE.md`; results of the release candidate: `../6-milestones/RESULTS-RC.md`;
+what to check by hand: `../6-milestones/MANUAL-CHECKLIST.md`.
+
+## Running it
+
+- **The program is one file**, `mdedit.exe` (no installer, ARCHITECTURE §12.4). Copy it to a folder of
+  your own, for example `C:\Tools\MDEdit\`, and start it. Open a file by double-click (after
+  registering, below), by dragging it onto the window, with *File > Open*, or from a command line:
+  `mdedit.exe notes.md` (several files open several windows; `--raw` opens in the raw view).
+- **Windows 10 or 11 with the Microsoft Edge WebView2 runtime** (part of Windows 11 and of current
+  Windows 10). Without it MDEdit says so and offers the download page.
+- **Unsigned** (NF-7): on another PC Windows SmartScreen may warn "Windows protected your PC" the first
+  time; *More info > Run anyway* starts it.
+
+## Where it keeps things
+
+| What | Where |
+|---|---|
+| Settings | `mdedit-settings.json` **next to `mdedit.exe`** when that folder is writable (portable), else `%APPDATA%\MDEdit\settings.json`. The file is written when something is stored (a setting, the window's place on close). |
+| Recovery copies of unsaved documents | `%LOCALAPPDATA%\MDEdit\recovery\` (one folder per window; deleted on save and normal close; offered at the next start after a crash). |
+| WebView2's data (cache, spelling) | `%LOCALAPPDATA%\MDEdit\WebView2\` |
+| Registration (only after *Register*) | `HKEY_CURRENT_USER\Software\Classes\MDEdit.Document`, `…\Classes\.md`, `.markdown`, `.txt` `\OpenWithProgids`, `…\Classes\Applications\mdedit.exe`, `HKCU\Software\MDEdit`, `HKCU\Software\RegisteredApplications\MDEdit` |
+
+To remove MDEdit: *File > Settings > File types > Unregister*, close it, delete the exe (and its
+`mdedit-settings.json`), and delete `%LOCALAPPDATA%\MDEdit`.
+
+## Registering for .md files (W-1, W-2)
+
+*File > Settings… > File types > Register*. MDEdit adds itself to "Open with" for `.md`, `.markdown`
+and `.txt` (per user, no administrator rights) and opens Windows' *Default apps* page, where you choose
+MDEdit for `.md` (Windows does not let a program make itself the default). *Unregister* removes exactly
+what Register wrote. If you move the exe after registering, the next start shows a bar offering to
+**Repair** the registration for the new place. The jump list (recent files on the taskbar icon) works
+only after registering.
+
+## Building
+
+From `mdedit/ui`: `npm install`, then `npm run tauri:build` → `mdedit/target/release/mdedit.exe`
+(`--no-bundle`: no installer). A plain `cargo build --release` at the workspace root overwrites
+`mdedit.exe` with a build without the embedded frontend. Toolchain: Rust ≥ 1.90 (MSVC), Node 24.
+
+Tests: `cargo test --workspace`; `npm test` in `ui`; the contract suite and the fuzz (see
+`../6-milestones/BRIEF.md` §3); the end-to-end suites need `node e2e/build.mjs` (an `e2e` build in
+`target/e2e`, never shipped) and then `node e2e/all.mjs` (every suite, one at a time).
+
+## Known limitations of this release candidate
+
+- **Large documents in the formatted view:** a 500 KB document of tables and lists, or a single very
+  long paragraph, types slower than F-10's 50 ms per key in the formatted view; the raw view is fast for
+  all of them. Files over 2 MiB open in the raw view (Ctrl+/ switches). Numbers: `RESULTS-RC.md`.
+- **Spell check** is WebView2's: English (US) only, no "Add to dictionary"; it may start only after the
+  first click into the document.
+- **Printing a very large document** (thousands of pages) takes minutes; the print step itself cannot be
+  cancelled once it runs (MDEdit asks first above about 500 pages).
+- **DOCX**: formulas and diagrams are pictures; checked in Word 2007 only (see the manual checklist).
+- **An escalated save** (rare: the save had to rewrite a whole block to stay correct) writes that block
+  in MDEdit's default style; see `RESULTS-RC.md` for the current state.
+- The exe is unsigned and has a placeholder icon.

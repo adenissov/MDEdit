@@ -101,7 +101,33 @@ export async function showOverlay(body: string, page: PageSetup, title: string):
     }),
   );
   await Promise.race([Promise.all([document.fonts.ready, ...images]), new Promise((r) => setTimeout(r, 5000))]);
+  fitWideFormulas(root, page);
   return root;
+}
+
+/**
+ * A display formula wider than the page's text is scaled down to fit (milestone 10; milestone 8 left it
+ * running into the margin). Measured on the overlay laid out off screen at the width of the printed
+ * text; the scale stays for printing. Below 40 % a formula would be unreadable: it is left at 40 % and
+ * runs into the margin. Returns how many formulas were scaled.
+ */
+export function fitWideFormulas(root: HTMLElement, page: PageSetup): number {
+  const [w, h] = PAPER[page.size] ?? PAPER.a4;
+  const text = (page.landscape ? h : w) - page.margins[1] - page.margins[3];
+  const saved = root.getAttribute("style") ?? "";
+  root.style.cssText = `display: block !important; position: absolute; left: -100000px; top: 0; visibility: hidden; width: ${text}mm; padding: 0; box-sizing: border-box;`;
+  let n = 0;
+  for (const m of root.querySelectorAll<HTMLElement>(".math-display")) {
+    const inner = m.firstElementChild as HTMLElement | null;
+    if (!inner || m.clientWidth === 0) continue;
+    const need = m.scrollWidth;
+    if (need > m.clientWidth + 1) {
+      inner.style.zoom = String(Math.max(0.4, Math.floor((m.clientWidth / need) * 1000) / 1000));
+      n++;
+    }
+  }
+  root.style.cssText = saved;
+  return n;
 }
 
 export function removeOverlay(): void {

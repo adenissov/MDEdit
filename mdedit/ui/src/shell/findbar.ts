@@ -96,7 +96,9 @@ export class FindBar {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "find-toggle";
-    b.textContent = face;
+    // The face (Aa, ab, .*) is a picture of the option, drawn by CSS; the name is the aria-label
+    // (milestone 10: axe label-content-name-mismatch).
+    b.dataset.face = face;
     const l = label(key);
     b.title = l.key ? t("find.toggleTitle", { name: l.text, keys: keyText("Alt+" + l.key.toUpperCase()) }) : l.text;
     b.setAttribute("aria-label", l.text);

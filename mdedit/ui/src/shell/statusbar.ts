@@ -12,7 +12,8 @@ export class StatusBar {
 
   constructor(readonly host: HTMLElement) {
     host.classList.add("status", "chrome");
-    host.setAttribute("role", "status");
+    // A landmark (the <footer>, contentinfo), not a live region: the word count and the caret position
+    // change with every key and must not be announced (milestone 10); the notice alone is polite.
     host.setAttribute("aria-label", plain("status.name"));
     const span = (cls: string) => {
       const s = document.createElement("span");
@@ -30,12 +31,14 @@ export class StatusBar {
     };
     this.parts = {
       notice: span("notice"),
+
       position: span("position"),
       encoding: button("encoding", "status.encoding.title"),
       eol: button("eol", "status.eol.title"),
       mode: button("mode", "status.mode.title"),
       zoom: button("zoom", "status.zoom.title"),
     };
+    this.parts.notice.setAttribute("role", "status");
     this.parts.encoding.setAttribute("aria-haspopup", "menu");
     this.parts.eol.setAttribute("aria-haspopup", "menu");
   }

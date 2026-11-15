@@ -58,9 +58,9 @@
   <div class="toolbar chrome" bind:this={toolbar}></div>
   <div bind:this={findbar}></div>
   <div class="bars chrome" bind:this={bars}></div>
-  <div class="views" bind:this={views}>
+  <main class="views" bind:this={views}>
     <div class="pm-host" bind:this={pmHost}></div>
     <div class="cm-host" hidden bind:this={cmHost}></div>
-  </div>
+  </main>
   <footer bind:this={status}></footer>
 </div>

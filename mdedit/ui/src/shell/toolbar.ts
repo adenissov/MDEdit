@@ -139,6 +139,8 @@ export class Toolbar {
     }
     const current = STYLES.find((id) => isActive(command(id), this.shell));
     this.heading.textContent = current ? label(command(current).label).text : plain("toolbar.heading");
+    // The accessible name contains the visible text (WCAG 2.5.3), then what the list is.
+    this.heading.setAttribute("aria-label", current ? `${this.heading.textContent}, ${plain("toolbar.heading")}` : plain("toolbar.heading"));
     this.heading.disabled = this.shell.view === "pm" && !STYLES.some((id) => isEnabled(command(id), this.shell));
   }
 }

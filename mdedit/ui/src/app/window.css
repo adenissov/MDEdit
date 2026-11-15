@@ -5,7 +5,7 @@
 :root {
   --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --border: #d1d9e0; --bar-bg: #fff8c5; --bar-border: #d4a72c;
   --cm-bg: #ffffff; --cm-fg: #1f2328; --cm-heading: #0550ae; --cm-link: #0969da; --cm-code: #953800; --cm-quote: #59636e;
-  --cm-syntax: #8c959f; --cm-keyword: #cf222e; --cm-string: #0a3069; --cm-number: #0550ae; --cm-comment: #6e7781;
+  --cm-syntax: #6e7781; --cm-keyword: #cf222e; --cm-string: #0a3069; --cm-number: #0550ae; --cm-comment: #6e7781;
   --cm-entity: #8250df; --cm-tag: #116329; --cm-selection: #b6d7ff;
   --panel: #f6f8fa; --hover: #eaeef2; --accent: #0969da; --accent-fg: #ffffff; --warn-bg: #fff1e5; --warn-border: #fb8f44; --shadow: rgba(31, 35, 40, 0.15);
   --pressed: #ddf4ff; --pressed-fg: #0969da; --find-bg: #fff8c5; --find-current-bg: #f2cc60; --find-current-border: #bf8700;
@@ -15,7 +15,7 @@
   :root {
     --bg: #0d1117; --fg: #f0f6fc; --muted: #9198a1; --border: #3d444d; --bar-bg: #2e2a1f; --bar-border: #9e6a03;
     --cm-bg: #0d1117; --cm-fg: #f0f6fc; --cm-heading: #79c0ff; --cm-link: #4493f8; --cm-code: #ffa657; --cm-quote: #9198a1;
-    --cm-syntax: #6e7681; --cm-keyword: #ff7b72; --cm-string: #a5d6ff; --cm-number: #79c0ff; --cm-comment: #8b949e;
+    --cm-syntax: #8b949e; --cm-keyword: #ff7b72; --cm-string: #a5d6ff; --cm-number: #79c0ff; --cm-comment: #8b949e;
     --cm-entity: #d2a8ff; --cm-tag: #7ee787; --cm-selection: #264f78;
     --panel: #151b23; --hover: #262c36; --accent: #1f6feb; --accent-fg: #ffffff; --warn-bg: #2b1d12; --warn-border: #bd561d; --shadow: rgba(1, 4, 9, 0.6);
     --pressed: #121d2f; --pressed-fg: #4493f8; --find-bg: #4d3f0b; --find-current-bg: #9e6a03; --find-current-border: #d29922;
@@ -82,6 +82,8 @@ body { background: var(--bg); color: var(--fg); font-family: "Segoe UI", system-
 .menu [role^="menuitem"]:focus { background: var(--accent); color: var(--accent-fg); }
 .menu [role^="menuitem"][aria-disabled="true"] { opacity: 0.5; }
 .menu .shortcut { opacity: 0.7; }
+/* On the focused item the shortcut is as readable as the label (milestone 10: axe colour contrast). */
+.menu [role^="menuitem"]:focus .shortcut { opacity: 1; }
 .menu .separator { height: 1px; margin: 4px 0; background: var(--border); }
 .menu .heading { padding: 4px 16px; color: var(--muted); }
 
@@ -126,11 +128,19 @@ body { background: var(--bg); color: var(--fg); font-family: "Segoe UI", system-
 .status button:hover, .status button:focus-visible { background: var(--hover); outline: none; }
 .status button:empty, .status .position:empty { display: none; }
 
+/* The find bar's option faces (Aa, ab, .*): pictures, not names (milestone 10). */
+.find-toggle::before { content: attr(data-face) / ""; }
+
 /* High contrast (NF-5). */
 @media (forced-colors: active) {
   .menu [role^="menuitem"]:focus, .menubar button:focus-visible { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .toolbar button[aria-pressed="true"], .find-row button[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
-  .markdown-body .find-match { forced-color-adjust: none; background: Mark; color: MarkText; }
+  .markdown-body .find-match, .cm-editor .find-match { forced-color-adjust: none; background: Mark !important; color: MarkText !important; }
+  /* Milestone 10: the current match stands out from the others; links keep the link colour inside the
+     editor; code blocks, which lose their background, get a frame. */
+  .markdown-body .find-match.current, .cm-editor .find-match.current { background: Highlight !important; color: HighlightText !important; outline: 2px solid CanvasText !important; }
+  .markdown-body a, .markdown-body a * { forced-color-adjust: none; color: LinkText !important; }
+  .markdown-body pre { border: 1px solid CanvasText; }
 }
 
 /* Insert > Table: the grid picker (CMD-14). */
@@ -146,4 +156,4 @@ body { background: var(--bg); color: var(--fg); font-family: "Segoe UI", system-
 .form fieldset.file-types legend { padding: 0 4px; }
 .form .reg-status { margin: 0 0 8px; font-size: 13px; overflow-wrap: anywhere; }
 .form .reg-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-.form .muted { font-size: 12px; opacity: 0.75; margin: 0; }
+.form .muted { font-size: 12px; margin: 0; }

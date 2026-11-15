@@ -4,14 +4,28 @@
 # with its own WebView2 and data folders, so nothing of the user's is touched; the first run uses a
 # fresh WebView2 folder (first launch ever), the others reuse it (warm).
 #   powershell -File e2e/coldstart.ps1 -Exe target/e2e/release/mdedit.exe -File corpus/c5/docs/x.md -Runs 6
-param([Parameter(Mandatory)] [string] $Exe, [string] $File = "", [int] $Runs = 6)
+# -Release (milestone 10): the shipped exe, which reads none of the e2e variables: it is copied into the
+# run's folder (so its portable settings are written there) and started with LOCALAPPDATA pointing
+# into that folder (recovery and WebView2 folders), so nothing of the user's MDEdit is used. The process
+# is created directly (not through the shell), so Windows records nothing about it (MuiCache, PCA).
+param([Parameter(Mandatory)] [string] $Exe, [string] $File = "", [int] $Runs = 6, [switch] $Release, [string] $AppArgs = "")
 $ErrorActionPreference = "Stop"
+$Exe = (Resolve-Path $Exe).Path
+if ($File) { $File = (Resolve-Path $File).Path }
 $data = Join-Path $env:TEMP ("mdedit-coldstart-" + [guid]::NewGuid())
 New-Item -ItemType Directory $data | Out-Null
 $env:MDEDIT_WEBVIEW_DATA = Join-Path $data "wv2"
 $env:MDEDIT_LOCAL_DATA = Join-Path $data "local"
 $env:MDEDIT_SETTINGS_DIR = Join-Path $data "settings"
 $env:MDEDIT_INSTANCE = "coldstart-" + [guid]::NewGuid()
+if ($Release) {
+  if (Get-Process mdedit -ErrorAction SilentlyContinue | Where-Object { $_.Path -notlike "*mdedit-coldstart-*" -and $_.Path -notlike "*	argete2e*" }) { throw "an MDEdit is running: the shipped exe would hand its file to it" }
+  $copy = Join-Path $data "exe"
+  New-Item -ItemType Directory $copy | Out-Null
+  Copy-Item $Exe (Join-Path $copy "mdedit.exe")
+  $Exe = Join-Path $copy "mdedit.exe"
+  $env:LOCALAPPDATA = Join-Path $data "localappdata"
+}
 $timing = Join-Path $data "timing.txt"
 $env:MDEDIT_E2E_TIMING = $timing
 Add-Type @"
@@ -41,7 +55,11 @@ $times = @()
 try {
   for ($i = 1; $i -le $Runs; $i++) {
     $sw = [Diagnostics.Stopwatch]::StartNew()
-    $p = if ($File) { Start-Process -FilePath $Exe -ArgumentList ('"' + $File + '"') -PassThru } else { Start-Process -FilePath $Exe -PassThru }
+    $si = New-Object Diagnostics.ProcessStartInfo $Exe
+    $si.UseShellExecute = $false
+    $si.Arguments = $AppArgs
+    if ($File) { $si.Arguments = ($AppArgs + ' "' + (Resolve-Path $File).Path + '"').Trim() }
+    $p = [Diagnostics.Process]::Start($si)
     while ($sw.ElapsedMilliseconds -lt 20000) {
       if ([Win]::Shown([uint32]$p.Id)) { break }
       Start-Sleep -Milliseconds 2

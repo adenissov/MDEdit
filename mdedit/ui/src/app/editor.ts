@@ -184,7 +184,7 @@ export class AppEditor {
       state: c.pm!,
       // A paste or a cut is an undo entry of its own (not grouped with the typing before it).
       dispatchTransaction: (tr) => c.dispatchPm(tr.getMeta("paste") || tr.getMeta("uiEvent") === "cut" || tr.getMeta("uiEvent") === "drop" ? closeHistory(tr) : tr),
-      attributes: { class: "markdown-body", spellcheck: "true", "aria-label": plain("view.formattedLabel") },
+      attributes: { class: "markdown-body", spellcheck: "true", role: "textbox", "aria-multiline": "true", "aria-label": plain("view.formattedLabel") },
       editable: () => !this.busy,
       nodeViews: nodeViews(this.viewsHost),
     });

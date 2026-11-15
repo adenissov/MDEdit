@@ -97,6 +97,11 @@ type Out = DOMOutputSpec;
 const noSpell = { spellcheck: "false" };
 /** The title shown on an alert ("Note", "Tip" …); the window sets it from its strings file (TC-7). */
 let alertTitle = (kind: string): string => kind[0].toUpperCase() + kind.slice(1);
+/** The task checkbox's accessible name (milestone 10: axe `label`; the window sets it from the strings). */
+let taskLabel = "Done";
+export function setTaskLabel(text: string): void {
+  taskLabel = text;
+}
 export function setAlertTitles(f: (kind: string) => string): void {
   alertTitle = f;
 }
@@ -168,7 +173,7 @@ const render: Record<string, Pick<NodeSpec, "toDOM" | "parseDOM">> = {
     toDOM: (n) =>
       n.attrs.checked === null
         ? ["li", 0]
-        : ["li", { class: "task-list-item" }, ["input", { type: "checkbox", class: "task-list-item-checkbox", contenteditable: "false", tabindex: "-1", ...(n.attrs.checked ? { checked: "" } : {}) }], ["div", { class: "md-task-body" }, 0]],
+        : ["li", { class: "task-list-item" }, ["input", { type: "checkbox", class: "task-list-item-checkbox", contenteditable: "false", tabindex: "-1", "aria-label": taskLabel, ...(n.attrs.checked ? { checked: "" } : {}) }], ["div", { class: "md-task-body" }, 0]],
     // A task item's box (GitHub's HTML and MDEdit's own) becomes the item's state.
     parseDOM: [
       {
