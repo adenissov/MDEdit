@@ -233,7 +233,7 @@ async function tableCase(seed: number): Promise<void> {
     }
     touched.add(alive[k]);
   }
-  const { out, warned, escalated } = await saved(c, file);
+  const { out, warned } = await saved(c, file);
   const context = `seed ${seed}\n--- input\n${input}--- steps\n${steps.join("\n")}\n--- output\n${out}`;
   if (warned) {
     unwritable.tables++;
@@ -266,11 +266,9 @@ async function tableCase(seed: number): Promise<void> {
     const { header, end } = blocks[j];
     expect(end - header, `${context}\n--- rows of table ${j + 1}`).toBe(g.cells.length + 1);
     const input_ = tables[alive[j]];
-    // (A table the guard had to write again in its defensive form, §4.4, takes the default style.)
-    // An escalated save writes the table in the default style (review F10, milestone 10): counted as a
-    // known failure (`styleLost`), which the test reports and fails on unless the seed is listed.
-    if (input_ && g.cells[0].length > 1 && escalated && lines[header + 1].trimStart().startsWith("|") !== input_.outer) styleLost.add(seed);
-    else if (input_ && g.cells[0].length > 1) expect(lines[header + 1].trimStart().startsWith("|"), `${context}\n--- table ${j + 1}: outer pipes ${input_.outer}`).toBe(input_.outer);
+    // Also after an escalated save (milestone 7 review F10, fixed in milestone 10: levels 1-2 keep the
+    // table's style; only the last resort, level 3, writes the default style, and then this fails).
+    if (input_ && g.cells[0].length > 1) expect(lines[header + 1].trimStart().startsWith("|"), `${context}\n--- table ${j + 1}: outer pipes ${input_.outer}`).toBe(input_.outer);
   });
 }
 
@@ -487,32 +485,16 @@ async function listCase(seed: number): Promise<void> {
   // After the save the view shows what the file has, start numbers included (review F11: the rebase
   // carries each ordered list's start).
   if (c.pm!.doc !== model) expect(strip(modelLists(c.pm!.doc).filter((t) => t.items.length > 0)), `${context}\n--- after the save`).toEqual(strip(renderedLists(render(out).body)));
-  // Untouched ordered items keep their numbers (B3, must) — when the save needed no escalation. A
-  // block the guard had to write again (levels 2–3, §4.4) is rewritten whole and its items numbered
-  // anew; such cases are counted and reported (milestone 7 report, known gaps).
+  // Untouched ordered items keep their numbers (B3, must), also after an escalated save (milestone 7
+  // review F10, fixed in milestone 10: a block written again keeps its items' numbers).
   const before = numbers(input);
   const after = numbers(out);
   for (const [w, n] of before) {
     if (touched.has(w) || !after.has(w) || after.get(w) === n) continue;
-    if (escalated) {
-      renumbered.cases.add(seed);
-      continue;
-    }
     expect(after.get(w), `${context}\n--- number of "${w}"`).toBe(n);
   }
 }
 
-/**
- * Known failures of the core's escalation (review F9, F10; to fix before milestone 10): seeds where
- * an escalated save renumbers untouched ordered items (B3 must) or loses a table's style. Listed
- * here so that they are seen; a seed not on the list fails the test.
- */
-const KNOWN_RENUMBERED = new Set<number>([]);
-const KNOWN_STYLE_LOST = new Set<number>([]);
-const styleLost = new Set<number>();
-
-/** Cases where an escalated save renumbered untouched items (B3), by seed. */
-export const renumbered = { cases: new Set<number>() };
 
 
 describe.skipIf(!core)("properties of milestone 7 (P-15, P-16)", () => {
@@ -520,7 +502,6 @@ describe.skipIf(!core)("properties of milestone 7 (P-15, P-16)", () => {
     for (let seed = 1; seed <= RUNS; seed++) await tableCase(1500 + seed);
     // Table commands always give a table Markdown can hold: no case may end with a fidelity warning.
     expect(unwritable.tables).toBe(0);
-    expect([...styleLost].filter((x) => !KNOWN_STYLE_LOST.has(x)), "escalated saves that lost a table's outer-pipe style").toEqual([]);
   }, 1_200_000);
 
   it(`P-16: list operations keep the list tree (${RUNS} cases)`, async () => {
@@ -528,8 +509,6 @@ describe.skipIf(!core)("properties of milestone 7 (P-15, P-16)", () => {
     // Some sequences leave a state Markdown cannot hold (an item that starts with an empty paragraph
     // and a code block, a box on an empty item): the save says so (B6) and the case is not compared.
     console.log(`P-16: ${unwritable.lists} of ${RUNS} cases end in a state Markdown cannot hold (fidelity warning)`);
-    console.log(`P-16: ${renumbered.cases.size} of ${RUNS} cases renumber untouched items in an escalated save (B3; seeds ${[...renumbered.cases].join(", ")})`);
-    expect([...renumbered.cases].filter((x) => !KNOWN_RENUMBERED.has(x)), "escalated saves that renumbered untouched items (B3 must)").toEqual([]);
     expect(unwritable.lists).toBeLessThan(RUNS / 8);
   }, 1_200_000);
 });

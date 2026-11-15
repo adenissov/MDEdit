@@ -322,6 +322,19 @@ impl<'a> Walker<'a> {
                     let list_sid = self.lists.last()?.sid?;
                     (e.parent.map(|p| g.sid(p)) == Some(list_sid)).then(|| frame::item_number(&g.text, &e.frame)).flatten()
                 });
+                // Escalated (levels 1-3): the item is written from the expected tree, but an item that
+                // was in this list keeps its number (B3; milestone 7 review F10). The first item shows
+                // the list's start, which is the one number that carries meaning.
+                let first = self.lists.last().is_none_or(|lc| lc.last.is_none());
+                let own_number = own_number.or_else(|| {
+                    if ctx.level == 0 || home.is_some() || first {
+                        return None;
+                    }
+                    let sid = self.expected_at(path).sid()?;
+                    let list_sid = self.expected_at(&path[..path.len() - 1]).sid()?;
+                    let (g, e) = self.arena.entry(sid)?;
+                    (e.parent.map(|p| g.sid(p)) == Some(list_sid)).then(|| frame::item_number(&g.text, &e.frame)).flatten()
+                });
                 let lc = self.lists.last_mut().expect("a list item is written inside its list");
                 let tight = lc.tight;
                 match (home, &opening) {
@@ -426,7 +439,9 @@ impl<'a> Walker<'a> {
         let defensive = ctx.level >= 3;
         let cells = |w: &Self, row: &DocNode| -> Vec<String> { row.content.iter().map(|c| table::cell_text(c, &w.profile, w.cur, defensive)).collect() };
         // The style of the table this node came from, also when it is no longer in place.
-        let source = n.sid().and_then(|s| self.arena.entry(s)).filter(|(_, e)| e.ty == "table" && ctx.level == 0);
+        // Escalated to level 1 or 2, the table is written from the expected tree in its own style
+        // (milestone 7 review F10); level 3, the last resort, writes the default style.
+        let source = n.sid().or_else(|| expected.sid()).and_then(|s| self.arena.entry(s)).filter(|(_, e)| e.ty == "table" && ctx.level < 3);
         let style = source.map_or_else(TableStyle::default, |(_, e)| TableStyle::of(&e.frame));
         let in_place = home.zip(g.as_ref()).filter(|(e, g)| {
             let old = g.node(e);

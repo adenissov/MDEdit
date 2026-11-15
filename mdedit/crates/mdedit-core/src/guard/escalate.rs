@@ -102,3 +102,80 @@ pub fn emit_guarded(arena: &mut SliceArena, delta: &Delta, opts: &EmitOptions) -
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{DocNode, Eol};
+
+    /// The text the walker writes when top-level block 0 is escalated to `level` after `edit`.
+    fn at_level(text: &str, level: u8, edit: impl FnOnce(&mut DocNode)) -> String {
+        let mut arena = SliceArena::new();
+        let g = crate::parse(&mut arena, Arc::from(text));
+        let mut doc = g.doc.clone();
+        edit(&mut doc);
+        let delta = Delta::from_doc(&doc);
+        let expected = expected_tree(&arena, &delta);
+        let cur = Current::of(&expected);
+        let plan = Plan { tops: HashMap::from([(0, level)]), paths: HashSet::new() };
+        let opts = EmitOptions { eol: EolPolicy::Preserve, probes: Vec::new(), dominant: Eol::Lf, new_document: false };
+        let out = walker::emit(&arena, &delta, &expected, &cur, &opts, &plan).text;
+        // whatever the level, the text reads back as the expected document
+        let back = crate::parse::parse_generation(99, Arc::from(out.as_str())).doc;
+        assert!(compare(&expected, &back, &cur).is_empty(), "level {level}: {out:?}");
+        out
+    }
+
+    fn retype(n: &mut DocNode, old: &str, new: &str) -> bool {
+        if let Some(t) = n.text.as_mut().filter(|t| t.contains(old)) {
+            *t = t.replacen(old, new, 1);
+            return true;
+        }
+        n.content.iter_mut().any(|c| retype(c, old, new))
+    }
+
+    /// Milestone 7 review F10: an escalated list keeps the numbers of its items (B3); the first item
+    /// shows the list's start; a new item is numbered from the one before it.
+    #[test]
+    fn an_escalated_list_keeps_its_item_numbers() {
+        let text = "1. one\n3. three\n7. seven\n";
+        for level in [1, 2, 3] {
+            let out = at_level(text, level, |d| assert!(retype(d, "three", "THREE")));
+            assert_eq!(out, "1. one\n3. THREE\n7. seven\n", "level {level}");
+        }
+        // an item added after the second: numbered from it; the others keep theirs
+        let out = at_level(text, 2, |d| {
+            let mut item = d.content[0].content[1].clone();
+            item.strip_sids();
+            assert!(retype(&mut item, "three", "new"));
+            d.content[0].content.insert(2, item);
+        });
+        assert_eq!(out, "1. one\n3. three\n4. new\n7. seven\n");
+        // the first item removed: the list now starts with the old second item at the list's start
+        let out = at_level("2. two\n5. five\n9. nine\n", 2, |d| {
+            d.content[0].content.remove(0);
+            d.content[0].attrs.insert("start".into(), 5.into());
+        });
+        assert_eq!(out, "5. five\n9. nine\n");
+        // nested: the inner list keeps its numbers too
+        let out = at_level("- a\n  1. x\n  4. y\n- b\n", 2, |d| assert!(retype(d, "b", "B")));
+        assert_eq!(out, "- a\n  1. x\n  4. y\n- B\n");
+    }
+
+    /// Milestone 7 review F10: an escalated table keeps its style at levels 1 and 2; level 3, the last
+    /// resort, writes the default style.
+    #[test]
+    fn an_escalated_table_keeps_its_style() {
+        let text = "a|b\n-|-\n1|2\n";
+        for level in [1, 2] {
+            let out = at_level(text, level, |d| assert!(retype(d, "2", "two")));
+            assert_eq!(out, "a|b\n---|---\n1|two\n", "level {level}");
+        }
+        let out = at_level(text, 3, |d| assert!(retype(d, "2", "two")));
+        assert!(out.starts_with("| a"), "{out}");
+        let aligned = "| name  | n |\n|-------|---|\n| alpha | 1 |\n";
+        let out = at_level(aligned, 2, |d| assert!(retype(d, "1", "2")));
+        // outer pipes, padding and aligned columns stay (column widths as a new table's: at least 3)
+        assert_eq!(out, "| name  | n   |\n| ----- | --- |\n| alpha | 2   |\n");
+    }
+}
