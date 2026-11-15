@@ -1,0 +1,56 @@
+{
+  "perf": {
+    "results": [
+      {
+        "name": "prose-500k.md formatted: opens, the typed text is in the document, no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "prose-500k.md raw: opens, the typed text is in the document, no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "tables-lists-500k.md formatted: opens, the typed text is in the document, no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "tables-lists-500k.md raw: opens, the typed text is in the document, no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "one-paragraph-500k.md formatted: opens, the typed text is in the document, no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "one-paragraph-500k.md raw: opens, the typed text is in the document, no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "prose-2m.md formatted: opens, the typed text is in the document, no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "prose-2m.md raw: opens, the typed text is in the document, no page errors",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 229754
+  },
+  "state": {
+    "results": [
+      {
+        "name": "MuiCache, Program Compatibility Assistant store and the tests' key unchanged",
+        "ok": true,
+        "detail": "[[\"muicache\",true],[\"pca\",true],[\"mdedittest\",true]]"
+      }
+    ]
+  }
+}

@@ -177,3 +177,23 @@ from the base: no crash, no new kind).
 ## C an item that holds only a hard break: 1
   seed 11 0323.md [enter, unlink, break, move] fidelity warning at [0,0]
       - a
+
+## Added after the milestone 10 review (F4, F5); found by the reviewer, not by seeds 1-40
+
+## E display math directly after a paragraph in a tight list item (review F4): seed 2026
+  seed 2026 0134.md [insert, wrap, link, move] fidelity warning
+      input `- a\n\npara\n\n$$\nx\n$$\n`, move the math block to after `a`
+      output `- a\n  $$\n  x\n  $$\n\npara\n`: in a tight item the `$$` lines continue the paragraph
+      and read back as inline display math of that paragraph, not a math block.
+  Verdict: not fixed in the release candidate. The only Markdown form for "a paragraph, then a math
+  block" in an item is a blank line between them, which makes the whole list loose (B2 "meaning wins"
+  would choose it, but it changes the spacing of every item). The save keeps the text and warns
+  (fidelity warning); nothing is lost silently. Open decision for the user: write the blank line (list
+  becomes loose) or keep the warning.
+
+## F a paragraph moved before a definitions block in a tight item (review F5)
+      input `- [a]: /a\n\nSee [a].\n`, move the paragraph before the `link_definitions` block
+      output `- See [a](/a)\.\n  [a]: /a\n`: the definition line now continues the paragraph, and the
+      reference link was written as an inline link.
+  Verdict: not fixed. A blank-line form exists (`- See [a].\n\n  [a]: /a`, loose item); the save warns.
+  Rare (moving a block above a definitions block inside an item). Listed with E as an open decision.

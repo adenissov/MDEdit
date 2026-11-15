@@ -1,0 +1,50 @@
+# NF-1 confirmation round on the final RC build (shipped exe, -Release), 2026-11-15T05:49Z, quiet machine
+== untitled
+run 1: 2203 ms (fresh WebView2 folder)  []
+run 2: 1619 ms  []
+run 3: 1281 ms  []
+run 4: 1354 ms  []
+run 5: 1558 ms  []
+run 6: 1748 ms  []
+warm: min 1281 ms, median 1558 ms, max 1748 ms
+== README
+run 1: 2076 ms (fresh WebView2 folder)  []
+run 2: 1537 ms  []
+run 3: 2354 ms  []
+run 4: 3136 ms  []
+run 5: 1625 ms  []
+run 6: 2244 ms  []
+warm: min 1537 ms, median 2244 ms, max 3136 ms
+# NF-1 confirmation on the final RC build (shipped exe, -Release), 2026-11-15T05:50Z; second attempt (the first, above, ran while another program was busy: warm medians 1,558 / 2,244 ms)
+== round 1 untitled
+run 1: 2246 ms (fresh WebView2 folder)  []
+run 2: 1605 ms  []
+run 3: 1452 ms  []
+run 4: 1559 ms  []
+run 5: 1393 ms  []
+run 6: 1629 ms  []
+warm: min 1393 ms, median 1559 ms, max 1629 ms
+== round 1 README
+run 1: 2306 ms (fresh WebView2 folder)  []
+run 2: 1364 ms  []
+run 3: 1385 ms  []
+run 4: 1323 ms  []
+run 5: 1399 ms  []
+run 6: 1380 ms  []
+warm: min 1323 ms, median 1380 ms, max 1399 ms
+== round 2 untitled
+run 1: 1919 ms (fresh WebView2 folder)  []
+run 2: 1355 ms  []
+run 3: 1240 ms  []
+run 4: 1432 ms  []
+run 5: 1676 ms  []
+run 6: 1876 ms  []
+warm: min 1240 ms, median 1432 ms, max 1876 ms
+== round 2 README
+run 1: 2011 ms (fresh WebView2 folder)  []
+run 2: 1357 ms  []
+run 3: 1327 ms  []
+run 4: 1296 ms  []
+run 5: 1313 ms  []
+run 6: 1289 ms  []
+warm: min 1289 ms, median 1313 ms, max 1357 ms

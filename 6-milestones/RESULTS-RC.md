@@ -8,8 +8,10 @@ Date: 2026-11-15. Milestone 10 (ARCHITECTURE §16 row 10). Raw data: `6-mileston
 |---|---|
 | File | `mdedit/target/release/mdedit.exe` (built by `npm run tauri:build` in `mdedit/ui`, `--no-bundle`: no installer, ARCHITECTURE §12.4) |
 | Version | 0.1.0-rc.1 (file and product version in the exe's version resource; Help > About) |
+| Built from | commit `08ff841` (`08ff841341e30754446e8235e1918379294387be`), the last product commit of the review fixes; `git status --porcelain` empty when the build started (review F9). During the build two report files outside `mdedit/` (this sheet and the fuzz summary) were edited; nothing the build reads. Built 2026-11-15. |
 | Size | 20,827,136 bytes (19.86 MiB) |
-| SHA-256 | `06F0E88DC71CFADCC6FFD026B2555FB5F3F86BE5C104057A6E7C2FFB33432141` |
+| SHA-256 | `6D40A629842933F840984827E4C311891F3885BE3D347D722C72DE4DE4F373CB` |
+| Earlier RC build | `06F0E88D…33432141` (same size), from `1a6aeb4`'s product code; replaced because review F6 changed the page (a `header` landmark, CSS). The open-time and NF-1 series below were measured on the earlier build unless marked "final build". |
 | Signature | none (NF-7; `Get-AuthenticodeSignature`: NotSigned) |
 | Test-only code | none of `e2e_clipboard`, `e2e_drop`, `e2e_dialog_answer`, `e2e_context_menu`, `MDEDIT_E2E`, `MDEDIT_E2E_TIMING`, `MDEDIT_WEBVIEW_DATA`, `MDEDIT_LOCAL_DATA`, `MDEDIT_SETTINGS_DIR`, `MDEDIT_INSTANCE`, `mdedit-e2e-env.json`, `MDEditTest`, `mdetest`, `MDEdit.Test`, `mdedit-e2etest.exe` is in the exe (ASCII and UTF-16 search: 0 each). `MDEDIT_WEBVIEW_DATA` was found once in the first RC build (a variable read and then ignored); fixed in `docwin.rs` before this build. The page's test hooks (`window.mdedit`, `mdeditSanitize`) are absent from the release bundle `ui/dist` (the frontend is compressed inside the exe, so it is checked before compression). |
 
@@ -37,37 +39,46 @@ Open time (shipped exe, process creation → window shown with the document; ms;
 | tables and lists 500 KB | raw | 1,283 / **1,337** / 1,466 | 2,118 | **pass** (warm) |
 | one paragraph 500 KB | formatted | 1,254 / **1,286** / 1,385 | 2,023 | **pass** (warm) |
 | one paragraph 500 KB | raw (plain-text mode) | 1,508 / **1,607** / 2,108 | 2,242 | **pass** (median) |
-| prose 2 MB (2,000,073 bytes, opens formatted: under the 2 MiB limit) | formatted | 2,171 / **2,282** / 2,295 | 3,094 | outside F-10's 500 KB; **miss** if read as a target |
+| prose 2 MB (2,000,073 bytes; F-10 says "above 2 MB opens raw", but contract B19 uses 2 MiB = 2,097,152 bytes, so this file **opens formatted**) | formatted | 2,171 / **2,282** / 2,295 | 3,094 | outside F-10's 500 KB; **miss** if read as a target |
 | prose 2 MB | raw | 1,423 / **1,484** / 1,568 | 2,360 | **pass** |
 
 These times include the whole application start (NF-1 below, about 1.2 s), so the document's own share is
 0.1–0.7 s. The "first start" column is the first launch after copying the exe (WebView2 creates its
 profile); every later start is "warm".
 
-Typing latency (e2e build, Event Timing per key, ms, 60 keys per row; next-frame p95 in brackets):
+Typing latency (e2e build of the final product code, Event Timing per key; **3 separate runs** of
+`run10.mjs --only perf` on a quiet machine, 60 keys per row and run; `evidence/M10/perf-runs/`,
+`summary.md` made by `e2e/perf-summary.mjs`). Verdict rule (review F1), applied to the median of the
+runs' p95: **under 40 ms pass; 40–49 ms marginal** (within 20 % of the limit, one or two 8-ms Event Timing
+steps from it: not robust); **50 ms or more miss**. `run10` records these numbers and the verdict; it does
+not gate them.
 
-| Document | View | p50 | **p95** | max | Target p95 < 50 |
-|---|---|---|---|---|---|
-| prose 500 KB | formatted | 32 | **40** (31) | 72 | **pass** |
-| prose 500 KB | raw | 24 | **32** (26) | 48 | **pass** |
-| tables and lists 500 KB | formatted | 32 | **32** (25) | 56 | **pass** (the prototype missed this one: 64–72 ms; content-visibility on every block) |
-| tables and lists 500 KB | raw | 16 | **32** (23) | 56 | **pass** |
-| one paragraph 500 KB | formatted | 112 | **192** (196) | 208 | **miss** by 142 ms (the prototype measured seconds per key; Chromium lays out the whole paragraph on every key) |
-| one paragraph 500 KB | raw (plain-text mode) | 32 | **40** (26) | 72 | **pass** |
-| prose 2 MB | formatted | 80 | **120** (116) | 120 | **miss** (outside F-10's 500 KB; opens formatted because it is under 2 MiB) |
-| prose 2 MB | raw | 32 | **32** (23) | 40 | **pass** |
+| Document | View | p95 per run (ms) | **median** | range | p50 (median) | max | Verdict |
+|---|---|---|---|---|---|---|---|
+| prose 500 KB | formatted | 48, 48, 48 | **48** | 48–48 | 32 | 64 | **marginal** |
+| prose 500 KB | raw | 48, 48, 32 | **48** | 32–48 | 32 | 48 | **marginal** |
+| tables and lists 500 KB | formatted | 48, 48, 48 | **48** | 48–48 | 32 | 72 | **marginal** |
+| tables and lists 500 KB | raw | 48, 48, 48 | **48** | 48–48 | 32 | 64 | **marginal** |
+| one paragraph 500 KB | formatted | 136, 152, 144 | **144** | 136–152 | 88 | 160 | **miss** |
+| one paragraph 500 KB | raw (plain-text mode) | 64, 64, 32 | **64** | 32–64 | 48 | 72 | **miss** (not robust: 2 of 3 runs miss) |
+| prose 2 MB | formatted | 104, 112, 112 | **112** | 104–112 | 80 | 136 | **miss** (outside F-10's 500 KB) |
+| prose 2 MB | raw | 48, 48, 48 | **48** | 48–48 | 40 | 64 | **marginal** |
 
-The same measurement in an earlier run of the suite (`evidence/M10/run10` is the second run) gave the same
-p95 for every row but one (2 MB raw: 48 instead of 32); the 500 KB paragraph in the formatted view was not
-measured there (the caret click missed; fixed). Measurement floor on this machine: prototype P1 measured p50 16 / p95 32 ms
-on a 0.5 KB document; Event Timing rounds to 8 ms.
+Earlier single runs during the milestone gave 8–16 ms lower p95 for the marginal rows (32–40 ms) and
+192 ms for the paragraph in the formatted view; the review's run gave 48 ms for the marginal rows and 64 ms
+for the paragraph in the raw view. Measurement floor on this machine: prototype P1 measured p50 16 / p95 32 ms
+on a 0.5 KB document; Event Timing rounds to 8 ms. So on this (below mid-range) PC typing is under the
+50 ms limit for every 500 KB document except the single paragraph, but **only by one 8-ms step**.
 
-**F-10 verdict:** open < 2 s **pass** for every 500 KB document in both views (warm; tables tight;
-the very first start after copying the exe takes 2.0–2.8 s); typing p95 < 50 ms **pass** for prose and for
-tables and lists in the formatted view and for everything in the raw view; **miss** for a 500 KB single
-paragraph in the formatted view (192 ms; known since the prototype, ARCHITECTURE §16 allows reporting it).
-Above 2 MiB a file opens in the raw view (contract B19); a 2 MB file just under 2 MiB opens formatted and
-types at 120 ms p95 — see "decisions for the user".
+**F-10 verdict:** open < 2 s **pass** for every 500 KB document in both views (warm starts; tables tight;
+the very first start after copying the exe takes 2.0–2.8 s). Typing p95 < 50 ms: **marginal** (48 ms, one
+Event Timing step under the limit, not robust) for prose and for tables and lists in both views; **miss**
+for a 500 KB single paragraph in the formatted view (144 ms; known since the prototype, ARCHITECTURE §16
+allows reporting it) and, in 2 of 3 runs, **in the raw view too** (64 ms) — the raw view is the fallback
+for exactly that document.
+**Above 2 MB opens raw: not as worded.** The product follows contract B19, which uses 2 MiB (2,097,152
+bytes): a file of 2,000,000–2,097,152 bytes is "above 2 MB" in the requirement's words but opens in the
+formatted view (the C7 2 MB file does, and types at about 120 ms p95) — see "decisions for the user".
 
 ## NF-1 — cold start to an editable window under 1.5 s
 
@@ -76,9 +87,10 @@ each, quiet machine (`evidence/M10/coldstart.txt`):
 
 | Start | Runs | min | **median** | max | Target < 1,500 |
 |---|---|---|---|---|---|
-| untitled, warm | 15 | 1,121 | **1,205** | 1,835 | **pass** (13 of 15 under 1.5 s) |
-| README, warm | 15 | 1,150 | **1,321** | 1,606 | **pass** (11 of 15 under 1.5 s) |
-| first start ever (new WebView2 profile) | 6 | 1,947 | 2,056 | 2,636 | **miss** by about 0.5 s (once per copy of the exe) |
+| untitled, warm | 15 | 1,121 | **1,205** | 1,835 | **pass, warm only** (14 of 15 under 1.5 s; round medians 1,171 / 1,183 / 1,312) |
+| README, warm | 15 | 1,150 | **1,321** | 1,606 | **pass, warm only** (11 of 15 under 1.5 s; round medians 1,287 / 1,259 / **1,516**: round 3 missed) |
+| first start ever (new WebView2 profile) | 6 | 1,947 | **1,980** | 2,636 | **miss** by about 0.5 s (once per copy of the exe) |
+| start after a reboot (operating system file cache empty) | — | — | — | — | **not measured** (needs a reboot of the user's PC) |
 
 Where the time goes (e2e build's timing marks, ms since process creation, quiet run; `coldstart.ps1`
 prints them): `main` 19, settings and file read and parse done 48–65, **WebView2 environment and window
@@ -95,9 +107,16 @@ the controller's synchronous model the contract driver uses (milestone 4 deviati
 in the release candidate. Under load (a build or a test suite running) the same exe measured 1.6–2.1 s
 (`open-time` runs during the helper's fuzzing, not kept as evidence of NF-1).
 
-**NF-1 verdict:** **pass** for a normal (warm) start on a quiet machine: median 1.21 s untitled, 1.32 s with
-a document, with single runs up to 1.8 s; **miss** by about 0.5 s on the very first start of a copy and on a
-busy machine.
+**NF-1 verdict: met for warm process starts only, and marginally** (the exe and WebView2 already in the operating system's
+file cache, the profile existing): median 1.21 s untitled, 1.32 s with a document, on a quiet machine,
+with single runs up to 1.8 s and one round of five with a median of 1.52 s. **Missed** by about 0.5 s on the
+first start of a copy (1.98 s median) and on a busy machine (1.6–2.1 s). A start after a reboot was **not
+measured**. **On the final build** (`evidence/M10/coldstart-final.txt`, 2 quiet rounds, 10 warm runs each):
+README median 1.34 s (10 of 10 under 1.5 s), untitled median 1.51 s (5 of 10 under; 1.24–1.88 s); a first
+attempt while another program was busy gave 1.56 / 2.24 s. So NF-1 is **marginal even for warm starts**:
+round medians range from 1.17 to 1.56 s on a quiet machine. The review (`M10-REVIEW.md` §2) reproduced the warm figures: 1,172 ms untitled, 1,197 ms README.
+The table's figures were taken on the earlier RC build; the final build differs only by a `header` element
+and CSS (review F6).
 
 ## NF-2 — portable package under 30 MB; memory
 
@@ -136,7 +155,7 @@ contract suite's save checks pass. **pass**.
 
 | Check | Result |
 |---|---|
-| axe-core 4.14.0 (WCAG 2.0/2.1/2.2 A and AA, best practice) on 29 states of the shell | **0 violations** after the milestone 10 fixes. Left with a reason: `region` (the menu bar, toolbar and info bars are application chrome, not page landmarks); on one element each: `page-has-heading-one` (whether the user's document has a level-one heading) and `scrollable-region-focusable` on the raw view's scroller (its textbox takes the focus) |
+| axe-core 4.14.0 (WCAG 2.0/2.1/2.2 A and AA, best practice) on 29 states of the shell | **0 violations** after the milestone 10 fixes. The menu bar, toolbar, find bar and info bars are in a `banner` landmark (review F6), so `region` passes for the window and every dialog; it is left only for open pop-up menus (`role=menu`, a transient layer). Left on one element each, every node checked: `page-has-heading-one` (whether the user's document has a level-one heading) and `scrollable-region-focusable` on the raw view's scroller (its textbox takes the focus) |
 | Roles and names (Chromium's accessibility tree, what Narrator reads) | menu bar, toolbar "Formatting" with 15 named buttons and pressed states, formatted view "Document" (multi-line textbox), raw view "Markdown source", status bar (landmark, not a live region), main landmark: **pass** |
 | Keyboard only | every menu, every dialog, F6 panes, toolbar arrows, focus always visible: **pass** (`run10` keys, 50 checks) plus `run6`'s walk of every command (184 checks) |
 | Contrast themes (emulated `forced-colors`, dark and light palettes) | every visible text ≥ 4.5:1, Highlight for pressed and focused, Mark for find matches, LinkText for links, frames for tables, alerts and code: **pass** (`run10` contrast, 22 checks) |
@@ -158,9 +177,19 @@ The exe is unsigned (`NotSigned`); the README says what SmartScreen shows on ano
 
 ## Decisions for the user
 
-1. **Files between 500 KB and 2 MiB in the formatted view.** A 2 MB file opens formatted (2,000,073 <
-   2,097,152 bytes) and types at 120 ms p95; a long single paragraph types at about 190 ms even at 500 KB.
+1. **Files between 500 KB and 2 MiB in the formatted view, and long paragraphs.** A 2 MB file opens formatted (2,000,073 <
+   2,097,152 bytes) and types at about 112 ms p95; a 500 KB single paragraph types at about 144 ms formatted and 64 ms raw.
    Options: keep B19's 2 MiB rule (current); lower the raw-view threshold; or the prototype's
    structure-based rule (raw view for a paragraph over ~10 KB), which BRIEF §5 keeps for your decision.
-2. **First start after copying the exe** takes 2.0–2.8 s (WebView2 creates its profile once). Accept, or
+2. **Typing robustness near the limit** (review F1): every 500 KB row except the paragraph is 48 ms, one
+   8-ms step under 50 ms, on this below-mid-range PC; the single 500 KB paragraph misses in the raw view
+   too (64 ms in 2 of 3 runs). Input to decision 1 (for example a lower raw-view threshold for long
+   paragraphs), or accept as measured on a slower PC than F-10 names.
+3. **Fuzz kind E and F** (review F4, F5): display math right after a paragraph in a tight list item, and a
+   paragraph moved above a definitions block in a tight item, cannot be written without making the list
+   loose. Today the save keeps the text and shows a fidelity warning. Write the blank line (the list
+   becomes loose, B2 "meaning wins"), or keep the warning?
+4. **Git history** holds the user name in two old versions of an M8 evidence PDF (M8 F13): rewrite history
+   before the repository is shared, or not.
+5. **First start after copying the exe** takes 2.0–2.8 s (WebView2 creates its profile once). Accept, or
    pursue a smaller main script (est. 50–100 ms) in a later release.

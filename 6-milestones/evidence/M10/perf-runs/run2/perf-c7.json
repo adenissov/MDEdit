@@ -1,0 +1,482 @@
+[
+  {
+    "doc": "prose-500k.md",
+    "view": "formatted",
+    "shownMs": 2148,
+    "marks": {
+      "main": 36,
+      "setup": 61,
+      "loaded": 174,
+      "window-built": 1492,
+      "session_init": 1862,
+      "payload-sent": 1901,
+      "shown": 2148
+    },
+    "settledMs": 2409,
+    "longFramesAfterShown": 1,
+    "mode": "Formatted",
+    "active": "pm",
+    "memoryAfterOpen": {
+      "processes": 7,
+      "workingSetMB": 383,
+      "privateMB": 208,
+      "hostPrivateMB": 15
+    },
+    "jsHeapMB": 18,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 32,
+      "etP95": 48,
+      "etMax": 56,
+      "nfP50": 21,
+      "nfP95": 35,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 32
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 40
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 48
+        }
+      ],
+      "verdict": "marginal"
+    },
+    "memoryAfterTyping": {
+      "processes": 7,
+      "workingSetMB": 464,
+      "privateMB": 277,
+      "hostPrivateMB": 15
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "doc": "prose-500k.md",
+    "view": "raw",
+    "shownMs": 1944,
+    "marks": {
+      "main": 36,
+      "setup": 59,
+      "loaded": 220,
+      "window-built": 1425,
+      "session_init": 1754,
+      "payload-sent": 1774,
+      "shown": 1944
+    },
+    "settledMs": 2344,
+    "longFramesAfterShown": 2,
+    "mode": "Raw",
+    "active": "cm",
+    "memoryAfterOpen": {
+      "processes": 7,
+      "workingSetMB": 363,
+      "privateMB": 187,
+      "hostPrivateMB": 16
+    },
+    "jsHeapMB": 10,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 32,
+      "etP95": 48,
+      "etMax": 48,
+      "nfP50": 24,
+      "nfP95": 30,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 32
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 48
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 48
+        }
+      ],
+      "verdict": "marginal"
+    },
+    "memoryAfterTyping": {
+      "processes": 7,
+      "workingSetMB": 403,
+      "privateMB": 221,
+      "hostPrivateMB": 16
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "doc": "tables-lists-500k.md",
+    "view": "formatted",
+    "shownMs": 2466,
+    "marks": {
+      "main": 33,
+      "setup": 58,
+      "loaded": 311,
+      "window-built": 1406,
+      "session_init": 1756,
+      "payload-sent": 1796,
+      "shown": 2466
+    },
+    "settledMs": 2707,
+    "longFramesAfterShown": 1,
+    "mode": "Formatted",
+    "active": "pm",
+    "memoryAfterOpen": {
+      "processes": 7,
+      "workingSetMB": 449,
+      "privateMB": 274,
+      "hostPrivateMB": 33
+    },
+    "jsHeapMB": 24,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 32,
+      "etP95": 48,
+      "etMax": 56,
+      "nfP50": 26,
+      "nfP95": 33,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 48
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 48
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 32
+        }
+      ],
+      "verdict": "marginal"
+    },
+    "memoryAfterTyping": {
+      "processes": 7,
+      "workingSetMB": 507,
+      "privateMB": 319,
+      "hostPrivateMB": 33
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "doc": "tables-lists-500k.md",
+    "view": "raw",
+    "shownMs": 2005,
+    "marks": {
+      "main": 31,
+      "setup": 55,
+      "loaded": 316,
+      "window-built": 1524,
+      "session_init": 1833,
+      "payload-sent": 1852,
+      "shown": 2005
+    },
+    "settledMs": 2476,
+    "longFramesAfterShown": 2,
+    "mode": "Raw",
+    "active": "cm",
+    "memoryAfterOpen": {
+      "processes": 7,
+      "workingSetMB": 384,
+      "privateMB": 209,
+      "hostPrivateMB": 32
+    },
+    "jsHeapMB": 11,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 32,
+      "etP95": 48,
+      "etMax": 64,
+      "nfP50": 24,
+      "nfP95": 33,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 48
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 32
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 48
+        }
+      ],
+      "verdict": "marginal"
+    },
+    "memoryAfterTyping": {
+      "processes": 7,
+      "workingSetMB": 441,
+      "privateMB": 258,
+      "hostPrivateMB": 31
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "doc": "one-paragraph-500k.md",
+    "view": "formatted",
+    "shownMs": 2347,
+    "marks": {
+      "main": 32,
+      "setup": 48,
+      "loaded": 106,
+      "window-built": 1915,
+      "session_init": 2222,
+      "payload-sent": 2245,
+      "shown": 2347
+    },
+    "settledMs": 2347,
+    "longFramesAfterShown": 0,
+    "mode": "Formatted",
+    "active": "pm",
+    "memoryAfterOpen": {
+      "processes": 7,
+      "workingSetMB": 383,
+      "privateMB": 210,
+      "hostPrivateMB": 13
+    },
+    "jsHeapMB": 12,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 88,
+      "etP95": 152,
+      "etMax": 160,
+      "nfP50": 88,
+      "nfP95": 146,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 152
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 136
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 80
+        }
+      ],
+      "verdict": "miss"
+    },
+    "memoryAfterTyping": {
+      "processes": 7,
+      "workingSetMB": 614,
+      "privateMB": 427,
+      "hostPrivateMB": 58
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "doc": "one-paragraph-500k.md",
+    "view": "raw",
+    "shownMs": 3372,
+    "marks": {
+      "main": 35,
+      "setup": 65,
+      "loaded": 195,
+      "window-built": 2882,
+      "session_init": 3219,
+      "payload-sent": 3243,
+      "shown": 3372
+    },
+    "settledMs": 3372,
+    "longFramesAfterShown": 0,
+    "mode": "Raw (plain text)",
+    "active": "cm",
+    "memoryAfterOpen": {
+      "processes": 7,
+      "workingSetMB": 386,
+      "privateMB": 220,
+      "hostPrivateMB": 12
+    },
+    "jsHeapMB": 7,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 48,
+      "etP95": 64,
+      "etMax": 64,
+      "nfP50": 32,
+      "nfP95": 43,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 48
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 64
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 64
+        }
+      ],
+      "verdict": "miss"
+    },
+    "memoryAfterTyping": {
+      "processes": 7,
+      "workingSetMB": 427,
+      "privateMB": 253,
+      "hostPrivateMB": 12
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "doc": "prose-2m.md",
+    "view": "formatted",
+    "shownMs": 2474,
+    "marks": {
+      "main": 36,
+      "setup": 64,
+      "loaded": 832,
+      "window-built": 1517,
+      "session_init": 1816,
+      "payload-sent": 1875,
+      "shown": 2474
+    },
+    "settledMs": 3063,
+    "longFramesAfterShown": 1,
+    "mode": "Formatted",
+    "active": "pm",
+    "memoryAfterOpen": {
+      "processes": 7,
+      "workingSetMB": 499,
+      "privateMB": 325,
+      "hostPrivateMB": 47
+    },
+    "jsHeapMB": 35,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 80,
+      "etP95": 112,
+      "etMax": 120,
+      "nfP50": 81,
+      "nfP95": 106,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 112
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 96
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 96
+        }
+      ],
+      "verdict": "miss"
+    },
+    "memoryAfterTyping": {
+      "processes": 7,
+      "workingSetMB": 648,
+      "privateMB": 462,
+      "hostPrivateMB": 50
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "doc": "prose-2m.md",
+    "view": "raw",
+    "shownMs": 2116,
+    "marks": {
+      "main": 33,
+      "setup": 53,
+      "loaded": 722,
+      "window-built": 1507,
+      "session_init": 1847,
+      "payload-sent": 1869,
+      "shown": 2116
+    },
+    "settledMs": 2406,
+    "longFramesAfterShown": 1,
+    "mode": "Raw",
+    "active": "cm",
+    "memoryAfterOpen": {
+      "processes": 7,
+      "workingSetMB": 404,
+      "privateMB": 229,
+      "hostPrivateMB": 48
+    },
+    "jsHeapMB": 14,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 40,
+      "etP95": 48,
+      "etMax": 64,
+      "nfP50": 29,
+      "nfP95": 38,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 48
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 48
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 48
+        }
+      ],
+      "verdict": "marginal"
+    },
+    "memoryAfterTyping": {
+      "processes": 7,
+      "workingSetMB": 466,
+      "privateMB": 284,
+      "hostPrivateMB": 48
+    },
+    "typedKept": true,
+    "errors": []
+  }
+]

@@ -51,6 +51,15 @@ public static class Win {
   }
 }
 "@
+function Remove-RunCache {
+  $mui = "HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache"
+  $prefix = (Join-Path $env:TEMP "mdedit-coldstart-")
+  (Get-Item $mui).Property | Where-Object { $_.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object {
+    $run = $_.Substring(0, $_.IndexOf("\", $prefix.Length))
+    if ($run -eq $data -or -not (Test-Path -LiteralPath $run)) { Remove-ItemProperty -Path $mui -Name $_ -ErrorAction SilentlyContinue }
+  }
+}
+if ($Release) { Remove-RunCache }
 $times = @()
 try {
   for ($i = 1; $i -le $Runs; $i++) {
@@ -86,13 +95,10 @@ try {
   Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine.IndexOf($data, [StringComparison]::OrdinalIgnoreCase) -ge 0 } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
   for ($k = 0; $k -lt 20 -and (Test-Path $data); $k++) { Start-Sleep -Milliseconds 250; Remove-Item -Recurse -Force $data -ErrorAction SilentlyContinue }
   # Windows caches the display name of every exe that shows a window (MuiCache), even one started
-  # without the shell, and writes it late: the copies of this run (only names under this run's own
-  # folder) are removed after a pause (milestone 10; BRIEF §4).
+  # without the shell, and writes it late (once more than 9 s after the run): this run's values and
+  # those of earlier runs whose folder is gone are removed, only names under %TEMP%\mdedit-coldstart-*
+  # (milestone 10; review F3; BRIEF §4).
   if ($Release) {
-    $mui = "HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache"
-    for ($k = 0; $k -lt 3; $k++) {
-      Start-Sleep -Seconds 3
-      (Get-Item $mui).Property | Where-Object { $_.StartsWith($data + "\", [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { Remove-ItemProperty -Path $mui -Name $_ -ErrorAction SilentlyContinue }
-    }
+    for ($k = 0; $k -lt 6; $k++) { Start-Sleep -Seconds 4; Remove-RunCache }
   }
 }
