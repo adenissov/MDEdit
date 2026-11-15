@@ -4,7 +4,7 @@
 
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import type { SaveOptions, SaveResult } from "../ipc.ts";
-import type { FileChanged, FileMeta, RecoveryOffer, SessionInfo, TauriCore } from "../ipc-tauri.ts";
+import type { FileChanged, FileMeta, RecoveryOffer, Registration, SessionInfo, TauriCore } from "../ipc-tauri.ts";
 import type { Bars } from "../shell/bars.ts";
 import { ask } from "../shell/dialog.ts";
 import { closeMenus, openMenu } from "../shell/menu.ts";
@@ -400,6 +400,24 @@ export class FileOps {
   }
 
   /** The recovery dialog of the first window (§8.5): Restore / Discard per document; Later keeps the rest. */
+  /** The file types are registered for another copy of MDEdit (W-2): a bar offers Repair, which
+   *  writes this executable's path and keeps the user's default-app choice. */
+  offerRepair(r: Registration): void {
+    this.bars.show("registration", t("bar.registration.stale", { path: r.registeredExe ?? "" }), [
+      {
+        key: "button.repair",
+        run: async () => {
+          try {
+            const after = await this.core.register(true);
+            this.bars.show("registration", plain(after.status === "ok" ? "bar.registration.repaired" : "bar.registration.notRepaired"), [], after.status === "ok" ? "info" : "warning");
+          } catch (e) {
+            this.bars.show("registration", errorText(e), [], "warning");
+          }
+        },
+      },
+    ], "warning");
+  }
+
   async recoveryDialog(offers: RecoveryOffer[]): Promise<void> {
     if (offers.length === 0) return;
     const decided = new Map<string, "restore" | "discard">();

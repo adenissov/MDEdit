@@ -19,6 +19,8 @@ pub struct AppState {
     /// Temporary files of interrupted saves next to recent files, offered like recovery copies:
     /// id → (the file, the temporary file) (review F7).
     pub temporaries: Mutex<std::collections::HashMap<String, (PathBuf, PathBuf)>>,
+    /// The registration names another executable (W-2): the first window offers Repair.
+    pub registration_notice: Mutex<Option<Value>>,
     /// End-to-end builds only: answers for the next native file dialogs, instead of showing them
     /// (§13.5: native dialogs cannot be driven through WebDriver). Not in the shipped build (review F6).
     #[cfg(feature = "e2e")]

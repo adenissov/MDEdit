@@ -12,16 +12,18 @@ encoding_rs.workspace = true
 codepage.workspace = true
 
 [target.'cfg(windows)'.dependencies]
-# The versions tauri and wry use (§7.1). More of the Windows implementation comes with milestone 9.
+# The versions tauri and wry use (§7.1).
 webview2-com = "0.39"
 windows-core = "0.62"
 windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Globalization",
+    "Win32_Security",
     "Win32_Storage_FileSystem",
     "Win32_System_Com",
     "Win32_System_DataExchange",
     "Win32_System_Memory",
+    "Win32_System_Registry",
     "Win32_System_SystemInformation",
     "Win32_System_Threading",
     "Win32_UI_Shell",

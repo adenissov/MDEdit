@@ -10,7 +10,7 @@ describe("strings (TC-7)", () => {
   });
 
   it("have a message for every error code the Rust side reports", () => {
-    const codes = ["internal", "bad-request", "open-failed", "read-only", "access-denied", "in-use", "disk-full", "folder-missing", "write-failed", "no-file", "dialog-failed", "unknown-encoding"];
+    const codes = ["internal", "bad-request", "open-failed", "read-only", "access-denied", "in-use", "disk-full", "folder-missing", "write-failed", "no-file", "dialog-failed", "unknown-encoding", "registry", "open-external"];
     for (const c of codes) expect(Object.keys(en)).toContain(`error.${c}`);
   });
 });

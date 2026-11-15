@@ -102,7 +102,12 @@ fn on_window_event(window: &Window, event: &WindowEvent) {
         return;
     }
     match event {
-        WindowEvent::CloseRequested { api, .. } => close_requested(window, api),
+        WindowEvent::CloseRequested { api, .. } => {
+            // The last window closed gives the next one its place (UI-6).
+            crate::placement::record(window, true);
+            close_requested(window, api)
+        }
+        WindowEvent::Moved(_) | WindowEvent::Resized(_) => crate::placement::record(window, false),
         // Notifications from network drives are unreliable: look again whenever the window gains
         // the focus (§8.4).
         WindowEvent::Focused(true) => {
@@ -187,7 +192,11 @@ macro_rules! commands {
             export::export_dialog,
             export::export_prepare,
             export::export_finish,
-            export::print_run
+            export::print_run,
+            crate::shellint::registration_status,
+            crate::shellint::registration_register,
+            crate::shellint::registration_unregister,
+            crate::shellint::default_apps_open
             $(, $extra)*
         ]
     };
@@ -204,6 +213,12 @@ fn handlers() -> Handler {
 
 pub fn run() {
     crate::timing::mark("main", "");
+    #[cfg(feature = "e2e")]
+    crate::shellint::e2e_environment_file();
+    // The AppUserModelID before any window; without the WebView2 runtime, a message and the end (§12.5).
+    if !crate::shellint::start() {
+        std::process::exit(1);
+    }
     let args = own_args();
     #[allow(unused_mut)]
     let mut context = tauri::generate_context!();
@@ -225,6 +240,7 @@ pub fn run() {
         offers: Mutex::new(None),
         offered: Mutex::new(Default::default()),
         temporaries: Mutex::new(Default::default()),
+        registration_notice: Mutex::new(crate::shellint::startup_notice()),
         #[cfg(feature = "e2e")]
         dialog_answers: Mutex::new(Default::default()),
         #[cfg(feature = "e2e")]

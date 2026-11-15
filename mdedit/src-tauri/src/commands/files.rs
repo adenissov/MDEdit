@@ -90,8 +90,11 @@ pub async fn doc_save(window: WebviewWindow, request: Value) -> CmdResult<Value>
             }
             if rebind {
                 docwin::loaded(&app, &label, s);
-            } else if let Ok(mut settings) = app.state::<AppState>().settings.lock() {
-                crate::recent::add(&mut settings, &path);
+            } else {
+                if let Ok(mut settings) = app.state::<AppState>().settings.lock() {
+                    crate::recent::add(&mut settings, &path);
+                }
+                crate::shellint::recent_document(&path);
             }
             result["file"] = file_meta(s);
         }

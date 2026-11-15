@@ -71,6 +71,8 @@ pub async fn session_init(window: WebviewWindow) -> CmdResult<Value> {
     let state = window.state::<AppState>();
     info["settings"] = state.settings.lock().map(|s| crate::commands::settings::ui_settings(&s)).unwrap_or(Value::Null);
     info["settingsNotice"] = state.settings.lock().ok().and_then(|mut s| s.take_notice()).unwrap_or(Value::Null);
+    // A registration that names another executable (W-2): the first window offers Repair.
+    info["registration"] = state.registration_notice.lock().ok().and_then(|mut n| n.take()).unwrap_or(Value::Null);
     info["version"] = json!(window.app_handle().package_info().version.to_string());
     info["webview"] = json!(tauri::webview_version().unwrap_or_default());
     let _ = window.set_title(&title);

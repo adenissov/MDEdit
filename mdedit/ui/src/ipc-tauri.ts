@@ -39,7 +39,12 @@ export type SessionInfo = {
   settingsNotice?: { kind: "kept" | "unwritable"; path: string } | null;
   version?: string;
   webview?: string;
+  /** The file types are registered for another executable (W-2): the first window offers Repair. */
+  registration?: Registration | null;
 };
+
+/** The file types' registration (W-1, W-2): `stale` names the executable it points to. */
+export type Registration = { status: "none" | "ok" | "stale"; registeredExe: string | null; exe: string; settingsOpened?: boolean; repaired?: boolean };
 
 /** Text with its line endings, as the raw view holds it. */
 export type IncomingText = { text: string; dominant: Eol; exceptions: EolExceptions };
@@ -217,6 +222,25 @@ export class TauriCore implements Core {
   /** The page's items for the native context menu about to open (§11.3). */
   contextMenuSpec(items: unknown[]): Promise<void> {
     return invoke("context_menu_spec", { items });
+  }
+
+  // ---- Windows integration (§12) -------------------------------------------------------
+
+  registrationStatus(): Promise<Registration> {
+    return invoke("registration_status");
+  }
+
+  /** "Register MDEdit for .md / .txt" (then Windows' Default Apps page opens), or the repair (W-2). */
+  register(repair = false): Promise<Registration> {
+    return invoke("registration_register", { repair });
+  }
+
+  unregister(): Promise<Registration> {
+    return invoke("registration_unregister");
+  }
+
+  openDefaultApps(): Promise<void> {
+    return invoke("default_apps_open");
   }
 
   windowReady(): Promise<void> {

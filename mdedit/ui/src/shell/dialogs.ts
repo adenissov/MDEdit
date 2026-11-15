@@ -2,8 +2,9 @@
 // About. Modal HTML dialogs through `ask` (focus kept inside, Esc cancels, access keys).
 
 import { isAccessKey, keyText } from "./keys.ts";
-import { label, plain, t } from "../strings/index.ts";
-import { ask } from "./dialog.ts";
+import { errorText, label, plain, t } from "../strings/index.ts";
+import type { Registration } from "../ipc-tauri.ts";
+import { ask, withAccessKey } from "./dialog.ts";
 import { renderLabel } from "./menu.ts";
 import { MENUS, menuCommands } from "./menus.ts";
 import { COMMANDS, command } from "./registry.ts";
@@ -53,8 +54,85 @@ export function fieldKeys(form: HTMLElement): void {
   });
 }
 
-/** File > Settings (§11.5): theme, zoom, toolbar, status bar, the raw view's line numbers and word wrap, typing conversion (§5.3), remote images (IMG-6), the images folder (IMG-2). */
-export async function settingsDialog(current: UiSettings): Promise<Partial<UiSettings> | null> {
+/** What the Settings dialog's File types group needs (W-1): the registration commands. */
+export type FileTypes = {
+  registrationStatus(): Promise<Registration>;
+  register(repair?: boolean): Promise<Registration>;
+  unregister(): Promise<Registration>;
+  openDefaultApps(): Promise<void>;
+};
+
+/**
+ * Settings > File types (W-1, W-2): the registration's status, "Register MDEdit for .md / .txt"
+ * (which then opens Windows' Default Apps page), "Unregister" and "Default Apps…". The buttons act
+ * at once (they change Windows, not MDEdit's settings), so OK and Cancel do not undo them.
+ */
+export function fileTypesGroup(form: HTMLElement, api: FileTypes): void {
+  const group = document.createElement("fieldset");
+  group.className = "file-types";
+  const legend = document.createElement("legend");
+  legend.textContent = plain("settings.fileTypes");
+  const status = document.createElement("p");
+  status.className = "reg-status";
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-live", "polite");
+  const row = document.createElement("div");
+  row.className = "reg-buttons";
+  const button = (id: string, key: string) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.reg = id;
+    b.dataset.key = withAccessKey(b, key) ?? "";
+    row.append(b);
+    return b;
+  };
+  const reg = button("register", "button.register");
+  const unreg = button("unregister", "button.unregister");
+  const apps = button("defaultApps", "button.defaultApps");
+  group.append(legend, status, row);
+  form.append(group);
+  const show = (r: Registration, note?: string) => {
+    status.textContent = note ?? t(`settings.fileTypes.${r.status}`, { path: r.registeredExe ?? "" });
+    status.dataset.status = r.status;
+    unreg.disabled = r.status === "none";
+  };
+  const run = async (f: () => Promise<void>) => {
+    for (const b of [reg, unreg, apps]) b.disabled = true;
+    try {
+      await f();
+    } catch (e) {
+      status.textContent = errorText(e);
+      status.dataset.status = "error";
+    } finally {
+      reg.disabled = apps.disabled = false;
+      unreg.disabled = status.dataset.status === "none";
+    }
+  };
+  reg.onclick = () => void run(async () => {
+    const r = await api.register();
+    show(r, r.status === "ok" ? plain(r.settingsOpened ? "settings.fileTypes.registered" : "settings.fileTypes.registeredNoSettings") : undefined);
+  });
+  unreg.onclick = () => void run(async () => {
+    const r = await api.unregister();
+    show(r, r.status === "none" ? plain("settings.fileTypes.unregistered") : undefined);
+  });
+  apps.onclick = () => void run(() => api.openDefaultApps());
+  // Alt + the access key presses a button (as the fields' labels do).
+  form.addEventListener("keydown", (e) => {
+    if (!e.altKey || e.ctrlKey) return;
+    const hit = [reg, unreg, apps].find((b) => !b.disabled && isAccessKey(e, b.dataset.key));
+    if (!hit) return;
+    e.preventDefault();
+    e.stopPropagation();
+    hit.click();
+  });
+  status.textContent = plain("settings.fileTypes.checking");
+  unreg.disabled = true;
+  void run(async () => show(await api.registrationStatus()));
+}
+
+/** File > Settings (§11.5): theme, zoom, toolbar, status bar, the raw view's line numbers and word wrap, typing conversion (§5.3), remote images (IMG-6), the images folder (IMG-2), and the file types (W-1). */
+export async function settingsDialog(current: UiSettings, fileTypes?: FileTypes): Promise<Partial<UiSettings> | null> {
   const form = document.createElement("div");
   form.className = "form";
   const theme = document.createElement("select");
@@ -94,6 +172,7 @@ export async function settingsDialog(current: UiSettings): Promise<Partial<UiSet
   folder.value = current.imagesFolder;
   field(form, "settings.imagesFolder", folder);
   fieldKeys(form);
+  if (fileTypes) fileTypesGroup(form, fileTypes);
   const a = await ask({
     title: plain("settings.title"),
     text: "",

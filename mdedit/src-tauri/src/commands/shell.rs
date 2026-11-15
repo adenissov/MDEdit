@@ -61,6 +61,8 @@ pub fn recent_clear(app: AppHandle) -> CmdResult<()> {
     let state = app.state::<AppState>();
     let mut settings = state.settings.lock().map_err(|_| CmdError::internal("settings poisoned"))?;
     crate::recent::clear(&mut settings);
+    // The jump list is the same list as Windows shows it (VS Code clears both).
+    crate::shellint::platform().clear_recent_documents();
     Ok(())
 }
 

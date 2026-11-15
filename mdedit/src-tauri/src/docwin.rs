@@ -150,6 +150,7 @@ pub fn loaded(app: &AppHandle, label: &str, s: &mut DocSession) {
         if let Ok(mut settings) = state.settings.lock() {
             crate::recent::add(&mut settings, &path);
         }
+        crate::shellint::recent_document(&path);
     }
 }
 
@@ -194,6 +195,8 @@ fn build(app: &AppHandle, label: &str, title: &str) -> tauri::Result<WebviewWind
         builder = builder.data_directory(dir);
     }
     let window = builder.build()?;
+    // Size and position (UI-6), before it is shown.
+    crate::placement::place_new(app, &window);
     if let Some(z) = ui["zoom"].as_f64().filter(|z| *z != 1.0) {
         let _ = window.set_zoom(z);
     }

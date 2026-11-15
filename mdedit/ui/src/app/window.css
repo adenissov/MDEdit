@@ -142,4 +142,8 @@ body { background: var(--bg); color: var(--fg); font-family: "Segoe UI", system-
 .grid-size { font-size: 12px; opacity: 0.8; }
 .form input[type="number"] { padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg); font: inherit; width: 8em; }
 .form .field button.inline { margin-left: 8px; min-width: 0; }
+.form fieldset.file-types { border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px 10px; margin: 4px 0 0; max-width: 520px; }
+.form fieldset.file-types legend { padding: 0 4px; }
+.form .reg-status { margin: 0 0 8px; font-size: 13px; overflow-wrap: anywhere; }
+.form .reg-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .form .muted { font-size: 12px; opacity: 0.75; margin: 0; }

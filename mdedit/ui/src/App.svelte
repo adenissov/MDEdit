@@ -31,6 +31,8 @@
         editor.showStatus();
         if (info.error) editor.message(errorText(info.error));
         if (info.settingsNotice) editor.bars.show("settings", t(`bar.settings.${info.settingsNotice.kind}`, { path: info.settingsNotice.path }), [], "warning");
+        // The file types are registered for another copy of MDEdit (W-2).
+        if (info.registration?.status === "stale") files.offerRepair(info.registration);
         if (info.rawReason === "large") editor.bars.show("large", plain("bar.large"));
         if (info.file.lossy) editor.bars.show("lossy", t("bar.lossy", { name: info.file.name, encoding: info.file.encoding }));
         await files.applyRestored(info);

@@ -100,6 +100,17 @@ impl Settings {
         for (k, v) in values {
             self.value.insert(k, v);
         }
+        self.flush();
+    }
+
+    /// Sets `key` without writing the file; a later `set` or `flush` writes it (window geometry while
+    /// a window is dragged).
+    pub fn set_unsaved(&mut self, key: &str, v: Value) {
+        self.value.insert(key.to_string(), v);
+    }
+
+    /// Writes the file.
+    pub fn flush(&mut self) {
         self.value.entry("version").or_insert(json!(1));
         let Some(path) = &self.path else { return };
         if let Some(dir) = path.parent() {

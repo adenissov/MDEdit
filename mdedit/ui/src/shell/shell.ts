@@ -256,7 +256,7 @@ export class Shell implements ShellApi {
   }
 
   async settingsDialog(): Promise<void> {
-    const r = await settingsDialog(this.settings);
+    const r = await settingsDialog(this.settings, this.core);
     if (r) await this.setSettings(r);
   }
 

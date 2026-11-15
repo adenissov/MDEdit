@@ -1,11 +1,13 @@
-//! Windows implementation (§12). The `Platform` trait implementation comes with milestone 9; for now
-//! this holds the WebView2 settings the window needs at creation (§9.4, §8.5) and the native file and
-//! message dialogs (§8.1, §7.6).
+//! Windows implementation (§12): the `Platform` trait (`shell::WindowsPlatform`) with the registry
+//! (`registry`), the WebView2 settings the window needs at creation (§9.4, §8.5), the native file and
+//! message dialogs (§8.1, §7.6), the clipboard, the context menu and printing.
 
 pub mod clipboard;
 pub mod contextmenu;
 pub mod dialogs;
 pub mod print;
+pub mod registry;
+pub mod shell;
 
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2Controller, ICoreWebView2Settings3, ICoreWebView2Settings4, COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC, COREWEBVIEW2_PROCESS_FAILED_KIND,
