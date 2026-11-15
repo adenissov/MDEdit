@@ -19,7 +19,7 @@ $env:MDEDIT_LOCAL_DATA = Join-Path $data "local"
 $env:MDEDIT_SETTINGS_DIR = Join-Path $data "settings"
 $env:MDEDIT_INSTANCE = "coldstart-" + [guid]::NewGuid()
 if ($Release) {
-  if (Get-Process mdedit -ErrorAction SilentlyContinue | Where-Object { $_.Path -notlike "*mdedit-coldstart-*" -and $_.Path -notlike "*	argete2e*" }) { throw "an MDEdit is running: the shipped exe would hand its file to it" }
+  if (Get-Process mdedit -ErrorAction SilentlyContinue | Where-Object { $_.Path -notlike "*mdedit-coldstart-*" -and $_.Path -notlike "*\target\e2e\*" }) { throw "an MDEdit is running: the shipped exe would hand its file to it" }
   $copy = Join-Path $data "exe"
   New-Item -ItemType Directory $copy | Out-Null
   Copy-Item $Exe (Join-Path $copy "mdedit.exe")
@@ -81,7 +81,9 @@ try {
   $warm = $times | Select-Object -Skip 1 | Sort-Object
   if ($warm.Count -gt 0) { Write-Output ("warm: min {0} ms, median {1} ms, max {2} ms" -f $warm[0], $warm[[int][math]::Floor(($warm.Count - 1) / 2)], $warm[-1]) }
 } finally {
-  Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.CommandLine -like "*$data*" } | Stop-Process -Force -ErrorAction SilentlyContinue
+  # This run's WebView2 processes only (their command line names its own data folder). Windows
+  # PowerShell 5.1 has no CommandLine on Get-Process: read it from Win32_Process (review F3).
+  Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine.IndexOf($data, [StringComparison]::OrdinalIgnoreCase) -ge 0 } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
   for ($k = 0; $k -lt 20 -and (Test-Path $data); $k++) { Start-Sleep -Milliseconds 250; Remove-Item -Recurse -Force $data -ErrorAction SilentlyContinue }
   # Windows caches the display name of every exe that shows a window (MuiCache), even one started
   # without the shell, and writes it late: the copies of this run (only names under this run's own

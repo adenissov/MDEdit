@@ -56,6 +56,14 @@ function ps(script, args) {
   }
 }
 
+/**
+ * F-10 typing verdict of one run (review F1), reported as data, never a gate: p95 under 40 ms (more
+ * than 20 % below the 50 ms limit) is "pass"; 40–49 ms "marginal" (one or two Event Timing steps of
+ * 8 ms from the limit: not robust); 50 ms or more "miss". Several runs are combined by
+ * `perf-summary.mjs` (median and range).
+ */
+export const typingVerdict = (p95) => (p95 === null || p95 === undefined ? "n/a" : p95 < 40 ? "pass" : p95 < 50 ? "marginal" : "miss");
+
 const pct = (sorted, q) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(q * sorted.length) - 1))] : null);
 const MB = (b) => Math.round(b / 1048576);
 
@@ -249,10 +257,11 @@ export async function perf(work, log, evidence, { only = null, keysPerSpot = 20 
         const nf = all.map((x) => x.nf).filter((x) => x !== null).sort((a, b) => a - b);
         row.typing = { keys: all.length, etP50: pct(et, 0.5), etP95: pct(et, 0.95), etMax: et[et.length - 1], nfP50: nf.length ? Math.round(pct(nf, 0.5)) : null, nfP95: nf.length ? Math.round(pct(nf, 0.95)) : null, perSpot: spots.map((s) => ({ frac: s.frac, typed: s.typed, etP95: pct(s.lat.map((x) => x.et).sort((a, b) => a - b), 0.95) })) };
         row.memoryAfterTyping = memory(app);
+        row.typing.verdict = typingVerdict(row.typing.etP95);
         row.typedKept = await app.eval(`(window.mdedit.controller.active === "pm" ? window.mdedit.controller.pm.doc.textContent : window.mdedit.controller.cm.doc.toString()).includes("abcdefghij")`);
         row.errors = await app.errors();
         if (evidence) writeFileSync(join(evidence, `perf-${view === "pm" ? "formatted" : "raw"}-${d.file.replace(/\.md$/, "")}.png`), await app.screenshot());
-        log(`  ${name}: shown ${row.shownMs} ms, settled ${row.settledMs} ms; typing ET p50 ${row.typing.etP50} / p95 ${row.typing.etP95} / max ${row.typing.etMax} ms over ${row.typing.keys} keys (next frame p95 ${row.typing.nfP95} ms); memory ${row.memoryAfterTyping.privateMB} MB private, ${row.memoryAfterTyping.workingSetMB} MB working set (${row.memoryAfterTyping.processes} processes); window ${row.front}`);
+        log(`  ${name}: shown ${row.shownMs} ms, settled ${row.settledMs} ms; typing ET p50 ${row.typing.etP50} / p95 ${row.typing.etP95} / max ${row.typing.etMax} ms over ${row.typing.keys} keys [${row.typing.verdict}] (next frame p95 ${row.typing.nfP95} ms); memory ${row.memoryAfterTyping.privateMB} MB private, ${row.memoryAfterTyping.workingSetMB} MB working set (${row.memoryAfterTyping.processes} processes); window ${row.front}`);
         check(results, `${name}: opens, the typed text is in the document, no page errors`, row.shownMs > 0 && row.typedKept && row.errors.length === 0, JSON.stringify({ kept: row.typedKept, errors: row.errors }));
       } catch (e) {
         check(results, `${name}: measured`, false, e?.stack ?? e);
@@ -299,21 +308,18 @@ $$
 `;
 
 /**
- * Rules that are left as they are, with the reason (reported, not failed). Everything else fails.
- * - `region`: axe's best-practice rule that all content sits in landmarks. A document window is not a
- *   web page: the menu bar and toolbar are application chrome (Windows apps expose them as a menu bar
- *   and a tool bar, not as regions); the editor sits in `main`, the status bar in `contentinfo`.
- */
-const ALLOWED = { region: "application chrome (menu bar, toolbar, info bars) is not a page landmark" };
-/**
- * Rules left for one element only (every other element still fails):
- * - `page-has-heading-one`: whether the user's document has a level-one heading is the document's
- *   business; the window has none of its own (it is an editor, not a page).
+ * Rules left only where a reason applies; every node of a violation is checked, not only the ones
+ * printed (milestone 10 review F6). Everything else fails.
+ * - `region` (all content in landmarks): the menu bar, toolbar, find bar and info bars are in the
+ *   banner landmark, the views in `main`, the status bar in `contentinfo` (review F6). Left only for
+ *   open pop-up menus (`role=menu`), a transient layer over the window like a native menu.
+ * - `page-has-heading-one` on `html`: whether the user's document has a level-one heading is the
+ *   document's business; the window has none of its own (it is an editor, not a page).
  * - `scrollable-region-focusable` on CodeMirror's `.cm-scroller`: its child is the raw view's textbox,
  *   which takes the keyboard focus (F6, a click) and scrolls the region with the caret.
  */
-const ALLOWED_ON = { "page-has-heading-one": /^html\b/, "scrollable-region-focusable": /^\.cm-scroller\b/ };
-const allowedHere = (x) => ALLOWED[x.id] || (ALLOWED_ON[x.id] && x.nodes.every((n) => ALLOWED_ON[x.id].test(n)));
+const ALLOWED_ON = { "page-has-heading-one": (n) => /^html/.test(n.target), "scrollable-region-focusable": (n) => /^.cm-scroller/.test(n.target), region: (n) => n.role === "menu" };
+const allowedHere = (x) => !!ALLOWED_ON[x.id] && x.all.every((n) => ALLOWED_ON[x.id](n));
 
 async function injectAxe(app) {
   if (await app.eval("typeof window.axe === 'object'")) return;
@@ -323,7 +329,7 @@ async function injectAxe(app) {
 
 async function audit(app, state, results, { context = "document" } = {}) {
   await injectAxe(app);
-  const v = await app.eval(`axe.run(${context}, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] }, resultTypes: ["violations"] }).then((r) => r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 5).map((n) => n.target.join(" ") + " :: " + (n.failureSummary || "").replace(/\\s+/g, " ").slice(0, 200)) })))`);
+  const v = await app.eval(`axe.run(${context}, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] }, resultTypes: ["violations"] }).then((r) => r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, all: v.nodes.map((n) => ({ target: n.target.join(" "), role: document.querySelector(n.target.join(" "))?.getAttribute("role") ?? null })), nodes: v.nodes.slice(0, 5).map((n) => n.target.join(" ") + " :: " + (n.failureSummary || "").replace(/\\s+/g, " ").slice(0, 200)) })))`);
   const bad = v.filter((x) => !allowedHere(x));
   const allowed = v.filter((x) => allowedHere(x)).map((x) => x.id);
   check(results, `axe: ${state}${allowed.length ? ` (left: ${allowed.join(", ")})` : ""}`, bad.length === 0, JSON.stringify(bad), { axe: v });
@@ -409,6 +415,7 @@ export async function a11y(work, log, evidence) {
     check(results, "accessibility tree: the status bar is a contentinfo landmark named \"Status bar\" (not a live region: typing is not announced)", !!status && !(await app.eval("document.querySelector('.status').getAttribute('aria-live') || document.querySelector('.status').getAttribute('role') === 'status'")), JSON.stringify(ax.filter((n) => /status|contentinfo/.test(n.role))));
     check(results, "accessibility tree: the status bar's notice is a polite live region (save messages are announced)", await app.eval("document.querySelector('.status .notice')?.getAttribute('role') === 'status'"));
     check(results, "accessibility tree: the views are in the main landmark", !!find("main"), JSON.stringify(ax.filter((n) => n.role === "main")));
+    check(results, "accessibility tree: menu bar, toolbar, find bar and info bars are in the banner landmark (review F6)", !!find("banner") && (await app.eval("['.menubar', '.toolbar', '.bars'].every((s) => document.querySelector(s).closest('header'))")), JSON.stringify(ax.filter((n) => n.role === "banner")));
     await audit(app, "window, formatted view (light)", results);
     if (evidence) writeFileSync(join(evidence, "a11y-window.png"), await app.screenshot());
 

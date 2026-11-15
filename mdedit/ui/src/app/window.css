@@ -24,6 +24,7 @@
 html, body, #app { height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--fg); font-family: "Segoe UI", system-ui, sans-serif; overflow: hidden; }
 .window { display: flex; flex-direction: column; height: 100%; }
+.window > header.top { flex: none; }
 .chrome { zoom: var(--chrome-zoom, 1); }
 
 /* Menu bar (§11.1): access keys are underlined while the bar has the keyboard, and in menus. */

@@ -37,6 +37,7 @@ Menu paths are written as *Menu > Item*. Keys in brackets are the access keys: f
 - M — Files: links, network drives, large files (steps 87–98)
 - N — Crashes, recovery, sign-out (steps 99–105)
 - O — Missing WebView2 runtime (step 106, optional)
+- Q — Further checks after the review (Q1–Q12; do them before P)
 - P — Cleanup (steps 107–113)
 
 ---
@@ -155,7 +156,16 @@ copy: open a command prompt in `MDEdit-test\large\` and run
 ## A. Registration on a clean machine (W-1, W-2, W-4, F-9)
 
 The sequence of M9-REPORT §2.3 with the review's additions (F4, F12). Do it in this order; the steps
-build on each other. "Windows Settings" means the Windows Settings app; "Settings" alone means
+build on each other.
+
+**If you do this section on your daily PC instead of a spare one** (review F8), it changes your own
+settings: step 1 turns on "Show recently opened items" (turn it back off at the end if it was off);
+MDEdit becomes the default app for `.md` files when you choose it on the Default Apps page; and after
+Unregister (step 17) a double-click on a `.md` file asks which app to use until you pick one again in
+*Windows Settings > Apps > Default apps*. Note your current default app for `.md` before you start.
+Your other files and programs are not changed.
+
+"Windows Settings" means the Windows Settings app; "Settings" alone means
 MDEdit's *File > Settings…* dialog.
 
 - [ ] **1. Turn on recently opened items**
@@ -294,8 +304,12 @@ MDEdit's *File > Settings…* dialog.
     `reg query HKCU\Software\Classes\MDEdit.Document`
     `reg query HKCU\Software\MDEdit`
     `reg query HKCU\Software\RegisteredApplications /v MDEdit`
-  - Expected: all three answer "ERROR: The system was unable to find the specified registry key or
-    value."
+    `reg query HKCU\Software\Classes\Applications\mdedit.exe`
+    `reg query HKCU\Software\Classes\.md\OpenWithProgids /v MDEdit.Document` (and the same for
+    `.markdown` and `.txt`)
+  - Expected: every command answers "ERROR: The system was unable to find the specified registry key
+    or value." (`.md\OpenWithProgids` itself may still exist with other programs' entries; only the
+    `MDEdit.Document` value must be gone.)
   - Notes / result:
 
 - [ ] **19. What a .md double-click does after Unregister**
@@ -457,8 +471,8 @@ on-screen keyboard (Win+Ctrl+O) shows the layout. Remove the layouts afterwards 
 - [ ] **34. Russian layout: Ctrl shortcuts and Alt access keys**
   - Do: with the Russian layout active, click into `notes.md`: press Ctrl+B with a word selected (the
     key labelled И), type Cyrillic text, Ctrl+Z (Я), Ctrl+Y (Н), Ctrl+F (А), Esc, Ctrl+K (Л), Esc,
-    Ctrl+S (Ы); Alt+F (А) and then the key of S (Ы) inside the File menu; Ctrl+/ (the key right of
-    the full stop, which types "." on this layout); Ctrl+C / Ctrl+V.
+    Ctrl+S (Ы); Alt+F (А) and then the key of S (Ы) inside the File menu; Ctrl+/ (press the key that is "/" on a US
+    keyboard, right of the full-stop key; on the Russian layout it types "."); Ctrl+C / Ctrl+V.
   - Expected: each command runs as on a US keyboard (bold, undo, redo, find bar, link dialog, save,
     the File menu and its Save item, view switch, copy and paste); Cyrillic text is typed normally; the
     browser's own Undo never runs behind the editor.
@@ -818,7 +832,10 @@ Open `tour\feature-tour.md` for these steps.
   - Notes / result:
 
 - [ ] **74. Cancel, and the long-print question**
-  - Do: Ctrl+P and press Esc. Then open `large\prose-500k.md` and press Ctrl+P.
+  - Do: Ctrl+P and press Esc. Then open `large\big-2_5m.md` (made in section 0; it prints to thousands of
+    pages) and press Ctrl+P. (`prose-500k.md` may stay under the ~500-page threshold, so the question
+    may not appear for it.) Also try *File > Export > PDF…* on `big-2_5m.md`: a progress bar with
+    **Cancel**, and the same question; choose **Cancel**.
   - Expected: after Esc nothing is printed and the window shows the document normally. For the long
     file a progress bar with **Cancel** may show first, then the question "Long print: This document
     will print to about N pages … Continue?" with **Continue** / **Cancel**: choose **Cancel** (do
@@ -1133,6 +1150,100 @@ other programs first.
 
 ---
 
+## Q. Further checks (added after the milestone 10 review, F7)
+
+Steps Q1–Q12 are numbered on their own so the numbers above stay as they are. Do them before section P.
+Use only test copies in `MDEdit-test`. Q1–Q3 deliberately interrupt a save: do them on a spare PC or
+with a USB stick that holds nothing else, never with files you need.
+
+- [ ] **Q1. Power loss during a save** (M4/M5 reviews; NF-4) — *optional, spare PC or VM only*
+  - Do: open `large\prose-2m.md`, type a word, press Ctrl+S and at once switch the PC off at the power
+    button (a VM: "power off", not "shut down"). Start again; open the file. Repeat once with Save As
+    to a new name.
+  - Expected: the file is either the old version or the new one, complete, never a mix or empty; a
+    left-over temporary file next to it may exist; MDEdit offers the recovery copy
+    of the unsaved edit if it was older than the save.
+  - Notes / result:
+
+- [ ] **Q2. A full disk during a save** (M5 review §6)
+  - Do: on a small USB stick (or a small VHD) filled almost full, open a copy of `prose-2m.md` from
+    it, paste a large block so the file grows, Ctrl+S.
+  - Expected: an error bar says the save failed (disk full); the file on the stick is the old version,
+    complete; the window keeps the edits (title with `*`); after freeing space Ctrl+S works.
+  - Notes / result:
+
+- [ ] **Q3. A USB stick removed while a file on it is open** (M5 review §6)
+  - Do: open `notes.md` copied to a USB stick; type; remove the stick (without "eject"); Ctrl+S.
+    Then put it back and Ctrl+S again.
+  - Expected: the first save fails with an error bar, edits kept (`*`); the "file deleted / changed"
+    bar may appear; after re-inserting, the save works or Save As offers another place. No crash.
+  - Notes / result:
+
+- [ ] **Q4. A CJK system code page** (M5 review §6) — *optional, spare PC*
+  - Do: set *Language for non-Unicode programs* to Japanese (932) or Chinese Simplified (936)
+    (Windows Settings > Time & language > Language & region > Administrative language settings;
+    needs a restart). Open a Shift-JIS or GBK text file without BOM made with Notepad ("ANSI"); type;
+    save. Set the code page back afterwards (restart).
+  - Expected: the text reads correctly (encoding shown in the status bar as the system's ANSI code
+    page); the saved file is in the same encoding; characters the code page cannot hold are refused
+    with the encoding question, not written as `?`.
+  - Notes / result:
+
+- [ ] **Q5. Two copies sharing one settings file** (M6 review §6)
+  - Do: put two copies of the exe in two folders that are **not** writable for you (for example under
+    `C:\Program Files\MDEdit-test-1` and `-2`, created as administrator), so both use
+    `%APPDATA%\MDEdit\settings.json`. Start both; change the theme in one.
+  - Expected: neither window breaks; the other copy shows the new theme at the latest after its next
+    start; the settings file stays valid and keeps both copies' settings (nothing reset to defaults). Delete both folders and `%APPDATA%\MDEdit` afterwards (only if it did not exist
+    before).
+  - Notes / result:
+
+- [ ] **Q6. Ctrl+click on a relative link on a network share** (M7 review F14) — *only with a share*
+  - Do: on a share (`\\server\share\…`), make `a.md` with `[b](b.md)` and a `b.md`; open `a.md`;
+    Ctrl+click the link.
+  - Expected: `b.md` opens in a new MDEdit window (or MDEdit asks first, as for other network paths);
+    no hang.
+  - Notes / result:
+
+- [ ] **Q7. A symbolic link to a network path used as an image** (M7 review §7) — *only with a share*
+  - Do: in an administrator prompt in `MDEdit-test`: `mklink pic.png \\server\share\pic.png`; write
+    `![x](pic.png)` in a document and open it.
+  - Expected: the picture is treated as a network image: not loaded until you allow remote images
+    (the bar), then shown.
+  - Notes / result:
+
+- [ ] **Q8. Spanish layout** (M6 review F1)
+  - Do: add Spanish (Spain); as in step 35: Ctrl+Z, Ctrl+Y, Ctrl+Plus / Minus, Ctrl+/ (the US "/"
+    position), AltGr characters (`[`, `]`, `{`, `}`, `#`, `@`), the dead accent keys (´ then a → á).
+  - Expected: as on a US keyboard; the characters are typed into the document; no command runs by
+    mistake.
+  - Notes / result:
+
+- [ ] **Q9. Image Properties and Alert Type from the context menu** (M7 §7)
+  - Do: right-click a picture in the formatted view, choose *Image Properties…*, change the alt text,
+    OK. Right-click inside an alert, choose its alert type item, pick another type.
+  - Expected: the dialog opens with the picture's values and the change is applied (undoable with
+    Ctrl+Z); the alert changes type (`[!NOTE]` → `[!WARNING]` in the raw view).
+  - Notes / result:
+
+- [ ] **Q10. A menu near the top edge of the screen** (M6 §7)
+  - Do: move the window so its menu bar touches the top of the screen; right-click near the top of
+    the document; open the File menu.
+  - Expected: the context menu and the File menu open fully visible (below, or moved inside the
+    screen), not cut off.
+  - Notes / result:
+
+- [ ] **Q11. Footer off with the print dialog's "Headers and footers"** (M8 review §6)
+  - Do: *File > Page Setup…*: header off, footer off; Ctrl+P; in the dialog tick *More settings >
+    Headers and footers*; look at the preview; Cancel.
+  - Expected: no date, time, title or address appears in the margins; the pages are otherwise as
+    before. (Untick it again if it was off.)
+  - Notes / result:
+
+- [ ] **Q12. The large-PDF export path** (M8 F14)
+  - Covered by step 74 (export of `big-2_5m.md`: progress bar, Cancel, the "about N pages" question).
+    Nothing more to do here.
+
 ## P. Cleanup
 
 Nothing here deletes your own documents: only the test folders and the test copy's own files.
@@ -1147,8 +1258,9 @@ Nothing here deletes your own documents: only the test folders and the test copy
   - Notes / result:
 
 - [ ] **108. Check for recovery copies, then close MDEdit**
-  - Do: start MDEdit once more. If the recovery dialog appears, it lists only test documents: choose
-    Discard for each and OK. Close every MDEdit window.
+  - Do: start MDEdit once more. If the recovery dialog appears: choose **Discard only for test
+    documents** (files in `MDEdit-test`, or untitled ones you made here); for any other document choose
+    **Later**: the recovery folder is shared with any real MDEdit on this PC (review F8). Close every MDEdit window.
   - Expected: no `mdedit.exe` is left in Task Manager.
   - Notes / result:
 

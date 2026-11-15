@@ -54,10 +54,13 @@
 </script>
 
 <div class="window">
-  <div class="menubar chrome" bind:this={menubar}></div>
-  <div class="toolbar chrome" bind:this={toolbar}></div>
-  <div bind:this={findbar}></div>
-  <div class="bars chrome" bind:this={bars}></div>
+  <!-- The chrome above the document is the window's banner landmark (milestone 10 review F6). -->
+  <header class="top">
+    <div class="menubar chrome" bind:this={menubar}></div>
+    <div class="toolbar chrome" bind:this={toolbar}></div>
+    <div bind:this={findbar}></div>
+    <div class="bars chrome" bind:this={bars}></div>
+  </header>
   <main class="views" bind:this={views}>
     <div class="pm-host" bind:this={pmHost}></div>
     <div class="cm-host" hidden bind:this={cmHost}></div>
