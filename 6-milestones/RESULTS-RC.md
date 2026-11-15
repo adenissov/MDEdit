@@ -150,7 +150,7 @@ contract suite's save checks pass. **pass**.
 | `cargo test --workspace` | 174 passed, 1 ignored (P11 and P12 tests included) |
 | `npm test` (ui) | 127 passed |
 | Fuzz | seeds 1–40: 19,520 saves, 98.8 % accepted at level 0, 0 crashes, 0 undo mismatches, 52 fidelity warnings, all in triaged kinds (`evidence/M10/fuzz-summary.txt`) |
-| End-to-end | `e2e/all.mjs`: run 217 … see M10-REPORT §3 |
+| End-to-end (`e2e/all.mjs`, one suite at a time) | run (flows 3, 4) all pass; run5 217/217; run6 184/184; run7 105/105; run8 98/98; run9 65/65 (with the real-shell section); run10 135/135 — see M10-REPORT §3 for the order of runs and the two fixes made between them |
 
 ## NF-7 — unsigned, private use
 

@@ -83,4 +83,14 @@ try {
 } finally {
   Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.CommandLine -like "*$data*" } | Stop-Process -Force -ErrorAction SilentlyContinue
   for ($k = 0; $k -lt 20 -and (Test-Path $data); $k++) { Start-Sleep -Milliseconds 250; Remove-Item -Recurse -Force $data -ErrorAction SilentlyContinue }
+  # Windows caches the display name of every exe that shows a window (MuiCache), even one started
+  # without the shell, and writes it late: the copies of this run (only names under this run's own
+  # folder) are removed after a pause (milestone 10; BRIEF §4).
+  if ($Release) {
+    $mui = "HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache"
+    for ($k = 0; $k -lt 3; $k++) {
+      Start-Sleep -Seconds 3
+      (Get-Item $mui).Property | Where-Object { $_.StartsWith($data + "\", [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { Remove-ItemProperty -Path $mui -Name $_ -ErrorAction SilentlyContinue }
+    }
+  }
 }
