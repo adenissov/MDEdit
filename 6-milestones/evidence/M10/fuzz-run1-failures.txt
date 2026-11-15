@@ -1,0 +1,32 @@
+Run 1 (before the definitions fix), seeds 1-20, failure lines:
+FAIL 0393.md [heading, mark, backspace]: fidelity warning at [0]: this block cannot be written so that it reads back as the same document
+FAIL 0414.md [type, clear]: fidelity warning at [0]: this block cannot be written so that it reads back as the same document
+FAIL 0442.md [replace, clear, table]: fidelity warning at [0]: this block cannot be written so that it reads back as the same document
+FAIL 0323.md [enter, unlink, break, move]: fidelity warning at [0,0]: this block cannot be written so that it reads back as the same document
+FAIL 0470.md [mark, link]: fidelity warning at [0]: this block cannot be written so that it reads back as the same document
+FAIL 0281.md [break, clear, indent, task]: fidelity warning at [0,1,1]: this block cannot be written so that it reads back as the same document
+FAIL 0407.md [type, mark, source, break]: fidelity warning at [0]: this block cannot be written so that it reads back as the same document
+FAIL 0484.md [mark, type, heading, clear]: fidelity warning at [0]: this block cannot be written so that it reads back as the same document
+FAIL 0393.md [enter, mark]: fidelity warning at [1]: this block cannot be written so that it reads back as the same document
+FAIL 0393.md [lift, clear, type]: fidelity warning at [0]: this block cannot be written so that it reads back as the same document
+FAIL 0428.md [mark, type, mark]: fidelity warning at [0]: this block cannot be written so that it reads back as the same document
+FAIL 0393.md [clear, link, unlink]: fidelity warning at [0]: this block cannot be written so that it reads back as the same document
+FAIL 0463.md [unlink, replace, indent, clear]: fidelity warning at [0]: this block cannot be written so that it reads back as the same document
+FAIL rust-lang--rust--readme.md [replace, lift, backspace, insert]: fidelity warning at [6,0,0]: this block cannot be written so that it reads back as the same 
+FAIL 0393.md [clear, heading, insert]: fidelity warning at [1]: this block cannot be written so that it reads back as the same document
+FAIL 0176.md [type, outdent, clear]: fidelity warning at [1]: this block cannot be written so that it reads back as the same document
+FAIL 0393.md [clear, type]: fidelity warning at [0]: this block cannot be written so that it reads back as the same document
+FAIL 0470.md [clear]: fidelity warning at [0]: this block cannot be written so that it reads back as the same document
+FAIL 0519.md [clear]: fidelity warning at [0]: this block cannot be written so that it reads back as the same document
+FAIL 0316.md [task, lift, wrap, type]: fidelity warning at [0,0,0]: this block cannot be written so that it reads back as the same document
+FAIL 0470.md [clear, clear]: fidelity warning at [0]: this block cannot be written so that it reads back as the same document
+FAIL 0393.md [clear, lift]: fidelity warning at [0]: this block cannot be written so that it reads back as the same document
+FAIL 0519.md [replace, clear, insert, clear]: fidelity warning at [1]: this block cannot be written so that it reads back as the same document
+FAIL 0204.md [unlink, indent, paragraph, wrap]: fidelity warning at [1,0]: this block cannot be written so that it reads back as the same document
+FAIL 0393.md [clear, type, link]: fidelity warning at [0]: this block cannot be written so that it reads back as the same document
+FAIL 0428.md [unlink, indent, type, clear]: fidelity warning at [0]: this block cannot be written so that it reads back as the same document
+FAIL 0554.md [move, mark, paragraph, wrap]: fidelity warning at [1,0]: this block cannot be written so that it reads back as the same document
+FAIL mermaid-js--mermaid--readme.md [break, clear]: fidelity warning at [26,1,0]: this block cannot be written so that it reads back as the same document
+FAIL 0176.md [type, lift, type, mark]: fidelity warning at [1]: this block cannot be written so that it reads back as the same document
+FAIL 0554.md [backspace, source, mark, table]: fidelity warning at [0]: this block cannot be written so that it reads back as the same document
+FAIL serde-rs--serde--readme.md [delete, unlink, type]: fidelity warning at [2]: this block cannot be written so that it reads back as the same document

@@ -1,0 +1,179 @@
+Driver fuzz (node drivers/coder-2/fuzz.ts <seed>, FUZZ_VERBOSE=1), milestone 10, core helper.
+Each seed: 28 C5 documents + every 7th C1 example, 4 rounds of 1-4 random editor commands, a save
+after each round (488 saves per seed). One process at a time.
+
+Run 1 (HEAD d2c57c3, before the definitions fix), seeds 1-20: 31 failures.
+Run 2 (HEAD 63f041b, after it), seeds 1-40:
+seed 1 exit 1 488 saves, 482 accepted at level 0 (98.8 %), 1 failures
+seed 2 exit 0 488 saves, 485 accepted at level 0 (99.4 %), 0 failures
+seed 3 exit 1 488 saves, 483 accepted at level 0 (99.0 %), 2 failures
+seed 4 exit 1 488 saves, 479 accepted at level 0 (98.2 %), 2 failures
+seed 5 exit 0 488 saves, 485 accepted at level 0 (99.4 %), 0 failures
+seed 6 exit 1 488 saves, 481 accepted at level 0 (98.6 %), 2 failures
+seed 7 exit 1 488 saves, 480 accepted at level 0 (98.4 %), 2 failures
+seed 8 exit 1 488 saves, 481 accepted at level 0 (98.6 %), 1 failures
+seed 9 exit 1 488 saves, 483 accepted at level 0 (99.0 %), 1 failures
+seed 10 exit 1 488 saves, 482 accepted at level 0 (98.8 %), 2 failures
+seed 11 exit 1 488 saves, 480 accepted at level 0 (98.4 %), 2 failures
+seed 12 exit 1 488 saves, 479 accepted at level 0 (98.2 %), 3 failures
+seed 13 exit 0 488 saves, 483 accepted at level 0 (99.0 %), 0 failures
+seed 14 exit 1 488 saves, 480 accepted at level 0 (98.4 %), 3 failures
+seed 15 exit 1 488 saves, 481 accepted at level 0 (98.6 %), 2 failures
+seed 16 exit 1 488 saves, 479 accepted at level 0 (98.2 %), 1 failures
+seed 17 exit 1 488 saves, 482 accepted at level 0 (98.8 %), 1 failures
+seed 18 exit 0 488 saves, 481 accepted at level 0 (98.6 %), 0 failures
+seed 19 exit 1 488 saves, 483 accepted at level 0 (99.0 %), 1 failures
+seed 20 exit 1 488 saves, 480 accepted at level 0 (98.4 %), 3 failures
+seed 21 exit 1 488 saves, 484 accepted at level 0 (99.2 %), 2 failures
+seed 22 exit 1 488 saves, 479 accepted at level 0 (98.2 %), 1 failures
+seed 23 exit 1 488 saves, 483 accepted at level 0 (99.0 %), 1 failures
+seed 24 exit 0 488 saves, 484 accepted at level 0 (99.2 %), 0 failures
+seed 25 exit 1 488 saves, 481 accepted at level 0 (98.6 %), 2 failures
+seed 26 exit 1 488 saves, 481 accepted at level 0 (98.6 %), 1 failures
+seed 27 exit 0 488 saves, 483 accepted at level 0 (99.0 %), 0 failures
+seed 28 exit 1 488 saves, 482 accepted at level 0 (98.8 %), 1 failures
+seed 29 exit 0 488 saves, 486 accepted at level 0 (99.6 %), 0 failures
+seed 30 exit 1 488 saves, 483 accepted at level 0 (99.0 %), 1 failures
+seed 31 exit 1 488 saves, 481 accepted at level 0 (98.6 %), 4 failures
+seed 32 exit 0 488 saves, 481 accepted at level 0 (98.6 %), 0 failures
+seed 33 exit 1 488 saves, 484 accepted at level 0 (99.2 %), 1 failures
+seed 34 exit 1 488 saves, 483 accepted at level 0 (99.0 %), 4 failures
+seed 35 exit 0 488 saves, 483 accepted at level 0 (99.0 %), 0 failures
+seed 36 exit 1 488 saves, 484 accepted at level 0 (99.2 %), 1 failures
+seed 37 exit 1 488 saves, 476 accepted at level 0 (97.5 %), 2 failures
+seed 38 exit 0 488 saves, 486 accepted at level 0 (99.6 %), 0 failures
+seed 39 exit 1 488 saves, 484 accepted at level 0 (99.2 %), 1 failures
+seed 40 exit 1 488 saves, 484 accepted at level 0 (99.2 %), 1 failures
+TOTAL 40 seeds, 19520 saves, 19281 accepted at level 0 (98.8 %), 52 failures, 0 exceptions, 0 undo mismatches
+
+Every failure is a fidelity warning (the guard gave up and saved the closest text, B6 (d)); none
+is a crash, an exception or an undo that does not restore the bytes.
+
+Failure kinds and triage:
+D (run 1 only, seed 6: 2 cases, 0204.md and 0554.md after "wrap"): reference definitions at the
+  start of a list item were not in the tree (the item showed an empty paragraph). MDEdit bug in
+  parse/extents.rs, FIXED in 63f041b with a test that fails on the old code; gone in run 2.
+A (48): emphasis, strong or strikethrough whose delimiter run cannot open or close at that place
+  by CommonMark's flanking rules, e.g. an emphasis that ends in punctuation directly before a
+  letter (*\(*foo*\)*, **Performance\:**Fast, *de\[\!NOTE\]*serializing), or the same mark type
+  directly adjacent to itself. Markdown has no delimiter form for these states; MDEdit would need
+  HTML tags (<em>), which the architecture does not write. Known since the contest (CONTEST-REPORT
+  §4, "inexpressible states"). Not fixed; listed.
+B (3): a task box on a list item whose first block is not a paragraph (- [x] > quote, - [x] - list),
+  made by task + wrap/indent. GFM reads [x] as a task marker only before paragraph text. Not
+  fixed; the editor could refuse the combination (an editor-model decision, left for the user).
+C (1): a nested list item that holds only a hard break (enter, break): a paragraph made of one
+  hard break has no Markdown form. Not fixed; listed.
+
+Seeds 1-3 after all milestone-10 core changes: 1 / 0 / 2 failures, kinds A, -, A+B (unchanged
+from the base: no crash, no new kind).
+
+## A emphasis or strike delimiters that the flanking rules cannot close or open there: 48
+  seed 1 0393.md [heading, mark, backspace] fidelity warning at [0]
+      ##### **foo***\)*
+  seed 3 0470.md [clear, clear] fidelity warning at [0]
+      foo ***bar \****baz *__bim__ bam*
+  seed 4 0393.md [clear, lift] fidelity warning at [0]
+      *\(*foo*\)*
+  seed 4 0519.md [replace, clear, insert, clear] fidelity warning at [1]
+      \[foo *\[*a*\_*b *[baz](/uri)\]\(\/uri\)*\]\(\/uri\)
+  seed 6 0393.md [clear, type, link] fidelity warning at [0]
+      *\(www\.a\.[co](<http://x.y/a b>)*foo*\)*
+  seed 6 0428.md [unlink, indent, type, clear] fidelity warning at [0]
+      **\$**5foo ***bar* baz**
+  seed 7 mermaid-js--mermaid--readme.md [break, clear] fidelity warning at [26,1,0]
+      [![Twitter Follow](https://img.shields.io/badge/Social-mermaidjs__-blue?style=social&logo=X)](https://twitter.com/mermaidjs_)
+  seed 7 0176.md [type, lift, type, mark] fidelity warning at [1]
+      *\- \&amp\;*ifoo
+  seed 8 0554.md [backspace, source, mark, table] fidelity warning at [0]
+      [*~~foo~~*bar](/url "title")
+  seed 9 serde-rs--serde--readme.md [delete, unlink, type] fidelity warning at [2]
+      # Serde &emsp; [![Build Status]][actions] [![Latest Version]][crates.io] [![serde msrv]][Rust 1.56] [![serde_derive msrv]][Rust 1.71]
+  seed 10 0414.md [type, clear] fidelity warning at [0]
+      *\[*x*\]foo **bar***
+  seed 10 0442.md [replace, clear, table] fidelity warning at [0]
+      \**\**star*\**
+  seed 11 0470.md [mark, link] fidelity warning at [0]
+      *foo **[bar](/u) \***baz __bim__ bam*
+  seed 12 0407.md [type, mark, source, break] fidelity warning at [0]
+      _foo_\
+  seed 12 0484.md [mark, type, heading, clear] fidelity warning at [0]
+      #### ~~\`~~t~~\`~~
+  seed 14 0393.md [enter, mark] fidelity warning at [1]
+      *(*
+  seed 14 0393.md [lift, clear, type] fidelity warning at [0]
+      *\(\> q*foo*\)*
+  seed 14 0428.md [mark, type, mark] fidelity warning at [0]
+      **<sub>foo</sub> \- i*~~bar~~* baz**
+  seed 15 0393.md [clear, link, unlink] fidelity warning at [0]
+      *\(*foo*\)*
+  seed 15 0463.md [unlink, replace, indent, clear] fidelity warning at [0]
+      *\**star*\**
+  seed 16 rust-lang--rust--readme.md [replace, lift, backspace, insert] fidelity warning at [6,0,0]
+      - **Performance\:**Fast and memory\-efficient\, suitable for critical services\, embedded devices\, and easily integrated with other languages\.
+  seed 17 0393.md [clear, heading, insert] fidelity warning at [1]
+      ## *\(*foo*\)*
+  seed 19 0176.md [type, outdent, clear] fidelity warning at [1]
+      *\$*5foo
+  seed 20 0393.md [clear, type] fidelity warning at [0]
+      *\(\$5*foo*\)*
+  seed 20 0470.md [clear] fidelity warning at [0]
+      *foo **bar \****baz *__bim__ bam*
+  seed 20 0519.md [clear] fidelity warning at [0]
+      \[foo *\[bar [baz](/uri)\]\(\/*uri*\)*\]\(\/uri\)
+  seed 21 0393.md [unlink, table, mark] fidelity warning at [0]
+      *\(***foo***\)*
+  seed 21 0519.md [clear, table, lift, table] fidelity warning at [0]
+      \[foo *\[*bar *[baz](/uri)\]\(\/uri\)*\]\(\/uri\)
+  seed 22 0148.md [type, table, task, clear] fidelity warning at [1]
+      **Hello**,
+  seed 23 0442.md [task, replace, clear, source] fidelity warning at [0]
+      \**\$*5
+  seed 25 katex--katex--readme.md [backspace, task, delete] fidelity warning at [3,1,0]
+      * **Fast\:** KaTeX renders its math synchronously and doesn\'t need to reflow the page\. See how it compares to a competitor in [this speed test](http
+  seed 25 0519.md [table, mark, type] fidelity warning at [0]
+      \[a\|bfoo *\[*bar *[baz](/uri)\]\(\/uri\)*\]\(\/uri\)
+  seed 26 0414.md [insert, table, clear, type] fidelity warning at [1]
+      *foo \`t\`*bar
+  seed 28 0463.md [replace, clear, type, type] fidelity warning at [0]
+      *\&\[a\_bx\]*amp*\;*
+  seed 30 0393.md [clear, heading] fidelity warning at [0]
+      # *\(*foo*\)*
+  seed 31 0393.md [clear, type, move] fidelity warning at [0]
+      *\(a\_b*foo*\)*
+  seed 31 0463.md [replace, break, clear, insert] fidelity warning at [1]
+      _\&_\
+  seed 31 0470.md [backspace, clear, mark] fidelity warning at [0]
+      *<sub>foo</sub> **bar \****baz *__bim__ bam*
+  seed 31 0638.md [type, clear, type, outdent] fidelity warning at [0]
+      a*\_bfoo  
+  seed 33 0638.md [type, move, mark, clear] fidelity warning at [0]
+      *<ins>foo</ins>  
+  seed 34 0393.md [mark, type, move] fidelity warning at [0]
+      *\(\&amp\;***foo***\)*
+  seed 34 0393.md [mark, enter] fidelity warning at [1]
+      *(*
+  seed 34 0519.md [unlink, replace, clear, backspace] fidelity warning at [0]
+      \[foo *\[bar*baz*\]\(\/uri\)*\]\(\/a\|b\)
+  seed 36 0519.md [table, replace, mark, outdent] fidelity warning at [0]
+      \[foo *\[bar [baz](/uri)\]\(\/\&*amp*\;\)*\]\(\/uri\)
+  seed 37 0393.md [clear, backspace] fidelity warning at [0]
+      foo*\)*
+  seed 37 0428.md [type, delete, type, clear] fidelity warning at [0]
+      **\*star\***foo **\<b\>*bar* baz**
+  seed 39 0393.md [mark, type, outdent, delete] fidelity warning at [0]
+      *\(word**~~foo~~**\)*
+  seed 40 0393.md [enter, break, mark, source] fidelity warning at [1]
+      *(*
+
+## B task box on an item whose first block is not a paragraph: 3
+  seed 3 0316.md [task, lift, wrap, type] fidelity warning at [0,0,0]
+      - [x] > \<b\>a
+  seed 12 0281.md [break, clear, indent, task] fidelity warning at [0,1,1]
+      - foo
+  seed 34 0064.md [wrap, wrap, task, outdent] fidelity warning at [1,0,0]
+      #5 bolt
+
+## C an item that holds only a hard break: 1
+  seed 11 0323.md [enter, unlink, break, move] fidelity warning at [0,0]
+      - a
