@@ -1,0 +1,12 @@
+Per-user shell state before the shell section and after its cleanup (os-hkcu-snapshot.ps1; key and value names only)
+== classes.reg: 0 removed, 0 added
+== regapps.reg: 0 removed, 0 added
+== fileexts.reg: 0 removed, 0 added
+== recentdocs.reg: 0 removed, 0 added
+== toasts.reg: 0 removed, 0 added
+== mdedittest.reg: 0 removed, 0 added
+== recent.txt: 0 removed, 0 added
+== AutomaticDestinations.txt: 0 removed, 0 added
+== CustomDestinations.txt: 1 removed, 1 added
+  -  590aee7bdd69b59b.customDestinations-ms	6239	639302996375727488	7DAAED5DD106713EB8F351DA8E7FE9498F80E9CED1ACDA4BF64EE1C034156194
+  +  590aee7bdd69b59b.customDestinations-ms	6239	639302996761797515	08D539AF58583A5EA627D23A948CA180A288AA2BAC1CBAB0307FFCB66819DF16

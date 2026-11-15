@@ -77,19 +77,25 @@ export class Driver {
 }
 
 export class App {
-  /** Starts the application on `file` (none: an untitled document; an array: several) in a WebDriver session. */
-  static async launch(file, { args = [], env = {} } = {}) {
-    if (!existsSync(EXE)) throw new Error(`build the e2e executable first: ${EXE}`);
+  /** Starts the application on `file` (none: an untitled document; an array: several) in a WebDriver session; `exe`: another copy of the e2e executable. */
+  static async launch(file, { args = [], env = {}, exe = EXE } = {}) {
+    if (!existsSync(exe)) throw new Error(`build the e2e executable first: ${exe}`);
     const files = file === null || file === undefined ? [] : Array.isArray(file) ? file : [file];
-    const driver = await Driver.start([...args, ...files], env).catch((e) => {
-      throw new Error(`tauri-driver did not start: ${e.message}`);
-    });
+    let driver;
     let browser;
-    try {
-      browser = await remote({ hostname: "127.0.0.1", port: driver.port, logLevel: "error", capabilities: { "tauri:options": { application: EXE } } });
-    } catch (e) {
-      await driver.stop();
-      throw new Error(`no WebDriver session: ${e.message}; tauri-driver: ${driver.stderr()}`);
+    // A second try on another port: the random port (or its neighbour, Edge WebDriver's) can still be
+    // held by the session before (milestone 9: "bind() returned an error").
+    for (let attempt = 1; !browser; attempt++) {
+      driver = await Driver.start([...args, ...files], env).catch((e) => {
+        throw new Error(`tauri-driver did not start: ${e.message}`);
+      });
+      try {
+        browser = await remote({ hostname: "127.0.0.1", port: driver.port, logLevel: "error", capabilities: { "tauri:options": { application: exe } } });
+      } catch (e) {
+        await driver.stop();
+        const busy = /bind\(\) returned an error|Only one usage of each socket address/.test(driver.stderr());
+        if (attempt >= 2 || !busy) throw new Error(`no WebDriver session: ${e.message}; tauri-driver: ${driver.stderr()}`);
+      }
     }
     const app = new App(browser, driver);
     for (let i = 0; i < 200 && !(await app.eval("!!window.mdedit").catch(() => false)); i++) await sleep(100);

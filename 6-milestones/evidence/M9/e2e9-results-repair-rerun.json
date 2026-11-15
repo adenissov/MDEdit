@@ -1,0 +1,52 @@
+{
+  "repair": {
+    "results": [
+      {
+        "name": "registered from copy A",
+        "ok": true,
+        "detail": "{\"exe\":\"C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Temp\\\\mdedit-e2e9-kbMA4o\\\\repair\\\\A\\\\mdedit.exe\",\"registeredExe\":null,\"repaired\":false,\"settingsOpened\":true,\"status\":\"ok\"}"
+      },
+      {
+        "name": "started from the new place, the first window offers Repair and names the old place (W-2)",
+        "ok": true,
+        "detail": "MDEdit is registered to open .md, .markdown and .txt files from another location (%USERPROFILE%\\AppData\\Local\\Temp\\mdedit-e2e9-kbMA4o\\repair\\A\\mdedit.exe). Repair the registration so that these files open with this copy."
+      },
+      {
+        "name": "the status is stale, naming the old executable",
+        "ok": true,
+        "detail": "{\"exe\":\"C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Temp\\\\mdedit-e2e9-kbMA4o\\\\repair\\\\B\\\\mdedit.exe\",\"registeredExe\":\"C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Temp\\\\mdedit-e2e9-kbMA4o\\\\repair\\\\A\\\\mdedit.exe\",\"status\":\"stale\"}"
+      },
+      {
+        "name": "Repair rewrites the paths: the bar says so, the registration is this copy's",
+        "ok": true,
+        "detail": "{\"done\":\"Repaired: .md, .markdown and .txt files now open with this copy of MDEdit.\",\"now\":[\"Software\\\\MDEditTest\\\\sandbox-repair-bc8ee058-b14a-4b35-a14d-aeb24cabed80\\\\Classes\\\\.mdetest2\\\\OpenWithProgids|MDEditTest.Document|\",\"Software\\\\MDEditTest\\\\sandbox-repair-bc8ee058-b14a-4b35-a14d-aeb24cabed80\\\\Classes\\\\.mdetest\\\\OpenWithProgids|MDEditTest.Document|\",\"Software\\\\MDEditTest\\\\sandbox-repair-bc8ee058-b14a-4b35-a14d-aeb24cabed80\\\\Classes\\\\Applications\\\\mdedit-e2etest.exe\\\\SupportedTypes|.mdetest2|\",\"Software\\\\MDEditTest\\\\sandbox-repair-bc8ee058-b14a-4b35-a14d-aeb24cabed80\\\\Classes\\\\Applications\\\\mdedit-e2etest.exe\\\\SupportedTypes|.mdetest|\",\"Software\\\\MDEditTest\\\\sandbox-repair-bc8ee058-b14a-4b35-a14d-aeb24cabed80\\\\Classes\\\\Applications\\\\mdedit-e2etest.exe\\\\shell\\\\open\\\\command||\\\"C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Temp\\\\mdedit-e2e9-kbMA4o\\\\repair\\\\B\\\\mdedit.exe\\\" \\\"%1\\\"\",\"Software\\\\MDEditTest\\\\sandbox-repair-bc8ee058-b14a-4b35-a14d-aeb24cabed80\\\\Classes\\\\MDEditTest.Document\\\\DefaultIcon||C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Temp\\\\mdedit-e2e9-kbMA4o\\\\repair\\\\B\\\\mdedit.exe,0\",\"Software\\\\MDEditTest\\\\sandbox-repair-bc8ee058-b14a-4b35-a14d-aeb24cabed80\\\\Classes\\\\MDEditTest.Document\\\\shell\\\\open\\\\command||\\\"C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Temp\\\\mdedit-e2e9-kbMA4o\\\\repair\\\\B\\\\mdedit.exe\\\" \\\"%1\\\"\",\"Software\\\\MDEditTest\\\\sandbox-repair-bc8ee058-b14a-4b35-a14d-aeb24cabed80\\\\Classes\\\\MDEditTest.Document|AppUserModelID|MDEdit.Test\",\"Software\\\\MDEditTest\\\\sandbox-repair-bc8ee058-b14a-4b35-a14d-aeb24cabed80\\\\Classes\\\\MDEditTest.Document||MDEdit test document\",\"Software\\\\MDEditTest\\\\sandbox-repair-bc8ee058-b14a-4b35-a14d-aeb24cabed80\\\\MDEditTest\\\\Capabilities\\\\FileAssociations|.mdetest2|MDEditTest.Document\",\"Software\\\\MDEditTest\\\\sandbox-repair-bc8ee058-b14a-4b35-a14d-aeb24cabed80\\\\MDEditTest\\\\Capabilities\\\\FileAssociations|.mdetest|MDEditTest.Document\",\"Software\\\\MDEditTest\\\\sandbox-repair-bc8ee058-b14a-4b35-a14d-aeb24cabed80\\\\MDEditTest\\\\Capabilities|ApplicationDescription|MDEdit end-to-end test\",\"Software\\\\MDEditTest\\\\sandbox-repair-bc8ee058-b14a-4b35-a14d-aeb24cabed80\\\\MDEditTest\\\\Capabilities|ApplicationName|MDEditTest\",\"Software\\\\MDEditTest\\\\sandbox-repair-bc8ee058-b14a-4b35-a14d-aeb24cabed80\\\\RegisteredApplications|MDEditTest|Software\\\\MDEditTest\\\\sandbox-repair-bc8ee058-b14a-4b35-a14d-aeb24cabed80\\\\MDEditTest\\\\Capabilities\"]}"
+      },
+      {
+        "name": "Repair does not open Settings (the user's default-app choice stays); the first Register did",
+        "ok": true,
+        "detail": "[[\"open\",\"ms-settings:defaultapps?registeredAppUser=MDEditTest\"]]"
+      },
+      {
+        "name": "a later window has no repair bar",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "after the repair, a new start offers nothing",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "another copy of the executable is offered the repair as well",
+        "ok": true,
+        "detail": "MDEdit is registered to open .md, .markdown and .txt files from another location (%USERPROFILE%\\AppData\\Local\\Temp\\mdedit-e2e9-kbMA4o\\repair\\B\\mdedit.exe). Repair the registration so that these files open with this copy."
+      },
+      {
+        "name": "Unregister from another copy removes the registration",
+        "ok": true,
+        "detail": "[]"
+      }
+    ],
+    "ms": 16805
+  }
+}

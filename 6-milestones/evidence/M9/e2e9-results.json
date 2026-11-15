@@ -1,0 +1,290 @@
+{
+  "runtime": {
+    "results": [
+      {
+        "name": "without WebView2 a native message says what is missing, why, and offers the download page",
+        "ok": true,
+        "detail": "{\"texts\":[\"&Yes\",\"&No\",\"MDEdit cannot start: the Microsoft Edge WebView2 Runtime is not installed on this computer.\\n\\nMDEdit uses WebView2 to show and edit documents. It is part of Windows 11 and of current versions of Windows 10, and Microsoft offers it as a free download:\\nhttps://developer.microsoft.com/microsoft-edge/webview2\\n\\nOpen the download page now?\"],\"title\":\"MDEdit\"}"
+      },
+      {
+        "name": "No: the process ends (exit code 1), opens nothing, and never starts WebView2",
+        "ok": true,
+        "detail": "{\"code\":1,\"log\":[]}"
+      },
+      {
+        "name": "Yes: the download page is opened (logged, not shown) and the process ends",
+        "ok": true,
+        "detail": "{\"code\":1,\"opened\":[[\"open\",\"https://developer.microsoft.com/microsoft-edge/webview2\"]]}"
+      }
+    ],
+    "ms": 3599
+  },
+  "registration": {
+    "results": [
+      {
+        "name": "Settings > File types: not registered",
+        "ok": true,
+        "detail": "MDEdit is not registered for .md, .markdown and .txt files."
+      },
+      {
+        "name": "Register writes exactly the registration's keys and values (and keeps another program's)",
+        "ok": true,
+        "detail": "{\"after\":[\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\.mdetest2\\\\OpenWithProgids|MDEditTest.Document|\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\.mdetest\\\\OpenWithProgids|MDEditTest.Document|\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\.mdetest\\\\OpenWithProgids|Other.Document|\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\.mdetest||Other.Document\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\Applications\\\\mdedit-e2etest.exe\\\\SupportedTypes|.mdetest2|\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\Applications\\\\mdedit-e2etest.exe\\\\SupportedTypes|.mdetest|\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\Applications\\\\mdedit-e2etest.exe\\\\shell\\\\open\\\\command||\\\"D:\\\\<dir>\\\\2026-11-11 MD Editor\\\\mdedit\\\\target\\\\e2e\\\\release\\\\mdedit.exe\\\" \\\"%1\\\"\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\MDEditTest.Document\\\\DefaultIcon||D:\\\\<dir>\\\\2026-11-11 MD Editor\\\\mdedit\\\\target\\\\e2e\\\\release\\\\mdedit.exe,0\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\MDEditTest.Document\\\\shell\\\\open\\\\command||\\\"D:\\\\<dir>\\\\2026-11-11 MD Editor\\\\mdedit\\\\target\\\\e2e\\\\release\\\\mdedit.exe\\\" \\\"%1\\\"\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\MDEditTest.Document|AppUserModelID|MDEdit.Test\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\MDEditTest.Document||MDEdit test document\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\MDEditTest\\\\Capabilities\\\\FileAssociations|.mdetest2|MDEditTest.Document\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\MDEditTest\\\\Capabilities\\\\FileAssociations|.mdetest|MDEditTest.Document\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\MDEditTest\\\\Capabilities|ApplicationDescription|MDEdit end-to-end test\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\MDEditTest\\\\Capabilities|ApplicationName|MDEditTest\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\RegisteredApplications|MDEditTest|Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\MDEditTest\\\\Capabilities\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\RegisteredApplications|OtherApp|Software\\\\Other\\\\Capabilities\"],\"expected\":[\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\.mdetest2\\\\OpenWithProgids|MDEditTest.Document|\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\.mdetest\\\\OpenWithProgids|MDEditTest.Document|\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\.mdetest\\\\OpenWithProgids|Other.Document|\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\.mdetest||Other.Document\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\Applications\\\\mdedit-e2etest.exe\\\\SupportedTypes|.mdetest2|\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\Applications\\\\mdedit-e2etest.exe\\\\SupportedTypes|.mdetest|\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\Applications\\\\mdedit-e2etest.exe\\\\shell\\\\open\\\\command||\\\"D:\\\\<dir>\\\\2026-11-11 MD Editor\\\\mdedit\\\\target\\\\e2e\\\\release\\\\mdedit.exe\\\" \\\"%1\\\"\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\MDEditTest.Document\\\\DefaultIcon||D:\\\\<dir>\\\\2026-11-11 MD Editor\\\\mdedit\\\\target\\\\e2e\\\\release\\\\mdedit.exe,0\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\MDEditTest.Document\\\\shell\\\\open\\\\command||\\\"D:\\\\<dir>\\\\2026-11-11 MD Editor\\\\mdedit\\\\target\\\\e2e\\\\release\\\\mdedit.exe\\\" \\\"%1\\\"\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\MDEditTest.Document|AppUserModelID|MDEdit.Test\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\MDEditTest.Document||MDEdit test document\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\MDEditTest\\\\Capabilities\\\\FileAssociations|.mdetest2|MDEditTest.Document\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\MDEditTest\\\\Capabilities\\\\FileAssociations|.mdetest|MDEditTest.Document\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\MDEditTest\\\\Capabilities|ApplicationDescription|MDEdit end-to-end test\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\MDEditTest\\\\Capabilities|ApplicationName|MDEditTest\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\RegisteredApplications|MDEditTest|Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\MDEditTest\\\\Capabilities\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\RegisteredApplications|OtherApp|Software\\\\Other\\\\Capabilities\"]}"
+      },
+      {
+        "name": "the page says it is registered and that Settings is open",
+        "ok": true,
+        "detail": "Registered. Windows Settings is open: choose MDEdit there to make it the default app for these files (Windows lets only you make that choice)."
+      },
+      {
+        "name": "Register opens Windows' Default Apps page for the app (W-1)",
+        "ok": true,
+        "detail": "[[\"open\",\"ms-settings:defaultapps?registeredAppUser=MDEditTest\"]]"
+      },
+      {
+        "name": "the open file goes to the jump list once registered (F-9)",
+        "ok": true,
+        "detail": "[[\"recent\",\"MDEdit.Test\",\"C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Temp\\\\mdedit-e2e9-LaOQVh\\\\registration\\\\a.md\"]]"
+      },
+      {
+        "name": "the status is ok",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Default Apps… opens the same page again",
+        "ok": true,
+        "detail": "[[\"open\",\"ms-settings:defaultapps?registeredAppUser=MDEditTest\"],[\"open\",\"ms-settings:defaultapps?registeredAppUser=MDEditTest\"]]"
+      },
+      {
+        "name": "opening a file and saving one add them to the jump list",
+        "ok": true,
+        "detail": "[\"C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Temp\\\\mdedit-e2e9-LaOQVh\\\\registration\\\\a.md\",\"C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Temp\\\\mdedit-e2e9-LaOQVh\\\\registration\\\\b.md\",\"C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Temp\\\\mdedit-e2e9-LaOQVh\\\\registration\\\\a.md\"]"
+      },
+      {
+        "name": "Settings shows registered",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Unregister: the page says so",
+        "ok": true,
+        "detail": "Unregistered. MDEdit is no longer offered for .md, .markdown and .txt files, and its jump list is cleared."
+      },
+      {
+        "name": "Unregister removes exactly what Register wrote; another program's values stay",
+        "ok": true,
+        "detail": "{\"now\":[\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\.mdetest\\\\OpenWithProgids|Other.Document|\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\.mdetest||Other.Document\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\RegisteredApplications|OtherApp|Software\\\\Other\\\\Capabilities\"],\"foreign\":[\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\.mdetest\\\\OpenWithProgids|Other.Document|\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\Classes\\\\.mdetest||Other.Document\",\"Software\\\\MDEditTest\\\\sandbox-reg-a24fa8e5-89c8-45ad-a778-06a970badec3\\\\RegisteredApplications|OtherApp|Software\\\\Other\\\\Capabilities\"]}"
+      },
+      {
+        "name": "Unregister empties the jump list",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Unregister is disabled once unregistered",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "after Unregister (while running) an opened file is not added to the jump list",
+        "ok": true,
+        "detail": "[]"
+      },
+      {
+        "name": "Clear Recently Opened also empties the jump list",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "nothing was written outside the sandbox key",
+        "ok": true,
+        "detail": "[null,null,null]"
+      },
+      {
+        "name": "no page errors",
+        "ok": true,
+        "detail": "[]"
+      }
+    ],
+    "ms": 11568
+  },
+  "repair": {
+    "error": "Error: no WebDriver session: WebDriverError: Request failed with error code UND_ERR_SOCKET when running \"http://127.0.0.1:4604/session\" with method \"POST\"; tauri-driver: [1794702566.517][SEVERE]: bind() returned an error: Only one usage of each socket address (protocol/network address/port) is normally permitted. (0x2740)\r\n\n    at App.launch (file:///<repo>/mdedit/e2e/app.mjs:92:13)\n    at async repair (file:///<repo>/mdedit/e2e/integration.mjs:303:15)\n    at async file:///<repo>/mdedit/e2e/run9.mjs:41:23"
+  },
+  "geometry": {
+    "results": [
+      {
+        "name": "the process is per-monitor DPI aware (v2) (UI-6)",
+        "ok": true,
+        "detail": "{\"y\":56,\"height\":739,\"x\":292,\"perMonitorV2\":true,\"primary\":{\"y\":0,\"width\":1600,\"height\":852,\"x\":0},\"awareness\":2,\"dpi\":96,\"width\":1016,\"maximized\":false}"
+      },
+      {
+        "name": "with nothing stored, the first window is centred on the primary monitor's work area",
+        "ok": true,
+        "detail": "{\"w\":{\"y\":56,\"height\":739,\"x\":292,\"perMonitorV2\":true,\"primary\":{\"y\":0,\"width\":1600,\"height\":852,\"x\":0},\"awareness\":2,\"dpi\":96,\"width\":1016,\"maximized\":false},\"wa\":{\"y\":0,\"width\":1600,\"height\":852,\"x\":0}}"
+      },
+      {
+        "name": "a move and a resize are stored (outer rectangle, physical pixels)",
+        "ok": true,
+        "detail": "{\"stored\":{\"height\":639,\"maximized\":false,\"width\":916,\"x\":150,\"y\":120},\"rect\":{\"height\":639,\"width\":916,\"x\":150,\"y\":120}}"
+      },
+      {
+        "name": "a new window opens offset by 32 pixels from the open one",
+        "ok": true,
+        "detail": "{\"r2\":{\"height\":639,\"width\":916,\"x\":182,\"y\":152},\"rect\":{\"height\":639,\"width\":916,\"x\":150,\"y\":120}}"
+      },
+      {
+        "name": "on Exit the last window closed is stored",
+        "ok": true,
+        "detail": "{\"last\":{\"height\":639,\"maximized\":false,\"width\":916,\"x\":182,\"y\":152},\"r2\":{\"height\":639,\"width\":916,\"x\":182,\"y\":152}}"
+      },
+      {
+        "name": "the next start opens the window where it was, in its size",
+        "ok": true,
+        "detail": "{\"w\":{\"y\":152,\"height\":639,\"x\":182,\"perMonitorV2\":true,\"primary\":{\"y\":0,\"width\":1600,\"height\":852,\"x\":0},\"awareness\":2,\"dpi\":96,\"width\":916,\"maximized\":false},\"rect\":{\"height\":639,\"width\":916,\"x\":182,\"y\":152}}"
+      },
+      {
+        "name": "maximizing is stored; the normal rectangle stays the one it returns to",
+        "ok": true,
+        "detail": "{\"height\":639,\"maximized\":true,\"width\":916,\"x\":182,\"y\":152}"
+      },
+      {
+        "name": "minimizing stores nothing",
+        "ok": true,
+        "detail": "{\"height\":639,\"maximized\":true,\"width\":916,\"x\":182,\"y\":152}"
+      },
+      {
+        "name": "a window closed maximized opens maximized",
+        "ok": true,
+        "detail": "{\"y\":-8,\"height\":868,\"x\":-8,\"perMonitorV2\":true,\"primary\":{\"y\":0,\"width\":1600,\"height\":852,\"x\":0},\"awareness\":2,\"dpi\":96,\"width\":1616,\"maximized\":true}"
+      },
+      {
+        "name": "restoring it gives the stored normal rectangle",
+        "ok": true,
+        "detail": "{\"now\":{\"y\":152,\"height\":639,\"x\":182,\"perMonitorV2\":true,\"primary\":{\"y\":0,\"width\":1600,\"height\":852,\"x\":0},\"awareness\":2,\"dpi\":96,\"width\":916,\"maximized\":false},\"rect\":{\"height\":639,\"width\":916,\"x\":182,\"y\":152}}"
+      },
+      {
+        "name": "with the second monitor present, the window goes back onto it",
+        "ok": true,
+        "detail": "{\"y\":100,\"height\":700,\"x\":1900,\"perMonitorV2\":true,\"primary\":{\"y\":0,\"width\":1600,\"height\":852,\"x\":0},\"awareness\":2,\"dpi\":96,\"width\":1000,\"maximized\":false}"
+      },
+      {
+        "name": "after that monitor is gone, the window opens on the primary monitor, centred, in its size",
+        "ok": true,
+        "detail": "{\"w\":{\"y\":76,\"height\":700,\"x\":300,\"perMonitorV2\":true,\"primary\":{\"y\":0,\"width\":1600,\"height\":852,\"x\":0},\"awareness\":2,\"dpi\":96,\"width\":1000,\"maximized\":false},\"wa\":{\"y\":0,\"width\":1600,\"height\":852,\"x\":0}}"
+      },
+      {
+        "name": "a window whose title bar was above the screen comes back where it can be grabbed",
+        "ok": true,
+        "detail": "{\"y\":126,\"height\":600,\"x\":350,\"perMonitorV2\":true,\"primary\":{\"y\":0,\"width\":1600,\"height\":852,\"x\":0},\"awareness\":2,\"dpi\":96,\"width\":900,\"maximized\":false}"
+      },
+      {
+        "name": "a stored size larger than the work area is limited to it",
+        "ok": true,
+        "detail": "{\"w\":{\"y\":0,\"height\":852,\"x\":0,\"perMonitorV2\":true,\"primary\":{\"y\":0,\"width\":1600,\"height\":852,\"x\":0},\"awareness\":2,\"dpi\":96,\"width\":1600,\"maximized\":false},\"wa\":{\"y\":0,\"width\":1600,\"height\":852,\"x\":0}}"
+      }
+    ],
+    "ms": 42788
+  },
+  "sequences": {
+    "results": [
+      {
+        "name": "a second launch while the Settings dialog is open hands its file over and exits",
+        "ok": true,
+        "detail": "{\"code\":0,\"two\":[\"doc-1\",\"doc-2\"]}"
+      },
+      {
+        "name": "the dialog in the first window stays open and working",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the new window shows the file, without a dialog",
+        "ok": true,
+        "detail": "seq-b.md - MDEdit"
+      }
+    ],
+    "ms": 7034
+  },
+  "shell": {
+    "results": [
+      {
+        "name": "nothing of the tests was registered before",
+        "ok": true,
+        "detail": "{\"removed\":[]}"
+      },
+      {
+        "name": "Register (real per-user classes key, test names) writes exactly the registration",
+        "ok": true,
+        "detail": "[\"Software\\\\Classes\\\\.mdetest2\\\\OpenWithProgids|MDEditTest.Document|\",\"Software\\\\Classes\\\\.mdetest\\\\OpenWithProgids|MDEditTest.Document|\",\"Software\\\\Classes\\\\Applications\\\\mdedit-e2etest.exe\\\\SupportedTypes|.mdetest2|\",\"Software\\\\Classes\\\\Applications\\\\mdedit-e2etest.exe\\\\SupportedTypes|.mdetest|\",\"Software\\\\Classes\\\\Applications\\\\mdedit-e2etest.exe\\\\shell\\\\open\\\\command||\\\"C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Temp\\\\mdedit-e2e9-LaOQVh\\\\shell\\\\A\\\\mdedit-e2etest.exe\\\" \\\"%1\\\"\",\"Software\\\\Classes\\\\MDEditTest.Document\\\\DefaultIcon||C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Temp\\\\mdedit-e2e9-LaOQVh\\\\shell\\\\A\\\\mdedit-e2etest.exe,0\",\"Software\\\\Classes\\\\MDEditTest.Document\\\\shell\\\\open\\\\command||\\\"C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Temp\\\\mdedit-e2e9-LaOQVh\\\\shell\\\\A\\\\mdedit-e2etest.exe\\\" \\\"%1\\\"\",\"Software\\\\Classes\\\\MDEditTest.Document|AppUserModelID|MDEdit.Test\",\"Software\\\\Classes\\\\MDEditTest.Document||MDEdit test document\",\"Software\\\\MDEditTest\\\\Capabilities\\\\FileAssociations|.mdetest2|MDEditTest.Document\",\"Software\\\\MDEditTest\\\\Capabilities\\\\FileAssociations|.mdetest|MDEditTest.Document\",\"Software\\\\MDEditTest\\\\Capabilities|ApplicationDescription|MDEdit end-to-end test\",\"Software\\\\MDEditTest\\\\Capabilities|ApplicationName|MDEditTest\",\"Software\\\\RegisteredApplications|MDEditTest|Software\\\\MDEditTest\\\\Capabilities\"]"
+      },
+      {
+        "name": "the shell resolves the ProgID's open command to this executable",
+        "ok": true,
+        "detail": "{\"command\":\"\\\"C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Temp\\\\mdedit-e2e9-LaOQVh\\\\shell\\\\A\\\\mdedit-e2etest.exe\\\" \\\"%1\\\"\"}"
+      },
+      {
+        "name": "File Explorer's \"Open with\" lists the app for the type (W-1)",
+        "ok": true,
+        "detail": "{\"handlers\":[{\"name\":\"C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Temp\\\\mdedit-e2e9-LaOQVh\\\\shell\\\\A\\\\mdedit-e2etest.exe\",\"recommended\":true,\"ui\":\"MDEdit\"},{\"name\":\"C:\\\\Program Files\\\\WindowsApps\\\\Microsoft.WindowsNotepad_11.2609.11.0_x64__8wekyb3d8bbwe\\\\Notepad\\\\Notepad.exe\",\"recommended\":false,\"ui\":\"Notepad\"},{\"name\":\"C:\\\\Program Files\\\\Adobe\\\\Acrobat DC\\\\Acrobat\\\\Acrobat.exe\",\"recommended\":false,\"ui\":\"Adobe Acrobat\"},{\"name\":\"C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Programs\\\\Microsoft VS Code\\\\Code.exe\",\"recommended\":false,\"ui\":\"Visual Studio Code\"},{\"name\":\"C:\\\\Program Files\\\\Windows Photo Viewer\\\\ImagingDevices.exe\",\"recommended\":false,\"ui\":\"Imaging Devices Control Panel\"},{\"name\":\"C:\\\\Program Files\\\\Notepad++\\\\notepad++.exe\",\"recommended\":false,\"ui\":\"Notepad++\"},{\"name\":\"C:\\\\PROGRA~2\\\\MICROS~2\\\\Office12\\\\OIS.EXE\",\"recommended\":false,\"ui\":\"Microsoft Office Picture Manager\"},{\"name\":\"C:\\\\Program Files (x86)\\\\Common Files\\\\Microsoft Shared\\\\MSEnv\\\\VSLauncher.exe\",\"recommended\":false,\"ui\":\"Microsoft Visual Studio Version Selector\"},{\"name\":\"C:\\\\Program Files (x86)\\\\Microsoft Office\\\\Office12\\\\WINWORD.EXE\",\"recommended\":false,\"ui\":\"Microsoft Office Word\"},{\"name\":\"C:\\\\Program Files (x86)\\\\Windows Media Player\\\\wmplayer.exe\",\"recommended\":false,\"ui\":\"Windows Media Player Legacy\"}]}"
+      },
+      {
+        "name": "Open with > the app opens the file in the running MDEdit (single instance, W-4)",
+        "ok": true,
+        "detail": "{\"ow\":{\"ok\":true},\"t\":\"doc1.mdetest - MDEdit\"}"
+      },
+      {
+        "name": "the ProgID's open command (a double-click) opens the file in MDEdit",
+        "ok": true,
+        "detail": "{\"ex\":{\"ok\":true},\"t\":\"doc2.mdetest - MDEdit\"}"
+      },
+      {
+        "name": "the jump-list calls name the files under the test AppUserModelID (logged only)",
+        "ok": true,
+        "detail": "[[\"recent\",\"MDEdit.Test\",\"C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Temp\\\\mdedit-e2e9-LaOQVh\\\\shell\\\\doc1.mdetest\"],[\"recent\",\"MDEdit.Test\",\"C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Temp\\\\mdedit-e2e9-LaOQVh\\\\shell\\\\doc2.mdetest\"]]"
+      },
+      {
+        "name": "after the move the registered command fails (the shell names the old place)",
+        "ok": true,
+        "detail": "{\"ok\":false}"
+      },
+      {
+        "name": "started from the new place: the repair prompt names the old place",
+        "ok": true,
+        "detail": "MDEdit is registered to open .md, .markdown and .txt files from another location (%USERPROFILE%\\AppData\\Local\\Temp\\mdedit-e2e9-LaOQVh\\shell\\A\\mdedit-e2etest.exe). Repair the registration so that these files open with this copy."
+      },
+      {
+        "name": "Repair: the shell now resolves the command to the new place",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "after the repair, opening the file through the shell works again",
+        "ok": true,
+        "detail": "{\"ex3\":{\"ok\":true},\"t\":\"doc3.mdetest - MDEdit\"}"
+      },
+      {
+        "name": "Unregister: the shell knows the ProgID no more, Open with no longer lists the app",
+        "ok": true,
+        "detail": "{\"gone\":{\"command\":null},\"handlersAfter\":{\"handlers\":[{\"name\":\"C:\\\\Program Files\\\\WindowsApps\\\\Microsoft.WindowsNotepad_11.2609.11.0_x64__8wekyb3d8bbwe\\\\Notepad\\\\Notepad.exe\",\"recommended\":false,\"ui\":\"Notepad\"},{\"name\":\"C:\\\\Program Files\\\\Adobe\\\\Acrobat DC\\\\Acrobat\\\\Acrobat.exe\",\"recommended\":false,\"ui\":\"Adobe Acrobat\"},{\"name\":\"C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Programs\\\\Microsoft VS Code\\\\Code.exe\",\"recommended\":false,\"ui\":\"Visual Studio Code\"},{\"name\":\"C:\\\\Program Files\\\\Windows Photo Viewer\\\\ImagingDevices.exe\",\"recommended\":false,\"ui\":\"Imaging Devices Control Panel\"},{\"name\":\"C:\\\\Program Files\\\\Notepad++\\\\notepad++.exe\",\"recommended\":false,\"ui\":\"Notepad++\"},{\"name\":\"C:\\\\PROGRA~2\\\\MICROS~2\\\\Office12\\\\OIS.EXE\",\"recommended\":false,\"ui\":\"Microsoft Office Picture Manager\"},{\"name\":\"C:\\\\Program Files (x86)\\\\Common Files\\\\Microsoft Shared\\\\MSEnv\\\\VSLauncher.exe\",\"recommended\":false,\"ui\":\"Microsoft Visual Studio Version Selector\"},{\"name\":\"C:\\\\Program Files (x86)\\\\Microsoft Office\\\\Office12\\\\WINWORD.EXE\",\"recommended\":false,\"ui\":\"Microsoft Office Word\"},{\"name\":\"C:\\\\Program Files (x86)\\\\Windows Media Player\\\\wmplayer.exe\",\"recommended\":false,\"ui\":\"Windows Media Player Legacy\"}]}}"
+      },
+      {
+        "name": "no page errors",
+        "ok": true,
+        "detail": "[]"
+      },
+      {
+        "name": "after the cleanup nothing of the tests is left in the per-user shell state",
+        "ok": true,
+        "detail": "[]"
+      },
+      {
+        "name": "the per-user keys and lists the tests touch are as before (other changes listed in the evidence)",
+        "ok": true,
+        "detail": "[\"CustomDestinations.txt\"]"
+      }
+    ],
+    "ms": 44717
+  }
+}

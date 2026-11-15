@@ -1329,9 +1329,17 @@ followed by `SHChangeNotify(SHCNE_ASSOCCHANGED, …)`. Windows 10 and 11 do not 
 
 At start, `registration_status` reads the `open\command` value and compares its path with the running executable; if they differ, an info bar offers **Repair**, which rewrites the paths (W-2).
 
+*(milestone 9, 2026-11-14)* As built: the keys and values are data (`mdedit-platform::shellreg`: `entries`, `removal`, `status`), applied by `windows::registry`; every name (classes key, application key, ProgID, `Applications` key, extensions, AppUserModelID) is a `Names` value, so tests use names and roots of their own. `status` is `Ok` only when every value is what this executable would write (a value someone removed also offers Repair); `Stale` names the executable the command points to. Unregister deletes MDEdit's own keys as trees, single values in the shared keys (`.ext\OpenWithProgids`, `RegisteredApplications`), and a shared key only when it is left with no value and no subkey. The Settings dialog has a **File types** group (status, "Register MDEdit for .md / .txt", "Unregister", "Default Apps…"); Register then opens the Default Apps page; Repair (the bar) does not, because the user's default-app choice names the ProgID, which does not change. The Windows build decides the Settings URI (`registeredAppUser` from build 22000). Unregister also empties the jump list.
+
+### 12.1a Testing the registration without the user's registration *(milestone 9, 2026-11-14)*
+
+An `e2e` build never uses MDEdit's names: it registers `MDEditTest.Document` for `.mdetest` and `.mdetest2` (`Applications\mdedit-e2etest.exe`, `Software\MDEditTest`, AppUserModelID `MDEdit.Test`), by default under `HKCU\Software\MDEditTest\sandbox-<instance>` (never read by the shell), and with `MDEDIT_E2E_SHELL=1` in the real per-user classes key, where the shell sees them; the jump list and the URLs it would open (Settings, the WebView2 download page) are written to log files unless `MDEDIT_E2E_REAL_OPEN=1`. A `mdedit-e2e-env.json` next to an e2e executable supplies the test environment to processes the shell starts. The real-shell checks run only with `MDEDIT_E2E_SHELL_TESTS=1`, snapshot the per-user shell state before, and remove everything afterwards (`e2e/os-shellclean.ps1`). `SHAddToRecentDocs` is never called for real by the tests: on a full Recent list it evicts the user's oldest Recent items (found by experiment, see M9-REPORT), which cannot be undone exactly; seeing the jump list is a manual check.
+
 ### 12.2 Jump list (F-9)
 
 `SetCurrentProcessExplicitAppUserModelID("MDEdit.App")` is called first thing in `main` ("before the application presents any UI" — Verified). On each open and save, when registered, `SHAddToRecentDocs(SHARD_APPIDINFO, …)` adds the file. Windows then shows the automatic Recent category, which requires only that the application is a registered handler for the type, not the default one (Verified). No custom tasks in v1.
+
+*(milestone 9, 2026-11-14)* As built: "when registered" means `registration_status` is `Ok` for the running executable (a stale registration adds nothing: its jump-list items would start the old path). The calls run on one long-lived single-threaded COM thread of the platform (the shell finishes `SHAddToRecentDocs` on a thread of the calling process). Registering adds the open files at once. File > Open Recent > Clear and Unregister empty the jump list (`IApplicationDestinations::RemoveAllDestinations` for MDEdit's AppUserModelID only). Windows ignores files under `%TEMP%` for Recent items and jump lists.
 
 ### 12.3 One document per window (F-2), command line and shell opening (W-3, W-4)
 
@@ -1340,6 +1348,7 @@ At start, `registration_status` reads the `open\command` value and compares its 
 - Opening a file: if a window already has that path, it is focused; if the calling window holds an untouched untitled document, the file loads there; otherwise a new window is created. Ctrl+N always creates a new window.
 - Window size and position (UI-6) are stored in the settings on move, resize and close; new windows are offset from the last one; restored geometry is checked against the work areas of the monitors present (`available_monitors`, `Monitor::work_area` — Verified). The process is per-monitor DPI aware version 2 by default (Verified from tao source).
 - *(milestone 5, 2026-11-14)* As built: windows are labelled `doc-<n>` from 1; window geometry (UI-6) waits for milestone 9 (new windows take Windows' default position, which cascades). Markdown and text files dropped on a window open by the same rule (W-4; other dropped files are milestone 7's). Until the menu bar of milestone 6 exists, a one-item menu bar holds the File menu (New, Open, Open Recent, Save, Save As, Save with Encoding, Close, Exit).
+- *(milestone 9, 2026-11-14)* As built (UI-6): the settings key `window` holds the outer rectangle in physical pixels and `maximized`; it is updated on move and resize (written after 0.5 s without further changes) and at once when a window is asked to close, so the last window closed gives the next start its place; a minimized window stores nothing, a maximized one only the flag. A new window is placed before it is shown (`mdedit-platform::geometry::place`): the stored rectangle stays where at least 120 × 24 pixels (at 96 DPI) of its title bar lie on a monitor's work area, limited to that work area; otherwise it is centred on the monitor it overlaps most, or on the primary one; with nothing stored, the default size is centred on the primary monitor. While other windows are open it is moved down and right by 32 pixels (at 96 DPI) per window already there, back to the work area's corner when it would leave it. A stored maximized window opens maximized (the flag is set before it is shown, so it does not flash). Per-monitor DPI awareness v2 is checked on the real window.
 
 ### 12.4 Portable settings (W-5, TC-5)
 
@@ -1351,9 +1360,13 @@ The product is the plain executable from `tauri build --no-bundle`: the frontend
 
 Before building the Tauri application, `main` calls `tauri::webview_version()` (Verified: it wraps `GetAvailableCoreWebView2BrowserVersionString`; an error means no runtime). On error the platform layer shows a native dialog: what is missing, why, and a button that opens `https://developer.microsoft.com/microsoft-edge/webview2` (the official download page — Verified); then the process exits.
 
+*(milestone 9, 2026-11-14)* As built: a `MessageBoxW` (error icon) with the explanation, the URL in the text, and "Open the download page now?" with Yes / No (Yes opens the page with the shell); the process then ends with exit code 1. The check runs after the AppUserModelID is set and before the single-instance plugin and any window. An `e2e` build simulates the missing runtime with `MDEDIT_E2E_NO_WEBVIEW=1`.
+
 ### 12.6 Platform abstraction (TC-6)
 
 All Windows-specific code is in `mdedit-platform::windows`. The rest of the application sees one trait; an `unsupported` stub lets tests and non-Windows builds compile.
+
+*(milestone 9, 2026-11-14)* As built: the trait carries the methods of this milestone (`set_app_identity`, `webview_runtime_missing_dialog` with the texts passed in, `registration_status`, `register_file_types`, `unregister_file_types`, `open_default_apps_settings`, `add_recent_document`, `clear_recent_documents`), implemented by `windows::shell::WindowsPlatform` and reached through `shellint::platform()`. The file, dialog, clipboard, print and WebView2 helpers of milestones 5–8 are still free functions of `mdedit-platform::windows` (they take window handles and WebView2 objects); moving them behind the trait is left for the first non-Windows port. Placement (`geometry`) and the registration data (`shellreg`) are platform-neutral modules of the crate.
 
 ```rust
 pub trait Platform: Send + Sync {

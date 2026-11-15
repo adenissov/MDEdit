@@ -285,9 +285,10 @@ pub fn run() {
                 *state.offered.lock().expect("fresh lock") = offers.iter().filter_map(|o| o["id"].as_str().map(String::from)).collect();
                 *state.offers.lock().expect("fresh lock") = Some(offers);
             }
-            // The end-to-end tests read window titles and list windows (never in the shipped executable).
+            // The end-to-end tests read window titles, list windows and read and set their places (UI-6;
+            // never in the shipped executable).
             #[cfg(feature = "e2e")]
-            app.add_capability(r#"{"identifier": "e2e", "windows": ["doc-*"], "permissions": ["core:window:allow-title", "core:window:allow-get-all-windows"]}"#)?;
+            app.add_capability(r#"{"identifier": "e2e", "windows": ["doc-*"], "permissions": ["core:window:allow-title", "core:window:allow-get-all-windows", "core:window:allow-outer-position", "core:window:allow-outer-size", "core:window:allow-inner-size", "core:window:allow-is-maximized", "core:window:allow-is-minimized", "core:window:allow-set-position", "core:window:allow-set-size", "core:window:allow-maximize", "core:window:allow-unmaximize", "core:window:allow-minimize", "core:window:allow-scale-factor"]}"#)?;
             open_args(app.handle(), args);
             Ok(())
         })

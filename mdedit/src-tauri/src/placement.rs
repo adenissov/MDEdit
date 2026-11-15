@@ -22,10 +22,13 @@ pub fn stored(v: Option<&Value>) -> Option<(Rect, bool)> {
     (r.w >= 100 && r.h >= 100).then_some((r, v.get("maximized").and_then(Value::as_bool).unwrap_or(false)))
 }
 
+#[cfg(not(feature = "e2e"))]
 fn injected_monitors() -> Option<Vec<Monitor>> {
-    if !cfg!(feature = "e2e") {
-        return None;
-    }
+    None
+}
+
+#[cfg(feature = "e2e")]
+fn injected_monitors() -> Option<Vec<Monitor>> {
     let spec = std::env::var("MDEDIT_E2E_MONITORS").ok()?;
     let list: Vec<Monitor> = spec
         .split(';')
