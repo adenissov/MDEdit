@@ -11,15 +11,17 @@
 use crate::state::AppState;
 use mdedit_platform::geometry::{self, Monitor, Rect};
 use serde_json::{json, Value};
-use std::sync::atomic::{AtomicU64, Ordering};
 use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewWindow, Window};
 
-/// The stored rectangle and whether the window was maximized.
-pub fn stored(v: Option<&Value>) -> Option<(Rect, bool)> {
-    let v = v?;
+/// The stored rectangle (none when it is missing or unusable) and whether the window was maximized.
+/// A window maximized before it was ever moved or resized stores only the flag; it opens maximized
+/// over the default rectangle (review F6).
+pub fn stored(v: Option<&Value>) -> Option<(Option<Rect>, bool)> {
+    let v = v.filter(|v| v.is_object())?;
     let n = |k: &str| v.get(k).and_then(Value::as_i64).filter(|x| x.abs() < 1_000_000).map(|x| x as i32);
-    let r = Rect { x: n("x")?, y: n("y")?, w: n("width")?, h: n("height")? };
-    (r.w >= 100 && r.h >= 100).then_some((r, v.get("maximized").and_then(Value::as_bool).unwrap_or(false)))
+    let r = (|| Some(Rect { x: n("x")?, y: n("y")?, w: n("width")?, h: n("height")? }))().filter(|r| r.w >= 100 && r.h >= 100);
+    let maximized = v.get("maximized").and_then(Value::as_bool).unwrap_or(false);
+    (r.is_some() || maximized).then_some((r, maximized))
 }
 
 #[cfg(not(feature = "e2e"))]
@@ -66,7 +68,7 @@ pub fn place_new(app: &AppHandle, window: &WebviewWindow) -> bool {
     let ms = monitors(window);
     let (Ok(outer), Ok(inner)) = (window.outer_size(), window.inner_size()) else { return false };
     let frame = (outer.width as i32 - inner.width as i32, outer.height as i32 - inner.height as i32);
-    let Some(mut r) = geometry::place(saved.map(|s| s.0), &ms, (outer.width as i32, outer.height as i32)) else { return false };
+    let Some(mut r) = geometry::place(saved.and_then(|s| s.0), &ms, (outer.width as i32, outer.height as i32)) else { return false };
     let others: Vec<(i32, i32)> = app
         .webview_windows()
         .iter()
@@ -91,7 +93,6 @@ pub fn place_new(app: &AppHandle, window: &WebviewWindow) -> bool {
     maximized
 }
 
-static GENERATION: AtomicU64 = AtomicU64::new(0);
 
 /// A window was moved or resized, or is closing (UI-6): its rectangle goes into the settings, unless
 /// it is minimized; while maximized only that flag changes (the rectangle stays the one it returns
@@ -122,15 +123,50 @@ pub fn record(window: &Window, now: bool) {
     }
     s.set_unsaved("window", v);
     drop(s);
-    let generation = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
-    std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_millis(500));
-        if GENERATION.load(Ordering::SeqCst) == generation {
-            if let Ok(mut s) = app.state::<AppState>().settings.lock() {
-                s.flush();
-            }
+    static WRITER: std::sync::OnceLock<Debouncer> = std::sync::OnceLock::new();
+    WRITER
+        .get_or_init(|| {
+            Debouncer::new(std::time::Duration::from_millis(500), move || {
+                if let Ok(mut s) = app.state::<AppState>().settings.lock() {
+                    s.flush();
+                }
+            })
+        })
+        .poke();
+}
+
+/// Runs `action` once after `quiet` without further pokes, on one long-lived thread (review F7: a
+/// drag pokes hundreds of times; no thread per event).
+pub struct Debouncer {
+    tx: std::sync::Mutex<std::sync::mpsc::Sender<()>>,
+}
+
+impl Debouncer {
+    pub fn new(quiet: std::time::Duration, action: impl Fn() + Send + 'static) -> Debouncer {
+        let (tx, rx) = std::sync::mpsc::channel::<()>();
+        std::thread::Builder::new()
+            .name("mdedit-debounce".into())
+            .spawn(move || {
+                while rx.recv().is_ok() {
+                    loop {
+                        match rx.recv_timeout(quiet) {
+                            Ok(()) => continue,
+                            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => break,
+                            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return,
+                        }
+                    }
+                    action();
+                }
+            })
+            .expect("a thread");
+        Debouncer { tx: std::sync::Mutex::new(tx) }
+    }
+
+    pub fn poke(&self) {
+        if let Ok(tx) = self.tx.lock() {
+            let _ = tx.send(());
         }
-    });
+    }
 }
 
 #[cfg(test)]
@@ -139,11 +175,33 @@ mod tests {
 
     #[test]
     fn the_stored_rectangle_is_checked() {
-        assert_eq!(stored(Some(&json!({"x": -8, "y": 10, "width": 900, "height": 600, "maximized": true}))), Some((Rect { x: -8, y: 10, w: 900, h: 600 }, true)));
+        assert_eq!(stored(Some(&json!({"x": -8, "y": 10, "width": 900, "height": 600, "maximized": true}))), Some((Some(Rect { x: -8, y: 10, w: 900, h: 600 }), true)));
         assert_eq!(stored(Some(&json!({"x": 0, "y": 0, "width": 900}))), None);
         assert_eq!(stored(Some(&json!({"x": 0, "y": 0, "width": 50, "height": 600}))), None);
         assert_eq!(stored(Some(&json!({"x": "a", "y": 0, "width": 900, "height": 600}))), None);
         assert_eq!(stored(Some(&json!({"x": 5_000_000, "y": 0, "width": 900, "height": 600}))), None);
         assert_eq!(stored(None), None);
+        // Maximized before the window was ever moved: the flag alone is kept (review F6).
+        assert_eq!(stored(Some(&json!({"maximized": true}))), Some((None, true)));
+        assert_eq!(stored(Some(&json!({"maximized": false}))), None);
+    }
+
+    #[test]
+    fn a_drag_writes_once_after_it_ends() {
+        // Review F7: many pokes, one action, on one thread.
+        let count = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let c = count.clone();
+        let d = Debouncer::new(std::time::Duration::from_millis(100), move || {
+            c.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        });
+        for _ in 0..200 {
+            d.poke();
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 1);
+        d.poke();
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 2);
     }
 }

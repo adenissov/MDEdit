@@ -10,7 +10,6 @@
 //! MDEDIT_E2E_REAL_OPEN=1 lets one URL reach the shell.
 
 use crate::error::{CmdError, CmdResult};
-use crate::state::AppState;
 use mdedit_platform::{Platform, Registration};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -54,7 +53,7 @@ fn build_platform() -> Box<dyn Platform> {
         app_description: "MDEdit end-to-end test".into(),
         prog_id: "MDEditTest.Document".into(),
         prog_id_name: "MDEdit test document".into(),
-        exe_key: "mdedit-e2etest.exe".into(),
+        exe_key: Some("mdedit-e2etest.exe".into()),
         extensions: vec![".mdetest".into(), ".mdetest2".into()],
         app_user_model_id: "MDEdit.Test".into(),
     };
@@ -107,29 +106,90 @@ fn this_exe() -> CmdResult<PathBuf> {
     std::env::current_exe().map_err(CmdError::internal)
 }
 
-/// The registration as the page shows it: `{status: none | ok | stale, registeredExe, exe, extensions}`.
+/// The registration as the page shows it: `{status: none | ok | stale, reason: moved | incomplete,
+/// registeredExe, exe}`. Reading it also refreshes the cached status.
 pub fn status_json(exe: &Path) -> Value {
     let status = platform().registration_status(exe);
-    let registered = match &status {
-        Registration::Stale { registered_exe } => registered_exe.as_ref().map(|p| mdedit_platform::shellreg::display(p)),
-        _ => None,
-    };
-    json!({"status": status.name(), "registeredExe": registered, "exe": mdedit_platform::shellreg::display(exe)})
+    let v = json_of(&status, exe);
+    cache().set(status);
+    v
 }
 
-/// At start (§12.1, W-2): a registration that does not match this executable is offered for repair
-/// in the first window.
+fn json_of(status: &Registration, exe: &Path) -> Value {
+    let (registered, reason) = match status {
+        Registration::Stale { registered_exe, moved } => (registered_exe.as_ref().map(|p| mdedit_platform::shellreg::display(p)), Some(if *moved { "moved" } else { "incomplete" })),
+        _ => (None, None),
+    };
+    json!({"status": status.name(), "reason": reason, "registeredExe": registered, "exe": mdedit_platform::shellreg::display(exe)})
+}
+
+/// The status for this executable as last read (review F3). It is read once at start on a thread of
+/// its own (never on the main thread, which builds the first window) and again after Register,
+/// Unregister and Repair; opening and saving only look at it, so they never read the registry.
+pub struct StatusCache {
+    state: std::sync::Mutex<(Option<Registration>, bool)>,
+    ready: std::sync::Condvar,
+}
+
+impl StatusCache {
+    fn set(&self, s: Registration) {
+        if let Ok(mut g) = self.state.lock() {
+            g.0 = Some(s);
+            self.ready.notify_all();
+        }
+    }
+
+    /// The status, waiting at most `wait` for the first read.
+    pub fn get(&self, wait: std::time::Duration) -> Option<Registration> {
+        let g = self.state.lock().ok()?;
+        let (g, _) = self.ready.wait_timeout_while(g, wait, |s| s.0.is_none()).ok()?;
+        g.0.clone()
+    }
+
+    /// The start-up notice, once: the status when it is stale (W-2).
+    fn take_notice(&self, wait: std::time::Duration) -> Option<Registration> {
+        let g = self.state.lock().ok()?;
+        let (mut g, _) = self.ready.wait_timeout_while(g, wait, |s| s.0.is_none()).ok()?;
+        if g.1 {
+            return None;
+        }
+        g.1 = true;
+        g.0.clone().filter(|s| matches!(s, Registration::Stale { .. }))
+    }
+
+    /// The notice is no longer wanted (the user registered or repaired before the first page asked).
+    fn drop_notice(&self) {
+        if let Ok(mut g) = self.state.lock() {
+            g.1 = true;
+        }
+    }
+}
+
+pub fn cache() -> &'static StatusCache {
+    static C: OnceLock<StatusCache> = OnceLock::new();
+    C.get_or_init(|| StatusCache { state: std::sync::Mutex::new((None, false)), ready: std::sync::Condvar::new() })
+}
+
+/// At start: reads the status on its own thread (review F3).
+pub fn start_status_check() {
+    std::thread::spawn(|| {
+        if let Ok(exe) = std::env::current_exe() {
+            cache().set(platform().registration_status(&exe));
+        }
+    });
+}
+
+/// For the first page (§12.1, W-2): a registration that does not match this executable, once. Waits
+/// at most a few seconds for the start-up read; called off the main thread.
 pub fn startup_notice() -> Option<Value> {
     let exe = std::env::current_exe().ok()?;
-    let s = status_json(&exe);
-    (s["status"] == "stale").then_some(s)
+    cache().take_notice(std::time::Duration::from_secs(5)).map(|s| json_of(&s, &exe))
 }
 
 /// Adds a file that was opened or saved to the jump list (§12.2, F-9), when MDEdit is registered
 /// from this executable (Windows shows a jump list only for a registered handler).
 pub fn recent_document(path: &Path) {
-    let Ok(exe) = std::env::current_exe() else { return };
-    if platform().registration_status(&exe) == Registration::Ok {
+    if cache().get(std::time::Duration::from_secs(2)) == Some(Registration::Ok) {
         platform().add_recent_document(path);
     }
 }
@@ -168,9 +228,7 @@ pub async fn registration_register(app: AppHandle, repair: Option<bool>) -> CmdR
             }
         }
     }
-    if let Ok(mut n) = app.state::<AppState>().registration_notice.lock() {
-        *n = None;
-    }
+    cache().drop_notice();
     out["repaired"] = json!(repair);
     Ok(out)
 }

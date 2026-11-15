@@ -44,7 +44,7 @@ export type SessionInfo = {
 };
 
 /** The file types' registration (W-1, W-2): `stale` names the executable it points to. */
-export type Registration = { status: "none" | "ok" | "stale"; registeredExe: string | null; exe: string; settingsOpened?: boolean; repaired?: boolean };
+export type Registration = { status: "none" | "ok" | "stale"; reason?: "moved" | "incomplete" | null; registeredExe: string | null; exe: string; settingsOpened?: boolean; repaired?: boolean };
 
 /** Text with its line endings, as the raw view holds it. */
 export type IncomingText = { text: string; dominant: Eol; exceptions: EolExceptions };

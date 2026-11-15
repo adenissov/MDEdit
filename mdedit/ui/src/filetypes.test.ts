@@ -74,6 +74,18 @@ describe("Settings > File types (W-1, W-2)", () => {
     expect(calls).toEqual(["unregister"]);
   });
 
+  it("an incomplete registration of this very copy does not claim another location (review F2)", async () => {
+    const { api } = fake("stale", "C:\\x\\mdedit.exe");
+    api.registrationStatus = async () => ({ status: "stale", reason: "incomplete", registeredExe: "C:\\x\\mdedit.exe", exe: "C:\\x\\mdedit.exe" });
+    const g = group(api);
+    await tick();
+    expect(g.status()).toBe(en["settings.fileTypes.incomplete"]);
+    expect(g.status()).not.toContain("another location");
+    expect(en["bar.registration.incomplete"]).not.toContain("another location");
+    // "Repaired" promises nothing about which app opens the files.
+    expect(en["bar.registration.repaired"]).not.toMatch(/now open with/);
+  });
+
   it("every text the group and the repair bar use exists", () => {
     const keys = Object.keys(en);
     for (const k of ["settings.fileTypes", "settings.fileTypes.ok", "settings.fileTypes.stale", "settings.fileTypes.registeredNoSettings", "bar.registration.stale", "bar.registration.repaired", "bar.registration.notRepaired", "button.repair", "error.registry", "webview.missing.title", "webview.missing.text"]) {

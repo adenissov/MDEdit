@@ -106,15 +106,35 @@ fn delete_if_empty(key: &str) -> Result<(), String> {
 /// Writes every entry of the registration for `exe` (also the repair, W-2: the same values with
 /// the new path).
 pub fn register(n: &Names, exe: &Path) -> Result<(), String> {
+    // The shared keys this registration creates, added to what an earlier Register recorded, so that
+    // Unregister deletes no key that was there before (review F8).
+    let mut created = recorded_created(n);
+    for k in n.shared_keys() {
+        if counts(&k).is_none() && !created.iter().any(|c| c.eq_ignore_ascii_case(&k)) {
+            created.push(k);
+        }
+    }
+    // A renamed copy gets its own `Applications` key; the one an earlier Register wrote goes
+    // (review F9).
+    let old_key = get_string(&n.app_key, Some(shellreg::APPLICATIONS_KEY));
     for e in shellreg::entries(n, exe) {
         set_string(&e.key, e.name.as_deref(), &e.data)?;
+    }
+    set_string(&n.app_key, Some(shellreg::CREATED_KEYS), &created.join("|"))?;
+    if let Some(old) = old_key.filter(|o| !o.eq_ignore_ascii_case(&n.exe_key_for(exe)) && !o.contains('\\') && !o.is_empty()) {
+        delete_tree(&format!(r"{}\Applications\{old}", n.classes))?;
     }
     Ok(())
 }
 
+fn recorded_created(n: &Names) -> Vec<String> {
+    get_string(&n.app_key, Some(shellreg::CREATED_KEYS)).map(|s| s.split('|').filter(|k| !k.is_empty()).map(String::from).collect()).unwrap_or_default()
+}
+
 /// Removes exactly what [`register`] writes (§12.1).
 pub fn unregister(n: &Names) -> Result<(), String> {
-    let r = shellreg::removal(n);
+    let apps = get_string(&n.app_key, Some(shellreg::APPLICATIONS_KEY)).filter(|k| !k.is_empty() && !k.contains('\\')).or_else(|| n.exe_key.clone()).unwrap_or_else(|| "mdedit.exe".into());
+    let r = shellreg::removal(n, &apps, &recorded_created(n));
     for t in &r.trees {
         delete_tree(t)?;
     }
@@ -127,8 +147,9 @@ pub fn unregister(n: &Names) -> Result<(), String> {
     Ok(())
 }
 
+/// The status; a registered path on a network drive is never opened (review F3).
 pub fn status(n: &Names, exe: &Path) -> Registration {
-    shellreg::status(n, exe, get_string)
+    shellreg::status(n, exe, get_string, |p| !super::is_remote_drive(p))
 }
 
 /// The Windows build number (`CurrentBuildNumber`; read only).
@@ -159,7 +180,7 @@ mod tests {
                 app_description: "MDEdit (test)".into(),
                 prog_id: "MDEditTest.Document".into(),
                 prog_id_name: "MDEdit test document".into(),
-                exe_key: "mdedit-e2etest.exe".into(),
+                exe_key: Some("mdedit-e2etest.exe".into()),
                 extensions: vec![".mdetest".into(), ".mdetest2".into()],
                 app_user_model_id: "MDEdit.Test".into(),
             }
@@ -174,7 +195,8 @@ mod tests {
 
     /// Every (key, value name, data) under `key`, through `reg query` (an independent reader).
     fn dump(key: &str) -> BTreeSet<String> {
-        let out = std::process::Command::new("reg").args(["query", &format!(r"HKCU\{key}"), "/s"]).output().unwrap();
+        // `reg` writes in the console code page: UTF-8 for it, so that non-ASCII paths compare (review F10).
+        let out = std::process::Command::new("cmd").args(["/c", "chcp", "65001", ">nul", "&&", "reg", "query", &format!(r"HKCU\{key}"), "/s"]).output().unwrap();
         let text = String::from_utf8_lossy(&out.stdout).to_string();
         let mut cur = String::new();
         let mut set = BTreeSet::new();
@@ -193,7 +215,8 @@ mod tests {
     fn register_writes_exactly_the_entries_and_unregister_removes_exactly_them() {
         let root = Root::new("exact");
         let n = root.names();
-        let exe = Path::new(r"C:\Portable\MDEdit\mdedit.exe");
+        // Spaces and non-ASCII letters, as in a user profile's folder (review F10).
+        let exe = Path::new(r"C:\Portable Tools\Grüße é\mdedit.exe");
         // Values of other programs in the shared keys, there before.
         set_string(&format!(r"{}\.mdetest", n.classes), None, "Other.Document").unwrap();
         set_string(&format!(r"{}\.mdetest\OpenWithProgids", n.classes), Some("Other.Document"), "").unwrap();
@@ -218,7 +241,7 @@ mod tests {
             assert!(known, "unexpected {line}");
         }
         assert!(before.is_subset(&after), "something there before is gone");
-        assert!(after.iter().any(|l| l.ends_with(r#"| (Default) REG_SZ "C:\Portable\MDEdit\mdedit.exe" "%1""#)), "{after:#?}");
+        assert!(after.iter().any(|l| l.ends_with(r#"| (Default) REG_SZ "C:\Portable Tools\Grüße é\mdedit.exe" "%1""#)), "{after:#?}");
         assert_eq!(status(&n, exe), Registration::Ok);
 
         unregister(&n).unwrap();
@@ -230,7 +253,7 @@ mod tests {
     }
 
     #[test]
-    fn unregister_deletes_shared_keys_only_when_it_emptied_them() {
+    fn unregister_deletes_shared_keys_only_when_it_created_them() {
         let root = Root::new("empty");
         let n = root.names();
         register(&n, Path::new(r"C:\a\mdedit.exe")).unwrap();
@@ -238,6 +261,30 @@ mod tests {
         // Nothing of the registration is left, not even empty keys it created.
         assert_eq!(counts(&n.classes), Some((0, 0)), "{:#?}", dump(&root.0));
         assert_eq!(counts(&n.app_key), None);
+        // An empty shared key that was there before stays (review F8), also over a repair.
+        set_string(&format!(r"{}\.mdetest2\OpenWithProgids", n.classes), Some("x"), "").unwrap();
+        delete_value(&format!(r"{}\.mdetest2\OpenWithProgids", n.classes), "x").unwrap();
+        assert_eq!(counts(&format!(r"{}\.mdetest2\OpenWithProgids", n.classes)), Some((0, 0)));
+        register(&n, Path::new(r"C:\a\mdedit.exe")).unwrap();
+        register(&n, Path::new(r"C:\b\mdedit.exe")).unwrap();
+        unregister(&n).unwrap();
+        assert_eq!(counts(&format!(r"{}\.mdetest2\OpenWithProgids", n.classes)), Some((0, 0)), "{:#?}", dump(&root.0));
+        assert_eq!(counts(&format!(r"{}\.mdetest", n.classes)), None, "created by Register, so removed");
+    }
+
+    #[test]
+    fn a_renamed_executable_moves_its_applications_key() {
+        // Review F9: the product's names derive the `Applications` key from the file name.
+        let root = Root::new("renamed");
+        let n = Names { exe_key: None, ..root.names() };
+        register(&n, Path::new(r"C:\a\mdedit.exe")).unwrap();
+        assert!(counts(&format!(r"{}\Applications\mdedit.exe", n.classes)).is_some());
+        register(&n, Path::new(r"C:\a\MDEdit-1.2.exe")).unwrap();
+        assert_eq!(counts(&format!(r"{}\Applications\mdedit.exe", n.classes)), None, "the old key goes");
+        assert!(counts(&format!(r"{}\Applications\MDEdit-1.2.exe", n.classes)).is_some());
+        assert_eq!(status(&n, Path::new(r"C:\a\MDEdit-1.2.exe")), Registration::Ok);
+        unregister(&n).unwrap();
+        assert_eq!(counts(&format!(r"{}\Applications", n.classes)), None, "{:#?}", dump(&root.0));
     }
 
     #[test]
@@ -251,14 +298,14 @@ mod tests {
         std::fs::write(&a, b"x").unwrap();
         register(&n, &a).unwrap();
         std::fs::rename(&a, &b).unwrap();
-        assert_eq!(status(&n, &b), Registration::Stale { registered_exe: Some(a.clone()) });
+        assert_eq!(status(&n, &b), Registration::Stale { registered_exe: Some(a.clone()), moved: true });
         // Repair = register again with the new path.
         register(&n, &b).unwrap();
         assert_eq!(status(&n, &b), Registration::Ok);
         assert_eq!(get_string(&n.command_key(), None), Some(format!("\"{}\" \"%1\"", b.display())));
-        // A value removed by someone else: stale, and the repair brings it back.
+        // A value removed by someone else: incomplete (not moved), and the repair brings it back.
         delete_value(&format!(r"{}\.mdetest2\OpenWithProgids", n.classes), &n.prog_id).unwrap();
-        assert!(matches!(status(&n, &b), Registration::Stale { .. }));
+        assert_eq!(status(&n, &b), Registration::Stale { registered_exe: Some(b.clone()), moved: false });
         register(&n, &b).unwrap();
         assert_eq!(status(&n, &b), Registration::Ok);
         unregister(&n).unwrap();

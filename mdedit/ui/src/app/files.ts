@@ -403,7 +403,7 @@ export class FileOps {
   /** The file types are registered for another copy of MDEdit (W-2): a bar offers Repair, which
    *  writes this executable's path and keeps the user's default-app choice. */
   offerRepair(r: Registration): void {
-    this.bars.show("registration", t("bar.registration.stale", { path: r.registeredExe ?? "" }), [
+    this.bars.show("registration", t(r.reason === "incomplete" ? "bar.registration.incomplete" : "bar.registration.stale", { path: r.registeredExe ?? "" }), [
       {
         key: "button.repair",
         run: async () => {

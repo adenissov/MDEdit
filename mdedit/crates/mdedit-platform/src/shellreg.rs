@@ -20,8 +20,9 @@ pub struct Names {
     pub prog_id: String,
     /// The ProgID's display name ("Markdown Document").
     pub prog_id_name: String,
-    /// The key under `Applications` (`mdedit.exe`).
-    pub exe_key: String,
+    /// The key under `Applications`: `None` = the running executable's file name (the shell looks the
+    /// application up by that name, so a renamed copy gets its own key; review F9); tests fix it.
+    pub exe_key: Option<String>,
     /// Extensions with their leading dot, lower case (`.md`, `.markdown`, `.txt`).
     pub extensions: Vec<String>,
     /// The AppUserModelID of the process and of the jump list (§12.2).
@@ -38,7 +39,7 @@ impl Names {
             app_description: "MDEdit, a Markdown editor".into(),
             prog_id: "MDEdit.Document".into(),
             prog_id_name: "Markdown Document".into(),
-            exe_key: "mdedit.exe".into(),
+            exe_key: None,
             extensions: vec![".md".into(), ".markdown".into(), ".txt".into()],
             app_user_model_id: "MDEdit.App".into(),
         }
@@ -53,8 +54,26 @@ impl Names {
         format!(r"{}\{}\shell\open\command", self.classes, self.prog_id)
     }
 
-    fn applications(&self) -> String {
-        format!(r"{}\Applications\{}", self.classes, self.exe_key)
+    /// The `Applications` key name for `exe`.
+    pub fn exe_key_for(&self, exe: &Path) -> String {
+        self.exe_key.clone().unwrap_or_else(|| exe.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "mdedit.exe".into()))
+    }
+
+    fn applications(&self, key: &str) -> String {
+        format!(r"{}\Applications\{}", self.classes, key)
+    }
+
+    /// Keys other programs share, which Register may have to create. Unregister deletes one only
+    /// when Register created it and it is empty again (review F8). Innermost first.
+    pub fn shared_keys(&self) -> Vec<String> {
+        let mut v = Vec::new();
+        for ext in &self.extensions {
+            v.push(self.open_with_progids(ext));
+            v.push(format!(r"{}\{}", self.classes, ext));
+        }
+        v.push(format!(r"{}\Applications", self.classes));
+        v.push(self.registered_apps.clone());
+        v
     }
 
     fn open_with_progids(&self, ext: &str) -> String {
@@ -102,11 +121,12 @@ pub fn entries(n: &Names, exe: &Path) -> Vec<Entry> {
     for ext in &n.extensions {
         out.push(entry(n.open_with_progids(ext), Some(&n.prog_id), ""));
     }
-    out.push(entry(format!(r"{}\shell\open\command", n.applications()), None, open_command(exe)));
+    let apps = n.applications(&n.exe_key_for(exe));
+    out.push(entry(format!(r"{apps}\shell\open\command"), None, open_command(exe)));
     // With SupportedTypes the shell's automatic handler registration is off, so every type is listed
     // here and has its own OpenWithProgids entry above (SHAddToRecentDocs remarks).
     for ext in &n.extensions {
-        out.push(entry(format!(r"{}\SupportedTypes", n.applications()), Some(ext), ""));
+        out.push(entry(format!(r"{apps}\SupportedTypes"), Some(ext), ""));
     }
     let caps = n.capabilities();
     out.push(entry(&caps, Some("ApplicationName"), &n.app_name));
@@ -115,13 +135,18 @@ pub fn entries(n: &Names, exe: &Path) -> Vec<Entry> {
         out.push(entry(format!(r"{caps}\FileAssociations"), Some(ext), &n.prog_id));
     }
     out.push(entry(&n.registered_apps, Some(&n.app_name), &caps));
+    // Which `Applications` key was written, so that Unregister finds it after a rename (review F9).
+    out.push(entry(&n.app_key, Some(APPLICATIONS_KEY), n.exe_key_for(exe)));
     out
 }
 
+/// Values under the application's key that record what Register wrote (review F8, F9).
+pub const APPLICATIONS_KEY: &str = "ApplicationsKey";
+pub const CREATED_KEYS: &str = "CreatedKeys";
+
 /// What "Unregister" removes (§12.1): whole keys that belong to MDEdit, and single values in keys
-/// that other programs share. A shared key emptied by the removal is deleted too, but only when it
-/// is left with no value and no subkey (an empty key means nothing to the shell); one that still
-/// holds anything of another program stays.
+/// that other programs share. A shared key is deleted only when Register created it (as recorded in
+/// `CreatedKeys`) and it is left with no value and no subkey (review F8).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Removal {
     /// Keys deleted with everything under them.
@@ -132,19 +157,19 @@ pub struct Removal {
     pub if_empty: Vec<String>,
 }
 
-pub fn removal(n: &Names) -> Removal {
+/// `applications_key`: the recorded `Applications` key name; `created`: the recorded created keys.
+pub fn removal(n: &Names, applications_key: &str, created: &[String]) -> Removal {
     let mut values = Vec::new();
-    let mut if_empty = Vec::new();
     for ext in &n.extensions {
         values.push((n.open_with_progids(ext), n.prog_id.clone()));
-        if_empty.push(n.open_with_progids(ext));
-        if_empty.push(format!(r"{}\{}", n.classes, ext));
     }
     values.push((n.registered_apps.clone(), n.app_name.clone()));
-    if_empty.push(format!(r"{}\Applications", n.classes));
-    if_empty.push(n.registered_apps.clone());
+    values.push((n.app_key.clone(), APPLICATIONS_KEY.into()));
+    values.push((n.app_key.clone(), CREATED_KEYS.into()));
+    let mut if_empty: Vec<String> = n.shared_keys().into_iter().filter(|k| created.iter().any(|c| c.eq_ignore_ascii_case(k))).collect();
+    // The application's own key.
     if_empty.push(n.app_key.clone());
-    Removal { trees: vec![format!(r"{}\{}", n.classes, n.prog_id), n.applications(), n.capabilities()], values, if_empty }
+    Removal { trees: vec![format!(r"{}\{}", n.classes, n.prog_id), n.applications(applications_key), n.capabilities()], values, if_empty }
 }
 
 /// The registration as `registration_status` finds it (§12.1, W-2).
@@ -154,10 +179,10 @@ pub enum Registration {
     None,
     /// Everything "Register" writes is there, for this executable.
     Ok,
-    /// Registered, but not as this executable would write it: the open command names another
-    /// executable (the exe was moved or copied), or a value is missing or different. `registered_exe`
-    /// is the executable the open command names.
-    Stale { registered_exe: Option<PathBuf> },
+    /// Registered, but not as this executable would write it. `moved`: the open command names another
+    /// executable (the exe was moved or copied); otherwise a value is missing or different
+    /// (incomplete; review F2). `registered_exe` is the executable the open command names.
+    Stale { registered_exe: Option<PathBuf>, moved: bool },
 }
 
 impl Registration {
@@ -180,23 +205,33 @@ pub fn command_exe(command: &str) -> Option<PathBuf> {
     lower.find(".exe").map(|i| PathBuf::from(&c[..i + 4]))
 }
 
-/// Whether two executable paths name the same file: the same file on disk when both exist,
-/// otherwise the same path without regard to case or a `\\?\` prefix.
-pub fn same_exe(a: &Path, b: &Path) -> bool {
-    if let (Ok(x), Ok(y)) = (std::fs::canonicalize(a), std::fs::canonicalize(b)) {
-        return display(&x).to_lowercase() == display(&y).to_lowercase();
+/// Whether the registered executable `registered` is `this` one: the same path without regard to
+/// case or a `\\?\` prefix; otherwise the same file on disk, but the registered path is opened only
+/// when it is on a local drive (`local`). A path on an unreachable share would block for the
+/// network's timeout (review F3); such a path counts as another executable.
+pub fn same_exe(registered: &Path, this: &Path, local: impl Fn(&Path) -> bool) -> bool {
+    let (r, t) = (display(registered), display(this));
+    if r.to_lowercase() == t.to_lowercase() {
+        return true;
     }
-    display(a).to_lowercase() == display(b).to_lowercase()
+    if r.starts_with(r"\\") || !local(registered) {
+        return false;
+    }
+    match (std::fs::canonicalize(registered), std::fs::canonicalize(this)) {
+        (Ok(x), Ok(y)) => display(&x).to_lowercase() == display(&y).to_lowercase(),
+        _ => false,
+    }
 }
 
-/// The status from what is in the registry: `read(key, name)` gives a REG_SZ value or `None`.
-pub fn status(n: &Names, exe: &Path, read: impl Fn(&str, Option<&str>) -> Option<String>) -> Registration {
+/// The status from what is in the registry: `read(key, name)` gives a REG_SZ value or `None`;
+/// `local(path)` says whether a path is on a local drive (see [`same_exe`]).
+pub fn status(n: &Names, exe: &Path, read: impl Fn(&str, Option<&str>) -> Option<String>, local: impl Fn(&Path) -> bool) -> Registration {
     let Some(command) = read(&n.command_key(), None) else { return Registration::None };
     let registered_exe = command_exe(&command);
-    let this_exe = registered_exe.as_deref().is_some_and(|r| same_exe(r, exe));
+    let this_exe = registered_exe.as_deref().is_some_and(|r| same_exe(r, exe, &local));
     // Registry names and Windows paths do not depend on case.
     let complete = this_exe && entries(n, exe).iter().all(|e| read(&e.key, e.name.as_deref()).is_some_and(|v| v.to_lowercase() == e.data.to_lowercase()));
-    if complete { Registration::Ok } else { Registration::Stale { registered_exe } }
+    if complete { Registration::Ok } else { Registration::Stale { registered_exe, moved: !this_exe } }
 }
 
 /// The Settings page where the user chooses the default app (W-1): Windows 11 opens MDEdit's own
@@ -236,20 +271,35 @@ mod tests {
         assert!(has(r"Software\Classes\Applications\mdedit.exe\shell\open\command", None, r#""C:\Tools\MDEdit\mdedit.exe" "%1""#));
         assert!(has(r"Software\MDEdit\Capabilities", Some("ApplicationName"), "MDEdit"));
         assert!(has(r"Software\RegisteredApplications", Some("MDEdit"), r"Software\MDEdit\Capabilities"));
-        assert_eq!(e.len(), 4 + 3 + 1 + 3 + 2 + 3 + 1);
+        assert!(has(r"Software\MDEdit", Some("ApplicationsKey"), "mdedit.exe"));
+        assert_eq!(e.len(), 4 + 3 + 1 + 3 + 2 + 3 + 1 + 1);
         // Nothing outside these keys; never a default value of an extension (Windows lets only the user choose).
-        assert!(e.iter().all(|x| x.key.starts_with(r"Software\Classes\MDEdit.Document") || x.key.starts_with(r"Software\Classes\Applications\mdedit.exe") || x.key.ends_with("OpenWithProgids") || x.key.starts_with(r"Software\MDEdit\Capabilities") || x.key == r"Software\RegisteredApplications"));
+        assert!(e.iter().all(|x| x.key.starts_with(r"Software\Classes\MDEdit.Document") || x.key.starts_with(r"Software\Classes\Applications\mdedit.exe") || x.key.ends_with("OpenWithProgids") || x.key.starts_with(r"Software\MDEdit") || x.key == r"Software\RegisteredApplications"));
+    }
+
+    #[test]
+    fn a_renamed_executable_gets_its_own_applications_key() {
+        // Review F9: the shell looks the application up by the file name.
+        let e = entries(&Names::product(), Path::new(r"C:\Tools\MDEdit-1.2.exe"));
+        assert!(e.iter().any(|x| x.key == r"Software\Classes\Applications\MDEdit-1.2.exe\shell\open\command"));
+        assert!(e.iter().any(|x| x.key == r"Software\MDEdit" && x.name.as_deref() == Some("ApplicationsKey") && x.data == "MDEdit-1.2.exe"));
+        assert!(!e.iter().any(|x| x.key.contains(r"Applications\mdedit.exe")));
+        // Unregister removes the key that was recorded, whatever the exe is called now.
+        assert!(removal(&Names::product(), "MDEdit-1.2.exe", &[]).trees.contains(&r"Software\Classes\Applications\MDEdit-1.2.exe".to_string()));
     }
 
     #[test]
     fn unregister_removes_only_its_own_keys_and_values() {
-        let r = removal(&Names::product());
+        let n = Names::product();
+        let r = removal(&n, "mdedit.exe", &[]);
         assert_eq!(r.trees, vec![r"Software\Classes\MDEdit.Document", r"Software\Classes\Applications\mdedit.exe", r"Software\MDEdit\Capabilities"]);
         assert!(r.values.contains(&(r"Software\Classes\.md\OpenWithProgids".into(), "MDEdit.Document".into())));
         assert!(r.values.contains(&(r"Software\RegisteredApplications".into(), "MDEdit".into())));
-        assert_eq!(r.values.len(), 4);
-        // Shared keys only when empty.
-        assert!(r.if_empty.contains(&r"Software\Classes\.txt".to_string()));
+        assert_eq!(r.values.len(), 6);
+        // A shared key only when Register recorded that it created it (review F8).
+        assert_eq!(r.if_empty, vec![r"Software\MDEdit".to_string()]);
+        let r = removal(&n, "mdedit.exe", &[r"software\classes\.txt".into(), r"Software\Classes\.txt\OpenWithProgids".into()]);
+        assert_eq!(r.if_empty, vec![r"Software\Classes\.txt\OpenWithProgids".to_string(), r"Software\Classes\.txt".into(), r"Software\MDEdit".into()]);
         assert!(!r.trees.iter().any(|t| t.ends_with(".txt") || t.ends_with("RegisteredApplications")));
     }
 
@@ -259,8 +309,26 @@ mod tests {
         assert_eq!(command_exe(r#"C:\x\MDEdit.EXE %1"#), Some(PathBuf::from(r"C:\x\MDEdit.EXE")));
         assert_eq!(command_exe(r#""" "%1""#), None);
         assert_eq!(command_exe("notepad"), None);
-        assert!(same_exe(Path::new(r"\\?\C:\X\MDEDIT.exe"), Path::new(r"c:\x\mdedit.EXE")));
-        assert!(!same_exe(Path::new(r"C:\x\mdedit.exe"), Path::new(r"C:\y\mdedit.exe")));
+        assert!(same_exe(Path::new(r"\\?\C:\X\MDEDIT.exe"), Path::new(r"c:\x\mdedit.EXE"), |_| true));
+        assert!(!same_exe(Path::new(r"C:\x\mdedit.exe"), Path::new(r"C:\y\mdedit.exe"), |_| true));
+    }
+
+    #[test]
+    fn a_registered_path_on_a_share_is_never_opened() {
+        // Review F3: an unreachable share must not block. 192.0.2.1 is TEST-NET-1 (never routed).
+        let this = std::env::current_exe().unwrap();
+        let t0 = std::time::Instant::now();
+        assert!(!same_exe(Path::new(r"\\192.0.2.1\share\mdedit.exe"), &this, |_| panic!("a UNC path is not asked about")));
+        // A path the platform reports as remote (a mapped drive) is not opened either.
+        let asked = std::cell::Cell::new(false);
+        assert!(!same_exe(Path::new(r"Z:\tools\mdedit.exe"), &this, |_| {
+            asked.set(true);
+            false
+        }));
+        assert!(asked.get());
+        assert!(t0.elapsed() < std::time::Duration::from_secs(1), "{:?}", t0.elapsed());
+        // A local path is compared on disk.
+        assert!(same_exe(&this.with_file_name(".").join(this.file_name().unwrap()), &this, |_| true));
     }
 
     type Reg = HashMap<(String, Option<String>), String>;
@@ -274,12 +342,13 @@ mod tests {
         let old = Path::new(r"C:\Old\mdedit.exe");
         let new = Path::new(r"D:\New\mdedit.exe");
         let reg: Reg = entries(&n, old).into_iter().map(|e| ((e.key, e.name), e.data)).collect();
-        assert_eq!(status(&n, old, read(&reg)), Registration::Ok);
-        assert_eq!(status(&n, new, read(&reg)), Registration::Stale { registered_exe: Some(old.to_path_buf()) });
+        assert_eq!(status(&n, old, read(&reg), |_| true), Registration::Ok);
+        assert_eq!(status(&n, new, read(&reg), |_| true), Registration::Stale { registered_exe: Some(old.to_path_buf()), moved: true });
+        // A value missing for this very executable: incomplete, not "moved" (review F2).
         let mut partial = reg.clone();
         partial.remove(&(r"T\Classes\.mdetest\OpenWithProgids".to_string(), Some("MDEditTest.Document".to_string())));
-        assert_eq!(status(&n, old, read(&partial)), Registration::Stale { registered_exe: Some(old.to_path_buf()) });
-        assert_eq!(status(&n, old, read(&HashMap::new())), Registration::None);
+        assert_eq!(status(&n, old, read(&partial), |_| true), Registration::Stale { registered_exe: Some(old.to_path_buf()), moved: false });
+        assert_eq!(status(&n, old, read(&HashMap::new()), |_| true), Registration::None);
     }
 
     #[test]

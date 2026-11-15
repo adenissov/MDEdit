@@ -13,6 +13,7 @@
 
 import { execFileSync, spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { App, EXE, sleep } from "./app.mjs";
@@ -71,7 +72,9 @@ async function keys(app, seq, pause = 150) {
 function regValues(key) {
   let text;
   try {
-    text = execFileSync("reg", ["query", `HKCU\\${key}`, "/s"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    // `reg` writes in the console code page; UTF-8 for it, so that paths with non-ASCII letters
+    // compare (review F10).
+    text = execFileSync("cmd", ["/d", "/c", `chcp 65001 >nul && reg query "HKCU\\${key}" /s`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsVerbatimArguments: true });
   } catch {
     return null;
   }
@@ -89,7 +92,13 @@ function regValues(key) {
 }
 
 /** What "Register" writes for the test names (the e2e build's `Names`), as `regValues` lists it. */
-function expectedValues({ classes, appKey, registered }, exe) {
+function expectedValues({ classes, appKey, registered }, exe, existed = []) {
+  // What Register records (review F8, F9): its `Applications` key, and the shared keys it created.
+  const created = [...EXTS.flatMap((e) => [`${classes}\\${e}\\OpenWithProgids`, `${classes}\\${e}`]), `${classes}\\Applications`, registered].filter((k) => !existed.includes(k));
+  return [...expectedCore({ classes, appKey, registered }, exe), `${appKey}|ApplicationsKey|mdedit-e2etest.exe`, `${appKey}|CreatedKeys|${created.join("|")}`].sort();
+}
+
+function expectedCore({ classes, appKey, registered }, exe) {
   const pid = `${classes}\\${PROG_ID}`;
   const cmd = `"${exe}" "%1"`;
   const apps = `${classes}\\Applications\\mdedit-e2etest.exe`;
@@ -233,7 +242,7 @@ export async function registration(work, log, evidence) {
     await clickReg(app, "register");
     const exe = EXE;
     const after = regValues(n.root);
-    const expected = [...expectedValues(n, exe), ...foreign].sort();
+    const expected = [...expectedValues(n, exe, [`${n.classes}\\.mdetest\\OpenWithProgids`, `${n.classes}\\.mdetest`, n.registered]), ...foreign].sort();
     check(results, "Register writes exactly the registration's keys and values (and keeps another program's)", JSON.stringify(after) === JSON.stringify(expected), { after, expected });
     check(results, "the page says it is registered and that Settings is open", /^Registered\. Windows Settings is open/.test(await regText(app)), await regText(app));
     let opened = readLog(env.MDEDIT_E2E_OPEN_LOG);
@@ -345,6 +354,18 @@ export async function repair(work, log, evidence) {
     } finally {
       await app.close();
     }
+    // Another program removes one value: the bar says part is missing, not "another location" (review F2).
+    execFileSync("reg", ["delete", `HKCU\\${n.classes}\\.mdetest2\\OpenWithProgids`, "/v", PROG_ID, "/f"], { stdio: "ignore" });
+    app = await App.launch(doc, { env, exe: exeB });
+    try {
+      await app.ready();
+      const bar = await waitFor(() => barText(app, "registration"), 5000);
+      check(results, "a value removed by another program: the bar says part of the registration is missing, not that it is elsewhere", bar?.startsWith("Part of MDEdit's registration") && !bar.includes("another location"), bar);
+      await clickBar(app, "registration", "button.repair");
+      check(results, "Repair brings the missing value back", (await app.invoke("registration_status")).status === "ok" && JSON.stringify(regValues(n.root)) === JSON.stringify(expectedValues(n, exeB)), regValues(n.root));
+    } finally {
+      await app.close();
+    }
     // A second copy (B stays): copy C offers Repair too.
     mkdirSync(dirC, { recursive: true });
     copyFileSync(exeB, join(dirC, "mdedit.exe"));
@@ -397,6 +418,27 @@ export async function geometry(work, log) {
   const fileB = join(work, "geo-b.md");
   writeFileSync(fileA, "# Geometry\r\n");
   writeFileSync(fileB, "# Geometry B\r\n");
+  // Review F6: nothing stored, the first window is maximized before it was ever moved, then closed.
+  {
+    const fresh = freshEnv(work, "geo-max");
+    const first = await App.launch(fileA, { env: fresh });
+    try {
+      await first.ready();
+      await winCall(first, "maximize", await first.label());
+      await sleep(1300);
+      await first.invoke("app_exit").catch(() => null);
+      await sleep(2500);
+    } finally {
+      await first.close();
+    }
+    const again = await App.launch(fileA, { env: fresh });
+    try {
+      await again.ready();
+      check(results, "a first window maximized before it was ever moved opens maximized next time", win(title).maximized === true, { stored: storedWindow(fresh), now: win(title) });
+    } finally {
+      await again.close();
+    }
+  }
   let app = await App.launch(fileA, { env });
   let wa;
   let rect;
@@ -534,6 +576,27 @@ export async function sequences(work, log) {
   } finally {
     await app.close();
   }
+  // Review F12: Explorer starts one process per selected file; five at once while nothing runs.
+  const five = Array.from({ length: 5 }, (_, i) => join(work, `five-${i + 1}.md`));
+  for (const f of five) writeFileSync(f, `# ${f.slice(-9)}\r\n`);
+  const fiveEnv = freshEnv(work, "five");
+  const procs = five.map((f) => spawn(EXE, [f], { env: { ...process.env, ...fiveEnv }, stdio: "ignore" }));
+  try {
+    const titles = await waitFor(async () => {
+      const shown = five.map((f) => win(f.slice(f.lastIndexOf("\\") + 1))).filter((w) => !w.none);
+      return shown.length === 5 ? shown : null;
+    }, 40000, 1000);
+    await sleep(2000);
+    const alive = procs.filter((p) => p.exitCode === null).length;
+    check(results, "five launches at once (nothing running): one process, five windows, one per file", !!titles && alive === 1 && procs.filter((p) => p.exitCode === 0).length === 4, { windows: titles?.length ?? 0, alive, codes: procs.map((p) => p.exitCode) });
+  } finally {
+    for (const p of procs) {
+      try {
+        execFileSync("taskkill", ["/PID", String(p.pid), "/T", "/F"], { stdio: "ignore" });
+      } catch {}
+    }
+    await sleep(1000);
+  }
   return report(results, log);
 }
 
@@ -559,7 +622,7 @@ function snapshotDiff(a, b) {
     }
     return out;
   };
-  const files = ["classes.reg", "regapps.reg", "fileexts.reg", "recentdocs.reg", "toasts.reg", "mdedittest.reg", "recent.txt", "AutomaticDestinations.txt", "CustomDestinations.txt"];
+  const files = ["muicache.reg", "pca.reg", "classes.reg", "regapps.reg", "fileexts.reg", "recentdocs.reg", "toasts.reg", "mdedittest.reg", "recent.txt", "AutomaticDestinations.txt", "CustomDestinations.txt"];
   const out = {};
   for (const f of files) {
     const A = new Set(read(join(a, f)));
@@ -591,10 +654,9 @@ export async function shell(work, log, evidence) {
     return results;
   }
   const leftovers = ps("os-shellclean.ps1", []);
-  check(results, "nothing of the tests was registered before", (leftovers.removed ?? []).length === 0, leftovers);
-  const snapBefore = join(work, "snap-before");
-  const snapAfter = join(work, "snap-after");
-  ps("os-hkcu-snapshot.ps1", ["-Out", snapBefore]);
+  check(results, "nothing of the tests was registered before", (leftovers.removed ?? []).length === 0, (leftovers.removed ?? []).map(sanitize));
+  // A run killed during this section leaves this marker; the next run (run9, run5) cleans up (review F5).
+  writeFileSync(SHELL_MARKER, JSON.stringify({ work, pid: process.pid, at: new Date().toISOString() }));
   const dirA = join(work, "A");
   const dirB = join(work, "B");
   mkdirSync(dirA, { recursive: true });
@@ -618,7 +680,7 @@ export async function shell(work, log, evidence) {
     await openSettings(app);
     await clickReg(app, "register");
     const written = shellValues();
-    check(results, "Register (real per-user classes key, test names) writes exactly the registration", JSON.stringify(written) === JSON.stringify(expectedValues(SHELL_NAMES, exeA)), written);
+    check(results, "Register (real per-user classes key, test names) writes exactly the registration", JSON.stringify(written) === JSON.stringify(expectedValues(SHELL_NAMES, exeA, ["Software\\Classes\\Applications", "Software\\RegisteredApplications"])), written);
     if (realOpen) {
       const shown = await waitFor(async () => ps("os-settingsapp.ps1", ["-Action", "state"]).window || null, 15000);
       await sleep(2500);
@@ -692,25 +754,58 @@ export async function shell(work, log, evidence) {
     if (app) await app.close();
     killImage("mdedit-e2etest.exe");
     await sleep(500);
-    const cleaned = ps("os-shellclean.ps1", ["-Work", work]);
-    log(`  cleanup: ${JSON.stringify(cleaned)}`);
-    ps("os-hkcu-snapshot.ps1", ["-Out", snapAfter]);
-    const diff = snapshotDiff(snapBefore, snapAfter);
-    const ours = /MDEditTest|mdetest|mdedit-e2etest|MDEdit\.Test|c78fc428f29e618e/i;
-    const oursLeft = Object.values(diff).flatMap((d) => [...d.removed, ...d.added]).filter((l) => ours.test(l));
-    const lines = [];
-    for (const [f, d] of Object.entries(diff)) {
-      lines.push(`== ${f}: ${d.removed.length} removed, ${d.added.length} added`);
-      for (const l of d.removed) lines.push(`  - ${sanitize(l)}`);
-      for (const l of d.added) lines.push(`  + ${sanitize(l)}`);
-    }
-    if (evidence) writeFileSync(join(evidence, "shell-state-diff.txt"), `Per-user shell state before the shell section and after its cleanup (os-hkcu-snapshot.ps1; key and value names only)\n${lines.join("\n")}\n`);
-    check(results, "after the cleanup nothing of the tests is left in the per-user shell state", oursLeft.length === 0, oursLeft.map(sanitize));
-    const changedKeys = Object.entries(diff).filter(([, d]) => d.removed.length + d.added.length > 0).map(([f]) => f);
-    check(results, "the per-user keys and lists the tests touch are as before (other changes listed in the evidence)", ["regapps.reg", "fileexts.reg", "recentdocs.reg", "toasts.reg", "mdedittest.reg", "recent.txt"].every((f) => !changedKeys.includes(f)), changedKeys);
+    // The test keys now; Windows' caches of the executables at the end of the run (run9's final step).
+    const cleaned = ps("os-shellclean.ps1", []);
+    log(`  cleanup: ${(cleaned.removed ?? []).length} test keys and values removed`);
     try {
       rmSync(dirB, { recursive: true, force: true });
     } catch {}
+    try {
+      rmSync(SHELL_MARKER, { force: true });
+    } catch {}
   }
+  return report(results, log);
+}
+
+// ---- the end of every run: Windows' caches, and the state compared with the start (review F1) ---------
+
+/** Set when the shell section starts, removed when it ends: a killed run is found by the next one. */
+export const SHELL_MARKER = join(tmpdir(), "mdedit-e2e9-shell-running.json");
+
+/** A snapshot of the per-user state: `full` with the shell section, else the two caches and the tests' key. */
+export function snapshot(dir, full) {
+  return ps("os-hkcu-snapshot.ps1", ["-Out", dir, ...(full ? [] : ["-Light"])]);
+}
+
+/**
+ * The run's last step, also when sections failed: removes what Windows recorded about the run's
+ * executables (MuiCache display names, Program Compatibility Assistant entries). Explorer writes them
+ * late, so it looks again for half a minute after the last process ended; then it compares the state
+ * with the snapshot taken at the start.
+ */
+export async function finalState(runRoot, before, after, full, log, evidence) {
+  const results = [];
+  let removed = 0;
+  for (let i = 0; i < 6; i++) {
+    await sleep(5000);
+    removed += (ps("os-shellclean.ps1", ["-Work", runRoot]).removed ?? []).length;
+  }
+  log(`  cleanup: ${removed} cache value(s) naming this run's executables removed`);
+  snapshot(after, full);
+  const diff = snapshotDiff(before, after);
+  const ours = /MDEditTest|mdetest|mdedit-e2etest|MDEdit\.Test|c78fc428f29e618e|\\mdedit-e2e9-/i;
+  const oursLeft = Object.values(diff).flatMap((d) => [...d.removed, ...d.added]).filter((l) => ours.test(l));
+  const lines = [];
+  for (const [f, d] of Object.entries(diff)) {
+    lines.push(`== ${f}: ${d.removed.length} removed, ${d.added.length} added`);
+    for (const l of d.removed) lines.push(`  - ${sanitize(l)}`);
+    for (const l of d.added) lines.push(`  + ${sanitize(l)}`);
+  }
+  if (evidence) writeFileSync(join(evidence, "state-diff.txt"), `Per-user state at the start of run9.mjs and at its end, after the final cleanup (os-hkcu-snapshot.ps1${full ? "" : " -Light"}; key and value names only)\n${lines.join("\n")}\n`);
+  check(results, "at the end nothing of the run is left: test keys, MuiCache, Program Compatibility Assistant store", oursLeft.length === 0, oursLeft.map(sanitize));
+  const strict = ["muicache.reg", "pca.reg", "mdedittest.reg", ...(full ? ["regapps.reg", "fileexts.reg", "recentdocs.reg", "toasts.reg", "recent.txt"] : [])];
+  const changed = strict.filter((f) => diff[f] && diff[f].removed.length + diff[f].added.length > 0);
+  // Other programs write these caches too; a change that does not name the run is listed, not failed.
+  check(results, "the keys and lists the tests touch are as before, apart from other programs' own entries (listed in the evidence)", changed.every((f) => !diff[f].removed.concat(diff[f].added).some((l) => ours.test(l))), changed);
   return report(results, log);
 }

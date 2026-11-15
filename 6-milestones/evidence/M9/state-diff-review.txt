@@ -1,0 +1,22 @@
+Per-user state at the start of run9.mjs and at its end, after the final cleanup (os-hkcu-snapshot.ps1; key and value names only)
+== muicache.reg: 0 removed, 0 added
+== pca.reg: 0 removed, 0 added
+== classes.reg: 3 removed, 3 added
+  - [HKEY_CURRENT_USER\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData\Microsoft.AAD.BrokerPlugin_cw5n1h2txyewy\HAM\AUI\App\V1\LU] "PCT"=…
+  - [HKEY_CURRENT_USER\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData\Microsoft.AAD.BrokerPlugin_cw5n1h2txyewy\HAM\AUI\App\V1\LU] "PTT"=…
+  - [HKEY_CURRENT_USER\Software\Classes\NotificationData] "0D83063EA3B8FCF5"=…
+  + [HKEY_CURRENT_USER\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData\Microsoft.AAD.BrokerPlugin_cw5n1h2txyewy\HAM\AUI\App\V1\LU] "PCT"=…
+  + [HKEY_CURRENT_USER\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData\Microsoft.AAD.BrokerPlugin_cw5n1h2txyewy\HAM\AUI\App\V1\LU] "PTT"=…
+  + [HKEY_CURRENT_USER\Software\Classes\NotificationData] "0D83063EA3B8FCF5"=…
+== regapps.reg: 0 removed, 0 added
+== fileexts.reg: 0 removed, 0 added
+== recentdocs.reg: 0 removed, 0 added
+== toasts.reg: 0 removed, 0 added
+== mdedittest.reg: 0 removed, 0 added
+== recent.txt: 0 removed, 0 added
+== AutomaticDestinations.txt: 0 removed, 0 added
+== CustomDestinations.txt: 2 removed, 2 added
+  -  2a2e0412b8ad04a2.customDestinations-ms	4896	639302409530780108	16ADF6286144E153E1B40F21153E6E9A5D55664D08F4A9BC493733AAA635548A
+  -  590aee7bdd69b59b.customDestinations-ms	6239	639303050455163808	58A66C4488358BBDABFAB386608FBC869E6F336AC3BE6FC97CE24EE39E4B8164
+  +  2a2e0412b8ad04a2.customDestinations-ms	4832	639303051500158060	40EF4A2D7B4884B89655E6C2CC6006C58C57249AAB034AC3089CA752C43C6036
+  +  590aee7bdd69b59b.customDestinations-ms	6239	639303052304994854	B95E6E9ADD3AAC2F549C225D8E8555B13B6E5E6DCFB9C048E2B7D529EDE2E1DF

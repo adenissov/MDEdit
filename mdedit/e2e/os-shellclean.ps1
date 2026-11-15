@@ -1,10 +1,10 @@
 # Removes everything the milestone 9 tests can leave in the user's shell state, and nothing else
 # (BRIEF §4). Safe to run at any time, also after a failed or killed run:
-#   powershell -File e2e/os-shellclean.ps1 [-Work <folder of the run>]
+#   powershell -File e2e/os-shellclean.ps1 [-Work <run folder mdedit-e2e9-...>] [-AllRuns]
 # It deletes only keys and values named after the tests (MDEditTest.Document, .mdetest, .mdetest2,
 # mdedit-e2etest.exe, MDEditTest, AppUserModelID MDEdit.Test) and, with -Work, Windows' caches of
 # executables inside that folder. Prints what it removed as JSON.
-param([string] $Work = "")
+param([string] $Work = "", [switch] $AllRuns)
 $ErrorActionPreference = "Continue"
 $removed = New-Object System.Collections.Generic.List[string]
 function Drop-Key([string] $k) {
@@ -29,13 +29,24 @@ Drop-Key "Software\MDEditTest"
 Drop-Values "Software\RegisteredApplications" { param($n) $n -eq "MDEditTest" }
 # "A new app can open this type" notices Windows records for a new handler.
 Drop-Values "Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts" { param($n) $n -like "MDEditTest.Document*" -or $n -like "*_.mdetest" -or $n -like "*_.mdetest2" -or $n -like "Applications\mdedit-e2etest.exe*" }
-# The shell's cache of the test executables' display names.
+# Windows' caches of the test executables: their display names (MuiCache) and the Program
+# Compatibility Assistant's list of programs started (review F1). Only values naming an executable
+# inside a run folder (`mdedit-e2e9-<random>`): with -Work that run's, with -AllRuns every run's.
+$mui = "Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache"
+$pca = "Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Compatibility Assistant\Store"
 if ($Work) {
   $w = (Resolve-Path -LiteralPath $Work -ErrorAction SilentlyContinue).Path
   if (-not $w) { $w = $Work }
-  Drop-Values "Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache" { param($n) $n.StartsWith($w, [StringComparison]::OrdinalIgnoreCase) }
+  $w = $w.TrimEnd("\")
+  # Never a folder of the user's: only a run folder of the suite (review F5).
+  if ((Split-Path -Leaf $w) -notlike "mdedit-e2e9-*") { Write-Output '{"error":"-Work must be a run folder (mdedit-e2e9-*)"}'; exit 2 }
+  $prefix = $w + "\"
+  foreach ($k in @($mui, $pca)) { Drop-Values $k { param($n) $n.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) } }
 }
-Drop-Values "Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache" { param($n) $n -like "*\mdedit-e2etest.exe.*" }
+if ($AllRuns) {
+  foreach ($k in @($mui, $pca)) { Drop-Values $k { param($n) $n -like "*\mdedit-e2e9-*" } }
+}
+Drop-Values $mui { param($n) $n -like "*\mdedit-e2etest.exe.*" }
 # The test AppUserModelID's jump list (MDEdit.Test; its files are named by the ID's CRC-64).
 $recent = Join-Path $env:APPDATA "Microsoft\Windows\Recent"
 foreach ($f in @("AutomaticDestinations\c78fc428f29e618e.automaticDestinations-ms", "CustomDestinations\c78fc428f29e618e.customDestinations-ms")) {

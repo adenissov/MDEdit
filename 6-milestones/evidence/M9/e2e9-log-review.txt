@@ -1,0 +1,75 @@
+TC-5: the missing WebView2 runtime
+  ok   without WebView2 a native message says what is missing, why, and offers the download page
+  ok   No: the process ends (exit code 1), opens nothing, and never starts WebView2
+  ok   Yes: the download page is opened (logged, not shown) and the process ends
+W-1, F-9: Register, Unregister, Default Apps, the jump-list calls (sandbox keys)
+  ok   Settings > File types: not registered
+  ok   Register writes exactly the registration's keys and values (and keeps another program's)
+  ok   the page says it is registered and that Settings is open
+  ok   Register opens Windows' Default Apps page for the app (W-1)
+  ok   the open file goes to the jump list once registered (F-9)
+  ok   the status is ok
+  ok   Default Apps… opens the same page again
+  ok   opening a file and saving one add them to the jump list
+  ok   Settings shows registered
+  ok   Unregister: the page says so
+  ok   Unregister removes exactly what Register wrote; another program's values stay
+  ok   Unregister empties the jump list
+  ok   Unregister is disabled once unregistered
+  ok   after Unregister (while running) an opened file is not added to the jump list
+  ok   Clear Recently Opened also empties the jump list
+  ok   nothing was written outside the sandbox key
+  ok   no page errors
+W-2: the executable moves; the repair prompt (sandbox keys)
+  ok   registered from copy A
+  ok   started from the new place, the first window offers Repair and names the old place (W-2)
+  ok   the status is stale, naming the old executable
+  ok   Repair rewrites the paths: the bar says so, the registration is this copy's
+  ok   Repair does not open Settings (the user's default-app choice stays); the first Register did
+  ok   a later window has no repair bar
+  ok   after the repair, a new start offers nothing
+  ok   a value removed by another program: the bar says part of the registration is missing, not that it is elsewhere
+  ok   Repair brings the missing value back
+  ok   another copy of the executable is offered the repair as well
+  ok   Unregister from another copy removes the registration
+UI-6: size and position, monitors, DPI
+  ok   a first window maximized before it was ever moved opens maximized next time
+  ok   the process is per-monitor DPI aware (v2) (UI-6)
+  ok   with nothing stored, the first window is centred on the primary monitor's work area
+  ok   a move and a resize are stored (outer rectangle, physical pixels)
+  ok   a new window opens offset by 32 pixels from the open one
+  ok   on Exit the last window closed is stored
+  ok   the next start opens the window where it was, in its size
+  ok   maximizing is stored; the normal rectangle stays the one it returns to
+  ok   minimizing stores nothing
+  ok   a window closed maximized opens maximized
+  ok   restoring it gives the stored normal rectangle
+  ok   with the second monitor present, the window goes back onto it
+  ok   after that monitor is gone, the window opens on the primary monitor, centred, in its size
+  ok   a window whose title bar was above the screen comes back where it can be grabbed
+  ok   a stored size larger than the work area is limited to it
+a second launch while a dialog is open; five launches at once
+  ok   a second launch while the Settings dialog is open hands its file over and exits
+  ok   the dialog in the first window stays open and working
+  ok   the new window shows the file, without a dialog
+  ok   five launches at once (nothing running): one process, five windows, one per file
+the real shell: Open with, the open command, move and repair (MDEDIT_E2E_SHELL_TESTS=1)
+  cleanup: 7 test keys and values removed
+  ok   nothing of the tests was registered before
+  ok   Register (real per-user classes key, test names) writes exactly the registration
+  ok   the shell resolves the ProgID's open command to this executable
+  ok   File Explorer's "Open with" lists the app for the type (W-1)
+  ok   Open with > the app opens the file in the running MDEdit (single instance, W-4)
+  ok   the ProgID's open command (a double-click) opens the file in MDEdit
+  ok   the jump-list calls name the files under the test AppUserModelID (logged only)
+  ok   after the move the registered command fails (the shell names the old place)
+  ok   started from the new place: the repair prompt names the old place
+  ok   Repair: the shell now resolves the command to the new place
+  ok   after the repair, opening the file through the shell works again
+  ok   Unregister: the shell knows the ProgID no more, Open with no longer lists the app
+  ok   no page errors
+the end of the run: Windows' caches of its executables, and the state compared with the start
+  cleanup: 7 cache value(s) naming this run's executables removed
+  ok   at the end nothing of the run is left: test keys, MuiCache, Program Compatibility Assistant store
+  ok   the keys and lists the tests touch are as before, apart from other programs' own entries (listed in the evidence)
+all 65 end-to-end checks passed

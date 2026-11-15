@@ -92,7 +92,7 @@ export function fileTypesGroup(form: HTMLElement, api: FileTypes): void {
   group.append(legend, status, row);
   form.append(group);
   const show = (r: Registration, note?: string) => {
-    status.textContent = note ?? t(`settings.fileTypes.${r.status}`, { path: r.registeredExe ?? "" });
+    status.textContent = note ?? t(r.status === "stale" && r.reason === "incomplete" ? "settings.fileTypes.incomplete" : `settings.fileTypes.${r.status}`, { path: r.registeredExe ?? "" });
     status.dataset.status = r.status;
     unreg.disabled = r.status === "none";
   };

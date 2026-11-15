@@ -219,6 +219,8 @@ pub fn run() {
     if !crate::shellint::start() {
         std::process::exit(1);
     }
+    // The registration status on its own thread: the registered path may be on a slow share (review F3).
+    crate::shellint::start_status_check();
     let args = own_args();
     #[allow(unused_mut)]
     let mut context = tauri::generate_context!();
@@ -240,7 +242,6 @@ pub fn run() {
         offers: Mutex::new(None),
         offered: Mutex::new(Default::default()),
         temporaries: Mutex::new(Default::default()),
-        registration_notice: Mutex::new(crate::shellint::startup_notice()),
         #[cfg(feature = "e2e")]
         dialog_answers: Mutex::new(Default::default()),
         #[cfg(feature = "e2e")]

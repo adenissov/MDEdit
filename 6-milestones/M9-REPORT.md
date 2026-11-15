@@ -75,22 +75,30 @@ The milestone 5 suite (`node e2e/run5.mjs`, windows and single instance, which t
 On Windows 10 or 11 (a spare PC, a VM or Windows Sandbox) where MDEdit was never registered, with the
 release build (`mdedit/target/release/mdedit.exe` after `npm run tauri:build` in `mdedit/ui`).
 
+Before you start (review F4): *Settings > Personalization > Start > "Show recently opened items in Start,
+Jump Lists and File Explorer"* must be on, or Windows shows no jump list at all. Keep the test files
+outside `%TEMP%` (e.g. in Documents): Windows never puts files from the temporary folder into Recent
+items or jump lists.
+
 | # | Step | Expected |
 |---|---|---|
-| 1 | Copy `mdedit.exe` into a new folder, e.g. `C:\Tools\MDEdit\`. Put a `notes.md` in Documents. | — |
-| 2 | Start `mdedit.exe`; File > Settings. | "File types" says "MDEdit is not registered for .md, .markdown and .txt files."; Unregister is disabled. A `mdedit-settings.json` appears next to the exe (portable mode). |
-| 3 | Click **Register MDEdit for .md / .txt**. | "Registered. Windows Settings is open…"; Windows Settings opens on MDEdit's Default Apps page (Windows 11: it lists .md, .markdown, .txt; see `evidence/M9/default-apps-settings.png` for the test names). |
-| 4 | In Settings, make MDEdit the default for `.md`. Close Settings and MDEdit. | — |
-| 5 | Double-click `notes.md` in File Explorer. | MDEdit opens it ("notes.md - MDEdit"). |
-| 6 | Double-click another `.md` file while MDEdit runs. | It opens in a new window of the same MDEdit (one taskbar group). |
-| 7 | Right-click a `.txt` file > Open with. | MDEdit is listed; the default for `.txt` is unchanged; choosing MDEdit opens the file. |
+| 1 | Copy `mdedit.exe` into a new folder, e.g. `C:\Tools\MDEdit\`. Put a `notes.md` and a `notes.txt` in Documents (not under `%TEMP%`, see above). | — |
+| 2 | Start `mdedit.exe`; File > Settings. | "File types" says "MDEdit is not registered for .md, .markdown and .txt files."; Unregister is disabled. |
+| 3 | Click **Register MDEdit for .md / .txt**. | "Registered. Windows Settings is open…". **Windows 11:** Settings opens on MDEdit's own Default Apps page listing .md, .markdown, .txt (see `evidence/M9/default-apps-settings.png` for the test names). **Windows 10:** the general Default Apps page opens; choose *Choose default apps by file type*, then `.md`. |
+| 4 | In Settings, make MDEdit the default for `.md` (not for `.txt`). Close Settings and MDEdit. | — |
+| 5 | Double-click `notes.md` in File Explorer. | MDEdit opens it ("notes.md - MDEdit"). Windows may first ask "How do you want to open this file?", because a new app can open the type: choose MDEdit for `.md`; for `.txt` keep Notepad (step 7 checks that the default is unchanged). |
+| 6 | Double-click another `.md` file while MDEdit runs; then select five `.md` files in Explorer and press Enter. | Each opens in a new window of the same MDEdit (one taskbar group, one `mdedit.exe` in Task Manager). |
+| 7 | Right-click `notes.txt` > Open with. | MDEdit is listed; the default for `.txt` is still Notepad; choosing MDEdit opens the file. |
 | 8 | Right-click MDEdit's taskbar button. | The jump list has a "Recent" category with the files of steps 5–7; clicking one opens it in MDEdit. |
-| 9 | Move and resize a window, close MDEdit, start it. Then maximize, close, start. | It opens where it was, in its size; then maximized. |
-| 10 | Close MDEdit. Move the folder (e.g. to `C:\Apps\MDEdit\`). Start `mdedit.exe` from there. | A bar: "MDEdit is registered to open .md, .markdown and .txt files from another location (C:\Tools\MDEdit\mdedit.exe). Repair …" with **Repair**. |
-| 11 | Click **Repair**; double-click `notes.md`. | "Repaired: …"; Settings does not open; the file opens in MDEdit from the new place; `.md` is still MDEdit's. |
-| 12 | File > Settings > **Unregister**. | "Unregistered. …"; Open with no longer lists MDEdit; the jump list is empty. |
-| 13 | Optional: without the WebView2 Runtime (a Windows 10 VM without it), start `mdedit.exe`. | The message of `evidence/M9/webview-missing.png`; Yes opens the download page in the browser; MDEdit ends. |
-| 14 | Optional, two monitors of different scale: put the window on the second, close, disconnect it, start. Drag a window between the monitors. | It opens on the remaining monitor, fully visible; text stays sharp and the size follows the scale. |
+| 9 | Move and resize a window, close MDEdit, start it. Then maximize, close, start. | It opens where it was, in its size; then maximized. A `mdedit-settings.json` now exists next to the exe (portable mode: it is written when something is stored, such as the window's place). |
+| 10 | With File > Open's dialog open in MDEdit, double-click `notes.md` in Explorer (review F12). | It opens in a new MDEdit window; the Open dialog stays open and still works (Cancel closes it). |
+| 11 | Close MDEdit. Copy `mdedit.exe` to a second folder (e.g. `C:\Temp2\`) and start that copy (decision 4). | A bar names the first copy's path and offers **Repair**. Close the bar with × and do **not** repair. Close this copy. |
+| 12 | Move the first folder (e.g. to `C:\Apps\MDEdit\`). Start `mdedit.exe` from there. | A bar: "MDEdit is registered to open .md, .markdown and .txt files from another location (C:\Tools\MDEdit\mdedit.exe). Repair …" with **Repair**. |
+| 13 | Click **Repair**; double-click `notes.md`. | "Repaired: …"; Settings does not open; the file opens in MDEdit from the new place; `.md` is still MDEdit's. |
+| 14 | File > Settings > **Unregister**. Then, in a command prompt: `reg query HKCU\Software\Classes\MDEdit.Document`, `reg query HKCU\Software\MDEdit`, `reg query HKCU\Software\RegisteredApplications /v MDEdit`. | "Unregistered. …"; Open with no longer lists MDEdit; the jump list is empty. All three `reg query` commands say "unable to find". The next double-click of a `.md` file makes Windows ask for an app: its default still names MDEdit's ProgID, which no longer exists. That is expected, not a bug. |
+| 15 | Optional: without the WebView2 Runtime (a Windows 10 VM without it), start `mdedit.exe`. | The message of `evidence/M9/webview-missing.png`; Yes opens the download page in the browser; MDEdit ends. |
+| 16 | Optional, two monitors of different scale: put the window on the second, close, disconnect it, start. Drag a window between the monitors. | It opens on the remaining monitor, fully visible; text stays sharp and the size follows the scale. |
+
 
 ## 3. Gates
 
@@ -154,7 +162,7 @@ Each is also in ARCHITECTURE.md, marked "(milestone 9, 2026-11-14)".
 5. **A new window with nothing stored is centred** on the primary monitor (VS Code); before, Windows chose.
 6. **The last window closed** gives the next start its place (Notepad); a window closed maximized opens maximized.
 7. **Clear Recently Opened also empties the jump list**, and so does Unregister (VS Code).
-8. **`Applications\mdedit.exe` keeps the architecture's fixed name** even when the exe is renamed, so Unregister always knows what it wrote.
+8. ~~`Applications\mdedit.exe` keeps the architecture's fixed name~~ *Changed by review F9:* the `Applications` key is named after the running exe's file name (the shell looks the app up by that name) and recorded (`Software\MDEdit\ApplicationsKey`), so Unregister removes it after a rename; a repair from a renamed copy moves it. Trade-off left: an unrelated program also called `mdedit.exe` that once got `Applications\mdedit.exe` through "Open with" is overwritten by Register and removed by Unregister.
 
 ## 7. Known gaps
 
@@ -176,7 +184,7 @@ Everything of the user's that this milestone touched, and how it was restored:
 |---|---|---|
 | `HKCU\Software\MDEditTest\unit-…`, `…\sandbox-…` (the tests' own keys) | Rust unit tests, e2e `registration` / `repair` | deleted at the end of each test (also on failure); `HKCU\Software\MDEditTest` does not exist now |
 | `HKCU\Software\Classes\MDEditTest.Document`, `.mdetest`, `.mdetest2`, `Applications\mdedit-e2etest.exe`, `HKCU\Software\MDEditTest`, `RegisteredApplications\MDEditTest` (test names, real per-user classes key) | e2e `shell` (three runs) | removed by Unregister and `os-shellclean.ps1`; the snapshot after equals the one before (`shell-state-diff.txt`) |
-| Windows' own records of the test type: `Explorer\FileExts\.mdetest` (Open-with list), `ApplicationAssociationToasts` values `MDEditTest.Document_.mdetest` and `Applications\mdedit-e2etest.exe_.mdetest`, `MuiCache` names of the two test exe copies | Windows, while the shell section ran | removed by `os-shellclean.ps1` (listed in the log) |
+| Windows' own records of the test type: `Explorer\FileExts\.mdetest` (Open-with list), `ApplicationAssociationToasts` values `MDEditTest.Document_.mdetest` and `Applications\mdedit-e2etest.exe_.mdetest`, `MuiCache` names of the two test exe copies | Windows, while the shell section ran | removed by `os-shellclean.ps1` (listed in the log). **Corrected by the review (F1):** Explorer also wrote `MuiCache` names of the `repair` copies and Program Compatibility Assistant entries *after* that cleanup and its snapshot, so they stayed (30 + 4 over all runs); see §10 for their removal and the new end-of-run cleanup |
 | `Explorer\FileExts\.mdetest` left by the jump-list experiment (§9.1) and an empty `HKCU\Software\MDEditTest` left by the first e2e runs | experiment; e2e harness before a fix | found and removed by the shell section's first step (its "nothing registered before" check failed twice because of them, then passed); the harness now deletes the empty parent key |
 | Windows Settings (Default apps page for MDEditTest) | e2e `shell` with `MDEDIT_E2E_DEFAULT_APPS=1`, once | opened by Register, pictured, closed with its close message (it was not open before); nothing changed in it. Settings itself then wrote caches: about 70 `MrtCache` / `MuiCache` resource-name entries of other apps and its own usage counters (`immersivecontrolpanel …\LU`). These are Windows' caches, recreated whenever Settings or Open with is shown; **left as they are** |
 | Windows' Recent items, Explorer's Quick access and jump lists | the experiment of §9.1 | restored as described there; the e2e suite never calls `SHAddToRecentDocs` |
@@ -217,4 +225,59 @@ the jump list is on the manual checklist. Shell tests use files under `%TEMP%`, 
 adds to Recent items.
 
 
+Two details the review added (F11): the two re-created shortcuts have the restore day's **creation**
+time (their modification times are the old ones); and the "nothing changed in between" check of the
+restore covered `RecentDocs` only, not the Recent folder or the jump-list files (the review found the
+lists consistent afterwards).
+
 One part is not byte-exact: Explorer's Quick access list file (`5f7b5f1e01b83767`) was not rewritten by Explorer after the removal and still holds the bytes of the removed entry; Quick access no longer shows it (checked through its shell folder).
+
+## 10. Review fixes (2026-11-14)
+
+The review (`6-milestones/M9-REVIEW.md`, "accept with fixes": 1 major, 11 minor) is answered on `main`
+after `03afcb8`. Every finding is fixed or, where the isolation rules leave no automated way, put on the
+manual checklist (§2.3).
+
+| Finding | Fix | Test (fails on the old code) |
+|---|---|---|
+| **F1** (major) cache values left by every run | `os-shellclean.ps1` also cleans the Program Compatibility Assistant store; `-Work` must be a run folder (`mdedit-e2e9-*`) and matches `<folder>\` only; `-AllRuns` removes every run's values. `run9.mjs` ends with a final step (also when sections fail): six cleanups 5 s apart (Explorer writes late), then a snapshot compared with one taken at the start; `os-hkcu-snapshot.ps1` now exports `MuiCache` and the PCA store (always) and the whole per-user shell state with the shell section. A run that starts after a killed one removes the leftovers first. The values earlier runs left were removed (below). | `final`: "at the end nothing of the run is left: test keys, MuiCache, Program Compatibility Assistant store" (the old suite left 6–7 values per run). The last run: 7 cache values naming the run removed at the end; `MuiCache` and the PCA store equal before and after (`evidence/M9/state-diff.txt`); still 0 matching values after `run5.mjs`. |
+| **F2** "another location" for a missing value | `Stale { moved }`: the status JSON has `reason: moved \| incomplete`; the bar and the Settings text say "Part of MDEdit's registration … is missing" for incomplete; "Repaired" no longer promises that files open with MDEdit. | Rust `status_finds_a_moved_executable_and_a_missing_value`, `a_moved_executable_is_stale_until_repaired` (reason); Vitest "an incomplete registration of this very copy does not claim another location"; e2e `repair`: a value removed → the bar says part is missing, Repair restores it. |
+| **F3** hang on an unreachable share | `same_exe` compares strings first and opens the registered path only when it is local (not UNC, `GetDriveTypeW` not remote). The status is read at start on its own thread and cached; `session_init` waits for it (≤ 5 s) off the main thread; Register / Unregister / Repair refresh the cache; open and save read only the cache. | Rust `a_registered_path_on_a_share_is_never_opened` (`\\192.0.2.1\…` and a remote drive are never opened; under 1 s). Start-up path covered by `run9` / `run5` (unchanged results). |
+| **F4** checklist gaps | §2.3 rewritten: the "recently opened items" setting and the `%TEMP%` rule up front; Windows 10's Default Apps page; the "How do you want to open" prompt (keep Notepad for .txt); `mdedit-settings.json` checked at step 9; after Unregister the `reg query` checks and what `.md` does; a second-copy step (× , no repair); five files at once and a double-click while the Open dialog is up (F12). | — |
+| **F5** a killed run | `SIGINT` / `SIGTERM` / `SIGHUP` handlers run the cleanup synchronously; the shell section writes a marker (`%TEMP%\mdedit-e2e9-shell-running.json`) and removes it at its end; `run9.mjs` and `run5.mjs` find a leftover marker and clean up (`-AllRuns`); `-Work` refuses anything but a run folder. | Run start always sweeps; the marker path is exercised by the shell section of every opt-in run. |
+| **F6** maximized before ever moved | `stored()` keeps `maximized` without a rectangle; such a window opens maximized over the default rectangle. | Rust `the_stored_rectangle_is_checked` (`{"maximized": true}`); e2e `geometry`: "a first window maximized before it was ever moved opens maximized next time". |
+| **F7** a thread per move event | One `Debouncer` thread (`recv_timeout`) writes the settings 0.5 s after the last event. | Rust `a_drag_writes_once_after_it_ends` (200 pokes → one write). |
+| **F8** empty pre-existing shared keys deleted | Register records the shared keys it created (`Software\MDEdit\CreatedKeys`, merged on repair); Unregister deletes a shared key only if recorded and empty. | Rust `unregister_deletes_shared_keys_only_when_it_created_them` (an empty pre-existing key survives register, repair, unregister). |
+| **F9** fixed `Applications\mdedit.exe` | The key is the running exe's file name, recorded in `Software\MDEdit\ApplicationsKey`; a repair from a renamed copy moves it; Unregister removes the recorded one. Decision 8 updated. | Rust `a_renamed_executable_gets_its_own_applications_key`, `a_renamed_executable_moves_its_applications_key`. |
+| **F10** non-ASCII paths in the harness | `regValues` (e2e) and the Rust tests' `dump` run `reg query` under `chcp 65001`. | Rust `register_writes_exactly_the_entries…` now uses `C:\Portable Tools\Grüße é\mdedit.exe`. |
+| **F11** report details | §9.1: the shortcuts' creation time, and what the restore's "nothing changed" check covered. | — |
+| **F12** untested paths | e2e `sequences`: five launches at once while nothing runs → one process, five windows. A double-click during a *native* dialog would show the real Open dialog, which writes Explorer's dialog view state (the `BagMRU` the review saw from `run5`), so it is on the checklist (step 10), with mixed-DPI monitors (step 16). | e2e "five launches at once (nothing running): one process, five windows, one per file". |
+
+Not done, as instructed: the `Shell\BagMRU` / `Bags` view state that `run5.mjs`'s native-dialog checks
+write (milestone 5's suite) is left as it is; it is Windows' folder-view memory for a test folder.
+
+### Shared state touched by the fixes
+
+| What | Before → after |
+|---|---|
+| `HKCU\…\Shell\MuiCache` values naming `\mdedit-e2e9-` (left by the builder's and the reviewer's runs) | exported to the scratch folder, then the matching values deleted: **30 removed**; re-exported and compared: 30 lines removed, 0 added, nothing else changed (247 → 217 values). 8 other values that mention "mdedit" (earlier milestones' e2e executables, not under a run folder) were left. |
+| `HKCU\…\AppCompatFlags\Compatibility Assistant\Store` values naming `\mdedit-e2e9-` | same procedure: **4 removed**, nothing else changed (416 → 412 values). |
+| `HKCU\Software\MDEditTest\unit-…` (Rust tests), `…\sandbox-…` and the test registration in the real classes key (e2e) | written and removed by the tests; `HKCU\Software\MDEditTest` does not exist afterwards. |
+| The final `run9.mjs` (with the shell section) | `state-diff.txt`: `MuiCache`, the PCA store, `RegisteredApplications`, `FileExts`, `RecentDocs`, `ApplicationAssociationToasts`, `Software\MDEditTest`, the Recent folder and `AutomaticDestinations` equal before and after. Changed meanwhile by other programs, not by the tests: usage counters of a Windows broker app and one notification entry under `Software\Classes`, and two other programs' `customDestinations` files. A check after `run5.mjs`: still 0 `MuiCache` / PCA values naming a run folder. |
+| Windows Settings, `SHAddToRecentDocs`, MDEdit's real names, default apps | not touched by the fixes. |
+
+### Gates after the fixes
+
+| Gate | Result |
+|---|---|
+| Runner (suite + holdout + properties) | 409 of 409; must 0/828, should 0/180 (unchanged) |
+| `cargo test --workspace` | 164 passed, 0 failed, 1 ignored (as before) |
+| `npm test` | 108 of 108; `npm run check` clean |
+| `node e2e/build.mjs` | built |
+| `node e2e/run9.mjs` with `MDEDIT_E2E_SHELL_TESTS=1` | **65 of 65** (`evidence/M9/e2e9-log-review.txt`, `e2e9-results-review.json`, `state-diff-review.txt`) |
+| `node e2e/run5.mjs` | 217 of 217; afterwards 0 `MuiCache` / PCA values naming a run folder, no `HKCU\Software\MDEditTest`, no marker file, no test process |
+| Fuzz, `run.mjs`, `run6`–`run8`, release build | left to the coordinator |
+
+Release-exe grep: the review notes that short literals such as `MDEdit.Document` and `MDEdit.App` are
+stored as immediate values; search for `Markdown Document` or `MDEdit, a Markdown editor` instead.
+`ApplicationsKey` and `CreatedKeys` are product strings now (expected in the release exe).

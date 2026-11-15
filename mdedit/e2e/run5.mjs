@@ -3,7 +3,8 @@
 //   node e2e/run5.mjs [--evidence <dir>] [--only close,flow1,meta,flow6,flow7,utf16,enc,windows,large,native,review]
 // Exit code 0 when every check passes.
 
-import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ROOT, removeDir } from "./app.mjs";
@@ -14,6 +15,12 @@ const evidence = argv.includes("--evidence") ? argv[argv.indexOf("--evidence") +
 const only = argv.includes("--only") ? argv[argv.indexOf("--only") + 1].split(",") : null;
 if (evidence) mkdirSync(evidence, { recursive: true });
 const log = (s) => console.log(s);
+// A milestone 9 run killed in its real-shell section leaves test keys behind (review F5): say so and clean up.
+if (existsSync(join(tmpdir(), "mdedit-e2e9-shell-running.json"))) {
+  log("note: a killed run9.mjs left test keys in the registry; removing them (e2e/os-shellclean.ps1 -AllRuns)");
+  execFileSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(ROOT, "e2e", "os-shellclean.ps1"), "-AllRuns"], { stdio: "ignore" });
+  rmSync(join(tmpdir(), "mdedit-e2e9-shell-running.json"), { force: true });
+}
 const work = mkdtempSync(join(tmpdir(), "mdedit-e2e5-"));
 
 // Flow 1 over the encoding and line-ending matrix (C6) and a few real documents (C5).
