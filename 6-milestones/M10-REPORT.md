@@ -26,9 +26,10 @@ milestone on the same branch (commits `e8d3d33`, `f2e88c2`, `d2c57c3`, `63f041b`
 
 ## 2. "Ends with": release candidate and results sheet
 
-- **Release candidate:** `mdedit/target/release/mdedit.exe`, built by `npm run tauri:build` from the
-  product code of `1a6aeb4` (later commits change only tests, README and reports): **20,827,136 bytes**,
-  SHA-256 `06F0E88DC71CFADCC6FFD026B2555FB5F3F86BE5C104057A6E7C2FFB33432141`, version 0.1.0-rc.1, unsigned.
+- **Release candidate:** `mdedit/target/release/mdedit.exe`, rebuilt after the review fixes from commit
+  `08ff841` with `git status --porcelain` empty: **20,827,136 bytes**, SHA-256
+  `6D40A629842933F840984827E4C311891F3885BE3D347D722C72DE4DE4F373CB`, version 0.1.0-rc.1, unsigned (the first
+  RC build, `06F0E88D…`, is superseded).
   Test-only names in the exe: 0 each for the brief's list plus `e2e_context_menu`, `MDEDIT_E2E_TIMING`,
   `MDEDIT_WEBVIEW_DATA`, `MDEDIT_LOCAL_DATA`, `MDEDIT_SETTINGS_DIR`, `MDEDIT_INSTANCE`.
 - **Results sheet:** `6-milestones/RESULTS-RC.md`. Summary (machine: the test PC,
@@ -37,9 +38,9 @@ milestone on the same branch (commits `e8d3d33`, `f2e88c2`, `d2c57c3`, `63f041b`
 | Target | Measured | Verdict |
 |---|---|---|
 | F-10 open 500 KB < 2 s (shipped exe, process start → document shown, warm medians) | prose 1.41 s formatted / 1.37 s raw; tables 1.91 / 1.34; one paragraph 1.29 / 1.61 | **pass** (tables tight); the first start after copying the exe: 2.0–2.8 s |
-| F-10 typing p95 < 50 ms (Event Timing) | formatted: prose 40, tables 32, one paragraph **192**; raw: 32 / 32 / 40 | **pass** except the 500 KB single paragraph in the formatted view (**miss** by 142 ms; known since the prototype) |
-| F-10 > 2 MB opens raw | B19's 2 MiB rule; the 2 MB C7 file (under 2 MiB) opens formatted: open 2.28 s, typing p95 120 ms; raw 1.48 s, 32 ms | as specified; decision 1 below |
-| NF-1 cold start < 1.5 s (shipped exe, 3 rounds × 5 warm runs) | untitled median **1.21 s** (1.12–1.84); with a document **1.32 s** (1.15–1.61); first start with a new WebView2 profile 1.95–2.64 s | **pass** warm on a quiet machine; **miss** by ~0.5 s on the first start of a copy, and 1.6–2.1 s while a build or suite runs |
+| F-10 typing p95 < 50 ms (Event Timing; 3 runs, median; review F1) | formatted: prose 48, tables 48, one paragraph **144**; raw: prose 48, tables 48, one paragraph **64** (32–64) | **marginal** (one 8-ms step under the limit, not robust) for prose and tables in both views; **miss** for the 500 KB single paragraph, formatted and (2 of 3 runs) raw |
+| F-10 > 2 MB opens raw | **Not as worded:** contract B19 uses 2 MiB, so the 2,000,073-byte C7 file opens formatted (open 2.28 s, typing p95 112 ms); raw 1.48 s, 48 ms | as B19 specifies; decision 1 below |
+| NF-1 cold start < 1.5 s (shipped exe, warm process starts) | earlier build, 3 rounds: untitled median **1.21 s** (14 of 15 under), document **1.32 s** (11 of 15; one round median 1.52 s); final build, 2 rounds: document 1.34 s (10 of 10), untitled 1.51 s (5 of 10); first start 1.98 s median | **met for warm starts only, marginally**; first start of a copy **missed** by ~0.5 s; a start after a reboot **not measured** |
 | NF-2 package < 30 MB | 19.9 MiB (20.8 MB) | **pass** |
 | NF-2 memory (no target) | 206–319 MB private for 500 KB documents, 279–447 MB for 2 MB (process tree) | reported |
 | NF-3 … NF-7 | sanitizers, image protocol, CSP; atomic save; axe 0 violations, keyboard, contrast; tests; unsigned | **pass** (Narrator and a real contrast theme on the manual checklist) |
@@ -118,15 +119,20 @@ The two failures of the first pass were in the tests, caused by the helper's cor
 
 **Decisions still open for the user:**
 - **Formatted view of large or single-paragraph files:** keep B19's 2 MiB rule (a 2 MB file types at
-  120 ms, a 500 KB paragraph at ~190 ms), lower the threshold, or adopt the prototype's structure-based
+  ~112 ms, a 500 KB paragraph at ~144 ms formatted and ~64 ms raw), lower the threshold, or adopt the prototype's structure-based
   rule (BRIEF §5 keeps it for your decision).
 - **First start of a copied exe** (2.0–2.8 s): accept, or pursue a smaller main script later.
 - **M9 decision 4** (the repair bar at every start for an intentional second copy): add "Don't ask for
   this copy"? Not built.
 - **Fuzz kind B:** should the editor refuse a task box on an item whose first block is not a paragraph?
+- **Typing robustness near the limit** (review F1): 48 ms p95 for prose and tables in both views, one 8-ms
+  step under 50 ms on this below-mid-range PC; the single paragraph misses in the raw view too.
+- **Fuzz kinds E and F** (review F4, F5): display math right after a paragraph, or a paragraph moved above
+  a definitions block, in a tight list item: write a blank line (the list becomes loose) or keep the
+  fidelity warning the save shows today?
 - **P-16 seed 1823** (fails at 400 property runs, also on the old code, unrelated to F10): investigate?
 - **Git history** still holds the user name in two old versions of an M8 evidence PDF (M8 F13): rewrite
-  history or not.
+  history before the repository is shared, or not.
 
 ## 7. Known gaps
 
@@ -166,3 +172,48 @@ and the PCA store 412, the same counts as after milestone 9's cleanup), in the m
 
 Every process started was closed (`all.mjs` ends leftovers before each suite and at the end); the
 unrelated an unrelated process was left alone.
+
+## 10. Review fixes (2026-11-15)
+
+The review (`6-milestones/M10-REVIEW.md`, "accept with fixes": 0 blocker, 1 major, 9 minor) is answered in
+`55d1433`, `08ff841`, `57e3f92` and this report's commit.
+
+| Finding | Fix | Evidence |
+|---|---|---|
+| **F1** (major) typing verdicts single-run and marginal | `run10` `perf` records a verdict per row by an explicit rule (p95 < 40 ms pass, 40–49 marginal, ≥ 50 miss; data, never a gate); `e2e/perf-summary.mjs` combines runs (median, range, "not robust" when runs disagree). Three separate runs on a quiet machine: prose and tables **48 ms in both views: marginal**; one paragraph **144 ms formatted, 64 ms raw (2 of 3 runs): miss**; 2 MB 112 / 48. The results sheet and §2 now say so, and that run10 does not gate them. | `evidence/M10/perf-runs/run1..3`, `summary.md`; `RESULTS-RC.md` F-10 |
+| **F2** NF-1 wording and counts | Untitled 14 of 15 under 1.5 s; first-start median 1,980 ms; README round 3 median 1,516 ms named; verdict "met for warm process starts only, marginally; a start after a reboot not measured". A confirmation on the final build: document 1.34 s (10 of 10), untitled 1.51 s (5 of 10); a first attempt during another program's activity 1.56 / 2.24 s, kept in the file. | `evidence/M10/coldstart-final.txt`; `RESULTS-RC.md` NF-1 |
+| **F3** `coldstart.ps1` | The running-instance filter is `*\target\e2e\*` again (a TAB had replaced `\t`); leftover WebView2 processes are found by `Win32_Process` command lines (Windows PowerShell 5.1) and only those naming this run's folder are ended. Also found while re-measuring: Windows wrote two display-name cache values ~10 s after a run, later than the old 9 s cleanup; the cleanup now repeats for 24 s and, at the start of a `-Release` run, also removes values of earlier runs whose folder no longer exists (only names under `%TEMP%\mdedit-coldstart-`). MuiCache 217 values after the last runs, as at the start. | `e2e/coldstart.ps1` |
+| **F4, F5** fuzz kinds E and F | Not fixed in the core: the only Markdown form is a blank line that makes the whole list loose, which changes the spacing of every item; the save keeps the text and warns today. Listed as kinds E and F, and added to the open decisions. | `evidence/M10/fuzz-summary.txt`; §6 |
+| **F6** axe allow-list | Every node of a violation is checked (not the 5 printed). The menu bar, toolbar, find bar and info bars are in a `<header>` (banner landmark): `region` now passes for the window, both views, both themes, every dialog and every bar; it is left only for open pop-up menus (`role=menu`, checked per node). New check: the banner holds menu bar, toolbar and info bars. | `ui/src/App.svelte`, `app/window.css`, `e2e/hardening.mjs` |
+| **F7** checklist gaps | Section Q (Q1–Q12): power loss during a save, a full disk, a USB stick removed, a CJK system code page, two copies sharing `%APPDATA%\MDEdit\settings.json`, Ctrl+click on a relative link on a share, a symbolic link to a network image, the Spanish layout, Image Properties and Alert Type from the context menu, a menu at the top screen edge, Footer off with "Headers and footers" ticked; the large-PDF export path added to step 74. | `MANUAL-CHECKLIST.md` |
+| **F8** checklist safety and clarity | Section A says what it changes on a daily PC; step 18 also queries `Applications\mdedit.exe` and the `OpenWithProgids` values; step 34's key wording; step 74 uses `big-2_5m.md` (and says why); step 108 discards test documents only and chooses Later for any other. | `MANUAL-CHECKLIST.md` |
+| **F9** RC provenance | Rebuilt from a clean tree at `08ff841` (the last product commit); `git status --porcelain` empty at the start of the build (two report files outside `mdedit/` were edited during it). 20,827,136 bytes, SHA-256 `6D40A629842933F840984827E4C311891F3885BE3D347D722C72DE4DE4F373CB`; the grep list (15 names) 0 each; the release bundle has no page test hooks. | `RESULTS-RC.md` |
+| **F10** the 2 MB wording | The F-10 rows and verdict say plainly that the 2,000,073-byte file is "above 2 MB" in the requirement's words but opens formatted, because contract B19 uses 2 MiB. | `RESULTS-RC.md` |
+
+### Gates after the fixes
+
+| Gate | Result |
+|---|---|
+| Runner | **409 of 409; must 0/828, should 0/180**; properties ok (P-15, P-16 not implemented in the runner) |
+| `cargo test --workspace` | **174 passed, 0 failed, 1 ignored** |
+| `npm test` | **127 passed** |
+| Fuzz seeds 1–3 | **1 / 0 / 2** (known kinds; no new kind) |
+| `node e2e/build.mjs` | built (product code of `08ff841`) |
+| `npm run tauri:build` | built from a clean tree (F9) |
+| `e2e/all.mjs --only run,run6,run8,run10` | run all pass; run6 **184/184**; run8 **98/98**; run10 **136/136** (the banner check added) |
+| `run10 --only perf` × 3 | all pass (the perf checks assert that the documents open and take the typing; the latency is data) |
+
+### Shared state touched by the fixes
+
+Full snapshots before the fixes (`snap-fix-start`) and after the last run (`snap-fix-end`):
+- **MuiCache** 217 → 217 and **PCA store** 412 → 412, identical. On the way: 2 display-name values of a
+  `coldstart.ps1` copy were written late and removed by the improved sweep (pattern
+  `%TEMP%\mdedit-coldstart-*` only).
+- `RegisteredApplications`, `FileExts` (every `UserChoice`), `RecentDocs`, `ApplicationAssociationToasts`,
+  the Recent folder, `AutomaticDestinations`: **identical**. No `BagMRU` change (run5 was not rerun).
+- `Software\Classes`: only Windows' own entries changed (Store-app usage counters, the Start/Search
+  client's AppContainer storage); one other program's `customDestinations-ms` file changed. Not from the tests.
+- Not touched: clipboard, input language, theme, display, default apps, Windows Settings,
+  `SHAddToRecentDocs`, MDEdit's real names, the user's MDEdit folders (`%LOCALAPPDATA%\MDEdit` holds only
+  its old `WebView2`, `%APPDATA%\MDEdit` does not exist), printers other than "Microsoft Print to PDF".
+  Every process started was closed; an unrelated process was left alone.
