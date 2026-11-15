@@ -1,0 +1,16 @@
+P12 image protocol: unit tests of src-tauri (images.rs resolve/sniff, protocol.rs serve_file/local_path), milestone 10
+New: images::tests::path_tricks_are_refused, images::tests::dot_dot_stays_on_its_root, protocol::tests::only_image_bytes_are_served_whatever_the_name, protocol::tests::network_paths_are_gated.
+Code change: resolve() refuses a ':' after the drive (NTFS alternate data streams such as a.png:evil) and reserved DOS device names (CON, PRN, AUX, NUL, COM0-9, LPT0-9, superscript digits, CONIN$, CONOUT$, CLOCK$) in any path component; before, a.png::$DATA in a folder and NUL/COM1 resolved to local paths that were opened (then refused by the is_file/sniff checks, but COM/LPT opens can have side effects).
+
+test images::tests::dot_dot_stays_on_its_root ... ok
+test images::tests::network_and_device_paths_are_not_local ... ok
+test images::tests::a_screenshot_dib_becomes_a_png ... ok
+test images::tests::only_image_bytes_are_images ... ok
+test images::tests::only_files_of_the_temporary_folder_count_as_pasted_files ... ok
+test images::tests::path_tricks_are_refused ... ok
+test images::tests::sources_resolve_against_the_document ... ok
+test images::tests::the_images_folder_stays_inside_the_documents_folder ... ok
+test images::tests::written_sources_are_relative_where_they_can_be ... ok
+test protocol::tests::network_paths_are_gated ... ok
+test protocol::tests::only_image_bytes_are_served_whatever_the_name ... ok
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.09s

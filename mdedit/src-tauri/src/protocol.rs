@@ -209,3 +209,65 @@ pub fn submit(job: impl FnOnce() + Send + 'static) {
         let _ = tx.send(Box::new(job));
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn scratch(name: &str, bytes: &[u8]) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("mdedit-p12-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(name);
+        std::fs::write(&path, bytes).unwrap();
+        path
+    }
+
+    /// P12 (milestone 10): the protocol serves bytes that are an image, whatever the file is called.
+    #[test]
+    fn only_image_bytes_are_served_whatever_the_name() {
+        let html = scratch("evil.png", b"<html><script>alert(1)</script></html>");
+        assert_eq!(serve_file(&html).status(), StatusCode::FORBIDDEN);
+        let svg_html = scratch("page.svg", b"<!doctype html><html><body><svg onload=alert(1)></svg></body></html>");
+        assert_eq!(serve_file(&svg_html).status(), StatusCode::FORBIDDEN);
+        let exe = scratch("tool.gif", b"MZ\x90\0\x03\0\0\0");
+        assert_eq!(serve_file(&exe).status(), StatusCode::FORBIDDEN);
+        let empty = scratch("empty.jpg", b"");
+        assert_eq!(serve_file(&empty).status(), StatusCode::FORBIDDEN);
+        let png = scratch("really-a-png.txt", b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR");
+        let r = serve_file(&png);
+        assert_eq!(r.status(), StatusCode::OK);
+        assert_eq!(r.headers()["Content-Type"], "image/png");
+        assert_eq!(r.headers()["X-Content-Type-Options"], "nosniff");
+        let svg = scratch("d.svg", b"<svg xmlns=\"http://www.w3.org/2000/svg\"><script>alert(1)</script></svg>");
+        let r = serve_file(&svg);
+        assert_eq!(r.status(), StatusCode::OK);
+        // an SVG is served sandboxed: its scripts never run, even when opened on its own
+        assert!(r.headers()["Content-Security-Policy"].to_str().unwrap().contains("sandbox"));
+        // a folder named like an image, and a file that is not there
+        let folder = html.parent().unwrap().join("folder.png");
+        std::fs::create_dir_all(&folder).unwrap();
+        // (Windows cannot open a folder as a file: 404; elsewhere the is_file check gives 403)
+        assert!(matches!(serve_file(&folder).status(), StatusCode::FORBIDDEN | StatusCode::NOT_FOUND));
+        assert_eq!(serve_file(&html.parent().unwrap().join("missing.png")).status(), StatusCode::NOT_FOUND);
+        let _ = std::fs::remove_dir_all(html.parent().unwrap());
+    }
+
+    /// P12: network locations need "Load remote images" unless the document is on that share; refused
+    /// sources are 403 and never reach the file system.
+    #[test]
+    fn network_paths_are_gated() {
+        let doc = Path::new("C:\\docs\\notes");
+        for src in ["\\\\server\\share\\a.png", "//server/share/a.png", "file://server/share/a.png", "%5C%5Cserver%5Cshare%5Ca.png", "//x.example/a.png", "\\/server/share/a.png"] {
+            assert_eq!(local_path(src, Some(doc), false), Err(StatusCode::FORBIDDEN), "{src}");
+            assert!(local_path(src, Some(doc), true).is_ok(), "{src} once allowed");
+        }
+        let share = Path::new("\\\\server\\share\\docs");
+        assert!(local_path("a.png", Some(share), false).is_ok());
+        assert!(local_path("\\\\server\\share\\img\\a.png", Some(share), false).is_ok());
+        assert_eq!(local_path("\\\\other\\share\\a.png", Some(share), false), Err(StatusCode::FORBIDDEN));
+        for src in ["\\\\?\\C:\\a.png", "\\\\.\\pipe\\x", "a.png:evil", "NUL", "data:image/png;base64,AAAA", "javascript:alert(1)"] {
+            assert_eq!(local_path(src, Some(doc), true), Err(StatusCode::FORBIDDEN), "{src}");
+        }
+        assert_eq!(local_path("a.png", None, false), Err(StatusCode::NOT_FOUND));
+    }
+}

@@ -264,6 +264,11 @@ mod tests {
         let file: File = serde_json::from_str(include_str!("../../../../ui/src/render/sanitize-vectors.json")).unwrap();
         assert!(file.vectors.len() >= 21);
         let mut failures = Vec::new();
+        // P12 evidence (milestone 10): `MDEDIT_P12_OUT=<file>` writes every output as JSON.
+        if let Ok(path) = std::env::var("MDEDIT_P12_OUT") {
+            let all: serde_json::Map<String, serde_json::Value> = file.vectors.iter().map(|v| (v.name.clone(), sanitize(&v.html, &protocol).into())).collect();
+            std::fs::write(path, serde_json::to_string_pretty(&all).unwrap() + "\n").unwrap();
+        }
         for v in &file.vectors {
             let out = sanitize(&v.html, &protocol).to_lowercase();
             for a in &v.absent {

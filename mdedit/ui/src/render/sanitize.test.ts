@@ -1,6 +1,7 @@
 // The view's HTML sanitizer against the shared attack vectors (ARCHITECTURE §9.3; milestone 7 review
 // F3). Milestone 8's ammonia export runs the same `sanitize-vectors.json`.
 
+import { writeFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
 import { imageUrl } from "../app/images";
@@ -12,6 +13,11 @@ const win = new JSDOM("").window as unknown as Window & typeof globalThis;
 const sanitize = makeSanitizer(win, () => imageUrl);
 
 describe("HTML sanitizer (§9.3)", () => {
+  // P12 evidence (milestone 10): `P12_OUT=<file> npx vitest run src/render/sanitize.test.ts` writes every output.
+  if (process.env.P12_OUT) {
+    const out = Object.fromEntries(data.vectors.map((v) => [v.name, sanitize(v.html)]));
+    writeFileSync(process.env.P12_OUT, JSON.stringify(out, null, 1) + "\n");
+  }
   for (const v of data.vectors) {
     it(v.name, () => {
       const out = sanitize(v.html);

@@ -1,0 +1,213 @@
+P12: outputs of the view's DOMPurify (jsdom) and the export's ammonia for every shared vector
+vectors 40, identical after attribute-order normalization 39, different 1
+
+== event handler
+  input:     <img src="a.png" onerror="alert(1)" alt="a">
+  DOMPurify: <img src="http://mdimg.localhost/local?src=a.png" alt="a">
+  ammonia:   <img src="http://mdimg.localhost/local?src=a.png" alt="a">
+  (same after attribute-order normalization)
+== script
+  input:     <p>x</p><script>alert(1)</script>
+  DOMPurify: <p>x</p>
+  ammonia:   <p>x</p>
+  (same after attribute-order normalization)
+== javascript link
+  input:     <a href="javascript:alert(1)">x</a>
+  DOMPurify: <a>x</a>
+  ammonia:   <a>x</a>
+  (same after attribute-order normalization)
+== vbscript link
+  input:     <a href="vbscript:msgbox(1)">x</a>
+  DOMPurify: <a>x</a>
+  ammonia:   <a>x</a>
+  (same after attribute-order normalization)
+== data link
+  input:     <a href="data:text/html,&lt;script&gt;alert(1)&lt;/script&gt;">x</a>
+  DOMPurify: <a>x</a>
+  ammonia:   <a>x</a>
+  (same after attribute-order normalization)
+== web, mail, fragment and relative links
+  input:     <a href="https://x.example/">w</a><a href="mailto:a@b.c">m</a><a href="#top">f</a><a href="docs/other.md">r</a>
+  DOMPurify: <a href="https://x.example/">w</a><a href="mailto:a@b.c">m</a><a href="#top">f</a><a href="docs/other.md">r</a>
+  ammonia:   <a href="https://x.example/">w</a><a href="mailto:a@b.c">m</a><a href="#top">f</a><a href="docs/other.md">r</a>
+  (same after attribute-order normalization)
+== svg with script
+  input:     <svg><script>alert(1)</script><circle r="1"/></svg>
+  DOMPurify: 
+  ammonia:   
+  (same after attribute-order normalization)
+== style element and attribute
+  input:     <style>body{display:none}</style><p style="color:red" class="c" id="i">s</p>
+  DOMPurify: <p>s</p>
+  ammonia:   <p>s</p>
+  (same after attribute-order normalization)
+== frames and plugins
+  input:     <iframe src="https://x/"></iframe><object data="x"></object><embed src="x">
+  DOMPurify: 
+  ammonia:   
+  (same after attribute-order normalization)
+== math element
+  input:     <math><mtext><img src=x onerror=alert(1)></mtext></math>
+  DOMPurify: 
+  ammonia:   
+  (same after attribute-order normalization)
+== forms
+  input:     <form action="https://x/"><input name="a"><button>b</button><textarea></textarea><select></select></form>
+  DOMPurify: b
+  ammonia:   b
+  (same after attribute-order normalization)
+== dialog, popover, hidden, inert
+  input:     <dialog open>d</dialog><p popover>p</p><div hidden>h</div><div inert>i</div>
+  DOMPurify: d<p>p</p><div>h</div><div>i</div>
+  ammonia:   d<p>p</p><div>h</div><div>i</div>
+  (same after attribute-order normalization)
+== remote loads through presentation attributes
+  input:     <table bgcolor="red" background="http://x.example/b.png"><tr><td background="http://x.example/c.png">t</td></tr></table>
+  DOMPurify: <table><tbody><tr><td>t</td></tr></tbody></table>
+  ammonia:   <table><tbody><tr><td>t</td></tr></tbody></table>
+  (same after attribute-order normalization)
+== media
+  input:     <video poster="http://x.example/p.png" autoplay><source src="http://x.example/v.mp4"></video><audio src="x.mp3"></audio>
+  DOMPurify: 
+  ammonia:   
+  (same after attribute-order normalization)
+== obsolete presentation elements
+  input:     <marquee>m</marquee><font face="x" color="red">f</font><center>c</center>
+  DOMPurify: mfc
+  ammonia:   mfc
+  (same after attribute-order normalization)
+== template and slot
+  input:     <template><img src=x onerror=alert(1)></template><slot>s</slot>
+  DOMPurify: s
+  ammonia:   s
+  (same after attribute-order normalization)
+== GitHub's allowed markup survives
+  input:     <details open><summary>s</summary><p><kbd>K</kbd> <ins>i</ins> <sub>b</sub> <sup>p</sup> <u>u</u> <mark>m</mark> <abbr title="t">a</abbr></p></details><h7>h</h7><p itemprop="name" align="center" dir="rtl" lang="de">x</p>
+  DOMPurify: <details open=""><summary>s</summary><p><kbd>K</kbd> <ins>i</ins> <sub>b</sub> <sup>p</sup> <u>u</u> <mark>m</mark> <abbr title="t">a</abbr></p></details><h7>h</h7><p itemprop="name" align="center" dir="rtl" lang="de">x</p>
+  ammonia:   <details open=""><summary>s</summary><p><kbd>K</kbd> <ins>i</ins> <sub>b</sub> <sup>p</sup> <u>u</u> <mark>m</mark> <abbr title="t">a</abbr></p></details><h7>h</h7><p itemprop="name" align="center" dir="rtl" lang="de">x</p>
+  (same after attribute-order normalization)
+== img with width and title
+  input:     <img src="images/a b.png" alt="A" width="40" title="T" class="x" loading="lazy">
+  DOMPurify: <img src="http://mdimg.localhost/local?src=images%2Fa%20b.png" alt="A" width="40" title="T">
+  ammonia:   <img src="http://mdimg.localhost/local?src=images%2Fa%20b.png" alt="A" width="40" title="T">
+  (same after attribute-order normalization)
+== remote image goes through the protocol
+  input:     <img src="https://x.example/r.png" alt="r">
+  DOMPurify: <img src="http://mdimg.localhost/remote?u=https%3A%2F%2Fx.example%2Fr.png" alt="r">
+  ammonia:   <img src="http://mdimg.localhost/remote?u=https%3A%2F%2Fx.example%2Fr.png" alt="r">
+  (same after attribute-order normalization)
+== srcset goes through the protocol
+  input:     <picture><source media="(prefers-color-scheme: dark)" srcset="https://x.example/d.png"><img src="l.png" srcset="https://x.example/l.png 1x, https://x.example/l2.png 2x" alt="l"></picture>
+  DOMPurify: <picture><source media="(prefers-color-scheme: dark)" srcset="http://mdimg.localhost/remote?u=https%3A%2F%2Fx.example%2Fd.png"><img src="http://mdimg.localhost/local?src=l.png" srcset="http://mdimg.localhost/remote?u=https%3A%2F%2Fx.example%2Fl.png 1x, http://mdimg.localhost/remote?u=https%3A%2F%2Fx.example%2Fl2.png 2x" alt="l"></picture>
+  ammonia:   <picture><source media="(prefers-color-scheme: dark)" srcset="http://mdimg.localhost/remote?u=https%3A%2F%2Fx.example%2Fd.png"><img src="http://mdimg.localhost/local?src=l.png" srcset="http://mdimg.localhost/remote?u=https%3A%2F%2Fx.example%2Fl.png 1x, http://mdimg.localhost/remote?u=https%3A%2F%2Fx.example%2Fl2.png 2x" alt="l"></picture>
+  (same after attribute-order normalization)
+== data attributes and aria
+  input:     <p data-x="1" aria-label="l" aria-busy="true">d</p>
+  DOMPurify: <p aria-label="l">d</p>
+  ammonia:   <p aria-label="l">d</p>
+  (same after attribute-order normalization)
+== svg links, animation and external use (P12)
+  input:     <svg><a xlink:href="javascript:alert(1)"><text>x</text></a><animate attributeName="href" to="javascript:alert(1)"/><set attributeName="onmouseover" to="alert(1)"/><use href="http://x.example/s.svg#a"/></svg><p>after</p>
+  DOMPurify: <p>after</p>
+  ammonia:   <p>after</p>
+  (same after attribute-order normalization)
+== svg image and foreignObject (P12)
+  input:     <svg><image href="http://x.example/i.png"/><foreignObject><img src=x onerror=alert(1)></foreignObject></svg>
+  DOMPurify: 
+  ammonia:   
+  (same after attribute-order normalization)
+== MathML href and maction (P12)
+  input:     <math href="javascript:alert(1)"><maction actiontype="statusline" xlink:href="javascript:alert(1)"><mi>x</mi></maction></math>
+  DOMPurify: 
+  ammonia:   
+  (same after attribute-order normalization)
+== srcset with a script URL (P12)
+  input:     <img src="a.png" srcset="javascript:alert(1) 1x, b.png 2x" alt="s">
+  DOMPurify: <img src="http://mdimg.localhost/local?src=a.png" alt="s">
+  ammonia:   <img src="http://mdimg.localhost/local?src=a.png" alt="s">
+  (same after attribute-order normalization)
+== style url() and expression (P12)
+  input:     <p style="background:url(http://x.example/a.png);width:expression(alert(1))">s</p><div style="behavior:url(x.htc)">d</div>
+  DOMPurify: <p>s</p><div>d</div>
+  ammonia:   <p>s</p><div>d</div>
+  (same after attribute-order normalization)
+== CSS @import in a style element (P12)
+  input:     <style>@import url(http://x.example/s.css);</style><p>t</p>
+  DOMPurify: <p>t</p>
+  ammonia:   <p>t</p>
+  (same after attribute-order normalization)
+== formaction and form-associated attributes (P12)
+  input:     <button formaction="javascript:alert(1)">b</button><input type="image" src="http://x.example/i.png" formaction="javascript:alert(1)"><isindex action="javascript:alert(1)" type="image">
+  DOMPurify: b
+  ammonia:   b
+  (same after attribute-order normalization)
+== xlink:href on an HTML link (P12)
+  input:     <a xlink:href="javascript:alert(1)">x</a>
+  DOMPurify: <a>x</a>
+  ammonia:   <a>x</a>
+  (same after attribute-order normalization)
+== meta refresh (P12)
+  input:     <meta http-equiv="refresh" content="0;url=javascript:alert(1)"><meta http-equiv="refresh" content="0;url=http://x.example/"><p>m</p>
+  DOMPurify: <p>m</p>
+  ammonia:   <p>m</p>
+  (same after attribute-order normalization)
+== base element (P12)
+  input:     <base href="http://x.example/"><a href="rel.md">r</a><img src="i.png" alt="i">
+  DOMPurify: <a href="rel.md">r</a><img src="http://mdimg.localhost/local?src=i.png" alt="i">
+  ammonia:   <a href="rel.md">r</a><img src="http://mdimg.localhost/local?src=i.png" alt="i">
+  (same after attribute-order normalization)
+== entity-encoded and obfuscated script URLs (P12)
+  input:     <a href="&#106;avascript:alert(1)">e1</a><a href="jav&#x09;ascript:alert(1)">e2</a><a href="&#x6A;&#x61;vascript&colon;alert(1)">e3</a><a href=" javascript:alert(1)">e4</a><a href="JaVaScRiPt:alert(1)">e5</a><a href="java&#10;script:alert(1)">e6</a><a href="&#0000106&#0000097vascript:alert(1)">e7</a>
+  DOMPurify: <a>e1</a><a>e2</a><a>e3</a><a>e4</a><a>e5</a><a>e6</a><a>e7</a>
+  ammonia:   <a>e1</a><a>e2</a><a>e3</a><a>e4</a><a>e5</a><a>e6</a><a>e7</a>
+  (same after attribute-order normalization)
+== data URLs that are not images (P12)
+  input:     <img src="data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==" alt="d"><img src="data:image/svg+xml,&lt;svg onload=alert(1)&gt;" alt="v"><a href="data:image/png;base64,AAAA">l</a>
+  DOMPurify: <img alt="d"><img alt="v"><a>l</a>
+  ammonia:   <img alt="d"><img alt="v"><a>l</a>
+  (same after attribute-order normalization)
+== object, embed, applet and param (P12)
+  input:     <object data="javascript:alert(1)"><param name="src" value="x.swf"></object><embed src="data:text/html,x" type="text/html"><applet code="x.class"></applet><p>o</p>
+  DOMPurify: <p>o</p>
+  ammonia:   <p>o</p>
+  (same after attribute-order normalization)
+== link elements (P12)
+  input:     <link rel="stylesheet" href="http://x.example/s.css"><link rel="import" href="x.html"><link rel="prefetch" href="http://x.example/p"><p>k</p>
+  DOMPurify: <p>k</p>
+  ammonia:   <p>k</p>
+  (same after attribute-order normalization)
+== remote loads hidden in other attributes (P12; longdesc and cite stay, as on GitHub: no browser loads them)
+  input:     <a href="https://x.example/" ping="http://x.example/p">p</a><img src="a.png" longdesc="http://x.example/l" lowsrc="http://x.example/s.png" dynsrc="http://x.example/v" alt="q"><blockquote cite="http://x.example/c">q</blockquote><table background="http://x.example/b.png"><tr><td>t</td></tr></table>
+  DOMPurify: <a href="https://x.example/">p</a><img src="http://mdimg.localhost/local?src=a.png" longdesc="http://x.example/l" alt="q"><blockquote cite="http://x.example/c">q</blockquote><table><tbody><tr><td>t</td></tr></tbody></table>
+  ammonia:   <a href="https://x.example/">p</a><img src="http://mdimg.localhost/local?src=a.png" longdesc="http://x.example/l" alt="q"><blockquote cite="http://x.example/c">q</blockquote><table><tbody><tr><td>t</td></tr></tbody></table>
+  (same after attribute-order normalization)
+== file and network link targets (P12)
+  input:     <a href="file:///C:/Windows/win.ini">f</a><a href="ms-settings:">s</a><a href="search-ms:query=x">q</a>
+  DOMPurify: <a>f</a><a>s</a><a>q</a>
+  ammonia:   <a>f</a><a>s</a><a>q</a>
+  (same after attribute-order normalization)
+== mutation XSS through noscript, comments and namespaces (P12)
+  input:     <noscript><p title="</noscript><img src=x onerror=alert(1)>"></noscript><!--<img src=x onerror=alert(2)>--><svg></p><style><a id="</style><img src=x onerror=alert(3)>"></svg><math><mtext><table><mglyph><style><img src=x onerror=alert(4)>
+  DOMPurify: <p></p><img src="http://mdimg.localhost/local?src=x">"&gt;
+  ammonia:   <img src="http://mdimg.localhost/local?src=x">"&gt;<p></p><img src="http://mdimg.localhost/local?src=x">"&gt;
+  DIFFERENT
+== handlers on allowed elements (P12)
+  input:     <details open ontoggle="alert(1)"><summary onclick="alert(2)">s</summary></details><p onmouseover="alert(3)" onfocus="alert(4)" tabindex="1">x</p><img src="a.png" alt="h" onload="alert(5)">
+  DOMPurify: <details open=""><summary>s</summary></details><p tabindex="1">x</p><img src="http://mdimg.localhost/local?src=a.png" alt="h">
+  ammonia:   <details open=""><summary>s</summary></details><p tabindex="1">x</p><img src="http://mdimg.localhost/local?src=a.png" alt="h">
+  (same after attribute-order normalization)
+== unclosed and malformed tags (P12)
+  input:     <img src=x onerror=alert(1)//<p>a<scr<script>ipt>alert(2)</scr</script>ipt><a href="javascript:alert(3)"
+  DOMPurify: <img src="http://mdimg.localhost/local?src=x">aipt&gt;alert(2)ipt&gt;
+  ammonia:   <img src="http://mdimg.localhost/local?src=x">aipt&gt;alert(2)ipt&gt;
+  (same after attribute-order normalization)
+
+Triage of the one difference (mutation XSS vector): html5ever (ammonia) and jsdom (DOMPurify's
+test DOM) build different trees from the <noscript> and <svg>/<style> nesting, so ammonia keeps one
+more inert <img> (its src rewritten to the image protocol, which serves only image bytes). Neither
+output holds a script, a handler, a style, an SVG/MathML element or a remote reference, and both
+pass every `absent` check. Verdict: parser difference, safe in both; no change.
+
+Command lines:
+  view (DOMPurify, jsdom): in mdedit/ui, P12_OUT=<file> npx vitest run src/render/sanitize.test.ts
+  export (ammonia):        in mdedit, MDEDIT_P12_OUT=<file> cargo test -p mdedit-core --lib sanitize

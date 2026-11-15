@@ -149,6 +149,16 @@ pub fn resolve(src: &str, doc_dir: Option<&Path>) -> Source {
     if t.starts_with("\\\\?\\") || t.starts_with("\\\\.\\") || t.starts_with("\\??\\") {
         return Source::Refused;
     }
+    // A `:` after the drive (`a.png:evil`, `a b.png::$DATA`) names an NTFS alternate data stream (or
+    // a scheme, refused anyway), and a reserved name (`NUL`, `COM1`, `con.png`) a device: never an
+    // image file (milestone 10, P12).
+    let after_drive = if t.as_bytes().get(1) == Some(&b':') { &t[2..] } else { &t[..] };
+    if after_drive.contains(':') {
+        return Source::Refused;
+    }
+    if t.split('\\').any(is_device_name) {
+        return Source::Refused;
+    }
     if t.starts_with("\\\\") {
         return Source::Network(normalize(Path::new(&t)));
     }
@@ -187,6 +197,19 @@ pub fn resolve(src: &str, doc_dir: Option<&Path>) -> Source {
     };
     let path = normalize(&joined);
     if is_unc(&path) { Source::Network(path) } else { Source::Local(path) }
+}
+
+/// Whether a path component is a reserved DOS device name (`CON`, `nul.png`, `COM1`, `CONIN$`):
+/// Windows opens the device, whatever the folder and the extension.
+fn is_device_name(component: &str) -> bool {
+    let stem = component.split('.').next().unwrap_or("").trim_end_matches([' ']).to_ascii_uppercase();
+    match stem.as_str() {
+        "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$" | "CLOCK$" => true,
+        s => {
+            let last = s.chars().last().unwrap_or(' ');
+            (s.starts_with("COM") || s.starts_with("LPT")) && s.chars().count() == 4 && (last.is_ascii_digit() || "¹²³".contains(last))
+        }
+    }
 }
 
 /// Whether a network image is on the share the document itself is on (then it counts as local, §9.1).
@@ -486,5 +509,63 @@ mod tests {
         let mut buf = vec![0; reader.output_buffer_size().unwrap()];
         reader.next_frame(&mut buf).unwrap();
         assert_eq!(&buf[..8], &[0, 0, 255, 255, 255, 0, 0, 255]);
+    }
+
+    /// P12 (milestone 10): path tricks are refused before any file is opened.
+    #[test]
+    fn path_tricks_are_refused() {
+        let d = dir();
+        let d = Some(d.as_path());
+        for bad in [
+            // NTFS alternate data streams
+            "a.png:evil",
+            "images/a.png:evil:$DATA",
+            "my picture.png::$DATA",
+            "C:\\docs\\a.png:hidden",
+            "file:///C:/docs/a.png:evil",
+            "a.png%3Aevil",
+            // reserved device names, with and without an extension, in any folder
+            "NUL",
+            "con.png",
+            "images/COM1.png",
+            "lpt9",
+            "AUX.svg",
+            "CONIN$",
+            "nul .png",
+            "COM\u{b9}.png",
+            "\\\\server\\share\\prn.png",
+            // device and verbatim paths, also percent-encoded or with forward slashes
+            "\\\\?\\UNC\\server\\share\\a.png",
+            "//?/C:/a.png",
+            "%5C%5C.%5Cpipe%5Cx",
+            "%5C%5C%3F%5CC:%5Ca.png",
+            "\\??\\C:\\a.png",
+            "file:////./C:/a.png",
+        ] {
+            assert_eq!(resolve(bad, d), Source::Refused, "{bad}");
+        }
+        // ordinary names that only look like devices stay files
+        for ok in ["console.png", "com10.png", "nullable.png", "images/aux-1.png", "COMA.png"] {
+            assert!(matches!(resolve(ok, d), Source::Local(_)), "{ok}");
+        }
+    }
+
+    /// P12: `..` never leaves the drive or share the path starts on, also percent-encoded.
+    #[test]
+    fn dot_dot_stays_on_its_root() {
+        let d = dir();
+        let d = Some(d.as_path());
+        assert_eq!(resolve("..%2F..%2F..%2Fx.png", d), Source::Local(PathBuf::from("C:\\x.png")));
+        assert_eq!(resolve("..\\..\\..\\..\\Windows\\x.png", d), Source::Local(PathBuf::from("C:\\Windows\\x.png")));
+        let unc = PathBuf::from("\\\\server\\share\\docs");
+        match resolve("../../../../other/x.png", Some(&unc)) {
+            Source::Network(p) => {
+                assert_eq!(p, PathBuf::from("\\\\server\\share\\other\\x.png"));
+                assert!(same_share(&p, Some(&unc)));
+            }
+            other => panic!("{other:?}"),
+        }
+        // a protocol-relative source names a host, not a folder of the document
+        assert!(matches!(resolve("//x.example/a.png", d), Source::Network(_)));
     }
 }
