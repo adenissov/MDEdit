@@ -1,0 +1,27 @@
+# e2e/all.mjs, first full pass (MDEDIT_E2E_SHELL_TESTS=1, --skip run10)
+== summary
+failed (exit 1)    run    122 s  1 end-to-end check(s) failed
+passed             run5   412 s  all 217 end-to-end checks passed
+passed             run6   241 s  all 184 end-to-end checks passed
+passed             run7   182 s  all 105 end-to-end checks passed
+failed (exit 1)    run8   103 s  1 of 96 end-to-end check(s) failed
+passed             run9   195 s  all 65 end-to-end checks passed
+2 of 6 suites did not pass
+
+# after the fixes: all.mjs --only run,run8,run10
+== summary
+failed (exit 1)    run    105 s  1 end-to-end check(s) failed
+passed             run8   99 s  all 96 end-to-end checks passed
+passed             run10  315 s  all 135 end-to-end checks passed
+1 of 3 suites did not pass
+
+# then: node e2e/run.mjs alone after the flow-3 fix: all end-to-end checks passed
+# then: node e2e/run8.mjs --only pages (wide formula checks): all 6 end-to-end checks passed
+
+# gates after the last code commit
+total      409     409       0        0/828           0/180   
+cargo test --workspace: passed 174 failed 0 ignored 1
+      Tests  127 passed (127)
+488 saves, 482 accepted at level 0 (98.8 %), 1 failures
+488 saves, 485 accepted at level 0 (99.4 %), 0 failures
+488 saves, 483 accepted at level 0 (99.0 %), 2 failures

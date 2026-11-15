@@ -1,38 +1,168 @@
 # Milestone 10 report — Hardening
 
-Date: 2026-11-14/15. Base: commit 0814f24. Brief: `6-milestones/BRIEF.md`. ARCHITECTURE §16 row 10:
-accessibility pass, contrast themes, full end-to-end suite, performance gates, fuzzing time, P11 and P12
-triage, manual checklist. **Ends with:** a release candidate with a results sheet for F-10, NF-1, NF-2.
-
-*Status: in progress (kept current as the work goes). Core items (P11, P12, fuzz, M7 F10) were done by
-a helper agent of this milestone on the same branch; their commits are listed in §1.*
+Date: 2026-11-14/15. Base: commit 0814f24; range `0814f24..HEAD` (14 commits). Brief: `6-milestones/BRIEF.md`.
+ARCHITECTURE §16 row 10: accessibility pass, contrast themes, full end-to-end suite, performance gates,
+fuzzing time, P11 and P12 triage, manual checklist. **Ends with:** a release candidate with a results
+sheet for F-10, NF-1, NF-2. The core items (P11, P12, fuzz, M7 F10) were done by a helper agent of this
+milestone on the same branch (commits `e8d3d33`, `f2e88c2`, `d2c57c3`, `63f041b`, `7c99165`).
 
 ## 1. Done
 
 | Item | What | Where |
 |---|---|---|
-| NF-5 accessibility pass (§11.9) | axe-core 4.14.0 on 29 states of the shell (window in both views and both themes, every menu and a submenu, the toolbar's heading list, the status bar's two menus, eight dialogs, the save prompt, the find and replace bar, three info bars); roles and names read from Chromium's accessibility tree (what UI Automation and Narrator get). Fixes: the views are in `<main>`; the status bar is a `contentinfo` landmark named "Status bar" and **no longer a live region** (it announced the word count and caret position after every key; only its notice is `role=status`); the heading list's accessible name contains its visible text ("Heading 1, Paragraph style"); the formatted view is `role=textbox aria-multiline=true` as §11.9 says; task checkboxes are named ("Done"); the focused menu item's shortcut text has 4.5:1 contrast; muted form text and the raw view's syntax colour have 4.5:1; the find bar's option faces (Aa, ab, .*) are CSS pictures, the names are their labels. | `ui/src/App.svelte`, `shell/statusbar.ts`, `shell/toolbar.ts`, `shell/findbar.ts`, `app/editor.ts`, `pm/schema.ts`, `app/window.css` |
-| Keyboard-only pass (UI-7, NF-5) | Extends `run6.mjs` (which runs every command by its access keys and shortcut) with where the focus goes: F10 → menu bar; Down opens File on its first item; Down / Up walk every menu; Right opens the next; Esc, Esc returns to the editor; every dialog: focus starts inside, Tab / Shift+Tab stay inside, every focused control shows a visible focus, Esc closes and the editor has the focus again; F6 visits menu bar, toolbar, info bar, editor, status bar; the toolbar's arrows, Home and End. No product change was needed. | `e2e/hardening.mjs` `keyboardPass` |
-| Contrast themes (NF-5, §11.6) | Emulated in the page with the DevTools protocol (`Emulation.setEmulatedMedia`, `forced-colors: active` with a dark and a light palette) — Windows' own theme is never read or changed. Checks: every visible text ≥ 4.5:1 against its background (chrome and document, both views), pressed toolbar buttons and focused menu items in Highlight, icons in the text colour, focus rings, the Settings dialog framed, find matches in Mark (the current one in Highlight), table borders, the alert bar, code blocks framed, links in LinkText. Fixes: find matches of the raw view and the current match, links inside the editor, code-block frames. | `e2e/cdp.mjs`, `hardening.mjs` `contrast`, `app/window.css` |
-| Full end-to-end suite | `e2e/all.mjs`: every suite (`run`, `run5` … `run10`) one at a time; before each, every process a suite can leave (the e2e exe, its WebView2 processes, tauri-driver, Edge WebDriver) is ended and the next waits for 1,200 MB free memory (skipped after two minutes, no retry loop); one summary. | `e2e/all.mjs` |
-| Performance gates (F-10, NF-2) | `run10.mjs` `perf`: each C7 document in the formatted and the raw view: typing latency by Event Timing at 5 %, 50 % and 95 % of the document (20 keys each, caret placed by a real click, window in front), next-frame times, memory of the process tree, JS heap. Open and cold start by `coldstart.ps1` (no WebDriver: it slows WebView2's start by seconds), which now creates the process directly (no shell, so Windows records nothing about the exe), takes `-AppArgs` and measures the shipped exe with `-Release`. | `hardening.mjs` `perf`, `e2e/coldstart.ps1` |
-| Print: wide formulas (M8 known gap) | A display formula wider than the printed text is scaled to fit (measured on the overlay laid out off screen at the text width; not below 40 %). | `ui/src/app/export.ts` `fitWideFormulas` |
-| P11 (helper) | Block structure of MDEdit's parse against comrak 0.59.0 with GitHub options (and B14–B16 as the runner applies them) on 1,134 documents (C1 652, C5 28, the visible suite's 454 inputs; C2–C4 do not exist in `corpus/`); differences adjudicated with cmark-gfm 0.29.0.gfm.13. A test fails on any untriaged difference. Fix: empty HTML pairs (anchors) are kept. | `crates/mdedit-core/tests/p11_dialect.rs`, `p11_known.txt`; `evidence/M10/p11-*.txt` |
-| P12 (helper) | 19 more sanitizer vectors through DOMPurify and ammonia; the image protocol refuses streams and devices. | `ui/src/render/sanitize-vectors.json`, `src-tauri/src/protocol.rs`; `evidence/M10/p12-*.txt` |
-| Fuzzing (helper) | Longer runs over more seeds; finding fixed: reference definitions at the start of a container are blocks. | `evidence/M10/fuzz-*.txt` |
-| M7 review F10 (helper) | Escalated blocks keep item numbers and table style. | core; `ui/src/properties.test.ts` |
-| Manual checklist | One consolidated list for the user: 16 sections, 114 steps, each with what to do, the expected result and a box. | `6-milestones/MANUAL-CHECKLIST.md` |
-| Release candidate | Version 0.1.0-rc.1 (`tauri.conf.json`); README with running, where settings and recovery live, registration, known limitations. | `mdedit/README.md`, `6-milestones/RESULTS-RC.md` |
+| NF-5 accessibility pass (§11.9) | axe-core 4.14.0 (WCAG 2.0/2.1/2.2 A and AA plus best practice) on 29 states of the shell: window in both views and both themes, every menu and a submenu, the toolbar's heading list, the status bar's two menus, eight dialogs, the save prompt, find and replace with matches, three info bars. Roles and names read from Chromium's accessibility tree (what UI Automation and Narrator get). **Fixes:** the views are in `<main>`; the status bar is a `contentinfo` landmark named "Status bar" and **no longer a live region** (with `role=status` on the whole bar a screen reader would announce the word count and caret position after every key; now only the notice is `role=status`); the heading list's accessible name contains its visible text ("Heading 1, Paragraph style", WCAG 2.5.3); the formatted view is `role=textbox aria-multiline=true` as §11.9 says; task checkboxes are named ("Done"); the focused menu item's shortcut text reaches 4.5:1; muted form text and the raw view's syntax colour reach 4.5:1 (light and dark); the find bar's option faces (Aa, ab, .*) are drawn by CSS, the names are their labels. | `ui/src/App.svelte`, `shell/statusbar.ts`, `shell/toolbar.ts`, `shell/findbar.ts`, `app/editor.ts`, `pm/schema.ts`, `main.ts`, `strings/en.json`, `app/window.css` |
+| Keyboard-only pass (UI-7, NF-5) | Extends `run6.mjs` (which runs every command by access keys and shortcut, 184 checks) with where the focus goes: F10 → menu bar; Down opens File on its first item; Down / Up walk every menu; Right opens the next; Esc, Esc returns to the editor; each of eight dialogs: focus starts inside, Tab / Shift+Tab stay inside, every focused control shows a visible focus, Esc closes and the editor has the focus again; F6 visits menu bar, toolbar, info bar, editor, status bar; the toolbar's Right / End / Home. No product change needed. | `e2e/hardening.mjs` `keyboardPass` |
+| Contrast themes (NF-5, §11.6) | Emulated in the page with the DevTools protocol (`Emulation.setEmulatedMedia`: `forced-colors: active` with the dark and the light palette), through the debugging port Edge WebDriver already has; **Windows' theme is never read or changed**. Checks: every visible text ≥ 4.5:1 on its background (chrome and document, both views); pressed toolbar buttons and focused menu items in Highlight; icons in the text colour; focus rings; the Settings dialog framed; find matches in Mark, the current one in Highlight; table borders, the alert bar, code blocks framed; links in LinkText. **Fixes:** find matches in the raw view and the current match (both views), links inside the editor (they were CanvasText), code-block frames. | `e2e/cdp.mjs`, `hardening.mjs` `contrast`, `app/window.css` |
+| Full end-to-end suite | `e2e/all.mjs`: every suite (`run`, `run5` … `run10`) one at a time; before each, every process a suite can leave (the e2e exe, its WebView2 processes, tauri-driver, Edge WebDriver) is ended, and the next waits for 1,200 MB free (skipped after two minutes, no retry loop); output streamed; one summary. | `e2e/all.mjs` |
+| Performance gates (F-10, NF-1, NF-2) | `run10.mjs` `perf`: each C7 document in both views: Event Timing per key at 5 / 50 / 95 % of the document, next-frame time, memory of the process tree, JS heap. Open time and cold start by `coldstart.ps1` without WebDriver (WebDriver's debugging attach slows WebView2's start by 1–10 s, so its open times are not used): now starts the exe directly (no shell), takes `-AppArgs` (`--raw`), and `-Release` measures the **shipped** exe in a private folder with `LOCALAPPDATA` redirected, then removes Windows' display-name cache values of its copies. | `hardening.mjs` `perf`, `e2e/coldstart.ps1`; `RESULTS-RC.md` |
+| Fuzzing time (helper) | Seeds 1–40: 19,520 saves, 98.8 % accepted at level 0, 0 crashes, 0 undo mismatches, 52 fidelity warnings. Kinds: **D fixed** (reference definitions at the start of a list item or quote were missing from the tree; test fails on the old code); **A** (48) emphasis delimiters that flanking rules cannot open or close there — not expressible in Markdown (the base's known class, CONTEST-REPORT §4); **B** (3) a task box on an item whose first block is not a paragraph — not expressible in GFM; **C** (1) an item holding only a hard break. Seeds 1–3: 1 / 0 / 2, kinds A; none; A+B (the base's known failures), no new kind. | `crates/mdedit-core/src/parse/extents.rs`; `evidence/M10/fuzz-*.txt` |
+| P11 (helper) | Block skeleton and text of every text block, MDEdit's parse against comrak 0.59.0 with the runner's own GitHub options and B14–B16 (the runner crate as a dev-dependency; nothing copied, runner unchanged) on 1,134 documents (C1 652, C5 28, the visible suite's 454 input and target texts; C2–C4 do not exist in `corpus/`). Differences adjudicated with cmark-gfm 0.29.0.gfm.13. The test fails on an untriaged difference or a stale list entry. **Found and fixed:** `<a id="x"></a>` anchors (4 C5 documents) vanished from the tree, so editing their paragraph deleted them silently. **Listed (4):** an unreferenced footnote definition (2 cases; comrak and GitHub drop it when rendering, MDEdit must keep it); `H~2~O` (pulldown-cmark does not strike a single-tilde run inside a word); `[a][^1]` (pulldown makes `[a]` a link, GitHub does not). All rendering-only; bytes unchanged. | `crates/mdedit-core/tests/p11_dialect.rs`, `p11_known.txt`, `parse/html_pair.rs`; `evidence/M10/p11-*.txt` |
+| P12 (helper) | 40 vectors (19 added: SVG and MathML links, `srcset`, `style` url/expression, `@import`, `formaction`, `xlink:href`, meta refresh, `<base>`, encoded `javascript:`, non-image `data:`, `object`/`embed`, `<link>`, `ping`/`lowsrc`/`background`, `file:`/`ms-settings:`/`search-ms:`, mutation XSS, handlers on allowed elements). DOMPurify and ammonia: nothing executable or remote survives; they agree on 39 of 40 (the mutation-XSS vector: parsers differ, both inert). **Image protocol hardened:** alternate data streams (`a.png:evil`) and reserved device names (NUL, CON, COM1 …) are refused before any open; tests for content sniffing, gated network paths, `..`, `\\?\`, `\\.\`. | `ui/src/render/sanitize-vectors.json`, `src-tauri/src/images.rs`, `protocol.rs`; `evidence/M10/p12-*.txt` |
+| M7 review F10 (helper) | **Fixed:** at escalation levels 1–3 an untouched ordered item keeps its number; at levels 1–2 a table keeps its style. Level 3 (the last resort) still writes the default table style. P-15 / P-16's known-failure counting removed: such cases now fail. Tests `an_escalated_list_keeps_its_item_numbers`, `an_escalated_table_keeps_its_style` fail on the old code. ARCHITECTURE §4.4 note. | `crates/mdedit-core/src/emit/walker.rs`, `ui/src/properties.test.ts` |
+| M8 wide formula | A display formula wider than the printed text is scaled to fit (measured on the overlay laid out off screen at the text width; not below 40 %). | `ui/src/app/export.ts` `fitWideFormulas`; run8 `pages` checks |
+| M8 F14 (uncancellable print step) | Documented: README "Known limitations" and manual checklist section I. | — |
+| Manual checklist | One consolidated list: prerequisites, 16 sections A–P, 114 steps, each with what to do, the expected result and a box (registration on a clean machine with the M9 review additions, two monitors, physical keys and mouse, non-US layouts, follow-Windows theme and contrast themes, Narrator, spell check with a mouse, Word / Google Docs paste, printing to a printer of the user's choice, DOCX in current Word and LibreOffice, github.com comparison, remote images over HTTPS, links / network drives / large files, crash recovery and the crash-loop guard, missing WebView2, cleanup). | `6-milestones/MANUAL-CHECKLIST.md` |
+| Release candidate | Version **0.1.0-rc.1** (`tauri.conf.json`; the exe's version resource and Help > About). README: running, where settings, recovery and WebView2 data live, registering, building and testing, known limitations. A test-only variable name (`MDEDIT_WEBVIEW_DATA`) was found in the first RC build and removed (`docwin.rs`). | `mdedit/README.md`, `src-tauri/tauri.conf.json`, `src-tauri/src/docwin.rs` |
 
-## 2. "Ends with"
+## 2. "Ends with": release candidate and results sheet
 
-To be completed: release exe, SHA-256, size, results sheet.
+- **Release candidate:** `mdedit/target/release/mdedit.exe`, built by `npm run tauri:build` from the
+  product code of `1a6aeb4` (later commits change only tests, README and reports): **20,827,136 bytes**,
+  SHA-256 `06F0E88DC71CFADCC6FFD026B2555FB5F3F86BE5C104057A6E7C2FFB33432141`, version 0.1.0-rc.1, unsigned.
+  Test-only names in the exe: 0 each for the brief's list plus `e2e_context_menu`, `MDEDIT_E2E_TIMING`,
+  `MDEDIT_WEBVIEW_DATA`, `MDEDIT_LOCAL_DATA`, `MDEDIT_SETTINGS_DIR`, `MDEDIT_INSTANCE`.
+- **Results sheet:** `6-milestones/RESULTS-RC.md`. Summary (machine: the test PC,
+  Windows 11, WebView2 157):
+
+| Target | Measured | Verdict |
+|---|---|---|
+| F-10 open 500 KB < 2 s (shipped exe, process start → document shown, warm medians) | prose 1.41 s formatted / 1.37 s raw; tables 1.91 / 1.34; one paragraph 1.29 / 1.61 | **pass** (tables tight); the first start after copying the exe: 2.0–2.8 s |
+| F-10 typing p95 < 50 ms (Event Timing) | formatted: prose 40, tables 32, one paragraph **192**; raw: 32 / 32 / 40 | **pass** except the 500 KB single paragraph in the formatted view (**miss** by 142 ms; known since the prototype) |
+| F-10 > 2 MB opens raw | B19's 2 MiB rule; the 2 MB C7 file (under 2 MiB) opens formatted: open 2.28 s, typing p95 120 ms; raw 1.48 s, 32 ms | as specified; decision 1 below |
+| NF-1 cold start < 1.5 s (shipped exe, 3 rounds × 5 warm runs) | untitled median **1.21 s** (1.12–1.84); with a document **1.32 s** (1.15–1.61); first start with a new WebView2 profile 1.95–2.64 s | **pass** warm on a quiet machine; **miss** by ~0.5 s on the first start of a copy, and 1.6–2.1 s while a build or suite runs |
+| NF-2 package < 30 MB | 19.9 MiB (20.8 MB) | **pass** |
+| NF-2 memory (no target) | 206–319 MB private for 500 KB documents, 279–447 MB for 2 MB (process tree) | reported |
+| NF-3 … NF-7 | sanitizers, image protocol, CSP; atomic save; axe 0 violations, keyboard, contrast; tests; unsigned | **pass** (Narrator and a real contrast theme on the manual checklist) |
+
+Where the cold-start time goes (e2e timing marks, quiet run): `main` 19 ms; settings, file read and parse
+done by 48–65 ms; **WebView2 environment and window built at 940–990 ms** (WebView2's browser process start,
+outside MDEdit); page HTML 130 ms, main script fetched in 45 ms and evaluated in about 200 ms, `session_init`
+at 1,180–1,270 ms; document shown at 1,280–1,357 ms. A CPU profile of a page load shows about 100 ms of
+MDEdit's JavaScript (mostly building the editor) and 220–290 ms of the engine's own parsing, compiling and
+layout. Improving it further means splitting the 836 KB main script (CodeMirror's view, the shell's
+dialogs) into lazy parts — an estimated 50–100 ms, at the price of making the controller's synchronous
+model (which the contract driver uses, milestone 4 deviation 5) asynchronous. Not done in the release
+candidate; NF-1 passes for warm starts without it.
 
 ## 3. Gates
 
-To be completed.
+| Gate | Result |
+|---|---|
+| Runner (suite + holdout + properties), after the last code commit | **409 of 409; must 0/828, should 0/180**; 15 properties ok (P-15, P-16 not implemented in the runner) |
+| `cargo test --workspace` | **174 passed, 0 failed, 1 ignored** |
+| `npm test` (ui) | **127 passed** (10 files); `svelte-check` 0 errors |
+| Fuzz seeds 1–3 | **1 / 0 / 2** failures (488 saves each; 98.8 / 99.4 / 99.0 % at level 0): the base's known kinds, no crash, no new kind |
+| `npm run tauri:build` | built (20,827,136 bytes) |
+| `e2e/all.mjs` (with `MDEDIT_E2E_SHELL_TESTS=1`), first full pass on the e2e build of `9b981b3`+`d2c57c3` | run5 217/217, run6 184/184, run7 105/105, run9 65/65 (real-shell section; its own before/after check clean); **run: 1 failure** (flow 3 scroll anchor), **run8: 1 failure** (sanitizer agreement, the new mutation-XSS vector) |
+| Fixes, then `all.mjs --only run,run8,run10` on the final e2e build | run8 **96/96** (+2 later: 98/98 with the wide-formula checks, `--only pages` 6/6), run10 **135/135**; `run.mjs` alone after the flow-3 fix: **all pass** |
 
-## 7. Known gaps (so far)
+The two failures of the first pass were in the tests, caused by the helper's correct core changes:
+- **run flow 3:** keeping `<a id>` anchors (P11) moved the Rust-book page so that the raw view's top word
+  was a code fence's info string (` ```console `), which in the formatted view is the code block's language
+  field, not text. The harness now skips fence lines when it picks an anchor word.
+- **run8 sanitizer agreement:** the new mutation-XSS vector is parsed differently by html5ever and the
+  browser (both outputs inert, triaged in P12); the check allows that one vector only while the export's
+  block holds none of its forbidden markup and no source.
 
-- Typing in the formatted view misses F-10 for a 500 KB single paragraph (p95 192 ms) and for the
-  2 MB prose document (p95 120 ms; it is under the 2 MiB raw-view limit, so it opens formatted).
+## 4. Tests added
+
+- **`e2e/run10.mjs` (135 checks):** `perf` 8 (with the measurements), `a11y` 54 (axe on 29 states;
+  accessibility tree: menu bar, toolbar and its 15 named buttons, the two editors, status bar landmark and
+  live notice, main), `keys` 50, `contrast` 22, the user's state 1.
+- **`e2e/export.mjs` `pages`:** a display formula wider than the text is inside the text width in the PDF
+  and in a dialog-like print (2).
+- **Helper (core):** `p11_dialect.rs` (dialect check over 1,134 documents; an empty HTML pair survives an
+  edit of its paragraph); `path_tricks_are_refused`, `dot_dot_stays_on_its_root`,
+  `only_image_bytes_are_served_whatever_the_name`, `network_paths_are_gated`; 19 sanitizer vectors (both
+  sanitizers); `an_escalated_list_keeps_its_item_numbers`, `an_escalated_table_keeps_its_style`; the
+  reference-definition fuzz finding.
+- **Tools:** `e2e/all.mjs`, `e2e/cdp.mjs`, `coldstart.ps1 -Release -AppArgs`.
+
+## 5. Deviations
+
+- **§13.5 item 13 (accessibility) and §11.6 (high contrast):** contrast themes are tested by emulating
+  `forced-colors` in WebView2 through the DevTools protocol (the brief forbids switching the user's
+  Windows theme). The emulation applies the forced palette for real (Chromium's renderer), but it is not
+  Windows' own theme: the title bar, native menus and dialogs are not covered — manual checklist E.
+- **§13.5 item 12 (performance):** open time is measured by `coldstart.ps1` on the shipped exe, not
+  through WebDriver; typing latency through WebDriver (trusted key events, as prototype P1 used CDP).
+- **§11.9:** the status bar is a landmark, not a live region (only its notice is live). §11.2 did not say;
+  a live status bar would read the word count after every key.
+- **Helper:** mdedit-core has `comrak` and `mdedit-test-runner` as dev-dependencies (oracle only);
+  ARCHITECTURE §4.4 note on escalation keeping sid-derived hints.
+
+## 6. Decisions made (please confirm)
+
+1. The status bar is not announced while typing; its notice (save messages) is.
+2. The heading list's accessible name is "<current style>, Paragraph style".
+3. The task checkbox is named "Done" (Narrator: "Done, checkbox, checked").
+4. In a contrast theme the current find match is Highlight, the others Mark; links LinkText; code blocks
+   get a frame.
+5. A display formula wider than the printed text is scaled down to fit, not below 40 % (GitHub's printed
+   pages let it overflow; scaling keeps it on the page).
+6. axe rules left with a reason: `region` (application chrome is not a page landmark); on one element
+   each, `page-has-heading-one` (the user's document decides) and `scrollable-region-focusable` on the raw
+   view's scroller (its textbox takes the focus).
+7. `con.png`, `nul.png` and other device names are never served as images (helper).
+8. Version 0.1.0-rc.1.
+
+**Decisions still open for the user:**
+- **Formatted view of large or single-paragraph files:** keep B19's 2 MiB rule (a 2 MB file types at
+  120 ms, a 500 KB paragraph at ~190 ms), lower the threshold, or adopt the prototype's structure-based
+  rule (BRIEF §5 keeps it for your decision).
+- **First start of a copied exe** (2.0–2.8 s): accept, or pursue a smaller main script later.
+- **M9 decision 4** (the repair bar at every start for an intentional second copy): add "Don't ask for
+  this copy"? Not built.
+- **Fuzz kind B:** should the editor refuse a task box on an item whose first block is not a paragraph?
+- **P-16 seed 1823** (fails at 400 property runs, also on the old code, unrelated to F10): investigate?
+- **Git history** still holds the user name in two old versions of an M8 evidence PDF (M8 F13): rewrite
+  history or not.
+
+## 7. Known gaps
+
+- **F-10 misses:** typing in the formatted view of a 500 KB single paragraph (p95 192 ms) and of the
+  2 MB prose document (120 ms); the first start after copying the exe exceeds 2 s for a 500 KB document.
+- **NF-1** is met warm on a quiet machine only; first start ~2 s; under load 1.6–2.1 s.
+- **Not measured:** a truly cold start after a reboot (needs a reboot of the user's PC); a mid-range CPU
+  (this one is below the class F-10 names).
+- **Residual escalation case:** level 3 still writes the default table style (P-15 seed 1808 at 400 runs).
+- **The wide-formula checks** were added after the fix and not run against the old code.
+- **Manual only:** Narrator, a real contrast theme, everything in `MANUAL-CHECKLIST.md`.
+- **Fuzz kinds A, B, C** are listed, not fixed (not expressible in Markdown; the save warns).
+
+## 8. Blocking issues
+
+None.
+
+## 9. Shared desktop state touched (BRIEF §4)
+
+Snapshots (`e2e/os-hkcu-snapshot.ps1`, full: `Software\Classes` incl. `MuiCache` and `BagMRU`,
+`RegisteredApplications`, `FileExts`, `RecentDocs`, `ApplicationAssociationToasts`, the PCA store, the
+Recent folder, `AutomaticDestinations`, `CustomDestinations`) were taken at the start (after one early
+`coldstart.ps1` run of the e2e build, whose display-name value already existed: `MuiCache` held 217 values
+and the PCA store 412, the same counts as after milestone 9's cleanup), in the middle and at the end.
+`run9` and `run10` also compare their own before/after.
+
+| Area | Before → after | Cause, action |
+|---|---|---|
+| `MuiCache` (display-name cache) | **+28 values** after the release-exe timing runs → **removed** → 217 values, identical to the start | Windows caches the name of every exe that shows a window, even one started without the shell; 14 copies under `%TEMP%\mdedit-coldstart-*\exe\`. Deleted by that pattern only; `coldstart.ps1 -Release` now removes its own after a pause (checked: 217 / 412 after a run). |
+| `Shell\BagMRU` and `Shell\Bags\1855` (Explorer's folder-view memory) | **+1 node** (`BagMRU\5\1\1\0\15` for a `mdedit-e2e5-*` test folder, its `MRUListEx` entry, one `NodeSlots` byte, `Bags\1855\ComDlg`) → **restored** to the start state | Written by `run5.mjs`'s real Save As / Open dialog checks (milestone 5's suite; M9 review noted it). Backed up first; value `15` and both added keys deleted, `MRUListEx` and `NodeSlots` set back to their start bytes. Afterwards `Software\Classes` differs from the start only in Windows' own entries below. |
+| PCA store, `RegisteredApplications`, `FileExts` (incl. every `UserChoice`), `RecentDocs`, `ApplicationAssociationToasts`, Recent folder, `AutomaticDestinations`, `HKCU\Software\MDEditTest` | **unchanged** | run9's real-shell section wrote test names only and removed them (its final check: 7 cache values naming the run removed, state equal). |
+| Usage counters of Store apps (`…\HAM\AUI\…\LU`), `NotificationData`, a resource-string cache entry "Internet Shortcut", two other programs' `customDestinations` files | changed | Windows' and other programs' own activity, not the tests. One of the counters is the App Installer's "PythonRedirector": an early probe of mine ran `python`, which is not installed, and Windows' alias stub counted it. Left as is. |
+| Clipboard, input language, theme, display settings, default apps, Windows Settings, `SHAddToRecentDocs`, MDEdit's real names | **not touched** | The clipboard checks ran with the fake clipboard (`MDEDIT_E2E_CLIPBOARD` not set); contrast themes only emulated in the page. |
+| The user's MDEdit folders | **not used** | Every run had its own settings, recovery and WebView2 folders; the shipped exe ran with `LOCALAPPDATA` redirected and settings in its own folder. `%APPDATA%\MDEdit` does not exist; `%LOCALAPPDATA%\MDEdit` holds only the `WebView2` folder it held before. |
+| Printers | only "Microsoft Print to PDF" (run8, test paths) | — |
+| A stray file | one build log written to `D:\<dir>\m10-build.log` (outside the project) by a wrong relative path | deleted at once |
+
+Every process started was closed (`all.mjs` ends leftovers before each suite and at the end); the
+unrelated an unrelated process was left alone.
