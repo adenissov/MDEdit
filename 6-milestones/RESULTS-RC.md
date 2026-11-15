@@ -8,7 +8,7 @@ Date: 2026-11-15. Milestone 10 (ARCHITECTURE §16 row 10). Raw data: `6-mileston
 |---|---|
 | File | `mdedit/target/release/mdedit.exe` (built by `npm run tauri:build` in `mdedit/ui`, `--no-bundle`: no installer, ARCHITECTURE §12.4) |
 | Version | 0.1.0-rc.1 (file and product version in the exe's version resource; Help > About) |
-| Built from | commit `08ff841` (`08ff841341e30754446e8235e1918379294387be`), the last product commit of the review fixes; `git status --porcelain` empty when the build started (review F9). During the build two report files outside `mdedit/` (this sheet and the fuzz summary) were edited; nothing the build reads. Built 2026-11-15. |
+| Built from | commit `08ff841` (`08ff841341e30754446e8235e1918379294387be`), HEAD when built; its product code last changed in `55d1433` (review F6); `git status --porcelain` empty when the build started (review F9). During the build two report files outside `mdedit/` (this sheet and the fuzz summary) were edited; nothing the build reads. Built 2026-11-15. |
 | Size | 20,827,136 bytes (19.86 MiB) |
 | SHA-256 | `6D40A629842933F840984827E4C311891F3885BE3D347D722C72DE4DE4F373CB` |
 | Earlier RC build | `06F0E88D…33432141` (same size), from `1a6aeb4`'s product code; replaced because review F6 changed the page (a `header` landmark, CSS). The open-time and NF-1 series below were measured on the earlier build unless marked "final build". |
