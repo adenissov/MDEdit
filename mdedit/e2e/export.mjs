@@ -719,7 +719,9 @@ export async function pages(work, log) {
   const table = [`| ${cols.map((c) => `Head${String(c).padStart(2, "0")}longheading`).join(" | ")} |`, `|${cols.map(() => "---").join("|")}|`, ...[1, 2, 3].map((r) => `| ${cols.map((c) => cell(r, c)).join(" | ")} |`)].join("\n");
   const longCode = "const x = [" + Array.from({ length: 40 }, (_, i) => `"item${i}"`).join(", ") + "]; // ENDOFLINE";
   const tallCode = Array.from({ length: 120 }, (_, i) => `line ${i}`).join("\n") + "\nLASTLINEOFTALLCODE";
-  const md = `# Wide content\n\n${table}\n\n\`\`\`js\n${longCode}\nlet link = "javascript:void(0)";\n\`\`\`\n\n\`\`\`\n${tallCode}\n\`\`\`\n\n\`\`\`css\n@import "base.css";\n.a { background: url(img.png); }\n\`\`\`\n\n\`\`\`mermaid\nflowchart LR\n  A[javascript: is just text] --> B[url of a page]\n\`\`\`\n`;
+  // Milestone 10: a display formula far wider than the text is scaled to fit (it ran into the margin).
+  const wideFormula = "$$\n\\text{FORMULASTART} + " + Array.from({ length: 40 }, (_, i) => `a_{${i}}`).join(" + ") + " + \\text{FORMULAEND}\n$$";
+  const md = `# Wide content\n\n${wideFormula}\n\n${table}\n\n\`\`\`js\n${longCode}\nlet link = "javascript:void(0)";\n\`\`\`\n\n\`\`\`\n${tallCode}\n\`\`\`\n\n\`\`\`css\n@import "base.css";\n.a { background: url(img.png); }\n\`\`\`\n\n\`\`\`mermaid\nflowchart LR\n  A[javascript: is just text] --> B[url of a page]\n\`\`\`\n`;
   const file = join(dir, "wide.md");
   writeFileSync(file, md);
   const { app } = await start(work, "pages", file);
@@ -733,6 +735,7 @@ export async function pages(work, log) {
       const info = existsSync(f) ? pdfInfo(f) : null;
       const text = info ? info.pages.map((p) => p.text).join("").replace(/\s+/g, "") : "";
       const missing = [...cols.map((c) => `Head${String(c).padStart(2, "0")}longheading`), ...[1, 2, 3].flatMap((r) => cols.map((c) => cell(r, c))), "ENDOFLINE", "item39", "LASTLINEOFTALLCODE"].filter((w) => !text.includes(w));
+      check(results, `${label}: a display formula wider than the text is scaled into the text width: both ends on the page, nothing in the right margin (milestone 10)`, info && text.includes("FORMULASTART") && text.includes("FORMULAEND") && info.pages.every((p) => p.maxX <= p.width - 50), `${text.includes("FORMULASTART")} ${text.includes("FORMULAEND")} ${info?.pages.map((p) => `${p.maxX}/${p.width}`).join(" ")}`);
       check(results, `${label}: all 14 columns of a wide table, the end of a long code line and of a code block taller than a page are on the pages (review F3)`, info && missing.length === 0 && info.pages.every((p) => p.outside.length === 0 && p.maxX <= p.width - 20), `missing ${missing.slice(0, 6).join(", ")} (${missing.length}); ${info?.pages.map((p) => p.maxX).join(" ")}`);
     }
     // Review F4: a code block about url( and @import, and a diagram whose label says javascript:, keep
