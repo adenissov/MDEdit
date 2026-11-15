@@ -318,7 +318,7 @@ $$
  * - `scrollable-region-focusable` on CodeMirror's `.cm-scroller`: its child is the raw view's textbox,
  *   which takes the keyboard focus (F6, a click) and scrolls the region with the caret.
  */
-const ALLOWED_ON = { "page-has-heading-one": (n) => /^html/.test(n.target), "scrollable-region-focusable": (n) => /^.cm-scroller/.test(n.target), region: (n) => n.role === "menu" };
+const ALLOWED_ON = { "page-has-heading-one": (n) => /^html\b/.test(n.target), "scrollable-region-focusable": (n) => /^\.cm-scroller\b/.test(n.target), region: (n) => n.role === "menu" };
 const allowedHere = (x) => !!ALLOWED_ON[x.id] && x.all.every((n) => ALLOWED_ON[x.id](n));
 
 async function injectAxe(app) {
