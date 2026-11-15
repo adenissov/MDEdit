@@ -397,3 +397,26 @@ fn p11_an_empty_html_pair_survives_an_edit_of_its_paragraph() {
         assert_eq!(out, text.replace("here", "there"), "{text:?}");
     }
 }
+
+/// Fuzz finding (milestone 10): reference definitions at the start of a list item or quote, or as
+/// its only content, were missing from the tree (the item showed an empty paragraph), so typing
+/// into that item dropped them without a warning. They are now `link_defs` blocks of the container.
+#[test]
+fn fuzz_definitions_at_the_start_of_a_container_are_blocks() {
+    let text = "- [foo]: /url\n\n> [bar]: /b\n\n- [baz]: /z\n  text\n\nSee [foo], [bar] and [baz].\n";
+    let d = open(text);
+    let doc = &d.g.doc;
+    assert_eq!(doc.content[0].content[0].content[0].ty, "link_defs", "{doc:?}");
+    assert_eq!(doc.content[0].content[0].content[0].str("src"), "[foo]: /url");
+    assert_eq!(doc.content[1].content[0].ty, "link_defs");
+    assert_eq!(doc.content[2].content[0].content.iter().map(|c| c.ty.as_str()).collect::<Vec<_>>(), ["link_defs", "paragraph"]);
+    // P3: kept, and with every container opened
+    let mut opened = doc.clone();
+    opened.attrs.insert("eol".into(), "".into());
+    assert_eq!(&*open(text).emit(&opened).text, text);
+    // an edit next to them keeps them
+    let out = open(text).after(|doc| assert!(retype(doc, "text", "TEXT")));
+    assert_eq!(out, text.replace("text", "TEXT"));
+    let out = open(text).after(|doc| assert!(retype(doc, "See", "Read")));
+    assert_eq!(out, text.replace("See", "Read"));
+}

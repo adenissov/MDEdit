@@ -35,6 +35,19 @@ pub fn set_extents(text: &str, blocks: &mut Vec<PBlock>) {
     }
 }
 
+/// Where a container's content may start: after its marker (`- `, `- [x] `, `>`, `[^1]:`, the alert
+/// line). `None` when it is not known.
+fn content_start(text: &str, b: &PBlock) -> Option<usize> {
+    let s = b.range.start;
+    match (b.node.ty.as_str(), &b.frame) {
+        ("list_item", Frame::ListItem { marker, task, .. }) => Some(task.as_ref().map_or(marker.end, |t| t.end)),
+        ("alert", _) => Some(line_end(text, s)),
+        ("blockquote", _) if text[s..].starts_with('>') => Some(s + 1),
+        ("footnote_def", _) => text[s..].find("]:").filter(|i| !text[s..s + i].contains('\n')).map(|i| s + i + 2),
+        _ => None,
+    }
+}
+
 fn empty_paragraph(at: usize) -> PBlock {
     PBlock { node: DocNode::new("paragraph"), range: at..at, body: at..at, ..Default::default() }
 }
@@ -52,7 +65,10 @@ fn set_body(text: &str, b: &mut PBlock, top: bool) {
     }
     let own_end = trimmed_end(text, start, b.range.end.max(start));
     if is_block_container(&b.node.ty) {
+        // Definitions may come before the first child, or be the only content (`- [x]: /u`): the
+        // region starts after the container's own marker (milestone 10, fuzz).
         let first = b.children.first().map_or(own_end, |c| c.body.start);
+        let first = content_start(text, b).filter(|s| *s <= first).unwrap_or(first);
         cover(text, &mut b.children, first, b.range.end, false);
         if b.children.is_empty() {
             b.children.push(empty_paragraph(own_end));
