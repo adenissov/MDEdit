@@ -107,7 +107,10 @@ function pageTopWord(min) {
   const top = v.lineBlockAtHeight(box.top - v.documentTop + 2);
   for (let pos = top.from; pos < v.state.doc.length && pos < top.from + 4000; ) {
     const line = v.state.doc.lineAt(pos);
-    for (const m of line.text.matchAll(WORDS)) {
+    // A code fence's info string (```console) is not text in the formatted view (it is the code
+    // block's language field), so it cannot anchor the way back (milestone 10).
+    const words = /^\s{0,3}(```|~~~)/.test(line.text) ? [] : line.text.matchAll(WORDS);
+    for (const m of words) {
       const c = v.coordsAtPos(line.from + m.index);
       if (c && c.bottom > box.top + 4) return { word: m[0], y: c.top - box.top };
     }

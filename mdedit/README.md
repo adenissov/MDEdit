@@ -49,14 +49,20 @@ Tests: `cargo test --workspace`; `npm test` in `ui`; the contract suite and the 
 
 ## Known limitations of this release candidate
 
-- **Large documents in the formatted view:** a 500 KB document of tables and lists, or a single very
-  long paragraph, types slower than F-10's 50 ms per key in the formatted view; the raw view is fast for
-  all of them. Files over 2 MiB open in the raw view (Ctrl+/ switches). Numbers: `RESULTS-RC.md`.
+- **Large documents in the formatted view:** a single very long paragraph (500 KB) or a document near
+  2 MB types slower than F-10's 50 ms per key in the formatted view; the raw view is fast for all of them.
+  The first start after copying the exe takes about 2 s (WebView2 sets up its profile once). Files over
+  2 MiB open in the raw view (Ctrl+/ switches). Numbers: `RESULTS-RC.md`.
 - **Spell check** is WebView2's: English (US) only, no "Add to dictionary"; it may start only after the
   first click into the document.
 - **Printing a very large document** (thousands of pages) takes minutes; the print step itself cannot be
   cancelled once it runs (MDEdit asks first above about 500 pages).
 - **DOCX**: formulas and diagrams are pictures; checked in Word 2007 only (see the manual checklist).
-- **An escalated save** (rare: the save had to rewrite a whole block to stay correct) writes that block
-  in MDEdit's default style; see `RESULTS-RC.md` for the current state.
+- **A last-resort save** (rare: the save had to rewrite a whole table to stay correct) writes that table
+  in MDEdit's default style; list numbers are kept.
+- **Rendering differences with GitHub** (all rare, the saved file is unchanged): `H~2~O` is not shown
+  struck through; `[a][^1]` with `[a]` defined shows a link GitHub does not.
 - The exe is unsigned and has a placeholder icon.
+- **States Markdown cannot write** (rare; found by fuzzing): emphasis that CommonMark's rules cannot open
+  or close at that spot, a task box on an item that starts with a quote, an item holding only a line
+  break. The save keeps the text and shows a fidelity warning instead of writing something else.
