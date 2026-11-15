@@ -38,6 +38,7 @@ Menu paths are written as *Menu > Item*. Keys in brackets are the access keys: f
 - N — Crashes, recovery, sign-out (steps 99–105)
 - O — Missing WebView2 runtime (step 106, optional)
 - Q — Further checks after the review (Q1–Q12; do them before P)
+- R — Another PC and real use (R1–R6; added 2026-11-15)
 - P — Cleanup (steps 107–113)
 
 ---
@@ -1243,6 +1244,66 @@ with a USB stick that holds nothing else, never with files you need.
 - [ ] **Q12. The large-PDF export path** (M8 F14)
   - Covered by step 74 (export of `big-2_5m.md`: progress bar, Cancel, the "about N pages" question).
     Nothing more to do here.
+
+---
+
+## R. Another PC and real use (added 2026-11-15)
+
+The release `mdedit.exe` copied on its own to a second PC, then used for your real work over several
+sessions to collect usability feedback and change requests. All other tests ran on the build PC
+only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
+
+- [ ] **R1. The copied file starts on the other PC**
+  - Do: on the other PC, put `mdedit.exe` in a folder of its own (for example `C:\Apps\MDEdit\`). In
+    PowerShell: `Get-FileHash C:\Apps\MDEdit\mdedit.exe` (or in cmd:
+    `certutil -hashfile C:\Apps\MDEdit\mdedit.exe SHA256`). Double-click `mdedit.exe`.
+  - Expected: the hash is `6D40A629842933F840984827E4C311891F3885BE3D347D722C72DE4DE4F373CB`.
+    Windows SmartScreen may say "Windows protected your PC" (the file is not signed): *More info >
+    Run anyway*. The window opens with an empty document within about 2–3 s the first time, faster
+    afterwards. No message about a missing DLL or Visual C++. If a box says the WebView2 Runtime is
+    missing, see step 106.
+  - Notes / result (Windows version from `winver`; the PC's RAM):
+
+- [ ] **R2. Settings stay with the copy**
+  - Do: *File > Settings…*, change one setting you would change anyway; close MDEdit; look in the
+    exe's folder, then in `%APPDATA%\MDEdit\`.
+  - Expected: `mdedit-settings.json` next to `mdedit.exe` if that folder is writable, otherwise
+    `%APPDATA%\MDEdit\settings.json`; on the next start the setting is kept.
+  - Notes / result:
+
+- [ ] **R3. Real documents keep their unedited parts**
+  - Do: for the first sessions, work on copies of real `.md`/`.txt` files (or files under git or
+    another backup). Open one, edit a single paragraph in the formatted view, save, close. Compare
+    the saved file with the original (`git diff`, or `fc original.md copy.md` in cmd).
+  - Expected: only the edited paragraph differs; line endings, list markers, tables, spacing and
+    front matter elsewhere are byte-for-byte unchanged. If MDEdit warned before saving, note the
+    warning's text.
+  - Notes / result:
+
+- [ ] **R4. Real use over several sessions: keep a feedback log**
+  - Do: use MDEdit for your normal Markdown work. Whenever something is wrong, slow, confusing or
+    missing, add one line to a log (a text file on that PC is enough): date · what you were doing ·
+    what happened · what you expected · kind (bug / annoyance / wish) · how much it matters (1–3) ·
+    a sample file name if you can share it.
+  - Expected: no data loss and no crash. Everything else in the log is input for change requests.
+    A crash or a lost edit: write down the time and keep the file; the recovery copies are in
+    `%LOCALAPPDATA%\MDEdit\recovery\`.
+  - Notes / result (where the log is; number of entries):
+
+- [ ] **R5. Speed on that PC**
+  - Do: note how the other PC feels compared with the build PC: start-up, opening your largest
+    document, typing in a long document and in a table, switching views with Ctrl+/.
+  - Expected: typing without visible lag in normal documents; very large single paragraphs and
+    files over 2 MB may be slower (known: RESULTS-RC.md, decision d04 and d09).
+  - Notes / result:
+
+- [ ] **R6. When you stop testing on that PC**
+  - Do: copy the feedback log back to this project (for example as
+    `6-milestones/FEEDBACK-other-pc.md`); then answer the open decisions on the sign-off page. To
+    remove MDEdit from that PC: delete the exe's folder and `%LOCALAPPDATA%\MDEdit\` (and
+    `%APPDATA%\MDEdit\` if it exists); if you registered it, unregister first (step 107).
+  - Expected: nothing else of MDEdit is left on that PC.
+  - Notes / result:
 
 ## P. Cleanup
 
