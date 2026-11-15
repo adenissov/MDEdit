@@ -1,0 +1,49 @@
+# NF-1 cold start, 2026-11-15T04:31Z; quiet machine (no build, no suite, no fuzz running)
+== round 1: shipped exe (-Release), untitled
+run 1: 2127 ms (fresh WebView2 folder)  []
+run 2: 1486 ms  []
+run 3: 1197 ms  []
+run 4: 1160 ms  []
+run 5: 1167 ms  []
+run 6: 1171 ms  []
+warm: min 1160 ms, median 1171 ms, max 1486 ms
+== round 1: shipped exe (-Release), corpus/c5/docs/sharkdp--fd--readme.md
+run 1: 1977 ms (fresh WebView2 folder)  []
+run 2: 1361 ms  []
+run 3: 1287 ms  []
+run 4: 1209 ms  []
+run 5: 1287 ms  []
+run 6: 1222 ms  []
+warm: min 1209 ms, median 1287 ms, max 1361 ms
+== round 2: shipped exe (-Release), untitled
+run 1: 1964 ms (fresh WebView2 folder)  []
+run 2: 1358 ms  []
+run 3: 1157 ms  []
+run 4: 1215 ms  []
+run 5: 1183 ms  []
+run 6: 1121 ms  []
+warm: min 1121 ms, median 1183 ms, max 1358 ms
+== round 2: shipped exe (-Release), corpus/c5/docs/sharkdp--fd--readme.md
+run 1: 1984 ms (fresh WebView2 folder)  []
+run 2: 1362 ms  []
+run 3: 1173 ms  []
+run 4: 1259 ms  []
+run 5: 1150 ms  []
+run 6: 1321 ms  []
+warm: min 1150 ms, median 1259 ms, max 1362 ms
+== round 3: shipped exe (-Release), untitled
+run 1: 1947 ms (fresh WebView2 folder)  []
+run 2: 1835 ms  []
+run 3: 1208 ms  []
+run 4: 1205 ms  []
+run 5: 1347 ms  []
+run 6: 1312 ms  []
+warm: min 1205 ms, median 1312 ms, max 1835 ms
+== round 3: shipped exe (-Release), corpus/c5/docs/sharkdp--fd--readme.md
+run 1: 2636 ms (fresh WebView2 folder)  []
+run 2: 1509 ms  []
+run 3: 1516 ms  []
+run 4: 1432 ms  []
+run 5: 1606 ms  []
+run 6: 1561 ms  []
+warm: min 1432 ms, median 1516 ms, max 1606 ms

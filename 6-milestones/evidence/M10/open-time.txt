@@ -1,0 +1,65 @@
+# F-10 open time: process creation to the window shown with the document rendered (shipped exe, -Release); quiet machine; 2026-11-15T04:33Z
+== shipped exe, corpus/c7/prose-500k.md 
+run 1: 2103 ms (fresh WebView2 folder)  []
+run 2: 1737 ms  []
+run 3: 1370 ms  []
+run 4: 1514 ms  []
+run 5: 1360 ms  []
+run 6: 1414 ms  []
+warm: min 1360 ms, median 1414 ms, max 1737 ms
+== shipped exe, corpus/c7/prose-500k.md --raw
+run 1: 2066 ms (fresh WebView2 folder)  []
+run 2: 1393 ms  []
+run 3: 1361 ms  []
+run 4: 1330 ms  []
+run 5: 1374 ms  []
+run 6: 1451 ms  []
+warm: min 1330 ms, median 1374 ms, max 1451 ms
+== shipped exe, corpus/c7/tables-lists-500k.md 
+run 1: 2774 ms (fresh WebView2 folder)  []
+run 2: 1870 ms  []
+run 3: 2004 ms  []
+run 4: 1930 ms  []
+run 5: 1875 ms  []
+run 6: 1914 ms  []
+warm: min 1870 ms, median 1914 ms, max 2004 ms
+== shipped exe, corpus/c7/tables-lists-500k.md --raw
+run 1: 2118 ms (fresh WebView2 folder)  []
+run 2: 1298 ms  []
+run 3: 1337 ms  []
+run 4: 1466 ms  []
+run 5: 1283 ms  []
+run 6: 1380 ms  []
+warm: min 1283 ms, median 1337 ms, max 1466 ms
+== shipped exe, corpus/c7/one-paragraph-500k.md 
+run 1: 2023 ms (fresh WebView2 folder)  []
+run 2: 1385 ms  []
+run 3: 1286 ms  []
+run 4: 1254 ms  []
+run 5: 1262 ms  []
+run 6: 1314 ms  []
+warm: min 1254 ms, median 1286 ms, max 1385 ms
+== shipped exe, corpus/c7/one-paragraph-500k.md --raw
+run 1: 2242 ms (fresh WebView2 folder)  []
+run 2: 2108 ms  []
+run 3: 1659 ms  []
+run 4: 1607 ms  []
+run 5: 1508 ms  []
+run 6: 1605 ms  []
+warm: min 1508 ms, median 1607 ms, max 2108 ms
+== shipped exe, corpus/c7/prose-2m.md 
+run 1: 3094 ms (fresh WebView2 folder)  []
+run 2: 2285 ms  []
+run 3: 2171 ms  []
+run 4: 2182 ms  []
+run 5: 2282 ms  []
+run 6: 2295 ms  []
+warm: min 2171 ms, median 2282 ms, max 2295 ms
+== shipped exe, corpus/c7/prose-2m.md --raw
+run 1: 2360 ms (fresh WebView2 folder)  []
+run 2: 1568 ms  []
+run 3: 1476 ms  []
+run 4: 1485 ms  []
+run 5: 1423 ms  []
+run 6: 1484 ms  []
+warm: min 1423 ms, median 1484 ms, max 1568 ms

@@ -25,8 +25,11 @@ pub enum Opening {
 /// The WebView2 user-data folder (§2.1): `%LOCALAPPDATA%\MDEdit\WebView2`. An `e2e` build (never
 /// shipped) takes another one from MDEDIT_WEBVIEW_DATA, so the tests never share the user's.
 fn data_dir() -> Option<PathBuf> {
-    if let Some(dir) = std::env::var_os("MDEDIT_WEBVIEW_DATA").filter(|_| cfg!(feature = "e2e")) {
-        return Some(PathBuf::from(dir));
+    // Milestone 10: the variable is not even read in the shipped build (its name was in the exe).
+    if cfg!(feature = "e2e") {
+        if let Some(dir) = std::env::var_os("MDEDIT_WEBVIEW_DATA") {
+            return Some(PathBuf::from(dir));
+        }
     }
     std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("MDEdit").join("WebView2"))
 }
