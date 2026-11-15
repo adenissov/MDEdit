@@ -25,3 +25,7 @@ base64 = "0.22"
 
 [dev-dependencies]
 # Test oracles (ARCHITECTURE §13.2): comrak, insta, proptest. Added when the first tests need them.
+# P11 (milestone 10): comrak is the oracle for GitHub's parser, with the options and the B14-B16
+# rules of the neutral runner's `equiv` module (used as a library, so the two never drift apart).
+comrak = { version = "=0.59.0", default-features = false }
+mdedit-test-runner = { path = "../mdedit-test-runner" }

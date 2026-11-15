@@ -1,0 +1,8 @@
+# P11 reviewed differences (milestone 10, 2026-11-14). One per line, tab-separated:
+# document id, fingerprint of the difference (printed by the test), category, reason.
+# Categories: comrak-render (comrak and GitHub's cmark-gfm drop or move it when rendering; MDEdit keeps
+# the source block), pulldown-limit (pulldown-cmark reads it differently from GitHub's cmark-gfm).
+suite/T-ID-017/input	04796c48	comrak-render	An unreferenced footnote definition: comrak and cmark-gfm drop it from the tree when rendering; MDEdit keeps it as an editable block so its bytes survive (T-ID-017), and the HTML export lists footnotes by reference, so it is not exported either.
+suite/T-LINK-017/input	200232d2	comrak-render	An unreferenced footnote definition ([^2]: orphan): as T-ID-017; MDEdit must keep it so a new footnote takes the next free number (T-LINK-017).
+suite/T-ID-018/input	11eb726e	pulldown-limit	H~2~O: cmark-gfm (and comrak) strike a single-tilde run inside a word; pulldown-cmark 0.13.6 leaves it literal (it strikes ~a b~ between spaces). Rendering only: the bytes are kept, a rewrite writes the tildes back literally, and GitHub then strikes them as before.
+suite/T-OPEN-025/input	3b1ac0c2	pulldown-limit	text [a][^1] with [a] defined: cmark-gfm reads [a] as literal text (a shortcut reference followed by a link label is not a link) and [^1] as a footnote; pulldown-cmark makes [a] a link. The formatted view shows a link GitHub does not; the saved bytes are unchanged (a rewrite writes [a][^1] again).

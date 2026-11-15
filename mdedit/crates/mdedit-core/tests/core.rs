@@ -386,3 +386,14 @@ fn text_in_an_empty_last_footnote_keeps_the_final_line_ending() {
         assert_eq!(out.replace("]:A", "]: A"), want, "{input:?}");
     }
 }
+
+/// P11 finding (milestone 10): an empty pair of phrasing tags (an anchor `<a id="x"></a>`, as in the
+/// Rust book) was a mark over nothing, so it vanished from the tree and an edit of its paragraph
+/// dropped it without a warning. It is now two inline HTML atoms.
+#[test]
+fn p11_an_empty_html_pair_survives_an_edit_of_its_paragraph() {
+    for text in ["See <a id=\"x\"></a>here.\n", "<a id=\"local-docs\"></a>\nSee here.\n", "See <span></span>here and <kbd></kbd>.\n"] {
+        let out = open(text).after(|doc| assert!(retype(doc, "here", "there")));
+        assert_eq!(out, text.replace("here", "there"), "{text:?}");
+    }
+}

@@ -124,7 +124,11 @@ pub fn pair_tags(events: &[(Event<'_>, Span)]) -> HashMap<usize, usize> {
                 if !tag.closing {
                     open.push((i, tag.name, depth));
                 } else if let Some(k) = open.iter().rposition(|o| o.1 == tag.name && o.2 == depth) {
-                    pairs.insert(open[k].0, i);
+                    // An empty pair (`<a id="x"></a>`, an anchor) would be a mark over nothing,
+                    // which the tree cannot hold: it stays two inline HTML atoms (milestone 10, P11).
+                    if i > open[k].0 + 1 {
+                        pairs.insert(open[k].0, i);
+                    }
                     open.truncate(k);
                 }
             }

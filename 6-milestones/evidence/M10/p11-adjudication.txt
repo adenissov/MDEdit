@@ -1,0 +1,61 @@
+P11 adjudication with cmark-gfm 0.29.0.gfm.13 (GitHub's engine), options -e table -e strikethrough -e autolink -e tasklist -e footnotes --unsafe
+
+--- input:
+Text[^1] more.
+
+[^1]: one
+
+[^2]: orphan
+--- cmark-gfm html:
+<p>Text<sup class="footnote-ref"><a href="#fn-1" id="fnref-1" data-footnote-ref>1</a></sup> more.</p>
+<section class="footnotes" data-footnotes>
+<ol>
+<li id="fn-1">
+<p>one <a href="#fnref-1" class="footnote-backref" data-footnote-backref data-footnote-backref-idx="1" aria-label="Back to reference 1">↩</a></p>
+</li>
+</ol>
+</section>
+
+--- input:
+H~2~O x ~a b~ ~~c~~
+--- cmark-gfm html:
+<p>H<del>2</del>O x <del>a b</del> <del>c</del></p>
+
+--- input:
+[a]: http://x
+
+text [a][^1]
+
+[^1]: note
+--- cmark-gfm html:
+<p>text [a]<sup class="footnote-ref"><a href="#fn-1" id="fnref-1" data-footnote-ref>1</a></sup></p>
+<section class="footnotes" data-footnotes>
+<ol>
+<li id="fn-1">
+<p>note <a href="#fnref-1" class="footnote-backref" data-footnote-backref data-footnote-backref-idx="1" aria-label="Back to reference 1">↩</a></p>
+</li>
+</ol>
+</section>
+
+--- input:
+x
+
+<!-- Old headings. -->
+<a id="local-documentation"></a>
+
+### H
+--- cmark-gfm html:
+<p>x</p>
+<!-- Old headings. -->
+<p><a id="local-documentation"></a></p>
+<h3>H</h3>
+
+--- Before the html_pair fix (first run of the block comparison, same corpus, 1134 documents):
+7 documents differed. 4 were C5 documents (rust-lang book ch01-01, ch03-02, ch08-02; ohmyzsh readme)
+where an empty pair of phrasing tags (an anchor such as <a id="local-documentation"></a>) became a
+mark over nothing: MDEdit's paragraph was empty and dropped from the block list, while comrak and
+cmark-gfm (above, last input) keep a paragraph holding the inline HTML. An edit of such a paragraph
+deleted the anchor silently (no fidelity warning). Fixed: an empty pair stays two inline HTML atoms.
+1 (suite T-EOL-013) was a comparison artifact (CRLF inside comrak's code literal), fixed in the test.
+2 were the unreferenced footnote definitions listed now. The inline-text layer added afterwards found
+2 more (T-ID-018, T-OPEN-025, listed) and 2 comparison artifacts (<br> read as a hard break by MDEdit).

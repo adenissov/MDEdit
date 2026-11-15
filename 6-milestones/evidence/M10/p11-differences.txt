@@ -1,0 +1,25 @@
+P11 dialect check: MDEdit (pulldown-cmark + converter) vs comrak 0.59.0 (GitHub options, B14-B16 as in the runner)
+documents: 1134 (c1 652, c5 28, suite 454)
+documents with a difference: 4
+  comrak-render: 2
+  pulldown-limit: 2
+untriaged: 0; stale list entries: 0
+
+== suite/T-ID-017/input [04796c48] comrak-render — An unreferenced footnote definition: comrak and cmark-gfm drop it from the tree when rendering; MDEdit keeps it as an editable block so its bytes survive (T-ID-017), and the HTML export lists footnotes by reference, so it is not exported either.
+  mdedit footnote [^unused]:
+      p
+
+== suite/T-ID-018/input [11eb726e] pulldown-limit — H~2~O: cmark-gfm (and comrak) strike a single-tilde run inside a word; pulldown-cmark 0.13.6 leaves it literal (it strikes ~a b~ between spaces). Rendering only: the bytes are kept, a rewrite writes the tildes back literally, and GitHub then strikes them as before.
+  @ text block 1
+  mdedit text: paragraph "[[wiki link|label]] ==highlight== :smile: H~2~O x^2^"
+  comrak text: paragraph "[[wiki link|label]] ==highlight== :smile: H2O x^2^"
+
+== suite/T-LINK-017/input [200232d2] comrak-render — An unreferenced footnote definition ([^2]: orphan): as T-ID-017; MDEdit must keep it so a new footnote takes the next free number (T-LINK-017).
+  mdedit footnote [^2]:
+      p
+
+== suite/T-OPEN-025/input [3b1ac0c2] pulldown-limit — text [a][^1] with [a] defined: cmark-gfm reads [a] as literal text (a shortcut reference followed by a link label is not a link) and [^1] as a footnote; pulldown-cmark makes [a] a link. The formatted view shows a link GitHub does not; the saved bytes are unchanged (a rewrite writes [a][^1] again).
+  @ text block 1
+  mdedit text: paragraph "text a[^1]\n[c]: http://z"
+  comrak text: paragraph "text [a][^1]\n[c]: http://z"
+
