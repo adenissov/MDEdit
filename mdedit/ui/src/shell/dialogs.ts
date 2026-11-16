@@ -7,7 +7,8 @@ import type { Registration } from "../ipc-tauri.ts";
 import { ask, withAccessKey } from "./dialog.ts";
 import { renderLabel } from "./menu.ts";
 import { MENUS, menuCommands } from "./menus.ts";
-import { COMMANDS, command } from "./registry.ts";
+import { COMMANDS, changedSettings, command } from "./registry.ts";
+import type { SettingsPatch } from "./registry.ts";
 import type { UiSettings } from "./registry.ts";
 
 let fieldSeq = 0;
@@ -132,7 +133,9 @@ export function fileTypesGroup(form: HTMLElement, api: FileTypes): void {
 }
 
 /** File > Settings (§11.5): theme, zoom, toolbar, status bar, the raw view's line numbers and word wrap, typing conversion (§5.3), remote images (IMG-6), the images folder (IMG-2), and the file types (W-1). */
-export async function settingsDialog(current: UiSettings, fileTypes?: FileTypes): Promise<Partial<UiSettings> | null> {
+export async function settingsDialog(current: UiSettings, fileTypes?: FileTypes): Promise<SettingsPatch | null> {
+  // The values the dialog starts from, as they are now (the settings may change while it is open).
+  current = structuredClone(current);
   const form = document.createElement("div");
   form.className = "form";
   const theme = document.createElement("select");
@@ -190,7 +193,7 @@ export async function settingsDialog(current: UiSettings, fileTypes?: FileTypes)
     },
   });
   if (a !== "ok") return null;
-  return {
+  return changedSettings(current, {
     convertTyping: typing.checked,
     alwaysLoadRemote: remote.checked,
     imagesFolder: validImagesFolder(folder.value)!,
@@ -199,7 +202,7 @@ export async function settingsDialog(current: UiSettings, fileTypes?: FileTypes)
     showToolbar: toolbar.checked,
     showStatusBar: status.checked,
     raw: { lineNumbers: numbers.checked, wordWrap: wrap.checked },
-  };
+  });
 }
 
 /** The images folder as Rust checks it (`images::valid_images_folder`): relative, inside the document's folder. */

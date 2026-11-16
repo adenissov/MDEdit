@@ -258,7 +258,7 @@ export class Shell implements ShellApi {
 
   async settingsDialog(): Promise<void> {
     const r = await settingsDialog(this.settings, this.core);
-    if (r) await this.setSettings(r);
+    if (r && Object.keys(r).length > 0) await this.setSettings(r);
   }
 
   async exportAs(format: "html" | "pdf" | "docx"): Promise<void> {

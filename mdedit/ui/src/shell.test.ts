@@ -9,6 +9,7 @@ import { label } from "./strings/index";
 import { MENUS, menuCommands } from "./shell/menus";
 import type { MenuEntry } from "./shell/menus";
 import { isAccessKey } from "./shell/keys";
+import { changedSettings } from "./shell/registry";
 import { COMMANDS, commandForKey, keyMatches, shortcutText } from "./shell/registry";
 
 const strings = en as Record<string, string>;
@@ -240,5 +241,20 @@ describe("find (CMD-9)", () => {
     let state: RawState = createRawState("a\nb\nc\nd", "CRLF", [[0, "LF"]]);
     rawFindReplace({ find: "(a\\n)b", with: "$1B", regex: true })({ state, dispatch: (tr) => (state = tr.state) });
     expect(rawSnapshot(state)).toEqual({ text: "a\nB\nc\nd", dominant: "CRLF", exceptions: [[0, "LF"]] });
+  });
+});
+
+describe("the Settings dialog writes back only what it changed (review CF4)", () => {
+  const before = {
+    theme: "system", zoom: 1, showToolbar: true, showStatusBar: true, raw: { lineNumbers: false, wordWrap: true },
+    convertTyping: true, imagesFolder: "images", alwaysLoadRemote: false,
+    pageSetup: { size: "a4", landscape: false, margins: [20, 20, 20, 20], header: false, footer: false },
+  } as const;
+  const { pageSetup: _, ...unchanged } = structuredClone(before) as unknown as typeof before & { raw: { lineNumbers: boolean; wordWrap: boolean } };
+  it("nothing changed: nothing is written, so a zoom or theme changed meanwhile stays", () => {
+    expect(changedSettings(structuredClone(before) as never, unchanged as never)).toEqual({});
+  });
+  it("one field and one raw-view field changed: only those", () => {
+    expect(changedSettings(structuredClone(before) as never, { ...unchanged, showToolbar: false, raw: { lineNumbers: true, wordWrap: true } } as never)).toEqual({ showToolbar: false, raw: { lineNumbers: true } });
   });
 });

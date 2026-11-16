@@ -476,3 +476,18 @@ export function shortcutText(c: Command): string | undefined {
   const k = c.keys?.[0];
   return k ? keyText(k) : undefined;
 }
+
+/**
+ * The settings the dialog changed: only those are written back (review CF4: a theme or zoom changed
+ * elsewhere while the dialog was open, by a key or in another window, stays as it is now).
+ */
+export function changedSettings(before: UiSettings, after: Omit<UiSettings, "pageSetup">): SettingsPatch {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(after) as [keyof typeof after, unknown][]) {
+    if (k === "raw") continue;
+    if (before[k] !== v) out[k] = v;
+  }
+  const raw = Object.fromEntries(Object.entries(after.raw).filter(([k, v]) => before.raw[k as keyof UiSettings["raw"]] !== v));
+  if (Object.keys(raw).length > 0) out.raw = raw;
+  return out as SettingsPatch;
+}
