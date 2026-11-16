@@ -181,10 +181,11 @@ pub fn write_document(path: &Path, bytes: &[u8]) -> Result<(), WriteError> {
 }
 
 /// Whether the temporary of a save may be recorded: only where the start-up scan looks (a plain
-/// local drive path), so a record never names a network location.
+/// local drive path whose folder leads nowhere else through a link, R3-2), so a record never names
+/// a network location.
 fn recordable(tmp: &Path) -> bool {
     #[cfg(windows)]
-    return crate::windows::links::plain_local_drive(tmp);
+    return crate::windows::links::stays_here(tmp);
     #[cfg(not(windows))]
     return tmp.is_absolute();
 }

@@ -80,6 +80,18 @@ pub fn plain_local_drive(path: &Path) -> bool {
     plain_local_drive_with(path, &super::is_remote_drive_letter)
 }
 
+/// Whether a file at `path` may be looked at without contacting another computer (review R3-2):
+/// a plain local-drive path whose folder does not lead elsewhere through a link. Only the path's
+/// form and the links on the way are looked at (with `read_link`), never the file itself.
+pub fn stays_here_with(path: &Path, read_link: &dyn Fn(&Path) -> Option<PathBuf>, remote_drive: &dyn Fn(u8) -> bool) -> bool {
+    plain_local_drive_with(path, remote_drive) && path.parent().is_some_and(|dir| network_target_with(dir, read_link, remote_drive).is_none())
+}
+
+/// `stays_here_with` on the real file system.
+pub fn stays_here(path: &Path) -> bool {
+    plain_local_drive(path) && path.parent().is_some_and(|dir| network_target(dir).is_none())
+}
+
 /// `\\?\C:\x` → `C:\x` (junction targets come in this form), `\\?\UNC\h\s` (any case) → `\\h\s`
 /// (so a link to the document's own share compares as that share); other paths unchanged.
 fn plain(path: PathBuf) -> PathBuf {
@@ -320,5 +332,21 @@ mod forms {
         assert_eq!(via("//?/unc/host/share/a.png"), Some(PathBuf::from(bs("//host/share/a.png"))), "a verbatim UNC target in lower case is that share");
         assert_eq!(via("Z:/a.png").is_some(), false, "Z: is no network drive in this test");
         assert!(network_target_with(&doc, &|q: &Path| (q == doc.as_path()).then(|| PathBuf::from(bs("Z:/a.png"))), &|d| d == b'Z').is_some());
+    }
+
+    /// R3-2: a recorded temporary under a folder that is a link to a share is not "here": its
+    /// existence is never asked (that would contact the share), at record time nor when pruning.
+    #[test]
+    fn a_file_under_a_link_to_a_share_is_not_here() {
+        let nas = PathBuf::from(bs("C:/docs/nas"));
+        let read = |q: &Path| -> Option<PathBuf> {
+            assert!(stays_local_with(q, &no_network_drive), "{} was looked at", q.display());
+            (q.to_string_lossy().eq_ignore_ascii_case(&nas.to_string_lossy())).then(|| PathBuf::from(bs("//192.0.2.1/share")))
+        };
+        assert!(!stays_here_with(Path::new(&bs("C:/docs/nas/.a.md.1-0.mdedit-tmp")), &read, &no_network_drive));
+        assert!(!stays_here_with(Path::new(&bs("C:/docs/nas/sub/.a.md.1-0.mdedit-tmp")), &read, &no_network_drive));
+        assert!(stays_here_with(Path::new(&bs("C:/docs/.a.md.1-0.mdedit-tmp")), &read, &no_network_drive));
+        assert!(!stays_here_with(Path::new(&bs("//?/C:/docs/.a.md.1-0.mdedit-tmp")), &read, &no_network_drive));
+        assert!(!stays_here_with(Path::new(&bs("Z:/docs/.a.md.1-0.mdedit-tmp")), &read, &|d| d == b'Z'));
     }
 }

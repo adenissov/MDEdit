@@ -349,13 +349,17 @@ pub fn plain_local_file(file: &Path) -> bool {
 /// allowlist, review R2-2) whose folder does not lead to another computer through a link (VA-5).
 /// Decided without contacting the network.
 fn scannable(file: &Path) -> bool {
-    if !plain_local_file(file) {
-        return false;
-    }
     #[cfg(windows)]
-    return file.parent().is_some_and(|dir| mdedit_platform::windows::links::network_target(dir).is_none());
+    return mdedit_platform::windows::links::stays_here(file);
     #[cfg(not(windows))]
-    return file.parent().is_some();
+    return plain_local_file(file) && file.parent().is_some();
+}
+
+/// Whether a save record is still needed at start: its temporary may be looked at (`here`, the
+/// scan's own rule) and still exists. `exists` follows links, so it is asked only once `here` holds
+/// (review R3-2: a recorded path under a link to a share made start-up contact it).
+fn record_alive(tmp: &Path, here: &dyn Fn(&Path) -> bool) -> bool {
+    here(tmp) && tmp.exists()
 }
 
 /// The temporary files of interrupted saves of the recent files (review F7), as (file, temporary):
@@ -366,7 +370,7 @@ fn scannable(file: &Path) -> bool {
 /// are pruned first.
 pub fn interrupted_saves(recent: &[String], journal: Option<&mdedit_platform::journal::Journal>) -> Vec<(PathBuf, PathBuf)> {
     let Some(journal) = journal else { return Vec::new() };
-    journal.prune(std::time::SystemTime::now(), &|tmp| plain_local_file(tmp) && tmp.exists());
+    journal.prune(std::time::SystemTime::now(), &|tmp| record_alive(tmp, &scannable));
     let targets: Vec<PathBuf> = recent.iter().map(PathBuf::from).filter(|p| scannable(p)).collect();
     mdedit_platform::fs::leftover_temporaries_of(&targets, |p| journal.read_recorded(p).is_some())
 }
@@ -404,6 +408,30 @@ mod tests {
         assert!(t0.elapsed() < std::time::Duration::from_secs(2), "no network contact: {:?}", t0.elapsed());
         assert_eq!(found, vec![(d.join("README.md"), tmp)]);
         assert!(interrupted_saves(&recent, None).is_empty(), "without a journal nothing is offered");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// R3-2: pruning asks whether a recorded temporary exists only when the scan's own rule allows
+    /// looking at it; a path under a link to a share (fake resolver) is dropped without being
+    /// touched.
+    #[cfg(windows)]
+    #[test]
+    fn pruning_never_touches_a_temporary_under_a_link_to_a_share() {
+        use mdedit_platform::windows::links::stays_here_with;
+        let read = |q: &Path| -> Option<PathBuf> { q.to_string_lossy().eq_ignore_ascii_case("C:\\docs\\nas").then(|| PathBuf::from("\\\\192.0.2.1\\share")) };
+        let here = |p: &Path| stays_here_with(p, &read, &|_| false);
+        let t0 = std::time::Instant::now();
+        assert!(!record_alive(Path::new("C:\\docs\\nas\\.a.md.1-0.mdedit-tmp"), &here));
+        assert!(!record_alive(Path::new("\\\\?\\unc\\192.0.2.1\\share\\.a.md.1-0.mdedit-tmp"), &here));
+        assert!(t0.elapsed() < std::time::Duration::from_secs(1));
+        // A real local temporary is kept while it exists.
+        let d = std::env::temp_dir().join(format!("mdedit-prune-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let tmp = d.join(".a.md.1-0.mdedit-tmp");
+        std::fs::write(&tmp, b"x").unwrap();
+        assert!(record_alive(&tmp, &scannable));
+        std::fs::remove_file(&tmp).unwrap();
+        assert!(!record_alive(&tmp, &scannable));
         let _ = std::fs::remove_dir_all(&d);
     }
 
