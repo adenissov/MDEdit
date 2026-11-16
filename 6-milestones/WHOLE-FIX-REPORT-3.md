@@ -124,3 +124,56 @@ only KnownDLLs (`advapi32`, `kernel32`, `user32`, `ole32`, `gdi32`, `shlwapi`, `
   MDEdit's lookup and the proxy's own can still reach an address inside the proxy's network.
 - **R2-4, behaviour change:** interrupted saves made before this build (unrecorded) are no longer
   offered at the next start; their files stay on disk next to the document.
+
+## 7. Re-check fixes (R3)
+
+The reviewer's re-check of this part found three minor regressions (R3-1 … R3-3) and asked for one
+limit to be stated plainly (R3-4). Same rules as above; base `7a93a6b`.
+
+| ID | What changed | Test | Commit |
+|---|---|---|---|
+| **R3-1** | R2-4 refused every reparse point, so the user's own recorded temporaries in OneDrive folders (cloud-file placeholders carry a reparse tag) were never offered. `journal::read_recorded_with` now reads the attributes and tag from the open handle (`GetFileInformationByHandleEx(FileAttributeTagInfo)`) and refuses only **name-surrogate** tags (`refuses_reparse`: the `IsReparseTagNameSurrogate` bit; symbolic links, junctions, mount points). `IO_REPARSE_TAG_CLOUD*` and other non-surrogate tags are read through the same handle; the recorded hash still decides. A tag that cannot be read refuses. | `journal::tests::only_name_surrogate_reparse_points_are_refused` (pure function: symlink, mount point, LX symlink refused; CLOUD, CLOUD_1, CLOUD_F, DEDUP, WOF, APPEXECLINK accepted; no reparse attribute: accepted). | `d02e440` |
+| **R3-2** | The prune callback asked `tmp.exists()` for any plain local-drive path, and `exists()` follows links: a recorded path under a folder linked to `\host\share` made start-up contact the host. New `links::stays_here` (plain local drive, and the folder leads nowhere else through a link, decided with `network_target`); the scan (`app::scannable`), the prune callback (`app::record_alive`: `exists()` only once `stays_here` holds) and `fs::recordable` at record time all use it. | `links::forms::a_file_under_a_link_to_a_share_is_not_here` (fake resolver: `C:\docs\nas` → `\192.0.2.1\share`; files under it and under a subfolder not here; the resolver is only asked about local forms); `app::tests::pruning_never_touches_a_temporary_under_a_link_to_a_share` (no existence check there, within 1 s; a real local temporary kept while it exists). | `5260d82` |
+| **R3-3** | `trusted_portable` refused portable mode on FAT/exFAT (no owners recorded), with a misleading bar. Now `settings::portable_decision(marked, volume_keeps_owners, owned)`: the Mark of the Web refuses (`downloaded`); another account's ownership refuses (`foreign`) only on a volume with `FILE_PERSISTENT_ACLS` (`owner::volume_keeps_owners`, `GetVolumeInformationByHandleW`; unknown counts as "keeps owners"). On FAT/exFAT the file is accepted (it cannot carry the mark there either). The notice carries the reason, and the page shows `bar.settings.portable.downloaded` ("… it was downloaded from the internet (or extracted from a download). … or unblock it in its Properties.") or `bar.settings.portable.foreign` ("… it is owned by another account. …"). Checklist Q14 names the new text. | `settings::tests::the_portable_decision_names_its_reason_and_skips_owners_where_there_are_none` (pure function, the full table); `a_planted_portable_file_is_refused` (now asserts the reason); `owner::tests::an_ntfs_volume_keeps_owners`. | `cd96b82` |
+| **R3-4** | No code change. ARCHITECTURE §9.2 now says plainly: **known limit, not fixed** — behind a proxy, a name whose DNS answer changes between MDEdit's lookup and the proxy's own (DNS rebinding) can still make the proxy connect to an address inside its network; MDEdit cannot see the proxy's answer. | — | `a3a2f41` (notes for R3-1 … R3-4) |
+
+**Changed expectations (R3):** `settings::tests::a_planted_portable_file_is_refused` now expects the
+refused file *with its reason* (`Refusal::Downloaded` / `Refusal::Foreign`) and a notice with
+`"reason"` — the shape of the answer changed with R3-3; what is refused is the same. The faked
+"another account" case goes through `portable_decision(…, true, false)`. `3-tests/` unchanged.
+
+**Decisions (R3):** a reparse tag that cannot be read is refused; a volume whose flags cannot be
+read counts as keeping owners (the owner check stays); a record whose temporary is not "here" is
+pruned as stale. The two notice texts are above.
+
+**Gates (R3),** after `a3a2f41`, one at a time:
+
+| Gate | Result |
+|---|---|
+| Runner | 409/409, `must` 0/828, `should` 0/180 (unchanged); 15 properties ok, P-15/P-16 not implemented. |
+| `cargo test --workspace` | **221 passed, 2 ignored** (5 new tests; the same 2 ignored). |
+| `npm test` / `npm run check` (the UI changed: bar texts) | 12 files, 138 tests; 0 errors, 0 warnings. |
+| e2e (new e2e build), touched suites | `run6 --only settings` **10/10** (start-up notices, settings); `run5 --only close,flow1,flow7,review` **144/144** (saves with the journal, recovery, start-up scan and prune, close). No theme suite. No MDEdit, tauri-driver or Edge driver process left. |
+| `npm run tauri:build` | ok. |
+
+Fuzz was not re-run (the core did not change in R3).
+
+**Release executable (R3):** `mdedit/target/release/mdedit.exe` from `a3a2f41`: **21,088,256 bytes**,
+SHA-256 **`454EED45E498EA81CF299C7BBDF8A89B747EEA761543AB5EA5301C91A802FED3`**, 0.1.0-rc.2, unsigned;
+this replaces the hash of §5, and checklist R1 names it. Test-only names: 0 each (as in §5, also
+`MDEDIT_LOCAL_DATA`). `dumpbin /LOADCONFIG`: Dependent Load Flag **0x800**; `/IMPORTS`: the same static
+imports as in §5, delay-loaded `bcrypt.dll`, `bcryptprimitives.dll`, `dwmapi.dll`.
+
+**Not done (R3):**
+
+- **R2-6, reviewer's remark (not changed):** a request that goes over the re-parse cap (more than 8
+  evicted generations, or 32 MB of their text, in one request) is refused like a generation dropped
+  for good: the save or the view toggle fails with `core-failed`, and the UI offers no way to recover
+  from it (the document stays dirty and unsaved; there is no "save the raw text instead" path). Left
+  as it is, as decided.
+- **R3-1:** a OneDrive placeholder whose content is not on disk (dehydrated) may fail to read through
+  a handle opened without following reparse points; it is then not offered (safe side). A temporary
+  MDEdit has just written is normally on disk. Not tested with a real OneDrive folder here.
+- **R3-3:** not tested on a real FAT/exFAT stick (the decision is tested as a pure function, and the
+  NTFS volume check on the temp folder).
+- **R3-4:** a documented limit (above).
