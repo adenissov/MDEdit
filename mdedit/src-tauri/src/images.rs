@@ -167,11 +167,16 @@ fn share_of(path: &Path) -> Option<String> {
     }
 }
 
-/// The drive letter of a path, upper case.
+/// The drive letter of a rooted drive path (`C:\…`, also `\\?\C:\…`), upper case.
 fn drive_of(path: &Path) -> Option<char> {
-    let s = path.to_string_lossy();
-    let b = s.as_bytes();
-    (b.len() >= 2 && b[1] == b':' && b[0].is_ascii_alphabetic()).then(|| (b[0] as char).to_ascii_uppercase())
+    let mut c = path.components();
+    match (c.next(), c.next()) {
+        (Some(Component::Prefix(p)), Some(Component::RootDir)) => match p.kind() {
+            Prefix::Disk(d) | Prefix::VerbatimDisk(d) if d.is_ascii_alphabetic() => Some((d as char).to_ascii_uppercase()),
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 /// Resolves an image source as written in the document (IMG-1): relative to the document's folder,
@@ -260,7 +265,15 @@ pub fn resolve(src: &str, doc_dir: Option<&Path>) -> Source {
         dir.join(&t)
     };
     let path = normalize(&joined);
-    if is_unc(&path) { Source::Network(path) } else { Source::Local(path) }
+    // The form decides (review R2-1, an allowlist): a share, a rooted drive path, or refused (a
+    // document folder of another form: a device or volume path, `\\?\unc\…` in lower case …).
+    if is_unc(&path) {
+        Source::Network(path)
+    } else if drive_of(&path).is_some() {
+        Source::Local(path)
+    } else {
+        Source::Refused
+    }
 }
 
 /// Whether a path component is a reserved DOS device name (`CON`, `nul.png`, `COM1`, `CONIN$`):
@@ -725,5 +738,39 @@ mod tests {
         assert!(!reaches_other_computer(Path::new("C:\\docs\\images\\nas\\a.png"), Some(Path::new("\\\\host\\share\\docs")), &net));
         assert!(reaches_other_computer(Path::new("C:\\docs\\images\\nas\\a.png"), Some(Path::new("\\\\other\\share")), &net));
         assert!(reaches_other_computer(Path::new("C:\\docs\\images\\nas\\a.png"), None, &net));
+    }
+
+    /// R2-1: image sources and document folders of every non-local form are refused or count as
+    /// another computer, in any letter case; nothing of such a form is looked at.
+    #[cfg(windows)]
+    #[test]
+    fn device_and_verbatim_forms_never_count_as_local() {
+        use mdedit_platform::windows::links::{network_target_with, stays_local_with};
+        let bs = |s: &str| s.replace('/', "\\");
+        // A local `link.png` in C:\docs leads to the form under test.
+        let forms = ["//?/unc/192.0.2.1/s/a.png", "//./UNC/192.0.2.1/s/a.png", "//./unc/192.0.2.1/s/a.png", "//?/GLOBALROOT/Device/Mup/192.0.2.1/s/a.png", "/Device/Mup/192.0.2.1/s/a.png", "/??/UNC/192.0.2.1/s/a.png", "/GLOBAL??/UNC/192.0.2.1/s/a.png", "/x/a.png"];
+        let doc = PathBuf::from(bs("C:/docs"));
+        for f in forms {
+            let target = PathBuf::from(bs(f));
+            let net = |p: &Path| network_target_with(p, &|q: &Path| {
+                assert!(stays_local_with(q, &|_| false), "{} was looked at", q.display());
+                q.to_string_lossy().eq_ignore_ascii_case(&bs("C:/docs/link.png")).then(|| target.clone())
+            }, &|_| false);
+            assert!(reaches_other_computer(&doc.join("link.png"), Some(&doc), &net), "link to {f}");
+            assert!(!reaches_other_computer(&doc.join("plain.png"), Some(&doc), &net));
+            // The same form written as the source: refused (or a share, never served as local).
+            // A source rooted without a drive is read from the root of the document's drive, as a
+            // browser reads it from a file page: `C:\Device\…` is a folder on C:.
+            match resolve(&bs(f), Some(&doc)) {
+                Source::Local(p) => assert!(!f.starts_with("//") && p.starts_with("C:\\"), "source {f}: {}", p.display()),
+                _ => {}
+            }
+            // A document folder of that form: its relative images are not local files.
+            let odd_dir = PathBuf::from(bs(f)).parent().unwrap().to_path_buf();
+            assert!(!matches!(resolve("a.png", Some(&odd_dir)), Source::Local(_)), "folder {}", odd_dir.display());
+        }
+        // A verbatim local drive folder still resolves locally; a verbatim drive path is on that drive.
+        assert!(matches!(resolve("a.png", Some(Path::new("\\\\?\\C:\\docs"))), Source::Local(_)));
+        assert!(same_drive(Path::new("\\\\?\\Z:\\x.png"), Some(Path::new("Z:\\docs"))));
     }
 }
