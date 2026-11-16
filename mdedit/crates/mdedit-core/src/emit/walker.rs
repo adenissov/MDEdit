@@ -213,9 +213,19 @@ impl<'a> Walker<'a> {
             let Delta::Node(fresh) = Delta::from_doc(&node) else { unreachable!() };
             return self.node(&fresh, None, ctx, path, before);
         }
-        match kid {
-            Delta::Node(n) => self.node(n, home, ctx, path, before),
-            Delta::Keep { sid } => {
+        // A node in place that equals its parsed node is written as a `$keep` of it would be: the
+        // webview sends whole nodes for generations it has forgotten (review DC3), and a block that
+        // the parser read differently on its own (a footnote definition's continuation line that
+        // looks like another definition, part-1 report §6 "F-1") must not be rewritten.
+        let kept = match kid {
+            Delta::Node(n) => n.sid().filter(|_| home.is_some_and(|h| self.base.as_ref().is_some_and(|g| g.node(&g.entries[h]) == self.expected_at(path)))),
+            Delta::Keep { sid } => Some(*sid),
+        };
+        match (kid, kept) {
+            (Delta::Node(n), None) => self.node(n, home, ctx, path, before),
+            (Delta::Keep { .. }, None) => unreachable!("a keep has its sid"),
+            (_, Some(sid)) => {
+                let sid = &sid;
                 let Some((g, e)) = self.arena.entry(*sid).map(|(g, e)| (g.clone(), e.clone())) else { return Prev::default() };
                 let node = g.node(&e);
                 // B2: an indented code block that comes to stand after a list would become list content.

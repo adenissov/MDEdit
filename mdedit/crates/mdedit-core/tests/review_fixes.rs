@@ -149,3 +149,20 @@ fn legacy_encodings_keep_the_bytes_of_untouched_lines() {
     let (out, _) = s.save_in_memory(&Snapshot::Delta { delta: delta_of(&g, &doc) }, &SaveOptions::default()).ok().expect("saved");
     assert_eq!(out, b"# B\r\n\r\n\xED\x40\r\n");
 }
+
+/// F-1 (part-1 report §6): a footnote definition indented under another one, whose continuation
+/// line looks like a third definition, is saved byte for byte when the webview sends whole nodes
+/// (as it does for generations it has forgotten, DC3), also next to an edit.
+#[test]
+fn nested_footnote_definitions_are_kept_when_sent_as_whole_nodes() {
+    for text in ["[^a0]: x\n    [^a1]: x\n        [^a2]: x\n", "> [^a]: x\n>     [^b]: y\n>         [^c]: z\n", "- [^a]: x\n      [^b]: y\n          [^c]: z\n"] {
+        let (mut s, opened) = Session::open(text.as_bytes(), encoding_rs::UTF_8, None);
+        let g = opened.doc.unwrap();
+        let back = s.text_of(&Snapshot::Delta { delta: Delta::from_doc(&g.doc) }, None);
+        assert_eq!(back, text);
+        let mut doc = g.doc.clone();
+        doc.content.insert(0, mdedit_core::parse_fragment("New", &Default::default()).remove(0));
+        let back = s.text_of(&Snapshot::Delta { delta: Delta::from_doc(&doc) }, None);
+        assert_eq!(back, format!("New\n\n{text}"));
+    }
+}
