@@ -484,6 +484,13 @@ pub fn png_from_dib(dib: &[u8]) -> Option<Vec<u8>> {
     Some(out)
 }
 
+/// Save As to another folder (review CF3): how many of the document's local images showed from
+/// `old` (the folder it was in) and no longer resolve to a file from `new`. Nothing is copied.
+pub fn left_behind(srcs: &[String], old: &Path, new: &Path) -> usize {
+    let shows = |src: &str, dir: &Path| crate::protocol::local_path(src, Some(dir)).is_ok_and(|p| p.is_file());
+    srcs.iter().filter(|s| !s.trim().to_ascii_lowercase().starts_with("http")).filter(|s| shows(s, old) && !shows(s, new)).count()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -515,6 +522,23 @@ mod tests {
         PathBuf::from("C:\\docs\\notes")
     }
 
+
+    /// CF3: after Save As to another folder, the local images that showed from the old folder and
+    /// do not from the new one are counted; absolute paths and web images are not.
+    #[test]
+    fn images_left_behind_by_a_move_are_counted() {
+        let root = std::env::temp_dir().join(format!("mdedit-cf3-{}", std::process::id()));
+        let (old, new) = (root.join("old"), root.join("new"));
+        std::fs::create_dir_all(old.join("images")).unwrap();
+        std::fs::create_dir_all(new.join("pics")).unwrap();
+        std::fs::write(old.join("images").join("a.png"), b"x").unwrap();
+        std::fs::write(new.join("pics").join("b.png"), b"x").unwrap();
+        let abs = old.join("images").join("a.png").to_string_lossy().to_string();
+        let srcs: Vec<String> = ["images/a.png", "pics/b.png", "missing.png", "https://example.com/c.png", &abs].iter().map(|s| s.to_string()).collect();
+        assert_eq!(left_behind(&srcs, &old, &new), 1);
+        assert_eq!(left_behind(&srcs, &old, &old), 0);
+        std::fs::remove_dir_all(&root).unwrap();
+    }
     #[test]
     fn sources_resolve_against_the_document() {
         let d = dir();

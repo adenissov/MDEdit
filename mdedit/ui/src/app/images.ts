@@ -14,6 +14,14 @@ export function allowRemoteEpoch(): void {
   epoch++;
 }
 
+/** Bumped when the document moves to another folder (Save As, review CF3): local URLs change, so
+ *  the webview asks again and Rust resolves the sources against the new folder. */
+let folderEpoch = 0;
+
+export function folderChangedEpoch(): void {
+  folderEpoch++;
+}
+
 /** The protocol URL that shows an image source; null for none (a `data:` URL, another scheme, nothing). */
 export function imageUrl(src: string): string | null {
   const s = src.trim();
@@ -21,7 +29,7 @@ export function imageUrl(src: string): string | null {
   if (/^https?:\/\//i.test(s)) return `${ORIGIN}/remote?u=${encodeURIComponent(s)}${epoch ? `&e=${epoch}` : ""}`;
   // Drive paths (`C:\x.png`, `C:/x.png`) and `file:` URLs are local; any other scheme is not served.
   if (/^[a-z][a-z0-9+.-]*:/i.test(s) && !/^file:/i.test(s) && !/^[a-z]:[\\/]/i.test(s)) return null;
-  return `${ORIGIN}/local?src=${encodeURIComponent(s)}`;
+  return `${ORIGIN}/local?src=${encodeURIComponent(s)}${folderEpoch ? `&f=${folderEpoch}` : ""}`;
 }
 
 /** Whether an image source (as written, or as its protocol URL) names a network location: a UNC

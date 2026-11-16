@@ -29,7 +29,7 @@ export type Snapshot = { kind: "delta"; delta: Delta } | { kind: "text"; text: s
 export type SaveOptions = { saveAs?: string; utf8?: boolean; overwrite?: boolean; target?: string; force?: boolean; checkpointSeq?: number };
 
 export type SaveResult =
-  | { status: "saved"; encoding: string; bom: boolean; eol: Eol; warnings: FidelityWarning[]; rebase: ([number, string] | [number, string, number])[] | null; passes?: number; evicted?: number[] }
+  | { status: "saved"; encoding: string; bom: boolean; eol: Eol; warnings: FidelityWarning[]; rebase: ([number, string] | [number, string, number])[] | null; passes?: number; evicted?: number[]; folderChanged?: boolean; imagesLeftBehind?: number }
   | { status: "needs-encoding-choice"; chars: string[] }
   | { status: "needs-lossy-confirm" }
   | { status: "needs-path" }

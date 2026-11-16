@@ -28,7 +28,7 @@ import { flushSourceEditors, onSourceInput, sourceEditorsPending } from "../pm/n
 import { clipboardPlugin } from "../pm/paste/index.ts";
 import { clicks, codeColours } from "../pm/plugins/view.ts";
 import { setImageRewrite } from "../render/sanitize.ts";
-import { allowRemoteEpoch, imageUrl } from "./images.ts";
+import { allowRemoteEpoch, folderChangedEpoch, imageUrl } from "./images.ts";
 import { Bars } from "../shell/bars.ts";
 import { errorText, plain, t } from "../strings/index.ts";
 import type { FileOps } from "./files.ts";
@@ -244,6 +244,12 @@ export class AppEditor {
   /** Remote images were allowed: every image is drawn again (IMG-6). */
   redrawImages(): void {
     allowRemoteEpoch();
+    this.pmView?.setProps({ nodeViews: nodeViews(this.viewsHost) });
+  }
+
+  /** The document is in another folder now (Save As, review CF3): local images are asked for again. */
+  redrawLocalImages(): void {
+    folderChangedEpoch();
     this.pmView?.setProps({ nodeViews: nodeViews(this.viewsHost) });
   }
 

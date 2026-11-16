@@ -227,6 +227,7 @@
   "bar.lossy": "{name} contains bytes that are not valid {encoding}; they are shown as U+FFFD. Saving without changes keeps the file as it is.",
   "bar.fidelity": "Some content cannot be written exactly as shown ({count} block(s)).",
   "bar.savedFidelity": "Saved. Some content could not be written exactly ({count} block(s)).",
+  "bar.imagesLeftBehind": "{count} image(s) do not show from the new folder: they are in the old folder, and relative paths now start from the new one. Copy them next to the document to show them again.",
   "bar.disk.modified": "{name} has been changed by another program.",
   "bar.disk.conflict": "{name} has been changed by another program, and you have unsaved changes.",
   "bar.disk.deleted": "{name} has been deleted or moved. Save it to create the file again.",

@@ -83,6 +83,18 @@ pub async fn doc_save(window: WebviewWindow, request: Value) -> CmdResult<Value>
             // watcher and recovery (review F2).
             s.forced = forced_after_save(&s.core.encoding, detected.as_ref());
             let rebind = !same_file || s.watcher.is_none();
+            // Save As to another folder (review CF3): relative images that no longer resolve are
+            // counted for a notice; the page shows the images as they resolve from the new folder.
+            let old_dir = s.path.as_ref().and_then(|p| p.parent()).map(Path::to_path_buf);
+            let new_dir = path.parent().map(Path::to_path_buf);
+            if let (false, Some(old), Some(new)) = (same_file, &old_dir, &new_dir) {
+                if !watch::same_path(old, new) {
+                    let generation = mdedit_core::parse::parse_generation(0, s.core.original_text.clone());
+                    let srcs = mdedit_core::export::assets::image_sources(&generation.doc);
+                    result["folderChanged"] = json!(true);
+                    result["imagesLeftBehind"] = json!(crate::images::left_behind(&srcs, old, new));
+                }
+            }
             s.saved(path.clone(), stamp);
             s.save_target = None;
             if let Some(seq) = request.get("checkpointSeq").and_then(Value::as_u64) {

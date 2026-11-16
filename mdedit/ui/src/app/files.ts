@@ -184,6 +184,10 @@ export class FileOps {
           this.checkpoints.saved(options.checkpointSeq ?? 0);
           this.setFile(r.file);
           if (r.warnings.length > 0) this.bars.show("fidelity", t("bar.savedFidelity", { count: r.warnings.length }));
+          // Save As to another folder (review CF3): images show as they resolve from there.
+          if (r.folderChanged) this.editor.redrawLocalImages();
+          if (r.imagesLeftBehind) this.bars.show("images", t("bar.imagesLeftBehind", { count: r.imagesLeftBehind }), [], "warning");
+          else if (r.folderChanged) this.bars.hide("images");
           return true;
         case "needs-path":
           return this.saveAs();

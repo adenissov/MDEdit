@@ -941,6 +941,16 @@ export async function images(work, log) {
       const b = await saveNow(app, f2);
       check(results, 'IMG-4, IMG-5: a width writes <img src alt width title>', a.includes('<img src="images/cat.png" alt="Cat" width="120" title="A cat">'), a);
       check(results, "IMG-5: clearing the width writes ![alt](src \"title\") again", b.includes('![Cat](images/cat.png "A cat")'), b);
+      // Review CF3: Save As to another folder, where images/cat.png is not: a notice with the count,
+      // nothing copied, and the view shows the image as it resolves now (a placeholder).
+      const shownBefore = await app.eval("(document.querySelector('.ProseMirror img')?.naturalWidth ?? 0) === 10");
+      const moved = join(work, "img-props-moved");
+      mkdirSync(moved, { recursive: true });
+      await app.invoke("e2e_dialog_answer", { answer: { path: join(moved, "props.md") } });
+      await app.eval("(window.mdedit.files.saveAs(), true)");
+      const notice = await waitFor(() => app.eval("document.querySelector('[data-bar=\"images\"]')?.textContent ?? null"), 6000);
+      const gone = await waitFor(() => app.eval("!document.querySelector('.ProseMirror img') || (document.querySelector('.ProseMirror img').naturalWidth ?? 0) === 0"), 4000);
+      check(results, "review CF3: Save As to another folder names the images that no longer show; none copied; the view shows them as they resolve", shownBefore && notice?.startsWith("1 image(s) do not show from the new folder") && gone && existsSync(join(moved, "props.md")) && !existsSync(join(moved, "images")), `${shownBefore} ${notice} ${gone}`);
     } finally {
       await app.close();
     }
