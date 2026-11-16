@@ -244,6 +244,11 @@ pub struct Slot {
     /// The page has started and listens for `close-requested` (review CF7): until it says so, a
     /// close closes the window at once (a page that failed to start cannot answer).
     pub page_listens: AtomicBool,
+    /// The session is dirty, or was ever dirty, or holds a text to restore (review R2-3): kept
+    /// outside the session's lock after every command, so the close handler can read it without
+    /// waiting. Only a window whose session never changed closes at once while its page does not
+    /// listen.
+    changed: AtomicBool,
     /// Recovery offers handed to this window's page and not yet acknowledged (review CF7): they go
     /// back to the application if the page fails to start or the window closes first.
     lent_offers: Mutex<Option<Vec<serde_json::Value>>>,
@@ -257,6 +262,7 @@ impl Slot {
             ready: Condvar::new(),
             close_answered: AtomicBool::new(false),
             page_listens: AtomicBool::new(false),
+            changed: AtomicBool::new(false),
             lent_offers: Mutex::new(None),
             closed: AtomicBool::new(false),
         })
@@ -265,8 +271,29 @@ impl Slot {
     /// Recovery offers go to this window's page (review CF7); `settle_offers` ends the loan.
     pub fn lend_offers(&self, offers: Vec<serde_json::Value>) {
         if !offers.is_empty() {
-            self.lent_offers.lock().unwrap_or_else(|p| p.into_inner()).get_or_insert_with(Vec::new).extend(offers);
+            let mut lent = self.lent_offers.lock().unwrap_or_else(|p| p.into_inner());
+            let list = lent.get_or_insert_with(Vec::new);
+            for o in offers {
+                if !list.contains(&o) {
+                    list.push(o);
+                }
+            }
         }
+    }
+
+    /// The offers lent to this window's page and not yet acknowledged: a reloaded page is sent them
+    /// again (review R2-3).
+    pub fn lent_offers(&self) -> Vec<serde_json::Value> {
+        self.lent_offers.lock().unwrap_or_else(|p| p.into_inner()).clone().unwrap_or_default()
+    }
+
+    /// Whether the session is or was ever dirty, or holds a text to restore (see `changed`).
+    pub fn changed(&self) -> bool {
+        self.changed.load(Ordering::SeqCst)
+    }
+
+    fn note(&self, s: &DocSession) {
+        self.changed.store(s.dirty || s.ever_dirty || s.restore.is_some(), Ordering::SeqCst);
     }
 
     /// The page acknowledged the offers (`taken`) or will never show them: the ones to give back.
@@ -279,6 +306,7 @@ impl Slot {
     /// is returned.
     pub fn fill(&self, s: DocSession) -> Option<DocSession> {
         let mut state = self.state.lock().unwrap_or_else(|p| p.into_inner());
+        self.note(&s);
         let old = state.replace(s);
         self.ready.notify_all();
         old
@@ -292,6 +320,7 @@ impl Slot {
         if self.closed.load(Ordering::SeqCst) || !state.as_ref().is_some_and(replaceable) {
             return Err(s);
         }
+        self.note(&s);
         let old = state.replace(s);
         self.ready.notify_all();
         Ok(old)
@@ -306,7 +335,10 @@ impl Slot {
             }
             state = self.ready.wait(state).map_err(|_| CmdError::internal("the session is poisoned"))?;
         }
-        Ok(f(state.as_mut().expect("filled")))
+        let s = state.as_mut().expect("filled");
+        let out = f(s);
+        self.note(s);
+        Ok(out)
     }
 
     /// Takes the session out (the window closes); commands waiting for it fail instead of waiting
@@ -460,6 +492,43 @@ mod tests {
         crate::state::give_back_offers(&app_offers, offers.clone());
         assert_eq!(app_offers.lock().unwrap().as_ref().map(Vec::len), Some(2));
     }
+    /// R2-3: a page reloaded (a renderer crash) is sent the offers lent to the page before it and
+    /// never acknowledged; and a window may close without asking only while its document never
+    /// changed (the close handler reads `changed` without the session's lock).
+    #[test]
+    fn a_reloaded_page_gets_the_unacknowledged_offers_and_a_changed_document_is_asked_about() {
+        let slot = Slot::loading();
+        slot.fill(DocSession::untitled(encoding_rs::WINDOWS_1252));
+        assert!(!slot.changed(), "a new untitled document never changed");
+        let offers = vec![json!({"id": "a"}), json!({"id": "tmp-1", "kind": "interrupted"})];
+        // the first page's session_init
+        slot.lend_offers(offers.clone());
+        assert_eq!(slot.lent_offers(), offers);
+        // the page is reloaded before it acknowledged them: the second session_init has no new
+        // offers (the application's were taken), yet sends the lent ones again, once each
+        slot.lend_offers(Vec::new());
+        slot.lend_offers(vec![offers[0].clone()]);
+        assert_eq!(slot.lent_offers(), offers);
+        assert!(slot.settle_offers(true).is_empty());
+        assert!(slot.lent_offers().is_empty());
+        // typing marks the session changed; a reload clears `dirty`, never `changed`
+        slot.with(|s| s.set_dirty(true, 1)).unwrap();
+        assert!(slot.changed());
+        slot.with(|s| {
+            s.page_started();
+            let _ = s.payload();
+            assert!(!s.dirty);
+        })
+        .unwrap();
+        assert!(slot.changed(), "a dirty session reloaded still asks before it closes");
+        // a document saved clean still was dirty once
+        slot.with(|s| s.set_dirty(false, 2)).unwrap();
+        assert!(slot.changed());
+        // another document put into the window decides afresh
+        slot.fill(DocSession::untitled(encoding_rs::WINDOWS_1252));
+        assert!(!slot.changed());
+    }
+
     /// DI-4: a file read for an untouched untitled window goes in only if the window is still
     /// untouched once the file is read; text typed meanwhile stays.
     #[test]

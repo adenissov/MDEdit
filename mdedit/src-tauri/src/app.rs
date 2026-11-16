@@ -75,9 +75,11 @@ fn close_requested(window: &Window, api: &tauri::CloseRequestApi) {
     let label = window.label().to_string();
     let app = window.app_handle().clone();
     let Some(slot) = app.state::<Sessions>().find(&label) else { return };
-    // A page that failed to start (or has not started yet) cannot answer: the window closes as
-    // any window does, and its recovery copy stays (review CF7).
-    if !slot.page_listens.load(Ordering::SeqCst) {
+    // A page that failed to start (or has not started yet) cannot answer: a window whose document
+    // never changed closes as any window does (review CF7). One whose document is or was dirty
+    // (also a page reloaded after a renderer crash) takes the usual path: 3 s for an answer, then
+    // the native dialog (review R2-3); its recovery copy stays either way.
+    if !slot.page_listens.load(Ordering::SeqCst) && !slot.changed() {
         return;
     }
     api.prevent_close();

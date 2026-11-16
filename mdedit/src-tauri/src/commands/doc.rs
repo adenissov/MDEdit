@@ -77,10 +77,12 @@ pub async fn session_init(window: WebviewWindow) -> CmdResult<Value> {
         offers.extend(late);
     }
     // A new page listens for close requests only once it says so (`window_ready`), and the offers
-    // are only lent to it until then (review CF7).
+    // are only lent to it until then (review CF7). A reloaded page also gets the offers lent to
+    // the page before it that were never acknowledged (review R2-3).
     if let Ok(slot) = window.state::<Sessions>().get(window.label()) {
         slot.page_listens.store(false, std::sync::atomic::Ordering::SeqCst);
-        slot.lend_offers(offers.clone());
+        slot.lend_offers(offers);
+        offers = slot.lent_offers();
     }
     info["recoveryOffers"] = json!(offers);
     let state = window.state::<AppState>();
