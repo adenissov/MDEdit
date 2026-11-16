@@ -368,14 +368,14 @@ export async function flow6(work, log) {
     // Review DI-5: after a reload of the page (a renderer crash) the document is still unsaved and
     // the bar is back; Rust keeps the state.
     await app.eval("(window.__beforeReload = true, setTimeout(() => location.reload(), 50), true)");
-    let back = false;
-    for (let i = 0; i < 100 && !back; i++) {
+    let reloaded = false;
+    for (let i = 0; i < 100 && !reloaded; i++) {
       await sleep(100);
-      back = await app.eval("!!window.mdedit && !window.__beforeReload && !!window.mdedit.files").catch(() => false);
+      reloaded = await app.eval("!!window.mdedit && !window.__beforeReload && !!window.mdedit.files").catch(() => false);
     }
-    const bar5 = back ? await waitFor(() => barText(app, "disk")) : null;
-    const dirty5 = back && (await app.eval("window.mdedit.controller.dirty"));
-    check(results, "review DI-5: after a page reload the deleted file's document is still unsaved, with the bar", back && bar5?.includes("deleted") && dirty5 && (await app.title()).startsWith("*"), `${back} ${bar5} ${dirty5} ${await app.title()}`);
+    const goneBar = reloaded ? await waitFor(() => barText(app, "disk")) : null;
+    const goneDirty = reloaded && (await app.eval("window.mdedit.controller.dirty"));
+    check(results, "review DI-5: after a page reload the deleted file's document is still unsaved, with the bar", reloaded && goneBar?.includes("deleted") && goneDirty && (await app.title()).startsWith("*"), `${reloaded} ${goneBar} ${goneDirty} ${await app.title()}`);
     await clickBar(app, "disk", "button.save");
     await app.idle();
     check(results, "Save re-creates the file", existsSync(file) && readFileSync(file, "utf8").includes("MINE") && !(await app.title()).startsWith("*"));
