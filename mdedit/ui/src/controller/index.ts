@@ -104,6 +104,9 @@ export class DocController {
   private forcedDirty = false;
   /** The active view's document as last seen by `checkDirty`. */
   private lastSeen?: unknown;
+  /** A view handover is under way (review CF8): no command, edit, undo or redo is applied until it
+   *  ends, so nothing lands in the view being left. */
+  private switching = false;
 
   constructor(core: Core, opened: Opened, options: { rawConfig?: (doc: Text) => Extension } = {}) {
     this.core = core;
@@ -205,7 +208,7 @@ export class DocController {
    * previous one (a repeated key press), so the history may group the two as it groups typing.
    */
   run(command: Command, continued = false): boolean {
-    if (this.active !== "pm" || !this._pm) return false;
+    if (this.switching || this.active !== "pm" || !this._pm) return false;
     const done = command(this._pm, (tr) => {
       this.applyPm(continued ? tr : closeHistory(tr));
       this.afterCommand ||= tr.docChanged;
@@ -216,7 +219,7 @@ export class DocController {
 
   /** Runs a raw-view command (each one isolates its own history event). */
   runRaw(command: RawCommand): boolean {
-    if (this.active !== "cm" || !this._cm) return false;
+    if (this.switching || this.active !== "cm" || !this._cm) return false;
     const done = command({ state: this._cm, dispatch: (tr) => this.applyCm(tr) });
     this.checkDirty();
     return done;
@@ -227,7 +230,7 @@ export class DocController {
    * commands): applied as it is, so ordinary typing keeps the history's grouping (§5.4).
    */
   dispatchPm(tr: Transaction): void {
-    if (this.active !== "pm" || !this._pm) return;
+    if (this.switching || this.active !== "pm" || !this._pm) return;
     this.applyPm(tr);
     if (tr.docChanged) this.afterCommand = !isHistoryTransaction(tr);
     this.checkDirty();
@@ -235,7 +238,7 @@ export class DocController {
 
   /** A transaction of the raw view's own input handling. */
   dispatchCm(tr: RawTransaction): void {
-    if (this.active !== "cm" || !this._cm) return;
+    if (this.switching || this.active !== "cm" || !this._cm) return;
     this.applyCm(tr);
     this.checkDirty();
   }
@@ -248,6 +251,7 @@ export class DocController {
 
   /** Undo in the active view (B20). False when its history is empty. */
   undo(): boolean {
+    if (this.switching) return false;
     this.afterCommand &&= this.active !== "pm";
     const done = this.active === "pm" ? undo(this._pm!, (tr) => this.applyPm(tr)) : cmUndo({ state: this._cm!, dispatch: (tr) => this.applyCm(tr) });
     this.checkDirty();
@@ -255,6 +259,7 @@ export class DocController {
   }
 
   redo(): boolean {
+    if (this.switching) return false;
     this.afterCommand &&= this.active !== "pm";
     const done = this.active === "pm" ? redo(this._pm!, (tr) => this.applyPm(tr)) : cmRedo({ state: this._cm!, dispatch: (tr) => this.applyCm(tr) });
     this.checkDirty();
@@ -293,7 +298,14 @@ export class DocController {
   async toggleWith(anchors: number[]): Promise<Toggled> {
     this.flush?.();
     const clean = !this.dirty;
-    const r = this.active === "pm" ? await this.toRaw(anchors) : await this.toFormatted(anchors);
+    if (this.switching) throw new Error("a view handover is already under way");
+    this.switching = true;
+    let r: Toggled;
+    try {
+      r = this.active === "pm" ? await this.toRaw(anchors) : await this.toFormatted(anchors);
+    } finally {
+      this.switching = false;
+    }
     // §8.7: after a clean handover the newly active view's document is the clean reference; after a
     // dirty one its reference stays as it was (unset, or still naming the file's content).
     if (clean && this.active === "pm") this.savedPm = this._pm!.doc;

@@ -40,8 +40,12 @@ class FakeCore implements Core {
     return (n.content ?? []).map((c) => this.textOf(c)).join("");
   }
 
+  /** While set, Rust "works": handovers wait for it (review CF8). */
+  gate?: Promise<void>;
+
   async toText(delta: Delta, probes: DocProbe[] = []) {
     this.last = this.textOf(delta);
+    await this.gate;
     return { text: this.last, dominant: "LF" as const, exceptions: [], warnings: [], probes: probes.map((p) => ({ line: 2 * (p.path[0] ?? 0), col: p.offset })) };
   }
 
@@ -222,5 +226,28 @@ describe("the selection across a toggle (§5.2)", () => {
     expect(c.pm!.doc.textContent).toBe("onetwo");
     // "two" is the second paragraph (positions 6..9), not the caret before the visit (1).
     expect(c.pm!.selection.head).toBe(6);
+  });
+});
+
+describe("a view handover takes no edits (review CF8)", () => {
+  it("a find-bar Replace or a pending paste during a toggle is refused, not applied to the view being left", async () => {
+    const { core, c } = setup("one cat\n\ntwo\n");
+    let release!: () => void;
+    core.gate = new Promise<void>((r) => (release = r));
+    const toggling = c.toggleWith([]);
+    await Promise.resolve();
+    expect(c.run(cmd.findReplace({ find: "cat", with: "dog" }))).toBe(false);
+    expect(c.undo()).toBe(false);
+    c.dispatchPm(c.pm!.tr.insertText("x", 1));
+    release();
+    await toggling;
+    expect(c.active).toBe("cm");
+    expect(c.cm!.doc.toString()).toBe("one cat\n\ntwo\n");
+    expect(c.pm!.doc.textContent).toBe("one cattwo");
+    // after the handover, commands work again (in the view that is active now)
+    expect(c.run(cmd.findReplace({ find: "cat", with: "dog" }))).toBe(false);
+    await c.toggle();
+    expect(c.run(cmd.findReplace({ find: "cat", with: "dog" }))).toBe(true);
+    expect(c.pm!.doc.textContent).toBe("one dogtwo");
   });
 });
