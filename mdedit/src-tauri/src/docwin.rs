@@ -43,14 +43,29 @@ fn may_navigate(url: &tauri::Url) -> bool {
     url.host_str() == Some("tauri.localhost") || url.scheme() == "tauri" || (cfg!(debug_assertions) && url.host_str() == Some("localhost"))
 }
 
-/// The session for `what` (on a worker thread for files).
+/// The session for `what` (on a worker thread for files). A panic while loading (a defect in the
+/// core) gives an untitled session that reports the error (review DI-7): the slot is filled, so the
+/// window works and later commands and opens never wait for it.
 pub fn load(app: &AppHandle, what: &Opening) -> DocSession {
     let state = app.state::<AppState>();
-    match what {
+    guarded_load(state.ansi, what, || match what {
         Opening::Untitled => DocSession::untitled(state.ansi),
         Opening::File { path, raw } => DocSession::open(path, *raw, state.ansi, None),
         Opening::Restore(id) => restore(&state, id),
-    }
+    })
+}
+
+/// `f`, or the session a panic in it leaves: an untitled document with the error the page shows.
+fn guarded_load(ansi: &'static encoding_rs::Encoding, what: &Opening, f: impl FnOnce() -> DocSession) -> DocSession {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).unwrap_or_else(|_| {
+        let mut s = DocSession::untitled(ansi);
+        let path = match what {
+            Opening::File { path, .. } => path.to_string_lossy().to_string(),
+            _ => String::new(),
+        };
+        s.open_error = Some(crate::error::CmdError::new("open-failed", serde_json::json!({"path": path, "detail": crate::strings::plain("error.loadFailed", &[])})));
+        s
+    })
 }
 
 /// A recovery copy, or the temporary file of an interrupted save (review F7), as it is applied.
@@ -167,19 +182,24 @@ fn initial_title(what: &Opening) -> String {
 
 /// A new window for `what`. The session is loaded on a worker thread while the window is created.
 pub fn open_window(app: &AppHandle, what: Opening) -> tauri::Result<String> {
+    open_window_with(app, &what, None)
+}
+
+/// `open_window`, with the session already loaded when `ready` has it.
+fn open_window_with(app: &AppHandle, what: &Opening, ready: Option<DocSession>) -> tauri::Result<String> {
     let label = format!("doc-{}", NEXT_LABEL.fetch_add(1, Ordering::Relaxed));
     let slot = Slot::loading();
     app.state::<Sessions>().insert(&label, slot.clone());
     {
         let (app, label, what) = (app.clone(), label.clone(), what.clone());
         std::thread::spawn(move || {
-            slot.fill(load(&app, &what));
+            slot.fill(ready.unwrap_or_else(|| load(&app, &what)));
             crate::timing::mark("loaded", &label);
             // The watcher and the recent list (a settings write) after the page can have the document.
             let _ = slot.with(|s| loaded(&app, &label, s));
         });
     }
-    build(app, &label, &initial_title(&what))?;
+    build(app, &label, &initial_title(what))?;
     crate::timing::mark("window-built", &label);
     Ok(label)
 }
@@ -304,16 +324,50 @@ pub fn open(app: &AppHandle, caller: Option<&str>, what: Opening) -> tauri::Resu
     if let Some(caller) = caller {
         let slot = app.state::<Sessions>().find(caller);
         if let Some(slot) = slot.filter(|s| s.with(|s| s.untouched()).unwrap_or(false)) {
-            let mut s = load(app, &what);
-            loaded(app, caller, &mut s);
+            let s = load(app, &what);
             let title = s.title();
-            slot.fill(s);
-            if let Some(w) = app.get_webview_window(caller) {
-                let _ = w.set_title(&title);
+            // The lock was free while the file was read: the window takes it only if it is still
+            // untouched now (review DI-4); text typed meanwhile stays, and the file opens in a new window.
+            match slot.fill_if(s, DocSession::untouched) {
+                Ok(_) => {
+                    let _ = slot.with(|s| loaded(app, caller, s));
+                    if let Some(w) = app.get_webview_window(caller) {
+                        let _ = w.set_title(&title);
+                    }
+                    return Ok(Target::This);
+                }
+                Err(s) => {
+                    open_window_with(app, &what, Some(s))?;
+                    return Ok(Target::New);
+                }
             }
-            return Ok(Target::This);
         }
     }
     open_window(app, what)?;
     Ok(Target::New)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// DI-7: a panic while loading fills the slot with a session that reports the error, so the
+    /// window and later commands do not wait for ever.
+    #[test]
+    fn a_panic_while_loading_gives_a_session_with_the_error() {
+        let slot = Slot::loading();
+        let what = Opening::File { path: PathBuf::from("C:/x/a.md"), raw: false };
+        let s2 = slot.clone();
+        let w2 = what.clone();
+        let loader = std::thread::spawn(move || {
+            s2.fill(guarded_load(encoding_rs::WINDOWS_1252, &w2, || panic!("a defect in the core")));
+        });
+        let waiter = { let s3 = slot.clone(); std::thread::spawn(move || s3.with(|s| s.open_error.as_ref().map(|e| e.code))) };
+        loader.join().expect("the loader thread does not die");
+        assert_eq!(waiter.join().unwrap().unwrap(), Some("open-failed"));
+        assert!(slot.with(|s| s.path.is_none() && !s.untouched()).unwrap(), "the window does not take the next file either");
+        // a load that works is passed through
+        let s = guarded_load(encoding_rs::WINDOWS_1252, &what, || DocSession::untitled(encoding_rs::WINDOWS_1252));
+        assert!(s.open_error.is_none());
+    }
 }

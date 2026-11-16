@@ -258,6 +258,19 @@ impl Slot {
         old
     }
 
+    /// Puts `s` in only while `replaceable` holds for the session there now, checked under the lock
+    /// (review DI-4: text typed into an untitled window while a file was read for it). Otherwise `s`
+    /// comes back.
+    pub fn fill_if(&self, s: DocSession, replaceable: impl FnOnce(&DocSession) -> bool) -> Result<Option<DocSession>, DocSession> {
+        let mut state = self.state.lock().unwrap_or_else(|p| p.into_inner());
+        if self.closed.load(Ordering::SeqCst) || !state.as_ref().is_some_and(replaceable) {
+            return Err(s);
+        }
+        let old = state.replace(s);
+        self.ready.notify_all();
+        Ok(old)
+    }
+
     /// Runs `f` on the session, waiting while it loads.
     pub fn with<T>(&self, f: impl FnOnce(&mut DocSession) -> T) -> Result<T, CmdError> {
         let mut state = self.state.lock().map_err(|_| CmdError::internal("the session is poisoned"))?;
@@ -396,5 +409,33 @@ mod tests {
         std::thread::sleep(std::time::Duration::from_millis(50));
         slot.fill(DocSession::untitled(encoding_rs::WINDOWS_1252));
         assert_eq!(t.join().unwrap(), "Untitled");
+    }
+
+    /// DI-4: a file read for an untouched untitled window goes in only if the window is still
+    /// untouched once the file is read; text typed meanwhile stays.
+    #[test]
+    fn a_window_typed_into_while_a_file_loads_keeps_its_text() {
+        let dir = temp("di4");
+        let file = dir.join("a.md");
+        std::fs::write(&file, "# file
+").unwrap();
+        let slot = Slot::loading();
+        slot.fill(DocSession::untitled(encoding_rs::WINDOWS_1252));
+        assert!(slot.with(|s| s.untouched()).unwrap());
+        // the file is read with the lock free; meanwhile the page reports an edit
+        let loaded = DocSession::open(&file, false, encoding_rs::WINDOWS_1252, None);
+        slot.with(|s| s.set_dirty(true, 1)).unwrap();
+        let Err(back) = slot.fill_if(loaded, DocSession::untouched) else { panic!("the window was touched") };
+        assert_eq!(back.path.as_deref(), Some(file.as_path()), "the file comes back for a new window");
+        assert!(slot.with(|s| s.path.is_none() && s.dirty).unwrap(), "the window keeps its document");
+        // untouched, it takes the file
+        let other = Slot::loading();
+        other.fill(DocSession::untitled(encoding_rs::WINDOWS_1252));
+        assert!(other.fill_if(back, DocSession::untouched).is_ok());
+        assert!(other.with(|s| s.path.is_some()).unwrap());
+        // a closed window takes nothing
+        other.take();
+        assert!(other.fill_if(DocSession::untitled(encoding_rs::WINDOWS_1252), |_| true).is_err());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

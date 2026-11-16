@@ -239,6 +239,7 @@
   "error.internal": "MDEdit failed on this request ({detail}).",
   "error.bad-request": "MDEdit failed on this request ({detail}).",
   "error.open-failed": "{path} could not be opened: {detail}",
+  "error.loadFailed": "MDEdit failed while reading it. Try opening it again.",
   "error.read-only": "{path} is read-only.",
   "error.access-denied": "{path} could not be saved: access is denied ({detail}).",
   "error.in-use": "{path} could not be saved: another program is using it ({detail}).",
