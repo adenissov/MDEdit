@@ -1282,8 +1282,8 @@ with a USB stick that holds nothing else, never with files you need.
     Start that copy. Open *File > Open Recent*. Close it. Then run
     `Unblock-File C:\Tools\MDEdit-q14\mdedit-settings.json` and start the copy again.
   - Expected: first start: the window opens at once (no wait of several seconds), with a bar
-    "MDEdit did not use the settings file … beside the program: it was downloaded or belongs to
-    another account. Your own settings are used instead. …"; the theme is your own, not the file's
+    "MDEdit did not use the settings file … beside the program: it was downloaded from the internet
+    (or extracted from a download). Your own settings are used instead. …"; the theme is your own, not the file's
     dark one; Open Recent shows your own list. After `Unblock-File`: no bar, the dark theme, and Open
     Recent lists the two network entries, yet the start is still immediate (MDEdit does not look at
     them until you choose one). Delete `C:\Tools\MDEdit-q14\` afterwards.

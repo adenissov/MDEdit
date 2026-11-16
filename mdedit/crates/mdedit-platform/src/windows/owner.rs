@@ -68,8 +68,33 @@ pub fn file_owned_by_current_user(file: &std::fs::File) -> bool {
     }
 }
 
+/// Whether the volume `path` is on keeps owners and ACLs (`FILE_PERSISTENT_ACLS`: NTFS, ReFS; not
+/// FAT or exFAT), asked of a handle to the file (review R3-3). `true` when it cannot be told, so the
+/// owner check is not skipped by mistake.
+pub fn volume_keeps_owners(path: &std::path::Path) -> bool {
+    use ::windows::Win32::Storage::FileSystem::GetVolumeInformationByHandleW;
+    use std::os::windows::io::AsRawHandle;
+    const FILE_PERSISTENT_ACLS: u32 = 0x8;
+    let Ok(file) = std::fs::File::open(path) else { return true };
+    let mut flags = 0u32;
+    match unsafe { GetVolumeInformationByHandleW(HANDLE(file.as_raw_handle()), None, None, None, Some(&mut flags), None) } {
+        Ok(()) => flags & FILE_PERSISTENT_ACLS != 0,
+        Err(_) => true,
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    /// The temporary folder is on NTFS here: owners are kept.
+    #[test]
+    fn an_ntfs_volume_keeps_owners() {
+        let p = std::env::temp_dir().join(format!("mdedit-volume-{}.txt", std::process::id()));
+        std::fs::write(&p, b"x").unwrap();
+        assert!(super::volume_keeps_owners(&p));
+        let _ = std::fs::remove_file(&p);
+        assert!(super::volume_keeps_owners(&p), "unknown: the owner check stays");
+    }
+
     #[test]
     fn a_file_the_user_made_is_owned_by_the_user() {
         let p = std::env::temp_dir().join(format!("mdedit-owner-{}.txt", std::process::id()));
