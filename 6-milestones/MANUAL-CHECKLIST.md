@@ -456,7 +456,9 @@ used (M6 known gaps and review F10).
 
 - [ ] **33. Ctrl+click on links**
   - Do: in `tour\feature-tour.md`, Ctrl+click a web link; in a document with a relative link to another
-    `.md` file (or add `[n](notes.md)` to a test file), Ctrl+click it. Click a link without Ctrl.
+    `.md` file (or add `[n](notes.md)` to a test file), Ctrl+click it; also a link to an absolute
+    drive path such as `[n](C:/Users/<you>/Documents/MDEdit-test/notes.md)` (SP-4, 2026-11-15).
+    Click a link without Ctrl.
   - Expected: Ctrl+click opens a web link in your browser and a relative `.md` link in a new MDEdit
     window; a click without Ctrl only places the caret (no navigation).
   - Notes / result:
@@ -646,7 +648,7 @@ judge whether the name, the role and the state are spoken.
 - [ ] **51. Info bars**
   - Do: change an open file from Notepad and return (as in step 28); open `remote.md`.
   - Expected: the change bar is announced when it appears ("notes.md has been changed by another
-    program."), without moving the focus; the remote-images bar too ("This document contains remote
+    program."), without moving the focus; the web-images bar too ("This document contains web
     images…"); F6 reaches the bars and their buttons are read.
   - Notes / result:
 
@@ -892,7 +894,9 @@ Only Word 2007 was checked. Use a current Word (Microsoft 365, 2021 or 2019) and
   - Expected: looks like a GitHub page in the light style: headings, alerts with colours, the table with
     alignment, code colours, formulas (KaTeX), the diagram (SVG), footnotes; works offline; no script.
     In Linked mode the images are found next to the file (copied into `<name>_files\` when they were
-    outside), and the bar after the export says how many were copied.
+    outside the export's folder), and the bar after the export says how many were copied. Images
+    outside the **document's** folder (`../`, other folders, absolute paths) are never included
+    (SP-1, 2026-11-15): placeholders, and the bar says how many were left out and why.
   - Notes / result (browsers):
 
 ---
@@ -940,11 +944,11 @@ The tests used a local `127.0.0.1` server only. Loading remote images contacts t
 - [ ] **83. Blocked by default**
   - Do: open `remote.md`.
   - Expected: placeholders with the alt text ("Rust logo", "GitHub mark") and the bar "This document
-    contains remote images. They are not loaded until you allow it." with **Load remote images**.
+    contains web images. They are not loaded until you allow it." with **Load web images**.
   - Notes / result:
 
-- [ ] **84. Load remote images**
-  - Do: click **Load remote images** (Alt+L).
+- [ ] **84. Load web images**
+  - Do: click **Load web images** (Alt+L).
   - Expected: both pictures appear (PNG and SVG) over HTTPS. Export to HTML (Embedded): both are in the
     file; export to DOCX: both are in the document.
   - Notes / result:
@@ -956,8 +960,8 @@ The tests used a local `127.0.0.1` server only. Loading remote images contacts t
     out.
   - Notes / result:
 
-- [ ] **86. Always load remote images**
-  - Do: *File > Settings…*, tick **Always load remote images** (Alt+R), OK; open `remote.md` again.
+- [ ] **86. Always load web images**
+  - Do: *File > Settings…*, tick **Always load web images** (Alt+E), OK; open `remote.md` again.
     Then untick it again.
   - Expected: with the setting on, the pictures load at once without a bar; with it off, the block is
     back.
@@ -1022,10 +1026,15 @@ Only if you have a network share (a NAS or another PC). Write "n/a" otherwise.
     (`*`), nothing is lost; after reconnecting the save works. MDEdit does not hang for long.
   - Notes / result:
 
-- [ ] **93. Images on a network drive count as remote**
+- [ ] **93. Images on another computer are never loaded** (changed 2026-11-15, SP-2)
   - Do: put a picture on the share and reference it from a local document
-    (`![nas](Z:/pictures/x.png)` or `\\server\share\x.png`).
-  - Expected: a placeholder and the remote-images bar, until Load remote images is clicked.
+    (`![nas](Z:/pictures/x.png)` or `\\server\share\x.png`). Hover over the placeholder. Then add a
+    web image (`![w](https://www.rust-lang.org/logos/rust-logo-512x512.png)`) and click **Load web
+    images**.
+  - Expected: a placeholder; for the `\\server\…` form its tooltip says "Network images from other
+    computers are blocked."; no bar for it. After Load web images the web image appears, the
+    network one stays a placeholder (Windows never contacts the server). A document saved on that
+    share shows its own pictures there as before.
   - Notes / result:
 
 - [ ] **94. Optional: registered exe on an unreachable share (on the spare PC)**
@@ -1213,8 +1222,9 @@ with a USB stick that holds nothing else, never with files you need.
 - [ ] **Q7. A symbolic link to a network path used as an image** (M7 review §7) — *only with a share*
   - Do: in an administrator prompt in `MDEdit-test`: `mklink pic.png \\server\share\pic.png`; write
     `![x](pic.png)` in a document and open it.
-  - Expected: the picture is treated as a network image: not loaded until you allow remote images
-    (the bar), then shown.
+  - Expected: the picture is treated as a network image of another computer (VA-5, SP-2, changed
+    2026-11-15): never loaded, also after Load web images or with Always load web images; the
+    placeholder stays.
   - Notes / result:
 
 - [ ] **Q8. Spanish layout** (M6 review F1)

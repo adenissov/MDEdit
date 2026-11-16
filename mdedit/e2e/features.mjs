@@ -352,6 +352,20 @@ export async function security(work, log) {
     check(results, "the asset protocol and file: URLs give the page nothing", r.asset === "error" && r.fileUrl === "error", JSON.stringify(r));
     check(results, "scripts cannot read through the image protocol (connect-src)", r.fetched.startsWith("refused"), r.fetched);
     check(results, "the page has no file-system plugin and cannot name a file to import", r.fsPlugin.startsWith("refused") && r.imageImport.startsWith("refused") && r.imageImport.includes("no-image"), `${r.fsPlugin} ${r.imageImport}`);
+    // SP-2 (security fix round, 2026-11-15): allowing web images never opens another computer's share.
+    await app.invoke("images_allow_remote");
+    const unc2 = await app.call(
+      (src) =>
+        new Promise((done) => {
+          const img = new Image();
+          img.onload = () => done("loaded");
+          img.onerror = () => done("error");
+          img.src = src;
+          setTimeout(() => done("timeout"), 4000);
+        }),
+      `http://mdimg.localhost/local?src=${encodeURIComponent("\\\\192.0.2.1\\share\\b.png")}&e=1`,
+    );
+    check(results, "SP-2: after Load web images, a UNC image of another computer is still refused", unc2 === "error", unc2);
   } finally {
     await app.close();
   }
