@@ -50,7 +50,24 @@ fn katex_css() {
     std::fs::write(&out, result).expect("OUT_DIR is writable");
 }
 
+/// DLL search hardening of the executable (whole-codebase review VA-2; see
+/// `mdedit-platform/src/windows/dll.rs`): imports are resolved from System32 only, and the static
+/// imports that are not KnownDLLs are delay-loaded, so none loads from the executable's folder.
+fn dll_hardening() {
+    let windows_msvc = std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") && std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc");
+    if !windows_msvc {
+        return;
+    }
+    // LOAD_LIBRARY_SEARCH_SYSTEM32.
+    println!("cargo:rustc-link-arg-bin=mdedit=/DEPENDENTLOADFLAG:0x800");
+    for dll in ["bcrypt.dll", "bcryptprimitives.dll", "dwmapi.dll"] {
+        println!("cargo:rustc-link-arg-bin=mdedit=/DELAYLOAD:{dll}");
+    }
+    println!("cargo:rustc-link-arg-bin=mdedit=delayimp.lib");
+}
+
 fn main() {
     katex_css();
+    dll_hardening();
     tauri_build::build()
 }

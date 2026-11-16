@@ -19,5 +19,8 @@ mod strings;
 mod timing;
 
 fn main() {
+    // First of all: DLLs by name from System32 only, never from the executable's folder (VA-2).
+    #[cfg(windows)]
+    mdedit_platform::windows::dll::harden();
     app::run();
 }
