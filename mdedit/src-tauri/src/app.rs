@@ -134,13 +134,15 @@ fn on_window_event(window: &Window, event: &WindowEvent) {
 
 /// Files dropped on the window (§9.2, W-4): Markdown and text files open by the rule of §12.3;
 /// image files go to the page, which asks whether to link or copy them and inserts them where they
-/// were dropped.
+/// were dropped. All of it on a thread of its own (review CF5): the window event arrives on the main
+/// thread, and a file check on a slow share or a session that is locked or loading must not stop
+/// every window.
 pub fn dropped(app: &AppHandle, label: &str, paths: Vec<PathBuf>, x: f64, y: f64) {
     let (app, label) = (app.clone(), label.to_string());
-    let images: Vec<PathBuf> = paths.iter().filter(|p| !is_document(p) && crate::images::has_image_extension(p) && p.is_file()).cloned().collect();
-    let documents: Vec<PathBuf> = paths.into_iter().filter(|p| is_document(p)).collect();
-    crate::commands::images::images_dropped(&app, &label, images, x, y);
-    tauri::async_runtime::spawn(async move {
+    std::thread::spawn(move || {
+        let images: Vec<PathBuf> = paths.iter().filter(|p| !is_document(p) && crate::images::has_image_extension(p) && p.is_file()).cloned().collect();
+        let documents: Vec<PathBuf> = paths.into_iter().filter(|p| is_document(p)).collect();
+        crate::commands::images::images_dropped(&app, &label, images, x, y);
         for path in documents {
             if let Ok(docwin::Target::This) = docwin::open(&app, Some(&label), Opening::File { path, raw: false }) {
                 let _ = app.emit_to(EventTarget::webview_window(&label), "reload-page", ());
