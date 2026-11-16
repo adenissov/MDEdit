@@ -242,6 +242,7 @@ pub fn run() {
         offers: Mutex::new(None),
         offered: Mutex::new(Default::default()),
         temporaries: Mutex::new(Default::default()),
+        interrupted: Mutex::new(None),
         #[cfg(feature = "e2e")]
         dialog_answers: Mutex::new(Default::default()),
         #[cfg(feature = "e2e")]
@@ -267,24 +268,34 @@ pub fn run() {
             crate::timing::mark("setup", "");
             // Copies of documents a crashed process left behind; the first window offers them.
             if let Some(root) = &recovery_root {
-                let mut offers = recovery::scan(root);
+                let offers = recovery::scan(root);
                 let state = app.state::<AppState>();
-                // Interrupted saves of recent files (review F7): their temporary files hold a
-                // complete version the user saved.
-                let recent = state.settings.lock().map(|s| crate::recent::list(&s)).unwrap_or_default();
-                let mut temporaries = state.temporaries.lock().expect("fresh lock");
-                for file in recent {
-                    for tmp in mdedit_platform::fs::leftover_temporaries(std::path::Path::new(&file)) {
-                        let id = format!("tmp-{}", temporaries.len() + 1);
-                        let meta = std::fs::metadata(&tmp).ok();
-                        let updated = meta.and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_millis() as u64);
-                        offers.push(serde_json::json!({"id": id, "path": file, "updatedAt": updated, "kind": "interrupted"}));
-                        temporaries.insert(id, (std::path::PathBuf::from(&file), tmp));
-                    }
-                }
-                drop(temporaries);
                 *state.offered.lock().expect("fresh lock") = offers.iter().filter_map(|o| o["id"].as_str().map(String::from)).collect();
                 *state.offers.lock().expect("fresh lock") = Some(offers);
+                // Interrupted saves of recent files (review F7): their temporary files hold a
+                // complete version the user saved. Looked for on a thread of its own (whole-codebase
+                // review DI-1: a folder on an unreachable share stalled the start before any window);
+                // the first window waits for the answer a short while (`session_init`).
+                let recent = state.settings.lock().map(|s| crate::recent::list(&s)).unwrap_or_default();
+                let (tx, rx) = std::sync::mpsc::sync_channel(1);
+                *state.interrupted.lock().expect("fresh lock") = Some(rx);
+                let handle = app.handle().clone();
+                std::thread::spawn(move || {
+                    let found = interrupted_saves(&recent);
+                    let state = handle.state::<AppState>();
+                    let mut offers = Vec::new();
+                    if let (Ok(mut temporaries), Ok(mut offered)) = (state.temporaries.lock(), state.offered.lock()) {
+                        for (file, tmp) in found {
+                            let id = format!("tmp-{}", temporaries.len() + 1);
+                            let meta = std::fs::metadata(&tmp).ok();
+                            let updated = meta.and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_millis() as u64);
+                            offers.push(serde_json::json!({"id": id, "path": file.to_string_lossy(), "updatedAt": updated, "kind": "interrupted"}));
+                            offered.insert(id.clone());
+                            temporaries.insert(id, (file, tmp));
+                        }
+                    }
+                    let _ = tx.send(offers);
+                });
             }
             // The end-to-end tests read window titles, list windows and read and set their places (UI-6;
             // never in the shipped executable).
@@ -299,9 +310,56 @@ pub fn run() {
     app.run(|_, _| {});
 }
 
+/// Whether a recent file's folder is on another computer: a UNC path, a network drive, or a local
+/// path that leads there through a link (VA-5). Decided without contacting the network.
+fn on_network(file: &Path) -> bool {
+    #[cfg(windows)]
+    return file.parent().is_none_or(|dir| mdedit_platform::windows::links::network_target(dir).is_some());
+    #[cfg(not(windows))]
+    {
+        let s = file.to_string_lossy();
+        s.starts_with("\\\\") || s.starts_with("//")
+    }
+}
+
+/// The temporary files of interrupted saves of the recent files (review F7), as (file, temporary):
+/// files on network paths or network drives are skipped, never touched at start (DI-1, VA-3); each
+/// folder is listed once; only exact temporary names of each file (DI-2) that the user owns (VA-4).
+pub fn interrupted_saves(recent: &[String]) -> Vec<(PathBuf, PathBuf)> {
+    let targets: Vec<PathBuf> = recent.iter().map(PathBuf::from).filter(|p| p.is_absolute() && !on_network(p)).collect();
+    mdedit_platform::fs::leftover_temporaries_of(&targets, |p| {
+        #[cfg(windows)]
+        return mdedit_platform::windows::owner::owned_by_current_user(p);
+        #[cfg(not(windows))]
+        {
+            let _ = p;
+            true
+        }
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// DI-1, DI-2, VA-3, VA-4: recent files on network paths are never looked at; local folders are
+    /// listed once; only each file's own temporaries are found.
+    #[test]
+    fn interrupted_saves_skip_network_paths_and_match_exactly() {
+        let d = std::env::temp_dir().join(format!("mdedit-interrupted-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("README.md"), b"x").unwrap();
+        let tmp = d.join(".README.md.7-0.mdedit-tmp");
+        std::fs::write(&tmp, b"saved text").unwrap();
+        let s = |p: PathBuf| p.to_string_lossy().to_string();
+        // 192.0.2.1 is a documentation address: a lookup there would hang for seconds.
+        let recent = vec![s(d.join("README")), s(d.join("README.md")), "\\\\192.0.2.1\\share\\a.md".to_string(), "//192.0.2.1/share/b.md".to_string(), "\\\\?\\UNC\\192.0.2.1\\share\\c.md".to_string(), "relative.md".to_string()];
+        let t0 = std::time::Instant::now();
+        let found = interrupted_saves(&recent);
+        assert!(t0.elapsed() < std::time::Duration::from_secs(2), "no network contact: {:?}", t0.elapsed());
+        assert_eq!(found, vec![(d.join("README.md"), tmp)]);
+        let _ = std::fs::remove_dir_all(&d);
+    }
 
     #[test]
     fn the_command_line() {

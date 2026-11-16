@@ -66,7 +66,14 @@ pub async fn session_init(window: WebviewWindow) -> CmdResult<Value> {
         Ok((info, s.title()))
     })
     .await?;
-    let offers = window.state::<AppState>().offers.lock().ok().and_then(|mut o| o.take()).unwrap_or_default();
+    let first = window.state::<AppState>().offers.lock().ok().and_then(|mut o| o.take());
+    let mut offers = first.unwrap_or_default();
+    // Interrupted saves found by the start-up scan (DI-1): waited for at most 1.5 s; a scan that
+    // takes longer offers nothing this time (the files stay for the next start).
+    if let Some(rx) = window.state::<AppState>().interrupted.lock().ok().and_then(|mut r| r.take()) {
+        let late = tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(std::time::Duration::from_millis(1500)).unwrap_or_default()).await.unwrap_or_default();
+        offers.extend(late);
+    }
     info["recoveryOffers"] = json!(offers);
     let state = window.state::<AppState>();
     info["settings"] = state.settings.lock().map(|s| crate::commands::settings::ui_settings(&s)).unwrap_or(Value::Null);

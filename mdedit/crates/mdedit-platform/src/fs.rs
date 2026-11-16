@@ -65,25 +65,76 @@ fn held_open(e: &std::io::Error) -> bool {
     matches!(e.raw_os_error(), Some(5) | Some(32) | Some(33) | Some(1175))
 }
 
+/// The process id of the save that wrote `file_name` when it is exactly a temporary name of a save
+/// of the file `name` (`.<name>.<pid>-<n>.mdedit-tmp`, digits only; whole-codebase review DI-2:
+/// `README` must not take `README.md`'s temporaries). Names compare without case, as Windows does.
+pub fn temporary_of(file_name: &str, name: &str) -> Option<u32> {
+    let lower = file_name.to_lowercase();
+    let rest = lower.strip_prefix('.')?.strip_prefix(name.to_lowercase().as_str())?.strip_prefix('.')?.strip_suffix(".mdedit-tmp")?;
+    let (pid, n) = rest.split_once('-')?;
+    let digits = |s: &str| !s.is_empty() && s.len() <= 10 && s.bytes().all(|b| b.is_ascii_digit());
+    (digits(pid) && digits(n)).then(|| pid.parse().ok()).flatten()
+}
+
+/// Exactly the temporary files of saves of `target` next to it, from one listing of its folder.
+fn temporaries_in(entries: &[PathBuf], target: &Path) -> Vec<(PathBuf, u32)> {
+    let Some(name) = target.file_name().map(|n| n.to_string_lossy().to_string()) else { return Vec::new() };
+    entries.iter().filter_map(|p| Some((p.clone(), temporary_of(&p.file_name()?.to_string_lossy(), &name)?))).collect()
+}
+
+fn listing(dir: &Path) -> Vec<PathBuf> {
+    std::fs::read_dir(dir).map(|entries| entries.flatten().map(|e| e.path()).collect()).unwrap_or_default()
+}
+
+/// Whether the user's own account owns `path` (VA-4); always true where files have no owner.
+fn owned_by_user(path: &Path) -> bool {
+    #[cfg(windows)]
+    return crate::windows::owner::owned_by_current_user(path);
+    #[cfg(not(windows))]
+    {
+        let _ = path;
+        true
+    }
+}
+
 /// Temporary files of earlier saves of `target` still next to it: a save that was interrupted (a crash
 /// or power loss) or failed while writing in place. Each holds a complete version the user saved.
+/// Only names that are exactly this file's temporaries (DI-2), and only files the user's own account
+/// owns (VA-4: in a shared or synced folder, another person's file is never offered as the user's).
 pub fn leftover_temporaries(target: &Path) -> Vec<PathBuf> {
-    let (Some(dir), Some(name)) = (target.parent(), target.file_name()) else { return Vec::new() };
-    let prefix = format!(".{}.", name.to_string_lossy());
-    let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
-    entries
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.file_name().map(|n| n.to_string_lossy()).is_some_and(|n| n.starts_with(&prefix) && n.ends_with(".mdedit-tmp")))
-        .collect()
+    leftover_temporaries_of(&[target.to_path_buf()], owned_by_user).into_iter().map(|(_, t)| t).collect()
+}
+
+/// `leftover_temporaries` for several files at once, each folder listed once: (file, temporary).
+/// `owned` decides whether a temporary is the user's own.
+pub fn leftover_temporaries_of(targets: &[PathBuf], owned: impl Fn(&Path) -> bool) -> Vec<(PathBuf, PathBuf)> {
+    let mut listings: Vec<(String, Vec<PathBuf>)> = Vec::new();
+    let mut out = Vec::new();
+    for target in targets {
+        let Some(dir) = target.parent() else { continue };
+        let key = dir.to_string_lossy().to_lowercase();
+        let i = match listings.iter().position(|(k, _)| *k == key) {
+            Some(i) => i,
+            None => {
+                listings.push((key, listing(dir)));
+                listings.len() - 1
+            }
+        };
+        for (tmp, _) in temporaries_in(&listings[i].1, target) {
+            if owned(&tmp) {
+                out.push((target.clone(), tmp));
+            }
+        }
+    }
+    out
 }
 
 /// Removes this process's temporary files of `target` kept by an earlier failed in-place write: the
-/// save that just succeeded holds newer content.
+/// save that just succeeded holds newer content. Exactly this file's temporaries (DI-2).
 fn drop_own_leftovers(target: &Path) {
-    let own = format!(".{}-", std::process::id());
-    for p in leftover_temporaries(target) {
-        if p.file_name().is_some_and(|n| n.to_string_lossy().contains(&own)) {
+    let Some(dir) = target.parent() else { return };
+    for (p, pid) in temporaries_in(&listing(dir), target) {
+        if pid == std::process::id() {
             let _ = std::fs::remove_file(p);
         }
     }
@@ -423,6 +474,37 @@ mod tests {
         write_atomically(&a, b"the new content").unwrap();
         assert_eq!(std::fs::read(&b).unwrap(), b"the new content");
         assert!(leftover_temporaries(&a).is_empty(), "the next save removes it");
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    /// DI-2 and VA-4: only names that are exactly this file's temporaries are offered (`README` does
+    /// not take `README.md`'s), only files the user owns, and a save removes only its own process's.
+    #[test]
+    fn leftovers_are_exactly_this_files_and_the_users() {
+        let d = dir("exact");
+        std::fs::write(d.join("README.md"), b"x").unwrap();
+        std::fs::write(d.join("README"), b"y").unwrap();
+        let theirs = d.join(".README.md.1-0.mdedit-tmp");
+        std::fs::write(&theirs, b"safety copy of README.md").unwrap();
+        for odd in [".README.x.1-0.mdedit-tmp", ".README.md.evil.mdedit-tmp", ".README.md.1-.mdedit-tmp", ".README.md.a-0.mdedit-tmp", ".README..1-0.mdedit-tmp"] {
+            std::fs::write(d.join(odd), b"not a temporary of README").unwrap();
+        }
+        assert!(leftover_temporaries(&d.join("README")).is_empty(), "README takes nothing");
+        assert_eq!(leftover_temporaries(&d.join("README.md")), vec![theirs.clone()]);
+        assert_eq!(temporary_of(".readme.MD.42-7.mdedit-tmp", "README.md"), Some(42));
+        assert_eq!(temporary_of(".README.md.42-7.mdedit-tmp.bak", "README.md"), None);
+        // Owned by someone else: not offered.
+        assert!(leftover_temporaries_of(&[d.join("README.md")], |_| false).is_empty());
+        // Several files of one folder, one listing.
+        let both = leftover_temporaries_of(&[d.join("README"), d.join("README.md"), d.join("missing.md")], |_| true);
+        assert_eq!(both, vec![(d.join("README.md"), theirs.clone())]);
+        // A save of README removes only README's own temporaries, never README.md's.
+        let own = d.join(format!(".README.md.{}-99.mdedit-tmp", std::process::id()));
+        std::fs::write(&own, b"own").unwrap();
+        write_atomically(&d.join("README"), b"new").unwrap();
+        assert!(theirs.exists() && own.exists(), "another file's safety copies are kept");
+        write_atomically(&d.join("README.md"), b"new").unwrap();
+        assert!(theirs.exists() && !own.exists(), "only this process's copy of this file goes");
         std::fs::remove_dir_all(&d).unwrap();
     }
 }

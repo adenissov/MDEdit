@@ -5,6 +5,8 @@
 pub mod clipboard;
 pub mod contextmenu;
 pub mod dll;
+pub mod links;
+pub mod owner;
 pub mod dialogs;
 pub mod print;
 pub mod registry;

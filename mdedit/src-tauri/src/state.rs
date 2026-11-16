@@ -19,6 +19,9 @@ pub struct AppState {
     /// Temporary files of interrupted saves next to recent files, offered like recovery copies:
     /// id → (the file, the temporary file) (review F7).
     pub temporaries: Mutex<std::collections::HashMap<String, (PathBuf, PathBuf)>>,
+    /// The offers of interrupted saves, from the start-up scan on its own thread (DI-1); the first
+    /// window's `session_init` waits a short while for them.
+    pub interrupted: Mutex<Option<std::sync::mpsc::Receiver<Vec<Value>>>>,
     /// End-to-end builds only: answers for the next native file dialogs, instead of showing them
     /// (§13.5: native dialogs cannot be driven through WebDriver). Not in the shipped build (review F6).
     #[cfg(feature = "e2e")]
