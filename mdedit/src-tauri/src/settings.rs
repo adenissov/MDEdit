@@ -13,6 +13,9 @@ pub struct Settings {
     /// The settings file could not be read: it was kept under this name and defaults are used
     /// (review F7); the first window says so.
     pub kept_unreadable: Option<PathBuf>,
+    /// A portable settings file beside the executable that was not used (review R2-2): it came from
+    /// the web or belongs to another account; the first window says so.
+    pub portable_refused: Option<PathBuf>,
 }
 
 /** Reads settings JSON: a UTF-8 BOM is accepted (editors add one); anything but an object is an error. */
@@ -30,27 +33,62 @@ fn backup_name(path: &Path) -> PathBuf {
     (0..1000).map(|i| path.with_file_name(if i == 0 { format!("{name}.bak") } else { format!("{name}.{i}.bak") })).find(|p| !p.exists()).unwrap_or_else(|| path.with_file_name(format!("{name}.bak")))
 }
 
-/// Where the settings live (§12.4). An `e2e` build (never shipped) takes the folder from
+/// Where the settings live (§12.4), and a portable file beside the executable that was refused
+/// (review R2-2; the first window says so). An `e2e` build (never shipped) takes the folder from
 /// MDEDIT_SETTINGS_DIR, so the tests never touch the user's.
-pub fn locate() -> Option<PathBuf> {
+pub fn locate() -> (Option<PathBuf>, Option<PathBuf>) {
     if cfg!(feature = "e2e") {
         if let Some(dir) = std::env::var_os("MDEDIT_SETTINGS_DIR") {
-            return Some(PathBuf::from(dir).join("mdedit-settings.json"));
+            return (Some(PathBuf::from(dir).join("mdedit-settings.json")), None);
         }
     }
     let exe_dir = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf));
-    locate_in(exe_dir.as_deref(), std::env::var_os("APPDATA").as_deref())
+    locate_checked(exe_dir.as_deref(), std::env::var_os("APPDATA").as_deref(), &trusted_portable)
 }
 
 /// `locate` for an executable in `exe_dir`: portable only when `mdedit-settings.json` already is a
 /// file there (the user made it, for example as `{}`), else under `appdata`.
+#[cfg(test)]
 fn locate_in(exe_dir: Option<&Path>, appdata: Option<&std::ffi::OsStr>) -> Option<PathBuf> {
+    locate_checked(exe_dir, appdata, &trusted_portable).0
+}
+
+/// `locate_in` with the check of the portable file (`trusted`): a portable file that fails it is
+/// not used; the settings are then under `appdata`, and the refused file is answered second.
+fn locate_checked(exe_dir: Option<&Path>, appdata: Option<&std::ffi::OsStr>, trusted: &dyn Fn(&Path) -> bool) -> (Option<PathBuf>, Option<PathBuf>) {
+    let roaming = appdata.map(|d| PathBuf::from(d).join("MDEdit").join("settings.json"));
     if let Some(portable) = exe_dir.map(|d| d.join("mdedit-settings.json")) {
         if portable.is_file() {
-            return Some(portable);
+            if trusted(&portable) {
+                return (Some(portable), None);
+            }
+            return (roaming, Some(portable));
         }
     }
-    appdata.map(|d| PathBuf::from(d).join("MDEdit").join("settings.json"))
+    (roaming, None)
+}
+
+/// Whether a portable settings file may be used (review R2-2): it does not carry the Mark of the
+/// Web (a `Zone.Identifier` stream: it came with a download or an extracted archive, next to an
+/// executable in Downloads), and the user's own account owns it.
+fn trusted_portable(path: &Path) -> bool {
+    #[cfg(windows)]
+    {
+        !has_mark_of_the_web(path) && mdedit_platform::windows::owner::owned_by_current_user(path)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = path;
+        true
+    }
+}
+
+/// Whether `path` has a `Zone.Identifier` alternate data stream (any zone).
+#[cfg(windows)]
+fn has_mark_of_the_web(path: &Path) -> bool {
+    let mut stream = path.as_os_str().to_os_string();
+    stream.push(":Zone.Identifier");
+    std::fs::symlink_metadata(PathBuf::from(stream)).is_ok()
 }
 
 impl Settings {
@@ -64,7 +102,7 @@ impl Settings {
         let value = match path.as_ref().map(|p| (p, std::fs::read(p))) {
             Some((p, Err(e))) if e.kind() != std::io::ErrorKind::NotFound => {
                 eprintln!("MDEdit: settings not readable ({e}); they are not written this session");
-                return Settings { path: None, value: Map::new(), kept_unreadable: Some(p.clone()) };
+                return Settings { path: None, value: Map::new(), kept_unreadable: Some(p.clone()), portable_refused: None };
             }
             Some((p, Ok(bytes))) => match parse(&bytes) {
                 Ok(m) => m,
@@ -74,7 +112,7 @@ impl Settings {
                         Ok(()) => kept_unreadable = Some(bak),
                         Err(_) => {
                             eprintln!("MDEdit: settings unreadable ({e}) and not renamed; they are not written this session");
-                            return Settings { path: None, value: Map::new(), kept_unreadable: Some(p.clone()) };
+                            return Settings { path: None, value: Map::new(), kept_unreadable: Some(p.clone()), portable_refused: None };
                         }
                     }
                     Map::new()
@@ -82,7 +120,7 @@ impl Settings {
             },
             _ => Map::new(),
         };
-        Settings { path, value, kept_unreadable }
+        Settings { path, value, kept_unreadable, portable_refused: None }
     }
 
     /// The notice about an unreadable settings file, once (the first window shows it).
@@ -90,6 +128,11 @@ impl Settings {
         let p = self.kept_unreadable.take()?;
         let kind = if self.path.is_some() { "kept" } else { "unwritable" };
         Some(json!({"kind": kind, "path": p.to_string_lossy()}))
+    }
+
+    /// The notice about a refused portable settings file, once (the first window shows it).
+    pub fn take_portable_notice(&mut self) -> Option<serde_json::Value> {
+        self.portable_refused.take().map(|p| json!({"path": p.to_string_lossy()}))
     }
 
     pub fn get(&self, key: &str) -> Option<&Value> {
@@ -213,6 +256,38 @@ mod tests {
         std::fs::write(exe_dir.join("mdedit-settings.json"), b"{}").unwrap();
         assert_eq!(locate_in(Some(&exe_dir), Some(&appdata)), Some(exe_dir.join("mdedit-settings.json")));
         assert_eq!(locate_in(None, None), None);
+        let _ = std::fs::remove_dir_all(exe_dir);
+    }
+
+    /// R2-2: a portable file that carries the Mark of the Web (downloaded or extracted next to the
+    /// executable), or that another account owns, is not used: the settings are the roaming ones and
+    /// the refused file is named for the notice. Temporary folders only; `appdata` is a fake path
+    /// that nothing reads or writes.
+    #[test]
+    fn a_planted_portable_file_is_refused() {
+        let exe_dir = dir();
+        let appdata = std::ffi::OsString::from("C:\\Users\\u\\AppData\\Roaming");
+        let roaming = PathBuf::from("C:\\Users\\u\\AppData\\Roaming\\MDEdit\\settings.json");
+        let portable = exe_dir.join("mdedit-settings.json");
+        std::fs::write(&portable, br#"{"alwaysLoadRemote": true, "recent": ["\\\\192.0.2.1\\s\\a.md"]}"#).unwrap();
+        assert_eq!(locate_checked(Some(&exe_dir), Some(&appdata), &trusted_portable), (Some(portable.clone()), None), "the user's own file, no mark");
+        // Downloaded: the Zone.Identifier stream a browser or an archive tool writes.
+        let mut stream = portable.as_os_str().to_os_string();
+        stream.push(":Zone.Identifier");
+        std::fs::write(PathBuf::from(&stream), b"[ZoneTransfer]\r\nZoneId=3\r\n").unwrap();
+        assert!(has_mark_of_the_web(&portable));
+        assert_eq!(locate_checked(Some(&exe_dir), Some(&appdata), &trusted_portable), (Some(roaming.clone()), Some(portable.clone())));
+        // Another account's file (the owner check is faked: a test cannot make such a file).
+        std::fs::remove_file(&portable).unwrap();
+        std::fs::write(&portable, b"{}").unwrap();
+        assert!(!has_mark_of_the_web(&portable));
+        let not_mine = |p: &Path| !has_mark_of_the_web(p) && false;
+        assert_eq!(locate_checked(Some(&exe_dir), Some(&appdata), &not_mine), (Some(roaming), Some(portable.clone())));
+        // The notice, once.
+        let mut s = Settings::load(None);
+        s.portable_refused = Some(portable.clone());
+        assert_eq!(s.take_portable_notice(), Some(json!({"path": portable.to_string_lossy()})));
+        assert_eq!(s.take_portable_notice(), None);
         let _ = std::fs::remove_dir_all(exe_dir);
     }
 }

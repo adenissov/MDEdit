@@ -249,7 +249,12 @@ pub fn run() {
     let ansi = encoding_rs::WINDOWS_1252;
     let recovery_root = recovery::root();
     let state = AppState {
-        settings: Mutex::new(Settings::load(settings::locate())),
+        settings: Mutex::new({
+            let (path, refused) = settings::locate();
+            let mut s = Settings::load(path);
+            s.portable_refused = refused;
+            s
+        }),
         ansi,
         recovery_root: recovery_root.clone(),
         offers: Mutex::new(None),
@@ -290,7 +295,7 @@ pub fn run() {
                 // complete version the user saved. Looked for on a thread of its own (whole-codebase
                 // review DI-1: a folder on an unreachable share stalled the start before any window);
                 // the first window waits for the answer a short while (`session_init`).
-                let recent = state.settings.lock().map(|s| crate::recent::list(&s)).unwrap_or_default();
+                let recent = state.settings.lock().map(|s| crate::recent::startup_list(&s)).unwrap_or_default();
                 let (tx, rx) = std::sync::mpsc::sync_channel(1);
                 *state.interrupted.lock().expect("fresh lock") = Some(rx);
                 let handle = app.handle().clone();
@@ -324,23 +329,34 @@ pub fn run() {
     app.run(|_, _| {});
 }
 
-/// Whether a recent file's folder is on another computer: a UNC path, a network drive, or a local
-/// path that leads there through a link (VA-5). Decided without contacting the network.
-fn on_network(file: &Path) -> bool {
+/// Whether `file` is a plain local-drive path (`C:\…`, not `\\?\C:\…`, on a drive that is not a
+/// network drive), decided from its text and the drive type alone (review R2-2).
+pub fn plain_local_file(file: &Path) -> bool {
     #[cfg(windows)]
-    return file.parent().is_none_or(|dir| mdedit_platform::windows::links::network_target(dir).is_some());
+    return mdedit_platform::windows::links::plain_local_drive(file);
     #[cfg(not(windows))]
-    {
-        let s = file.to_string_lossy();
-        s.starts_with("\\\\") || s.starts_with("//")
+    return file.is_absolute() && !file.to_string_lossy().starts_with("//");
+}
+
+/// Whether the start-up scan may look into a recent file's folder: a plain local-drive path (an
+/// allowlist, review R2-2) whose folder does not lead to another computer through a link (VA-5).
+/// Decided without contacting the network.
+fn scannable(file: &Path) -> bool {
+    if !plain_local_file(file) {
+        return false;
     }
+    #[cfg(windows)]
+    return file.parent().is_some_and(|dir| mdedit_platform::windows::links::network_target(dir).is_none());
+    #[cfg(not(windows))]
+    return file.parent().is_some();
 }
 
 /// The temporary files of interrupted saves of the recent files (review F7), as (file, temporary):
-/// files on network paths or network drives are skipped, never touched at start (DI-1, VA-3); each
-/// folder is listed once; only exact temporary names of each file (DI-2) that the user owns (VA-4).
+/// only plain local-drive paths are looked at, never anything on or through the network (DI-1,
+/// VA-3, R2-2); each folder is listed once; only exact temporary names of each file (DI-2) that the
+/// user owns (VA-4).
 pub fn interrupted_saves(recent: &[String]) -> Vec<(PathBuf, PathBuf)> {
-    let targets: Vec<PathBuf> = recent.iter().map(PathBuf::from).filter(|p| p.is_absolute() && !on_network(p)).collect();
+    let targets: Vec<PathBuf> = recent.iter().map(PathBuf::from).filter(|p| scannable(p)).collect();
     mdedit_platform::fs::leftover_temporaries_of(&targets, |p| {
         #[cfg(windows)]
         return mdedit_platform::windows::owner::owned_by_current_user(p);
@@ -367,7 +383,13 @@ mod tests {
         std::fs::write(&tmp, b"saved text").unwrap();
         let s = |p: PathBuf| p.to_string_lossy().to_string();
         // 192.0.2.1 is a documentation address: a lookup there would hang for seconds.
-        let recent = vec![s(d.join("README")), s(d.join("README.md")), "\\\\192.0.2.1\\share\\a.md".to_string(), "//192.0.2.1/share/b.md".to_string(), "\\\\?\\UNC\\192.0.2.1\\share\\c.md".to_string(), "relative.md".to_string()];
+        let mut recent = vec![s(d.join("README")), s(d.join("README.md")), "\\\\192.0.2.1\\share\\a.md".to_string(), "//192.0.2.1/share/b.md".to_string(), "\\\\?\\UNC\\192.0.2.1\\share\\c.md".to_string(), "relative.md".to_string()];
+        // R2-2: the forms that used to pass as local, in other letter cases; and a verbatim local
+        // path, which is not a plain drive path either (skipped too).
+        for f in ["//?/unc/192.0.2.1/share/d.md", "//./UNC/192.0.2.1/share/e.md", "//?/GLOBALROOT/Device/Mup/192.0.2.1/share/f.md", "/Device/Mup/192.0.2.1/share/g.md", "/??/UNC/192.0.2.1/share/h.md"] {
+            recent.push(f.replace('/', "\\"));
+        }
+        recent.push(format!("\\\\?\\{}", s(d.join("README.md"))));
         let t0 = std::time::Instant::now();
         let found = interrupted_saves(&recent);
         assert!(t0.elapsed() < std::time::Duration::from_secs(2), "no network contact: {:?}", t0.elapsed());

@@ -39,6 +39,8 @@ export type SessionInfo = {
   settings: UiSettings;
   /** The settings file could not be read: kept aside (`kept`) or left alone and not written (`unwritable`). */
   settingsNotice?: { kind: "kept" | "unwritable"; path: string } | null;
+  /** A portable settings file beside the program was not used: it came from the web or belongs to another account (review R2-2). */
+  portableNotice?: { path: string } | null;
   version?: string;
   webview?: string;
   /** The file types are registered for another executable (W-2): the first window offers Repair. */
