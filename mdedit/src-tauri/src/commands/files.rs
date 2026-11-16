@@ -34,7 +34,10 @@ fn path_param(v: Option<&Value>) -> Option<PathBuf> {
 pub async fn doc_save(window: WebviewWindow, request: Value) -> CmdResult<Value> {
     let (w, app) = (window.clone(), window.app_handle().clone());
     let label = window.label().to_string();
-    let (result, title) = with_session(&window, move |s| {
+    // The image sources of a Save As to another folder, with both folders: checked on disk after the
+    // session is released (review R2-7).
+    let (mut result, title, moved) = with_session(&window, move |s| {
+        let mut moved = None;
         // Save As: the file chosen in the dialog, by its token (review F5).
         let save_as = match request.get("target").and_then(Value::as_str) {
             Some(token) => match &s.save_target {
@@ -44,7 +47,7 @@ pub async fn doc_save(window: WebviewWindow, request: Value) -> CmdResult<Value>
             None => None,
         };
         let Some(path) = save_as.clone().or_else(|| s.path.clone()) else {
-            return Ok((json!({"status": "needs-path"}), s.title()));
+            return Ok((json!({"status": "needs-path"}), s.title(), None));
         };
         let same_file = s.path.as_deref().is_some_and(|p| watch::same_path(p, &path));
         // §8.3 step 1: never overwrite what another program wrote without the user's answer.
@@ -57,7 +60,7 @@ pub async fn doc_save(window: WebviewWindow, request: Value) -> CmdResult<Value>
                 None => path.exists(),
             };
             if changed {
-                return Ok((json!({"status": "conflict"}), s.title()));
+                return Ok((json!({"status": "conflict"}), s.title(), None));
             }
         }
         let mut core_request = request.clone();
@@ -85,6 +88,8 @@ pub async fn doc_save(window: WebviewWindow, request: Value) -> CmdResult<Value>
             let rebind = !same_file || s.watcher.is_none();
             // Save As to another folder (review CF3): relative images that no longer resolve are
             // counted for a notice; the page shows the images as they resolve from the new folder.
+            // Only the sources are collected here; the files are looked at once the session is
+            // released, off the main thread (review R2-7).
             let old_dir = s.path.as_ref().and_then(|p| p.parent()).map(Path::to_path_buf);
             let new_dir = path.parent().map(Path::to_path_buf);
             if let (false, Some(old), Some(new)) = (same_file, &old_dir, &new_dir) {
@@ -92,7 +97,7 @@ pub async fn doc_save(window: WebviewWindow, request: Value) -> CmdResult<Value>
                     let generation = mdedit_core::parse::parse_generation(0, s.core.original_text.clone());
                     let srcs = mdedit_core::export::assets::image_sources(&generation.doc);
                     result["folderChanged"] = json!(true);
-                    result["imagesLeftBehind"] = json!(crate::images::left_behind(&srcs, old, new));
+                    moved = Some((srcs, old.clone(), new.clone()));
                 }
             }
             s.saved(path.clone(), stamp);
@@ -110,9 +115,13 @@ pub async fn doc_save(window: WebviewWindow, request: Value) -> CmdResult<Value>
             }
             result["file"] = file_meta(s);
         }
-        Ok((result, s.title()))
+        Ok((result, s.title(), moved))
     })
     .await?;
+    if let Some((srcs, old, new)) = moved {
+        let left = tauri::async_runtime::spawn_blocking(move || crate::images::left_behind(&srcs, &old, &new)).await.unwrap_or(0);
+        result["imagesLeftBehind"] = json!(left);
+    }
     let _ = w.set_title(&title);
     Ok(result)
 }
