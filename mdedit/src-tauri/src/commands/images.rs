@@ -228,7 +228,8 @@ pub async fn link_open_file(window: WebviewWindow, href: String) -> CmdResult<()
     let path = with_session(&window, move |s| {
         let dir = s.path.as_ref().and_then(|p| p.parent()).map(Path::to_path_buf);
         match images::resolve(&href, dir.as_deref()) {
-            images::Source::Local(p) if crate::app::is_document(&p) && p.is_file() => Ok(p),
+            // Not through a link to another computer (VA-5): checked before the file is touched.
+            images::Source::Local(p) if !images::leaves_this_computer(&p, dir.as_deref()) && crate::app::is_document(&p) && p.is_file() => Ok(p),
             // A document on a share opens its own relative links there (review F14); other shares are refused.
             images::Source::Network(p) if images::same_share(&p, dir.as_deref()) && crate::app::is_document(&p) && p.is_file() => Ok(p),
             images::Source::NoBase => Err(CmdError::new("needs-path", json!({}))),

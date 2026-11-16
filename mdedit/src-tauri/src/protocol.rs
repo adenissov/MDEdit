@@ -102,13 +102,9 @@ pub fn handle(app: &AppHandle, label: &str, request: &Request<Vec<u8>>) -> Respo
 /// permission says, SP-2), 404 for a relative source without a document folder.
 pub fn local_path(src: &str, dir: Option<&Path>) -> Result<PathBuf, StatusCode> {
     match images::resolve(src, dir) {
-        Source::Local(p) => {
-            #[cfg(windows)]
-            if mdedit_platform::windows::is_remote_drive(&p) && !images::same_drive(&p, dir) {
-                return Err(StatusCode::FORBIDDEN);
-            }
-            Ok(p)
-        }
+        // A network drive, or a symbolic link or junction on the way to another computer (VA-5).
+        Source::Local(p) if images::leaves_this_computer(&p, dir) => Err(StatusCode::FORBIDDEN),
+        Source::Local(p) => Ok(p),
         Source::Network(p) if images::same_share(&p, dir) => Ok(p),
         Source::Network(_) | Source::Refused => Err(StatusCode::FORBIDDEN),
         Source::NoBase => Err(StatusCode::NOT_FOUND),

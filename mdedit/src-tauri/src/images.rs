@@ -226,6 +226,27 @@ pub fn same_drive(path: &Path, doc_dir: Option<&Path>) -> bool {
     matches!((drive_of(path), doc_dir.and_then(drive_of)), (Some(a), Some(b)) if a == b)
 }
 
+/// Whether opening the local-looking `path` would contact another computer (whole-codebase review
+/// VA-5): `network` says where a path really leads (a network drive, or a symbolic link or junction
+/// on the way to a UNC path; `mdedit_platform::windows::links::network_target`, which never touches
+/// the network). Allowed when the document itself leads to that same share or drive.
+pub fn reaches_other_computer(path: &Path, doc_dir: Option<&Path>, network: &dyn Fn(&Path) -> Option<PathBuf>) -> bool {
+    let Some(target) = network(path) else { return false };
+    let doc = doc_dir.and_then(|d| if is_unc(d) { Some(d.to_path_buf()) } else { network(d) });
+    !doc.is_some_and(|d| same_share(&target, Some(&d)) || same_drive(&target, Some(&d)))
+}
+
+/// `reaches_other_computer` on the real file system (Windows); elsewhere nothing is a link to a share.
+pub fn leaves_this_computer(path: &Path, doc_dir: Option<&Path>) -> bool {
+    #[cfg(windows)]
+    return reaches_other_computer(path, doc_dir, &mdedit_platform::windows::links::network_target);
+    #[cfg(not(windows))]
+    {
+        let _ = (path, doc_dir);
+        false
+    }
+}
+
 /// Whether `path` is a file inside the user's temporary folder (where Word puts the pictures it
 /// pastes). Both are resolved on disk, so `..` and links cannot point elsewhere.
 pub fn in_temp_folder(path: &Path) -> bool {
@@ -567,5 +588,31 @@ mod tests {
         }
         // a protocol-relative source names a host, not a folder of the document
         assert!(matches!(resolve("//x.example/a.png", d), Source::Network(_)));
+    }
+
+    /// VA-5: a local-looking image or link that leads to another computer through a link (or lies on
+    /// a network drive) is refused, unless the document leads to that same share or drive.
+    #[test]
+    fn links_to_other_computers_are_refused() {
+        let net = |p: &Path| -> Option<PathBuf> {
+            let s = p.to_string_lossy().to_lowercase();
+            if let Some(rest) = s.strip_prefix("c:\\docs\\images\\nas") {
+                return Some(PathBuf::from(format!("\\\\host\\share{rest}")));
+            }
+            if let Some(rest) = s.strip_prefix("c:\\linked") {
+                return Some(PathBuf::from(format!("\\\\host\\share{rest}")));
+            }
+            s.starts_with("z:").then(|| p.to_path_buf())
+        };
+        let doc = Some(Path::new("C:\\docs"));
+        assert!(reaches_other_computer(Path::new("C:\\docs\\images\\nas\\a.png"), doc, &net));
+        assert!(!reaches_other_computer(Path::new("C:\\docs\\images\\a.png"), doc, &net));
+        assert!(reaches_other_computer(Path::new("Z:\\pics\\a.png"), doc, &net), "a network drive");
+        assert!(!reaches_other_computer(Path::new("Z:\\pics\\a.png"), Some(Path::new("Z:\\docs")), &net), "the document's own drive");
+        // A document in a folder that is itself a link to the share: its images there are its own.
+        assert!(!reaches_other_computer(Path::new("C:\\linked\\img\\a.png"), Some(Path::new("C:\\linked\\docs")), &net));
+        assert!(!reaches_other_computer(Path::new("C:\\docs\\images\\nas\\a.png"), Some(Path::new("\\\\host\\share\\docs")), &net));
+        assert!(reaches_other_computer(Path::new("C:\\docs\\images\\nas\\a.png"), Some(Path::new("\\\\other\\share")), &net));
+        assert!(reaches_other_computer(Path::new("C:\\docs\\images\\nas\\a.png"), None, &net));
     }
 }
