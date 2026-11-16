@@ -248,6 +248,8 @@ Behaviour the converter must handle (each Measured; those marked (J) were reprod
 
 **Self-check at run time.** After building an `InlineMap`, the converter checks that every verbatim atom's source slice equals its text. If not, `exact = false` for that block: Tier A is disabled there and the block is regenerated when edited. A parser offset defect therefore costs precision, never correctness.
 
+**Nesting limit.** *(security fix round, 2026-11-15; whole-codebase review VA-1)* The converter builds at most 32 nested container nodes (`parse::tree::MAX_CONTAINER_DEPTH`): a quote, an alert, a footnote definition, a list and a list item count one each, so lists nest 16 levels and quotes 32. A container that would go deeper becomes one opaque `raw_block` holding its source; it is shown as source and its bytes are saved unchanged. Before, a few hundred nested `>` or `- ` (a 500-byte file) overflowed the stack in the converter, the extents, serde, `Drop` and the emitter, which aborts the whole process, and about 60 levels already exceeded serde_json's 128-level limit on the IPC. With the limit every recursive walk on the Rust side is bounded and a document's JSON stays under 90 levels. Deltas the page sends back are limited by serde_json's 128 levels (about 60 nodes), which the walkers handle on a 2 MB stack (`crates/mdedit-core/tests/nesting.rs`).
+
 ### 4.2 Terms
 
 - **Block**: every node that carries a `sid`: `paragraph`, `heading`, `code_block`, `math_block`, `diagram`, `html_block`, `horizontal_rule`, `table`, `table_row`, `blockquote`, `alert`, `bullet_list`, `ordered_list`, `list_item`, `footnote_def`, `front_matter`, `link_defs`, `raw_block`. Blocks nest. *Leaf blocks* hold inline content or source text; *container blocks* hold blocks.

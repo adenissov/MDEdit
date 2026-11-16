@@ -35,6 +35,15 @@ pub struct PBlock {
 
 pub const ALERT_KINDS: [&str; 5] = ["note", "tip", "important", "warning", "caution"];
 
+/// The deepest nesting of container nodes the parser builds (whole-codebase review VA-1): a quote,
+/// an alert, a footnote definition, a list and a list item count one each, so a list level counts
+/// two. A container that would go deeper is kept as one opaque `raw_block` holding its source, so
+/// its bytes are saved unchanged. Every recursive walk of the tree (conversion, extents, guard,
+/// emit, export, `Drop`, serde) is then bounded, and the document's JSON stays far under
+/// serde_json's 128-level limit on the IPC (two levels a node: 32 containers plus a table,
+/// paragraph, text and marks is under 90).
+pub const MAX_CONTAINER_DEPTH: usize = 32;
+
 /// Visual column of `pos` on its line (tab stops every 4 columns).
 pub fn col(text: &str, pos: usize) -> usize {
     text[line_start(text, pos)..pos].chars().fold(0, |c, ch| if ch == '\t' { c + 4 - c % 4 } else { c + 1 })
@@ -52,11 +61,13 @@ pub struct Conv<'a> {
     pub stats: StyleStats,
     /// Content columns of the open containers (root = 0).
     cols: Vec<usize>,
+    /// Container nodes open around the current position (`MAX_CONTAINER_DEPTH`).
+    depth: usize,
 }
 
 impl<'a> Conv<'a> {
     pub fn new(text: &'a str, events: &'a [(Event<'a>, Span)], want_maps: bool) -> Conv<'a> {
-        Conv { text, events, pos: 0, want_maps, stats: StyleStats::default(), cols: vec![0] }
+        Conv { text, events, pos: 0, want_maps, stats: StyleStats::default(), cols: vec![0], depth: 0 }
     }
 
     fn top_level(&self) -> bool {
@@ -98,6 +109,16 @@ impl<'a> Conv<'a> {
         let (ev, range) = (&self.events[self.pos].0, self.events[self.pos].1.clone());
         let end = inline::matching_end(self.events, self.pos);
         let src = &self.text[range.clone()];
+        // A container nested deeper than the limit: its source as one opaque block (VA-1).
+        let levels = match ev {
+            Event::Start(Tag::BlockQuote(_) | Tag::FootnoteDefinition(_)) => 1,
+            Event::Start(Tag::List(_)) => 2,
+            _ => 0,
+        };
+        if levels > 0 && self.depth + levels > MAX_CONTAINER_DEPTH {
+            self.pos = end + 1;
+            return PBlock { node: DocNode::new("raw_block").with("src", norm_eol(src.trim_end())), range, ..Default::default() };
+        }
         match ev {
             Event::Start(Tag::Paragraph) => {
                 self.pos += 1;
@@ -143,7 +164,9 @@ impl<'a> Conv<'a> {
                 let after_gt = gt + 1 + (self.text[gt + 1..].starts_with(' ')) as usize;
                 self.pos += 1;
                 self.cols.push(col(self.text, after_gt));
+                self.depth += 1;
                 let mut children = self.blocks();
+                self.depth -= 1;
                 self.cols.pop();
                 self.pos += 1;
                 let first_end = line_end(self.text, gt);
@@ -165,7 +188,9 @@ impl<'a> Conv<'a> {
                 let mut items = Vec::new();
                 let mut numbers = Vec::new();
                 while matches!(self.events[self.pos].0, Event::Start(Tag::Item)) {
+                    self.depth += 1;
                     let item = self.item();
+                    self.depth -= 1;
                     if let Frame::ListItem { marker, .. } = &item.frame {
                         numbers.push(self.text[marker.clone()].trim_end_matches(['.', ')']).to_string());
                     }
@@ -244,7 +269,9 @@ impl<'a> Conv<'a> {
                 let label = label.to_string();
                 self.pos += 1;
                 self.cols.push(self.cols.last().copied().unwrap_or(0) + 4);
+                self.depth += 1;
                 let children = self.blocks();
+                self.depth -= 1;
                 self.cols.pop();
                 self.pos += 1;
                 PBlock { node: DocNode::new("footnote_def").with("label", label), range, children, ..Default::default() }
@@ -299,6 +326,7 @@ impl<'a> Conv<'a> {
         let parent_col = *self.cols.last().unwrap_or(&0);
         let marker_col = col(self.text, range.start);
         self.cols.push(marker_col + digits + 2);
+        self.depth += 1;
         let mut children: Vec<PBlock> = Vec::new();
         let mut task = None;
         while self.pos < end {
@@ -330,6 +358,7 @@ impl<'a> Conv<'a> {
             children.push(child);
         }
         let content_col = self.cols.pop().unwrap_or(0);
+        self.depth -= 1;
         self.pos = end + 1;
         if digits == 0 {
             self.stats.vote("marker_width", content_col - marker_col);
