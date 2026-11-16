@@ -147,7 +147,21 @@ const CHARS_PER_PAGE = 1_600;
 export const LARGE_PRINT = 500 * CHARS_PER_PAGE;
 
 type Prepared = { id: string; jobs: Job[]; raster: boolean; title: string };
-type Finished = { status: "exported"; name: string; copied?: number; folder?: string | null; placeholders: number } | { status: "ready"; body: string; title: string; placeholders: number };
+type Finished =
+  | { status: "exported"; name: string; copied?: number; folder?: string | null; placeholders: number; outside?: number }
+  | { status: "ready"; body: string; title: string; placeholders: number; outside?: number };
+
+/** What the bar adds after an export: images not included, images outside the document's folder
+ *  left out (SP-1), files copied. */
+export function exportNotes(r: Finished): string {
+  return [
+    r.placeholders ? t("export.placeholders", { count: r.placeholders }) : "",
+    r.outside ? t("export.outside", { count: r.outside }) : "",
+    r.status === "exported" && r.copied ? t("export.copied", { count: r.copied, folder: r.folder ?? "" }) : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
 
 /** The user cancelled an export while it ran. */
 class Cancelled extends Error {}
@@ -262,7 +276,7 @@ export class Exporter {
           removeOverlay();
         }
       }
-      const notes = [r.placeholders ? t("export.placeholders", { count: r.placeholders }) : "", r.status === "exported" && r.copied ? t("export.copied", { count: r.copied, folder: r.folder ?? "" }) : ""].filter(Boolean).join(" ");
+      const notes = exportNotes(r);
       this.bars.show("export", t(`export.done.${format}`, { name }) + (notes ? ` ${notes}` : ""));
       this.last = { format, status: "done", detail: notes, ms: this.ms };
       return true;

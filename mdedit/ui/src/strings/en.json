@@ -336,6 +336,7 @@
   "export.done.pdf": "Exported {name}.",
   "export.done.docx": "Exported {name}.",
   "export.placeholders": "{count} image(s) could not be included (missing, blocked, or web images not loaded).",
+  "export.outside": "{count} image(s) outside the document's folder were left out: an export includes only images in the document's folder and its subfolders.",
   "export.copied": "{count} image(s) copied into the folder {folder}.",
   "export.failed": "The export failed: {detail}",
   "print.failed": "Printing failed: {detail}",

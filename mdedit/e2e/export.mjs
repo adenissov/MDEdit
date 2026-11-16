@@ -629,13 +629,16 @@ export async function images(work, log) {
     await exportVia(app, "html", e1);
     const h1 = readFileSync(e1, "utf8");
     const f1 = await htmlFacts(app, h1);
-    check(results, "embedded: local images as data URLs; the remote and the missing one are placeholders; no request made", f1.images.length === 3 && f1.images.every((i) => i.src.startsWith("data:image/png")) && f1.placeholders === 2 && requests === 0 && !h1.includes(`127.0.0.1:${port}`), `${JSON.stringify(f1.images)} ${f1.placeholders} ${requests}`);
+    // SP-1 (security fix round, 2026-11-15): the image outside the document's folder is left out too.
+    check(results, "embedded: local images of the document's folder as data URLs; the outside, remote and missing ones are placeholders; no request made", f1.images.length === 2 && f1.images.every((i) => i.src.startsWith("data:image/png")) && f1.placeholders === 3 && requests === 0 && !h1.includes(`127.0.0.1:${port}`), `${JSON.stringify(f1.images)} ${f1.placeholders} ${requests}`);
+    const bar1 = await app.eval("document.querySelector('.bars')?.textContent ?? ''");
+    check(results, "SP-1: the export says that 1 image outside the document's folder was left out", bar1.includes("1 image(s) outside the document's folder were left out") && bar1.includes("2 image(s) could not be included"), bar1);
     const pdf = join(out, "blocked.pdf");
     await exportVia(app, "pdf", pdf);
     const d1 = join(out, "blocked.docx");
     await exportVia(app, "docx", d1);
     const docx1 = docxParts(d1);
-    check(results, "PDF and DOCX with remote images blocked: no request; DOCX has the alt text instead", requests === 0 && existsSync(pdf) && docx1.doc.includes("[remote]") && docx1.doc.includes("[missing]"), `${requests} ${docx1.doc.includes("[remote]")}`);
+    check(results, "PDF and DOCX with remote images blocked: no request; DOCX has the alt text instead (also for the image outside the folder)", requests === 0 && existsSync(pdf) && docx1.doc.includes("[remote]") && docx1.doc.includes("[missing]") && docx1.doc.includes("[outside]"), `${requests} ${docx1.doc.includes("[remote]")}`);
     // Linked, into another folder: the images it does not hold are copied next to it.
     const c1 = join(out, "linked.html");
     await exportVia(app, "html", c1, "copy");
@@ -643,13 +646,13 @@ export async function images(work, log) {
     const f2 = await htmlFacts(app, h2);
     const srcs = f2.images.map((i) => i.src);
     const allThere = srcs.every((s) => !/^[a-z]+:/i.test(s) && !s.startsWith("/") && !s.includes("..") && existsSync(join(out, decodeURIComponent(s))));
-    check(results, "linked into another folder: relative sources only, each file copied into linked_files", srcs.length === 3 && srcs.every((s) => s.startsWith("linked_files/")) && allThere && existsSync(join(out, "linked_files", "in.png")) && existsSync(join(out, "linked_files", "out.png")), JSON.stringify(srcs));
+    check(results, "linked into another folder: relative sources only, each file copied into linked_files; the one outside the document's folder is not (SP-1)", srcs.length === 2 && srcs.every((s) => s.startsWith("linked_files/")) && allThere && existsSync(join(out, "linked_files", "in.png")) && !existsSync(join(out, "linked_files", "out.png")), JSON.stringify(srcs));
     check(results, "the export says what it copied", (await app.eval("document.querySelector('.bars')?.textContent ?? ''")).includes("copied into the folder linked_files"), await app.eval("document.querySelector('.bars')?.textContent ?? ''"));
     // Linked, next to the document: images under its folder stay where they are; the one outside is copied.
     // Review F6: the same export again reuses its copies (no `-1` files, the same sources).
     await exportVia(app, "html", c1, "copy");
     const again = (await htmlFacts(app, readFileSync(c1, "utf8"))).images.map((i) => i.src);
-    check(results, "exporting again reuses the copied files (no -1 copies)", JSON.stringify(again) === JSON.stringify(srcs) && readdirSync(join(out, "linked_files")).sort().join(",") === "in.png,out.png", `${JSON.stringify(again)} ${readdirSync(join(out, "linked_files"))}`);
+    check(results, "exporting again reuses the copied files (no -1 copies)", JSON.stringify(again) === JSON.stringify(srcs) && readdirSync(join(out, "linked_files")).sort().join(",") === "in.png", `${JSON.stringify(again)} ${readdirSync(join(out, "linked_files"))}`);
     // A different file of the same name in linked_files is never overwritten.
     writeFileSync(join(out, "linked_files", "in.png"), Buffer.from("not the image"));
     await exportVia(app, "html", c1, "copy");
@@ -657,14 +660,14 @@ export async function images(work, log) {
     const c2 = join(dir, "beside.html");
     await exportVia(app, "html", c2, "copy");
     const f3 = await htmlFacts(app, readFileSync(c2, "utf8"));
-    check(results, "linked beside the document: images/in.png stays, ../outside/out.png is copied into beside_files", f3.images.some((i) => i.src === "images/in.png") && f3.images.some((i) => i.src === "beside_files/out.png") && existsSync(join(dir, "beside_files", "out.png")), JSON.stringify(f3.images));
+    check(results, "linked beside the document: images/in.png stays, ../outside/out.png is left out (SP-1), nothing is copied", f3.images.some((i) => i.src === "images/in.png") && !f3.images.some((i) => i.src.includes("out.png")) && !existsSync(join(dir, "beside_files")), JSON.stringify(f3.images));
     // "Load remote images": now they are fetched (once) and embedded.
     await app.invoke("images_allow_remote");
     requests = 0;
     const e2 = join(out, "allowed.html");
     await exportVia(app, "html", e2);
     const f4 = await htmlFacts(app, readFileSync(e2, "utf8"));
-    check(results, "after Load remote images: the remote image is embedded", f4.images.length === 4 && f4.images.every((i) => i.src.startsWith("data:image/png")) && f4.placeholders === 1 && requests <= 1, `${JSON.stringify(f4.images)} ${requests}`);
+    check(results, "after Load remote images: the remote image is embedded", f4.images.length === 3 && f4.images.every((i) => i.src.startsWith("data:image/png")) && f4.placeholders === 2 && requests <= 1, `${JSON.stringify(f4.images)} ${requests}`);
     const d2 = join(out, "allowed.docx");
     await exportVia(app, "docx", d2);
     check(results, "after Load remote images: DOCX has the remote picture", !docxParts(d2).doc.includes("[remote]") && docxParts(d2).doc.includes('descr="remote"'));

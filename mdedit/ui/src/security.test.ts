@@ -1,6 +1,7 @@
 // Security fix round (whole-codebase review, 2026-11-15): page-side parts.
 
 import { describe, expect, it } from "vitest";
+import { exportNotes } from "./app/export";
 import { imageUrl, isNetworkImage } from "./app/images";
 import en from "./strings/en.json";
 
@@ -20,5 +21,14 @@ describe("SP-2: network images of other computers", () => {
     expect(en["button.loadRemote"].replace("&", "")).toBe("Load web images");
     expect(en["settings.alwaysLoadRemote"].replace("&", "")).toBe("Always load web images");
     expect(en["image.networkBlocked"]).toMatch(/network images from other computers are blocked/i);
+  });
+});
+
+describe("SP-1: images outside the document's folder", () => {
+  it("the bar after an export says how many were left out, and why", () => {
+    const notes = exportNotes({ status: "exported", name: "a.html", placeholders: 1, outside: 2, copied: 0 });
+    expect(notes).toContain("1 image(s) could not be included");
+    expect(notes).toContain("2 image(s) outside the document's folder were left out");
+    expect(exportNotes({ status: "ready", body: "", title: "", placeholders: 0, outside: 0 })).toBe("");
   });
 });

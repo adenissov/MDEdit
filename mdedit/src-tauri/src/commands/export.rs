@@ -289,6 +289,38 @@ pub struct Prepared {
     copies: Vec<(PathBuf, PathBuf)>,
     /// DOCX: the images found, by source.
     images: HashMap<String, Found>,
+    /// Local images left out because they lie outside the document's folder (SP-1).
+    outside: usize,
+}
+
+/// Whether a local image may go into an export (whole-codebase review SP-1): only files in the
+/// document's folder or below it, compared after links and `..` are resolved on disk. A received
+/// document cannot make the user's export carry other pictures of theirs (`../`, absolute paths,
+/// images hidden in `<details>` or drawn 1 px wide).
+fn inside_document_folder(file: &Path, doc_dir: Option<&Path>) -> bool {
+    let Some(dir) = doc_dir else { return false };
+    let (Ok(file), Ok(dir)) = (std::fs::canonicalize(file), std::fs::canonicalize(dir)) else { return false };
+    let lower = |p: &Path| p.to_string_lossy().to_lowercase();
+    let (f, d) = (lower(&file), lower(&dir));
+    let d = d.trim_end_matches('\\');
+    f.len() > d.len() && f.starts_with(d) && f.as_bytes()[d.len()] == b'\\'
+}
+
+/// The images an export carries, by source, and how many local ones were left out for lying outside
+/// the document's folder. `load` finds an image as the view does (`protocol::load_image`). Print
+/// shows what the view shows, so it keeps them.
+fn export_images(sources: Vec<String>, format: Format, doc_dir: Option<&Path>, load: impl Fn(&str) -> Option<Found>) -> (HashMap<String, Found>, usize) {
+    let mut found = HashMap::new();
+    let mut outside = 0;
+    for src in sources {
+        let Some(f) = load(&src) else { continue };
+        if format != Format::Print && f.path.as_deref().is_some_and(|p| !inside_document_folder(p, doc_dir)) {
+            outside += 1;
+            continue;
+        }
+        found.insert(src, f);
+    }
+    (found, outside)
 }
 
 /// The light style sheet of exports (V-7): GitHub's, MDEdit's additions, and KaTeX's with its fonts
@@ -436,12 +468,10 @@ pub async fn export_prepare(window: WebviewWindow, request: Value) -> CmdResult<
     let id = format!("e{:x}", crate::files::recovery::now_ms());
     // 2. Its images, read (and remote ones fetched, when allowed) without holding the session.
     let prepared = tauri::async_runtime::spawn_blocking(move || -> CmdResult<Prepared> {
-        let mut found: HashMap<String, Found> = HashMap::new();
-        for src in mdedit_core::export::assets::image_sources(&doc) {
-            if let Some((content_type, bytes, path)) = crate::protocol::load_image(&slot, &src, dir.as_deref(), allowed) {
-                found.insert(src, Found { content_type, bytes, path });
-            }
-        }
+        let sources = mdedit_core::export::assets::image_sources(&doc);
+        let (found, outside) = export_images(sources, format, dir.as_deref(), |src| {
+            crate::protocol::load_image(&slot, src, dir.as_deref(), allowed).map(|(content_type, bytes, path)| Found { content_type, bytes, path })
+        });
         let title = html::title(&doc).unwrap_or_else(|| Path::new(&name).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or(name.clone()));
         let alert = |k: &str| plain(&format!("alert.{k}"), &[]);
         let mut copies: Vec<(PathBuf, PathBuf)> = Vec::new();
@@ -463,7 +493,7 @@ pub async fn export_prepare(window: WebviewWindow, request: Value) -> CmdResult<
             (Some(body), jobs)
         };
         let images = if format == Format::Docx { found } else { HashMap::new() };
-        Ok(Prepared { id: String::new(), format, doc, title, body, jobs, copies, images })
+        Ok(Prepared { id: String::new(), format, doc, title, body, jobs, copies, images, outside })
     })
     .await
     .map_err(CmdError::internal)??;
@@ -515,7 +545,9 @@ fn write_failed(path: &Path, e: mdedit_platform::fs::WriteError) -> CmdError {
 }
 
 /// `export_finish {id, results}`. HTML and DOCX: the file is written → `{status: "exported", name,
-/// copied, folder, placeholders}`. PDF and print: `{status: "ready", body, title}` for the overlay.
+/// copied, folder, placeholders, outside}`. PDF and print: `{status: "ready", body, title,
+/// placeholders, outside}` for the overlay. `outside`: local images left out because they lie
+/// outside the document's folder (SP-1); `placeholders` counts the other images not included.
 #[tauri::command]
 pub async fn export_finish(window: WebviewWindow, request: Value) -> CmdResult<Value> {
     let id = request.get("id").and_then(Value::as_str).unwrap_or("").to_string();
@@ -528,7 +560,7 @@ pub async fn export_finish(window: WebviewWindow, request: Value) -> CmdResult<V
     .await?;
     let page = window.state::<AppState>().settings.lock().map(|s| crate::commands::settings::page_setup(s.get("pageSetup"))).unwrap_or_else(|_| crate::commands::settings::page_setup(None));
     tauri::async_runtime::spawn_blocking(move || -> CmdResult<Value> {
-        let Prepared { format, doc, title, body, jobs, copies, images, .. } = prepared;
+        let Prepared { format, doc, title, body, jobs, copies, images, outside, .. } = prepared;
         if format == Format::Docx {
             let path = target.ok_or(CmdError::from("no export target"))?;
             let rendered: HashMap<usize, docx::Picture> = results.iter().filter_map(|r| Some((r.get("id")?.as_u64()? as usize, picture_of(r)?))).collect();
@@ -541,13 +573,18 @@ pub async fn export_finish(window: WebviewWindow, request: Value) -> CmdResult<V
             let bytes = docx::docx(&doc, &assets, &opts);
             crate::files::save::write_atomically(&path, &bytes).map_err(|e| write_failed(&path, e))?;
             let placeholders = mdedit_core::export::assets::image_sources(&doc).iter().filter(|s| docx::Assets::image(&assets, s).is_none()).count();
-            return Ok(json!({"status": "exported", "name": path.file_name().map(|n| n.to_string_lossy().to_string()), "placeholders": placeholders}));
+            return Ok(json!({"status": "exported", "name": path.file_name().map(|n| n.to_string_lossy().to_string()), "placeholders": placeholders.saturating_sub(outside), "outside": outside}));
         }
         let body = body.ok_or(CmdError::internal("no body"))?;
         let html_results: HashMap<usize, String> = results.iter().filter_map(|r| Some((r.get("id")?.as_u64()? as usize, r.get("html")?.as_str()?.to_string()))).collect();
         let filled = html::fill(&body, &html_results);
+        // Placeholders by distinct source, as `outside` counts them.
+        let mut missing: Vec<&String> = body.placeholders.iter().collect();
+        missing.sort();
+        missing.dedup();
+        let placeholders = missing.len().saturating_sub(outside);
         if format != Format::Html {
-            return Ok(json!({"status": "ready", "body": filled, "title": title, "placeholders": body.placeholders.len()}));
+            return Ok(json!({"status": "ready", "body": filled, "title": title, "placeholders": placeholders, "outside": outside}));
         }
         let path = target.ok_or(CmdError::from("no export target"))?;
         let file = html::document(&title, html::front_matter(&doc, "lang").as_deref(), &export_css(body.has_math), &filled);
@@ -564,7 +601,7 @@ pub async fn export_finish(window: WebviewWindow, request: Value) -> CmdResult<V
         }
         crate::files::save::write_atomically(&path, file.as_bytes()).map_err(|e| write_failed(&path, e))?;
         let folder = copies.first().and_then(|c| c.1.parent()).and_then(|d| d.file_name()).map(|n| n.to_string_lossy().to_string());
-        Ok(json!({"status": "exported", "name": path.file_name().map(|n| n.to_string_lossy().to_string()), "copied": copies.len(), "folder": folder, "placeholders": body.placeholders.len()}))
+        Ok(json!({"status": "exported", "name": path.file_name().map(|n| n.to_string_lossy().to_string()), "copied": copies.len(), "folder": folder, "placeholders": placeholders, "outside": outside}))
     })
     .await
     .map_err(CmdError::internal)?
@@ -598,6 +635,46 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(suggested_name("notes.md", Format::Docx), "notes.docx");
         assert_eq!(protocol_url("images/a b.png"), "http://mdimg.localhost/local?src=images%2Fa%20b.png");
+    }
+
+    /// SP-1: an export carries local images only from the document's folder and below; `../`, other
+    /// folders and absolute paths are left out (and counted), also when hidden or drawn 1 px wide.
+    /// Before, `<details><img src="../secret.png" width="1"></details>` embedded the secret picture.
+    #[test]
+    fn exports_take_local_images_only_from_the_documents_folder() {
+        let root = std::env::temp_dir().join(format!("mdedit-sp1-{}", std::process::id()));
+        let a = root.join("a");
+        std::fs::create_dir_all(a.join("images")).unwrap();
+        let png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+        std::fs::write(root.join("secret.png"), &png).unwrap();
+        std::fs::write(a.join("images").join("in.png"), &png).unwrap();
+        std::fs::write(a.join("here.png"), &png).unwrap();
+        let abs = root.join("secret.png").to_string_lossy().to_string();
+        let md = format!("<details><img src=\"../secret.png\" width=\"1\"></details>\n\n![x](images/in.png) ![y](here.png) ![z](images/../../secret.png) ![w]({})\n", abs.replace('\\', "/"));
+        let doc = mdedit_core::parse::parse_generation(0, std::sync::Arc::from(md.as_str())).doc;
+        let srcs = mdedit_core::export::assets::image_sources(&doc);
+        assert_eq!(srcs.len(), 5, "{srcs:?}");
+        let load = |src: &str| {
+            let path = crate::protocol::local_path(src, Some(&a)).ok()?;
+            let bytes = std::fs::read(&path).ok()?;
+            Some(Found { content_type: crate::images::sniff(&bytes)?, bytes: Arc::new(bytes), path: Some(path) })
+        };
+        for format in [Format::Html, Format::Pdf, Format::Docx] {
+            let (found, outside) = export_images(srcs.clone(), format, Some(&a), load);
+            let mut kept: Vec<&String> = found.keys().collect();
+            kept.sort();
+            assert_eq!(kept, vec!["here.png", "images/in.png"], "{format:?}");
+            assert_eq!(outside, 3, "{format:?}");
+            let target = (a.join("doc.html"), ImageMode::Embed);
+            let rw = image_rewrite(Format::Html, Some(&target), &found, &mut Vec::new());
+            assert_eq!(rw("../secret.png"), None, "the secret is a placeholder");
+            assert!(rw("images/in.png").is_some_and(|u| u.starts_with("data:image/png;base64")));
+        }
+        // Print shows what the view shows.
+        assert_eq!(export_images(srcs.clone(), Format::Print, Some(&a), load).1, 0);
+        // An untitled document has no folder: no local image goes into an export.
+        assert_eq!(export_images(vec![abs.clone()], Format::Html, None, |s| load(s)).0.len(), 0);
+        let _ = std::fs::remove_dir_all(&root);
         assert_eq!(protocol_url("https://x.example/a.png"), "http://mdimg.localhost/remote?u=https%3A%2F%2Fx.example%2Fa.png");
     }
 }
