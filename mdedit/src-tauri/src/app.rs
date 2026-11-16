@@ -75,6 +75,11 @@ fn close_requested(window: &Window, api: &tauri::CloseRequestApi) {
     let label = window.label().to_string();
     let app = window.app_handle().clone();
     let Some(slot) = app.state::<Sessions>().find(&label) else { return };
+    // A page that failed to start (or has not started yet) cannot answer: the window closes as
+    // any window does, and its recovery copy stays (review CF7).
+    if !slot.page_listens.load(Ordering::SeqCst) {
+        return;
+    }
     api.prevent_close();
     slot.close_answered.store(false, Ordering::SeqCst);
     let _ = app.emit_to(EventTarget::webview_window(&label), "close-requested", ());
@@ -124,6 +129,8 @@ fn on_window_event(window: &Window, event: &WindowEvent) {
                 let _ = window.run_on_main_thread(move || mdedit_platform::windows::contextmenu::forget(&label));
             }
             if let Some(slot) = app.state::<Sessions>().remove(window.label()) {
+                // Offers its page never acknowledged go to the next window (review CF7).
+                crate::state::give_back_offers(&app.state::<AppState>().offers, slot.settle_offers(false));
                 // Off the main thread: a command may still hold the session.
                 std::thread::spawn(move || {
                     if let Some(s) = slot.take() {

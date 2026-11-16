@@ -32,6 +32,8 @@ export type SessionInfo = {
   /** The page applies a recovered text as an unsaved edit (`doc_restore`). */
   restore: boolean;
   restoredConflict: boolean;
+  /** The file was deleted or renamed outside before this page started (review DI-5). */
+  fileGone?: FileChanged | null;
   recoveryOffers: RecoveryOffer[];
   /** The settings the page knows (§11.5). */
   settings: UiSettings;
@@ -244,8 +246,9 @@ export class TauriCore implements Core {
     return invoke("default_apps_open");
   }
 
-  windowReady(): Promise<void> {
-    return invoke("window_ready");
+  /** `listening`: the page answers close requests; `offersTaken`: it shows its recovery offers (review CF7). */
+  windowReady(listening = true, offersTaken = listening): Promise<void> {
+    return invoke("window_ready", { listening, offersTaken });
   }
 
   // ---- export and print (§10) ---------------------------------------------------------

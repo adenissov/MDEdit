@@ -62,6 +62,8 @@ pub async fn session_init(window: WebviewWindow) -> CmdResult<Value> {
             "file": file_meta(s), "mode": if raw { "raw" } else { "formatted" },
             "rawReason": match s.raw_reason { Some(RawReason::Large) => json!("large"), Some(RawReason::Cli) => json!("cli"), None => Value::Null },
             "error": s.open_error, "restore": s.restore.is_some(), "restoredConflict": s.restored_conflict,
+            // Deleted or renamed outside (review DI-5): a reloaded page is told again.
+            "fileGone": s.reported.gone_payload(),
         });
         Ok((info, s.title()))
     })
@@ -73,6 +75,12 @@ pub async fn session_init(window: WebviewWindow) -> CmdResult<Value> {
     if let Some(rx) = window.state::<AppState>().interrupted.lock().ok().and_then(|mut r| r.take()) {
         let late = tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(std::time::Duration::from_millis(1500)).unwrap_or_default()).await.unwrap_or_default();
         offers.extend(late);
+    }
+    // A new page listens for close requests only once it says so (`window_ready`), and the offers
+    // are only lent to it until then (review CF7).
+    if let Ok(slot) = window.state::<Sessions>().get(window.label()) {
+        slot.page_listens.store(false, std::sync::atomic::Ordering::SeqCst);
+        slot.lend_offers(offers.clone());
     }
     info["recoveryOffers"] = json!(offers);
     let state = window.state::<AppState>();
@@ -170,9 +178,18 @@ pub async fn session_set_dirty(window: WebviewWindow, dirty: bool, seq: u64) -> 
 }
 
 /// The webview has rendered: show the window (§7.6). A page that was reloaded (a render-process
-/// crash) gets the keyboard focus back.
+/// crash) gets the keyboard focus back. `listening` (default true): the page started and answers
+/// close requests; false for a page that failed to start: a close then closes the window at once.
+/// `offers_taken` (default: `listening`): the page shows the recovery offers it was given; if not,
+/// they go to the next window that starts (review CF7).
 #[tauri::command]
-pub async fn window_ready(window: WebviewWindow) -> CmdResult<()> {
+pub async fn window_ready(window: WebviewWindow, listening: Option<bool>, offers_taken: Option<bool>) -> CmdResult<()> {
+    let listening = listening.unwrap_or(true);
+    let offers_taken = offers_taken.unwrap_or(listening);
+    if let Ok(slot) = window.state::<Sessions>().get(window.label()) {
+        slot.page_listens.store(listening, std::sync::atomic::Ordering::SeqCst);
+        crate::state::give_back_offers(&window.state::<AppState>().offers, slot.settle_offers(offers_taken));
+    }
     window.show()?;
     crate::timing::mark("shown", window.label());
     let reloaded = with_session(&window, |s| Ok(s.page_loads > 1)).await?;

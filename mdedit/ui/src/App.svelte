@@ -20,12 +20,15 @@
 
   onMount(() => {
     const c = new TauriCore();
+    // Set once the page listens for close requests (review CF7).
+    let listening = false;
     (async () => {
       try {
         const info = await c.sessionInit();
         const opened = await c.payload();
         const editor = await AppEditor.create(c, opened, { pmHost, cmHost, bars });
         const files = (editor.files = new FileOps(editor, c, editor.bars, info));
+        listening = true;
         const shell = new Shell(editor, files, c, info, { menubar, toolbar, findbar, status, views });
         editor.shell = shell;
         editor.showStatus();
@@ -36,6 +39,8 @@
         if (info.rawReason === "large") editor.bars.show("large", plain("bar.large"));
         if (info.file.lossy) editor.bars.show("lossy", t("bar.lossy", { name: info.file.name, encoding: info.file.encoding }));
         await files.applyRestored(info);
+        // Deleted or renamed outside before a reload (review DI-5): still unsaved, the bar again.
+        if (info.fileGone) files.fileChanged(info.fileGone);
         // For the end-to-end tests only (an e2e build; review F12); holds no capability the page does not have.
         if (import.meta.env.VITE_MDEDIT_E2E === "1") {
           (window as unknown as { mdedit: AppEditor }).mdedit = editor;
@@ -47,7 +52,9 @@
       } catch (e) {
         bars.textContent = t("error.start", { detail: errorText(e) });
         bars.className = "bars bar warning";
-        await c.windowReady();
+        // A page that failed before it listens for close requests: Rust closes the window by itself,
+        // and the recovery offers wait for the next window (review CF7).
+        await c.windowReady(listening, false);
       }
     })();
   });

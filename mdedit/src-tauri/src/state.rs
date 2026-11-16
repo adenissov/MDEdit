@@ -41,3 +41,18 @@ impl AppState {
         None
     }
 }
+
+/// Recovery offers a window's page never showed (it failed to start, or the window closed first)
+/// are offered again by the next window that starts (review CF7).
+pub fn give_back_offers(offers: &Mutex<Option<Vec<Value>>>, back: Vec<Value>) {
+    if back.is_empty() {
+        return;
+    }
+    let mut o = offers.lock().unwrap_or_else(|p| p.into_inner());
+    let list = o.get_or_insert_with(Vec::new);
+    for v in back {
+        if !list.contains(&v) {
+            list.push(v);
+        }
+    }
+}

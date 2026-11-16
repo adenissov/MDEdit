@@ -241,12 +241,38 @@ pub struct Slot {
     /// The webview answered the last close request (§7.6). Outside the session's lock, so the
     /// window's event handler never waits for a save or a parse.
     pub close_answered: AtomicBool,
+    /// The page has started and listens for `close-requested` (review CF7): until it says so, a
+    /// close closes the window at once (a page that failed to start cannot answer).
+    pub page_listens: AtomicBool,
+    /// Recovery offers handed to this window's page and not yet acknowledged (review CF7): they go
+    /// back to the application if the page fails to start or the window closes first.
+    lent_offers: Mutex<Option<Vec<serde_json::Value>>>,
     closed: AtomicBool,
 }
 
 impl Slot {
     pub fn loading() -> Arc<Slot> {
-        Arc::new(Slot { state: Mutex::new(None), ready: Condvar::new(), close_answered: AtomicBool::new(false), closed: AtomicBool::new(false) })
+        Arc::new(Slot {
+            state: Mutex::new(None),
+            ready: Condvar::new(),
+            close_answered: AtomicBool::new(false),
+            page_listens: AtomicBool::new(false),
+            lent_offers: Mutex::new(None),
+            closed: AtomicBool::new(false),
+        })
+    }
+
+    /// Recovery offers go to this window's page (review CF7); `settle_offers` ends the loan.
+    pub fn lend_offers(&self, offers: Vec<serde_json::Value>) {
+        if !offers.is_empty() {
+            self.lent_offers.lock().unwrap_or_else(|p| p.into_inner()).get_or_insert_with(Vec::new).extend(offers);
+        }
+    }
+
+    /// The page acknowledged the offers (`taken`) or will never show them: the ones to give back.
+    pub fn settle_offers(&self, taken: bool) -> Vec<serde_json::Value> {
+        let lent = self.lent_offers.lock().unwrap_or_else(|p| p.into_inner()).take().unwrap_or_default();
+        if taken { Vec::new() } else { lent }
     }
 
     /// Puts a session in (the worker's result, or another document for this window); the old one
@@ -411,6 +437,29 @@ mod tests {
         assert_eq!(t.join().unwrap(), "Untitled");
     }
 
+
+    /// CF7: recovery offers are only lent to a page; a page that fails to start (or a window that
+    /// closes first) gives them back for the next window, and a page that shows them takes them.
+    #[test]
+    fn recovery_offers_wait_for_a_page_that_shows_them() {
+        let app_offers = Mutex::new(None);
+        let slot = Slot::loading();
+        assert!(!slot.page_listens.load(Ordering::SeqCst), "a new page does not answer close requests yet");
+        let offers = vec![json!({"id": "a"}), json!({"id": "tmp-1", "kind": "interrupted"})];
+        slot.lend_offers(offers.clone());
+        crate::state::give_back_offers(&app_offers, slot.settle_offers(false));
+        assert_eq!(app_offers.lock().unwrap().clone(), Some(offers.clone()), "a failed page gives them back");
+        // the next window takes them and shows them
+        let next = Slot::loading();
+        next.lend_offers(app_offers.lock().unwrap().take().unwrap());
+        crate::state::give_back_offers(&app_offers, next.settle_offers(true));
+        assert_eq!(app_offers.lock().unwrap().clone(), None);
+        assert!(next.settle_offers(false).is_empty(), "settled once");
+        // given back twice, an offer is listed once
+        crate::state::give_back_offers(&app_offers, offers.clone());
+        crate::state::give_back_offers(&app_offers, offers.clone());
+        assert_eq!(app_offers.lock().unwrap().as_ref().map(Vec::len), Some(2));
+    }
     /// DI-4: a file read for an untouched untitled window goes in only if the window is still
     /// untouched once the file is read; text typed meanwhile stays.
     #[test]

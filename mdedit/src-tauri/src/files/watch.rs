@@ -88,8 +88,8 @@ fn news(s: &mut DocSession, renamed_to: Option<PathBuf>, thorough: bool) -> Opti
         OnDisk::Same => (Reported::Same, json!({"kind": "unchanged"})),
         OnDisk::Changed(h) => (Reported::Changed(h), json!({"kind": "modified"})),
         OnDisk::Missing => match renamed_to.filter(|p| p.exists()) {
-            Some(to) => (Reported::Gone(Some(to.clone())), json!({"kind": "renamed", "newPath": to.to_string_lossy(), "newName": to.file_name().map(|n| n.to_string_lossy().to_string())})),
-            None => (Reported::Gone(None), json!({"kind": "deleted"})),
+            Some(to) => (Reported::Gone(Some(to.clone())), gone_json(Some(&to))),
+            None => (Reported::Gone(None), gone_json(None)),
         },
     };
     if now == s.reported {
@@ -97,4 +97,39 @@ fn news(s: &mut DocSession, renamed_to: Option<PathBuf>, thorough: bool) -> Opti
     }
     s.reported = now;
     Some(payload)
+}
+/// `file-changed` for a file that was deleted (`to`: none) or renamed to `to`.
+fn gone_json(to: Option<&Path>) -> Value {
+    match to {
+        Some(to) => json!({"kind": "renamed", "newPath": to.to_string_lossy(), "newName": to.file_name().map(|n| n.to_string_lossy().to_string())}),
+        None => json!({"kind": "deleted"}),
+    }
+}
+
+impl Reported {
+    /// What a page that starts again (a reload, a renderer crash) is told about its file: it was
+    /// deleted or renamed outside, so the document stays unsaved (review DI-5). The state lives here,
+    /// not only in the page.
+    pub fn gone_payload(&self) -> Option<Value> {
+        match self {
+            Reported::Gone(to) => Some(gone_json(to.as_deref())),
+            _ => None,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// DI-5: the deleted or renamed state is told again to a page that starts again.
+    #[test]
+    fn a_gone_file_is_reported_again_to_a_new_page() {
+        assert_eq!(Reported::Gone(None).gone_payload(), Some(json!({"kind": "deleted"})));
+        let to = PathBuf::from("C:/docs/b.md");
+        let renamed = Reported::Gone(Some(to)).gone_payload().unwrap();
+        assert_eq!((renamed["kind"].as_str(), renamed["newName"].as_str()), (Some("renamed"), Some("b.md")));
+        assert_eq!(Reported::Same.gone_payload(), None);
+        assert_eq!(Reported::Changed(1).gone_payload(), None);
+    }
 }
