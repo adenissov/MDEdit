@@ -54,6 +54,17 @@ const MAX_TEXT_BYTES: usize = 32 * 1024 * 1024;
 const MIN_GENERATIONS: usize = 4;
 /// Bytes the texts of evicted generations may take, as differences (review DC3).
 const MAX_COLD_BYTES: usize = 64 * 1024 * 1024;
+/// Every this many cold differences in a row, one is kept whole instead, so rebuilding a cold text
+/// applies at most this many differences (review R2-6).
+const SNAPSHOT_EVERY: usize = 16;
+/// What a cold entry is counted beyond its bytes (its bookkeeping), so empty differences count too.
+const ENTRY_OVERHEAD: usize = 64;
+/// The most cold entries kept, whatever their bytes.
+const MAX_COLD_ENTRIES: usize = 4096;
+/// Generations parsed again for one request: at most this many, with texts of at most these bytes
+/// (a parsed tree takes many times its text).
+const MAX_WARM: usize = 8;
+const MAX_WARM_BYTES: usize = 32 * 1024 * 1024;
 
 /// The text of an evicted generation: what it takes to parse it again (review DC3).
 enum ColdText {
@@ -66,10 +77,15 @@ enum ColdText {
 
 impl ColdText {
     fn bytes(&self) -> usize {
-        match self {
-            ColdText::Full(t) => t.len(),
-            ColdText::Diff { middle, .. } => middle.len(),
-        }
+        ENTRY_OVERHEAD
+            + match self {
+                ColdText::Full(t) => t.len(),
+                ColdText::Diff { middle, .. } => middle.len(),
+            }
+    }
+
+    fn is_full(&self) -> bool {
+        matches!(self, ColdText::Full(_))
     }
 
     fn of(text: &str, newer: &str) -> ColdText {
@@ -104,6 +120,11 @@ impl ColdText {
 /// 64 MB is the oldest one dropped for good; a request that still names it is refused (`ensure`
 /// panics, so the host's command fails and nothing is written) instead of being emitted as "" or
 /// in the default style.
+///
+/// Fix round 3 (2026-11-15, review R2-6): every 16th cold text is kept whole, so a rebuild applies
+/// at most 16 differences; each cold entry counts 64 bytes beyond its own; at most 4096 cold entries
+/// are kept; and one request may have at most 8 generations (32 MB of text) parsed again, beyond
+/// which it is refused the same way. Generations parsed again go once a request no longer names them.
 #[derive(Default)]
 pub struct SliceArena {
     /// Newest last.
@@ -120,6 +141,8 @@ pub struct SliceArena {
     next: u32,
     /// (hot, cold) byte limits instead of 32 MB and 64 MB (tests).
     limits: Option<(usize, usize)>,
+    /// (cold entries, warm generations, warm bytes) instead of 4096, 8 and 32 MB (tests).
+    counts: Option<(usize, usize, usize)>,
 }
 
 impl SliceArena {
@@ -134,6 +157,28 @@ impl SliceArena {
 
     fn limits(&self) -> (usize, usize) {
         self.limits.unwrap_or((MAX_TEXT_BYTES, MAX_COLD_BYTES))
+    }
+
+    /// Other limits for the number of cold entries and for the generations parsed again for one
+    /// request (tests).
+    pub fn set_count_limits(&mut self, cold_entries: usize, warm: usize, warm_bytes: usize) {
+        self.counts = Some((cold_entries, warm, warm_bytes));
+    }
+
+    fn counts(&self) -> (usize, usize, usize) {
+        self.counts.unwrap_or((MAX_COLD_ENTRIES, MAX_WARM, MAX_WARM_BYTES))
+    }
+
+    /// How many differences rebuilding cold generation `id` applies (`None`: not cold).
+    pub fn rebuild_steps(&self, id: u32) -> Option<usize> {
+        let at = self.cold.iter().position(|(c, _)| *c == id)?;
+        let from = (at..self.cold.len()).find(|&i| self.cold[i].1.is_full()).unwrap_or(self.cold.len());
+        Some(from - at)
+    }
+
+    /// The generations parsed again for the current request, and their text bytes.
+    pub fn warm_stats(&self) -> (usize, usize) {
+        (self.warm.len(), self.warm.iter().map(|g| g.text.len()).sum())
     }
 
     /// Generations whose texts are kept as differences, and the bytes those take.
@@ -155,7 +200,10 @@ impl SliceArena {
         let mut evicted = Vec::new();
         while self.gens.len() > MIN_GENERATIONS && self.gens.iter().map(|g| g.text.len()).sum::<usize>() > self.limits().0 {
             let old = self.gens.pop_front().expect("more than the minimum");
-            let cold = if Some(old.id) == self.pinned { ColdText::Full(old.text.clone()) } else { ColdText::of(&old.text, &self.gens[0].text) };
+            // Whole: the opened generation, and every `SNAPSHOT_EVERY`th one (a rebuild then starts
+            // from the nearest whole text, R2-6).
+            let run = self.cold.iter().rev().take_while(|(_, c)| !c.is_full()).count();
+            let cold = if Some(old.id) == self.pinned || run + 1 >= SNAPSHOT_EVERY { ColdText::Full(old.text.clone()) } else { ColdText::of(&old.text, &self.gens[0].text) };
             self.cold.push_back((old.id, cold));
             evicted.push(old.id);
         }
@@ -163,10 +211,10 @@ impl SliceArena {
         evicted
     }
 
-    /// Drops the oldest cold texts beyond 64 MB (never the pinned one).
+    /// Drops the oldest cold texts beyond 64 MB or 4096 entries (never the pinned one).
     fn trim_cold(&mut self) {
         let mut total: usize = self.cold.iter().map(|(_, c)| c.bytes()).sum();
-        while total > self.limits().1 {
+        while total > self.limits().1 || self.cold.len() > self.counts().0 {
             // The oldest but the pinned one (which is whole): nothing older leans on it.
             let Some(i) = self.cold.iter().position(|(id, _)| Some(*id) != self.pinned) else { break };
             let (id, c) = self.cold.remove(i).expect("found");
@@ -193,11 +241,13 @@ impl SliceArena {
     /// The text of a cold generation.
     fn cold_text(&self, id: u32) -> Option<Arc<str>> {
         let at = self.cold.iter().position(|(c, _)| *c == id)?;
-        if let ColdText::Full(t) = &self.cold[at].1 {
-            return Some(t.clone());
-        }
-        let mut text = self.gens.front()?.text.clone();
-        for (_, c) in self.cold.iter().skip(at).rev() {
+        // From the nearest whole text at or after it (at most `SNAPSHOT_EVERY` differences), else
+        // from the oldest hot generation.
+        let (mut text, from) = match (at..self.cold.len()).find(|&i| self.cold[i].1.is_full()) {
+            Some(q) => (self.cold[q].1.text(""), q),
+            None => (self.gens.front()?.text.clone(), self.cold.len()),
+        };
+        for (_, c) in self.cold.range(at..from).rev() {
             text = c.text(&text);
         }
         Some(text)
@@ -206,13 +256,24 @@ impl SliceArena {
     /// Makes the evicted generations among `ids` resolvable for the next request: they are parsed
     /// again from their kept texts. Panics when one of them was dropped for good (see the type).
     pub fn ensure(&mut self, ids: &HashSet<u32>) {
+        // Generations no request names any more go again (R2-6).
         self.warm.retain(|g| ids.contains(&g.id));
-        for &id in ids {
+        let (_, max_warm, max_warm_bytes) = self.counts();
+        let mut ids: Vec<u32> = ids.iter().copied().collect();
+        ids.sort_unstable();
+        for id in ids {
             if self.get(id).is_some() || id == 0 || id > self.next {
                 continue;
             }
             match self.cold_text(id) {
-                Some(text) => self.warm.push(Arc::new(crate::parse::parse_generation(id, text))),
+                Some(text) => {
+                    // Beyond the cap the request is refused, as for a generation dropped for good.
+                    let bytes: usize = self.warm.iter().map(|g| g.text.len()).sum();
+                    if self.warm.len() >= max_warm || bytes + text.len() > max_warm_bytes {
+                        panic!("this request names too many generations of this document that are no longer in memory");
+                    }
+                    self.warm.push(Arc::new(crate::parse::parse_generation(id, text)));
+                }
                 None if self.dropped.contains(&id) => panic!("generation {id} of this document is no longer in memory"),
                 // Never adopted (a guard parse that was not saved): nothing names its blocks.
                 None => {}

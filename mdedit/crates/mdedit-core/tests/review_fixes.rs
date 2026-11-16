@@ -79,7 +79,8 @@ fn evicted_generations_stay_resolvable() {
     let (mut s, text, gens, evicted) = saved_often(60_000, 40, Some((600_000, 64 << 20)));
     assert!(evicted.contains(&1) && evicted.len() > 20, "the scenario evicts: {evicted:?}");
     let (cold, bytes) = s.arena.cold_stats();
-    assert!(cold == evicted.len() && bytes < text.len() + 1000 * cold, "cold texts: {cold} generations, {bytes} bytes");
+    // the opened text, one whole text every 16 (R2-6), small differences
+    assert!(cold == evicted.len() && bytes < text.len() * (1 + cold.div_ceil(16)) + 1000 * cold, "cold texts: {cold} generations, {bytes} bytes");
     // the hot list keeps its budget
     assert!(s.arena.get(gens[10].id).is_none() && s.arena.get(gens[40].id).is_some());
     check_resolvable(&mut s, &text, &gens);
@@ -109,6 +110,54 @@ fn a_generation_dropped_for_good_is_refused() {
     // the newest generations still work
     let last = gens.last().unwrap();
     assert!(s.text_of(&Snapshot::Delta { delta: Delta::from_doc(&last.doc) }, None) == *last.text);
+}
+
+/// R2-6: a cold text is rebuilt from the nearest whole text (at most 16 differences); every cold
+/// entry counts at least its overhead, so empty differences cannot pile up without limit; the
+/// number of cold entries is capped; and the generations parsed again for one request are capped,
+/// beyond which the request is refused (never emitted as "").
+#[test]
+fn cold_texts_are_cheap_to_rebuild_and_every_cold_entry_counts() {
+    let (mut s, text, gens, evicted) = saved_often(20_000, 60, Some((100_000, 64 << 20)));
+    assert!(evicted.len() > 40, "{evicted:?}");
+    for id in &evicted {
+        let steps = s.arena.rebuild_steps(*id).expect("cold");
+        assert!(steps <= 16, "generation {id}: {steps} differences");
+    }
+    let (cold, bytes) = s.arena.cold_stats();
+    assert!(bytes >= 64 * cold, "{bytes} bytes for {cold} entries");
+    check_resolvable(&mut s, &text, &gens);
+    // The entry cap: beyond it the oldest go (the opened generation stays whole).
+    let (mut s, text, gens, evicted) = saved_often(20_000, 30, Some((100_000, 64 << 20)));
+    s.arena.set_count_limits(5, 8, 32 << 20);
+    let mut doc = gens.last().unwrap().doc.clone();
+    assert!(retype(&mut doc, "marker", "markerx"));
+    s.save_in_memory(&Snapshot::Delta { delta: delta_of(gens.last().unwrap(), &doc) }, &SaveOptions::default()).ok().expect("saved");
+    assert!(s.arena.cold_stats().0 <= 5, "{:?}", s.arena.cold_stats());
+    assert!(s.to_text(&Delta::Keep { sid: Sid::new(1, 0) }, &[]).text == text, "the opened generation is kept");
+    let old = gens[evicted.len() / 2].clone();
+    assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| s.text_of(&Snapshot::Delta { delta: Delta::from_doc(&old.doc) }, None))).is_err(), "dropped: refused");
+    // The warm cap: a request naming more evicted generations than allowed is refused; one within
+    // the cap is answered, and its generations go once no request names them.
+    let (mut s, _text, gens, evicted) = saved_often(20_000, 30, Some((100_000, 64 << 20)));
+    s.arena.set_count_limits(4096, 2, 32 << 20);
+    let named: Vec<_> = evicted.iter().take(3).map(|id| gens.iter().find(|g| g.id == *id).unwrap().clone()).collect();
+    // A root of the newest generation whose blocks are `$keep`s of first blocks of old ones.
+    let mut root = match Delta::from_doc(&DocNode { content: Vec::new(), ..gens.last().unwrap().doc.clone() }) {
+        Delta::Node(n) => n,
+        _ => unreachable!(),
+    };
+    root.content = named.iter().map(|g| Delta::Keep { sid: g.sids_in_order()[0] }).collect();
+    let three = Delta::Node(root.clone());
+    let refused = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| s.text_of(&Snapshot::Delta { delta: three.clone() }, None)));
+    assert!(refused.is_err(), "three evicted generations at once, two allowed: refused");
+    root.content.truncate(2);
+    let two = s.text_of(&Snapshot::Delta { delta: Delta::Node(root) }, None);
+    assert!(!two.is_empty());
+    assert_eq!(s.arena.warm_stats().0, 2);
+    let last = gens.last().unwrap();
+    assert!(s.text_of(&Snapshot::Delta { delta: Delta::Keep { sid: last.doc.sid().unwrap() } }, None) == *last.text);
+    assert_eq!(s.arena.warm_stats().0, 0, "no longer named: dropped again");
 }
 
 /// DC4: a pasted reference link uses the definitions of the document it goes into.
