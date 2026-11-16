@@ -37,7 +37,7 @@ Menu paths are written as *Menu > Item*. Keys in brackets are the access keys: f
 - M — Files: links, network drives, large files (steps 87–98)
 - N — Crashes, recovery, sign-out (steps 99–105)
 - O — Missing WebView2 runtime (step 106, optional)
-- Q — Further checks after the review (Q1–Q12; do them before P)
+- Q — Further checks after the review (Q1–Q15; do them before P)
 - R — Another PC and real use (R1–R6; added 2026-11-15)
 - P — Cleanup (steps 107–113)
 
@@ -1165,7 +1165,7 @@ other programs first.
 
 ## Q. Further checks (added after the milestone 10 review, F7)
 
-Steps Q1–Q12 are numbered on their own so the numbers above stay as they are. Do them before section P.
+Steps Q1–Q15 are numbered on their own so the numbers above stay as they are. Do them before section P.
 Use only test copies in `MDEdit-test`. Q1–Q3 deliberately interrupt a save: do them on a spare PC or
 with a USB stick that holds nothing else, never with files you need.
 
@@ -1259,6 +1259,47 @@ with a USB stick that holds nothing else, never with files you need.
   - Covered by step 74 (export of `big-2_5m.md`: progress bar, Cancel, the "about N pages" question).
     Nothing more to do here.
 
+- [ ] **Q13. Links to device and verbatim network paths** (fix round part 3, R2-1) — *needs an
+  administrator prompt or Developer Mode; no share needed*
+  - Do: in an administrator prompt in `MDEdit-test`:
+    `mklink q13a.png \\?\unc\192.0.2.1\share\pic.png`,
+    `mklink q13b.png \\.\UNC\192.0.2.1\share\pic.png` and
+    `mklink /D q13dir \\?\GLOBALROOT\Device\Mup\192.0.2.1\share`
+    (192.0.2.1 is a documentation address: nothing answers there). Write a document `q13.md` in
+    `MDEdit-test` with `![a](q13a.png)`, `![b](q13b.png)`, `![c](q13dir/pic.png)` and the link
+    `[open](q13dir/x.md)`; open it; Ctrl+click the link; *File > Export > HTML…* (embedded).
+  - Expected: the three pictures show the placeholder at once (no wait of several seconds, which
+    would mean MDEdit tried to reach that address); the Ctrl+click opens nothing; the export has
+    placeholders for them. Delete the three links afterwards (`del q13a.png q13b.png`, `rmdir q13dir`).
+  - Notes / result:
+
+- [ ] **Q14. A downloaded portable settings file is not used** (fix round part 3, R2-2) — *spare PC,
+  or with your own `%APPDATA%\MDEdit\settings.json` copied aside first (put it back afterwards)*
+  - Do: copy the exe to a new folder `C:\Tools\MDEdit-q14\`. In PowerShell:
+    `Set-Content C:\Tools\MDEdit-q14\mdedit-settings.json '{"theme":"dark","recent":["\\\\192.0.2.1\\share\\a.md","\\\\?\\unc\\192.0.2.1\\share\\b.md"]}'`
+    then mark it as downloaded:
+    `Set-Content C:\Tools\MDEdit-q14\mdedit-settings.json -Stream Zone.Identifier -Value "[ZoneTransfer]","ZoneId=3"`.
+    Start that copy. Open *File > Open Recent*. Close it. Then run
+    `Unblock-File C:\Tools\MDEdit-q14\mdedit-settings.json` and start the copy again.
+  - Expected: first start: the window opens at once (no wait of several seconds), with a bar
+    "MDEdit did not use the settings file … beside the program: it was downloaded or belongs to
+    another account. Your own settings are used instead. …"; the theme is your own, not the file's
+    dark one; Open Recent shows your own list. After `Unblock-File`: no bar, the dark theme, and Open
+    Recent lists the two network entries, yet the start is still immediate (MDEdit does not look at
+    them until you choose one). Delete `C:\Tools\MDEdit-q14\` afterwards.
+  - Notes / result:
+
+- [ ] **Q15. A temporary file MDEdit did not write is not offered** (fix round part 3, R2-4)
+  - Do: in `MDEdit-test`, open `notes.md` in MDEdit, type a word, Ctrl+S, close MDEdit. In
+    PowerShell in `MDEdit-test`: `Set-Content .notes.md.4242-0.mdedit-tmp 'planted text'` (a name
+    exactly like a temporary of an interrupted save; a sync client or an archive would write it the
+    same way, under your account). Start MDEdit. Afterwards delete `.notes.md.4242-0.mdedit-tmp`.
+  - Expected: no "Recover unsaved documents" entry for `notes.md` (MDEdit offers only temporaries it
+    recorded when it wrote them, with their content unchanged); `notes.md` is unchanged. After normal
+    saves, `%LOCALAPPDATA%\MDEdit\saves\` is empty or missing (a record lives only while its
+    temporary does). A real interrupted save (step Q1) is still offered.
+  - Notes / result:
+
 ---
 
 ## R. Another PC and real use (added 2026-11-15)
@@ -1271,7 +1312,7 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
   - Do: on the other PC, put `mdedit.exe` in a folder of its own (for example `C:\Apps\MDEdit\`). In
     PowerShell: `Get-FileHash C:\Apps\MDEdit\mdedit.exe` (or in cmd:
     `certutil -hashfile C:\Apps\MDEdit\mdedit.exe SHA256`). Double-click `mdedit.exe`.
-  - Expected: the hash is `E37ED54E85F63F253E99E5EC4EDAB939FDB6C5FAFCB8A2E288AC521270A4EE36` (0.1.0-rc.2 with the part-2 fixes, 2026-11-15).
+  - Expected: the hash is `90640BF36B96FB037D786491882ACD764051CAE7E769A9CA5DDD9F7466EB0742` (0.1.0-rc.2 with the part-3 fixes, 2026-11-15).
     Windows SmartScreen may say "Windows protected your PC" (the file is not signed): *More info >
     Run anyway*. The window opens with an empty document within about 2–3 s the first time, faster
     afterwards. No message about a missing DLL or Visual C++. If a box says the WebView2 Runtime is
