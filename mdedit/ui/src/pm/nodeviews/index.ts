@@ -33,6 +33,14 @@ export interface ViewsHost {
 /** The node views that can open their source editor, by their DOM (Enter on a selected block). */
 const editable = new WeakMap<Node, { open(selectAll?: boolean): void }>();
 
+/** The diagram blocks on screen, redrawn when the theme changes (review CF2). */
+const diagrams = new Set<{ redraw(): void }>();
+
+/** The theme changed: every diagram is drawn again in it (from the cache when it was drawn before). */
+export function redrawDiagrams(): void {
+  for (const d of diagrams) d.redraw();
+}
+
 /** Opens the source editor of the block or formula whose DOM is `dom`; false when it has none. */
 export function openSourceEditor(dom: Node | null | undefined, selectAll = false): boolean {
   const v = dom ? editable.get(dom) : undefined;
@@ -75,7 +83,13 @@ class SourceBlockView implements NodeView {
     this.dom.append(this.preview, this.note);
     this.dom.addEventListener("mousedown", (e) => this.onMouseDown(e));
     editable.set(this.dom, { open: (all) => this.open(all) });
+    if (node.type.name === "diagram") diagrams.add(this);
     this.render(cmd.sourceOf(node));
+  }
+
+  /** Draws the block again if the theme changed (review CF2); an open editor keeps its live preview. */
+  redraw(): void {
+    if (!this.editor) this.render(this.source);
   }
 
   private get source(): string {
@@ -152,6 +166,8 @@ class SourceBlockView implements NodeView {
       else void renderTex(box, src, true).then((err) => this.showNote(err));
     } else if (type === "diagram") {
       void renderDiagram(src, this.host.dark()).then((r) => {
+        // A later render (another theme, newer text) already replaced this one.
+        if (this.rendered !== key) return;
         if ("svg" in r) {
           const box = el("div", "md-diagram-svg");
           box.innerHTML = r.svg;
@@ -224,6 +240,7 @@ class SourceBlockView implements NodeView {
   }
 
   destroy(): void {
+    diagrams.delete(this);
     this.editor?.close(false);
   }
 }

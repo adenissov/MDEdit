@@ -292,6 +292,15 @@ export async function render(work, log) {
     await keys(app, chord("Ctrl+Z"));
     const undone = await app.eval("!JSON.stringify(window.mdedit.controller.pm.doc.toJSON()).includes('\"checked\":true')");
     check(results, "a click on a task box checks it; Ctrl+Z takes it back (GFM-2)", done && undone, `${done} ${undone}`);
+    // Review CF2: a theme switch draws the diagrams again in the new theme (the app's own setting,
+    // in the test settings folder), and back.
+    const diagramSvg = () => app.eval("[...document.querySelectorAll('.md-diagram svg')].map((s) => s.outerHTML).join('|')");
+    const light = await diagramSvg();
+    await app.eval(`window.mdedit.shell.setSettings({ theme: "dark" }).then(() => true)`);
+    const darkDrawn = await waitFor(async () => (await diagramSvg()) !== light && (await diagramSvg()).length > 0, 8000);
+    await app.eval(`window.mdedit.shell.setSettings({ theme: "light" }).then(() => true)`);
+    const lightAgain = await waitFor(async () => (await diagramSvg()) === light, 8000);
+    check(results, "review CF2: a theme switch draws the diagrams again in the new theme, and back", darkDrawn && lightAgain, `${darkDrawn} ${lightAgain}`);
     check(results, "no errors in the page", (await errors(app)).length === 0, JSON.stringify(await errors(app)));
   } finally {
     await app.close();

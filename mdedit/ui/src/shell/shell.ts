@@ -17,7 +17,7 @@ import * as cmd from "../commands.ts";
 import type { AppEditor } from "../app/editor.ts";
 import { encodingName } from "../app/files.ts";
 import { hasRemoteImages } from "../app/images.ts";
-import { openSourceEditor } from "../pm/nodeviews/index.ts";
+import { openSourceEditor, redrawDiagrams } from "../pm/nodeviews/index.ts";
 import { pasteMarkdown, pastePlainNext } from "../pm/paste/index.ts";
 import type { ClipHost } from "../pm/paste/index.ts";
 import { DIAGRAM_TEMPLATE } from "../render/mermaid.ts";
@@ -853,7 +853,10 @@ export class Shell implements ShellApi {
     const root = document.documentElement;
     root.dataset.themeSetting = this.settings.theme;
     const dark = this.settings.theme === "dark" || (this.settings.theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+    const was = root.dataset.theme;
     root.dataset.theme = dark ? "dark" : "light";
+    // Diagrams are pictures in a theme: drawn again in the new one (review CF2).
+    if (was !== undefined && was !== root.dataset.theme) redrawDiagrams();
   }
 
   private applyRawLook(): void {
