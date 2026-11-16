@@ -1271,7 +1271,7 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
   - Do: on the other PC, put `mdedit.exe` in a folder of its own (for example `C:\Apps\MDEdit\`). In
     PowerShell: `Get-FileHash C:\Apps\MDEdit\mdedit.exe` (or in cmd:
     `certutil -hashfile C:\Apps\MDEdit\mdedit.exe SHA256`). Double-click `mdedit.exe`.
-  - Expected: the hash is `0D78FDFCE6607202C1A4D81B7BCA324A5837089FB9AAB3EAA07344B0FCE39879` (0.1.0-rc.2, 2026-11-15).
+  - Expected: the hash is `E37ED54E85F63F253E99E5EC4EDAB939FDB6C5FAFCB8A2E288AC521270A4EE36` (0.1.0-rc.2 with the part-2 fixes, 2026-11-15).
     Windows SmartScreen may say "Windows protected your PC" (the file is not signed): *More info >
     Run anyway*. The window opens with an empty document within about 2–3 s the first time, faster
     afterwards. No message about a missing DLL or Visual C++. If a box says the WebView2 Runtime is
