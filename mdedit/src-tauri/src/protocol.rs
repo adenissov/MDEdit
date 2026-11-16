@@ -205,6 +205,9 @@ pub fn blocked_ip(ip: std::net::IpAddr) -> bool {
                 || (s[0] & 0xffc0) == 0xfec0
                 // IPv4-compatible (`::a.b.c.d`, deprecated): never a real web server.
                 || s[..6] == [0; 6]
+                // The local-use NAT64 prefix (`64:ff9b:1::/48`, RFC 8215): translated inside a
+                // network, so it can reach that network's own addresses (review R2-5).
+                || (s[0] == 0x64 && s[1] == 0xff9b && s[2] == 1)
                 // NAT64 (`64:ff9b::/96`) and 6to4 (`2002::/16`) carry an IPv4 address.
                 || (s[..6] == [0x64, 0xff9b, 0, 0, 0, 0] && v4(embedded(s[6], s[7])))
                 || (s[0] == 0x2002 && v4(embedded(s[1], s[2])))
@@ -242,6 +245,16 @@ impl ureq::unversioned::resolver::Resolver for PublicOnly {
 /// resolver when it is looked up; through a proxy (which looks names up itself) the name is looked
 /// up here too.
 fn may_fetch(url: &str, from_https: bool, via_proxy: bool) -> bool {
+    may_fetch_with(url, from_https, via_proxy, &|host, port| {
+        use std::net::ToSocketAddrs;
+        (host, port).to_socket_addrs().map(|a| a.map(|a| a.ip()).collect())
+    })
+}
+
+/// `may_fetch` with the local name lookup `lookup` (tests). Through a proxy, a name that does not
+/// resolve here is refused (review R2-5): the proxy would look it up itself, and its answer is never
+/// checked.
+fn may_fetch_with(url: &str, from_https: bool, via_proxy: bool, lookup: &dyn Fn(&str, u16) -> std::io::Result<Vec<std::net::IpAddr>>) -> bool {
     let Ok(uri) = url.parse::<ureq::http::Uri>() else { return false };
     let scheme = uri.scheme_str().map(str::to_ascii_lowercase);
     let https = match scheme.as_deref() {
@@ -257,11 +270,10 @@ fn may_fetch(url: &str, from_https: bool, via_proxy: bool) -> bool {
         return !blocked_ip(ip);
     }
     if via_proxy {
-        use std::net::ToSocketAddrs;
         let port = uri.port_u16().unwrap_or(if https { 443 } else { 80 });
-        return match (host, port).to_socket_addrs() {
-            Ok(addrs) => addrs.into_iter().all(|a| !blocked_ip(a.ip())),
-            Err(_) => true,
+        return match lookup(host, port) {
+            Ok(addrs) => !addrs.is_empty() && addrs.into_iter().all(|ip| !blocked_ip(ip)),
+            Err(_) => false,
         };
     }
     true
@@ -466,6 +478,34 @@ mod tests {
         assert_eq!(redirect_target("https://a.example/x/y.png", "//b.example/z.png").as_deref(), Some("https://b.example/z.png"));
         assert_eq!(redirect_target("https://a.example:8443/y.png", "http://127.0.0.1/").as_deref(), Some("http://127.0.0.1/"));
         assert!(!may_fetch(&redirect_target("https://a.example/y.png", "http://127.0.0.1/").unwrap(), true, false));
+    }
+
+    /// R2-5: through a proxy (which looks names up itself) a name that does not resolve here is
+    /// refused, and so is one that resolves to a blocked address; the local-use NAT64 prefix
+    /// `64:ff9b:1::/48` is blocked whatever address it carries. The lookup is faked: no network.
+    #[test]
+    fn behind_a_proxy_only_names_that_resolve_here_to_public_addresses_are_fetched() {
+        use std::net::IpAddr;
+        let lookup = |host: &str, _port: u16| -> std::io::Result<Vec<IpAddr>> {
+            match host {
+                "public.example" => Ok(vec!["93.184.216.34".parse().unwrap()]),
+                "inside.example" => Ok(vec!["93.184.216.34".parse().unwrap(), "10.0.0.5".parse().unwrap()]),
+                "empty.example" => Ok(Vec::new()),
+                _ => Err(std::io::Error::new(std::io::ErrorKind::NotFound, "no such host")),
+            }
+        };
+        assert!(may_fetch_with("https://public.example/a.png", false, true, &lookup));
+        assert!(!may_fetch_with("https://inside.example/a.png", false, true, &lookup));
+        assert!(!may_fetch_with("https://empty.example/a.png", false, true, &lookup));
+        assert!(!may_fetch_with("https://unknown.example/a.png", false, true, &lookup), "a failed lookup behind a proxy is refused");
+        // Without a proxy the resolver checks what it connects to; the lookup is not asked here.
+        assert!(may_fetch_with("https://unknown.example/a.png", false, false, &|_, _| panic!("not asked")));
+        for bad in ["64:ff9b:1::808:808", "64:ff9b:1::a00:1", "64:ff9b:1:ffff::1", "64:ff9b:1:0:0:0:0:0"] {
+            assert!(blocked_ip(bad.parse().unwrap()), "{bad}");
+        }
+        assert!(!blocked_ip("64:ff9b::808:808".parse().unwrap()), "the well-known NAT64 prefix with a public address");
+        assert!(!blocked_ip("64:ff9b:2::1".parse().unwrap()));
+        assert!(!may_fetch_with("http://[64:ff9b:1::808:808]/a.png", false, true, &lookup));
     }
 
     /// VA-6 end to end, without the network: a server on this computer is never contacted, by name
