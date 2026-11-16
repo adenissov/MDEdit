@@ -17,6 +17,7 @@ import * as cmd from "./commands";
 import { enterRuleMemory, enterRules, pipeCells, typingRules, undoEnterRule } from "./pm/inputrules";
 import { history, undo, undoDepth } from "prosemirror-history";
 import { schema } from "./pm/schema";
+import { linkDefs } from "./pm/paste/index";
 
 const { nodes, marks } = schema;
 const win = new Window();
@@ -353,6 +354,15 @@ describe.skipIf(!core)("copy as Markdown and paste of Markdown through the core 
     expect(JSON.stringify(nodesJson)).not.toContain('"sid":4');
     const slice = Slice.maxOpen(Fragment.from(nodesJson.map((j) => PMNode.fromJSON(schema, j))));
     expect(slice.size).toBeGreaterThan(0);
+  });
+
+  it("a pasted reference link uses the document's definitions (review DC4)", async () => {
+    const doc = schema.nodes.doc.create(null, [schema.nodes.paragraph.create(null, schema.text("Old")), schema.nodes.link_defs.create({ src: "[gh]: https://github.com" })]);
+    expect(linkDefs(doc)).toBe("[gh]: https://github.com");
+    const nodesJson = await core!.parseFragment("See [GitHub][gh].", linkDefs(doc));
+    const json = JSON.stringify(nodesJson);
+    expect(json).toContain('"href":"https://github.com"');
+    expect(json).toContain('"label":"gh"');
   });
 });
 
