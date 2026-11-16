@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { exportNotes } from "./app/export";
+import { linkKind } from "./shell/links";
 import { imageUrl, isNetworkImage } from "./app/images";
 import en from "./strings/en.json";
 
@@ -21,6 +22,13 @@ describe("SP-2: network images of other computers", () => {
     expect(en["button.loadRemote"].replace("&", "")).toBe("Load web images");
     expect(en["settings.alwaysLoadRemote"].replace("&", "")).toBe("Always load web images");
     expect(en["image.networkBlocked"]).toMatch(/network images from other computers are blocked/i);
+  });
+});
+
+describe("SP-4: Ctrl+click on a link to a drive path", () => {
+  it("goes to link_open_file like a relative one; other schemes do not", () => {
+    const kinds = ["C:/docs/x.md", "C:\\docs\\x.md", "d:/x.txt", "docs/x.md", "file:///C:/x.md", "https://example.com/", "mailto:a@b.c", "#top", "javascript:alert(1)", "c:x.md"].map(linkKind);
+    expect(kinds).toEqual(["file", "file", "file", "file", "file", "external", "external", "anchor", null, null]);
   });
 });
 

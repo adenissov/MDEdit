@@ -25,6 +25,7 @@ import type { FileOps } from "../app/files.ts";
 import type { SessionInfo, TauriCore } from "../ipc-tauri.ts";
 import { showMatches } from "../pm/find.ts";
 import { schema } from "../pm/schema.ts";
+import { linkKind } from "./links.ts";
 import { errorText, isCoreError, label, plain, t } from "../strings/index.ts";
 import { ask, dialogOpen } from "./dialog.ts";
 import { codeBlockDialog, dropDialog, imageDialog, tableDialog } from "./insertdialogs.ts";
@@ -481,9 +482,9 @@ export class Shell implements ShellApi {
   /** Ctrl+click on a link (§9.3): web and mail links in the browser, a Markdown file in a new window. */
   async followLink(href: string): Promise<void> {
     try {
-      if (/^(https?:|mailto:)/i.test(href)) await this.core.openExternal(href);
-      else if (/^#/.test(href)) return;
-      else if (!/^[a-z][a-z0-9+.-]*:/i.test(href) || /^file:/i.test(href)) await this.core.linkOpenFile(href);
+      const kind = linkKind(href);
+      if (kind === "external") await this.core.openExternal(href);
+      else if (kind === "file") await this.core.linkOpenFile(href);
     } catch (e) {
       this.editor.message(errorText(e));
     }
