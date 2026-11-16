@@ -10,9 +10,10 @@
 //! or deleted; records whose temporary is gone, or that are older than `MAX_AGE`, are pruned at
 //! start.
 //!
-//! A temporary is read through one handle opened without following reparse points: a reparse point
-//! (a link planted under that name) is refused, and the owner check and the content read use that
-//! same handle, so nothing can be swapped in between.
+//! A temporary is read through one handle opened without following reparse points: a name-surrogate
+//! reparse point (a link planted under that name) is refused, a cloud-file placeholder (OneDrive)
+//! is not (review R3-1), and the owner check and the content read use that same handle, so nothing
+//! can be swapped in between.
 //!
 //! There is no default folder: the application sets one at start (`set_global`); tests make their
 //! own `Journal` in a temporary folder.
@@ -117,7 +118,7 @@ impl Journal {
         let want = self.recorded_hash(tmp)?;
         let file = open_no_follow(tmp).ok()?;
         let meta = file.metadata().ok()?;
-        if !meta.is_file() || is_reparse_point(&meta) || meta.len() > MAX_TEMPORARY_BYTES || !owned(&file) {
+        if !meta.is_file() || is_link(&file, &meta) || meta.len() > MAX_TEMPORARY_BYTES || !owned(&file) {
             return None;
         }
         let mut bytes = Vec::with_capacity(meta.len() as usize);
@@ -169,15 +170,34 @@ fn open_no_follow(path: &Path) -> std::io::Result<std::fs::File> {
     o.open(path)
 }
 
-fn is_reparse_point(meta: &std::fs::Metadata) -> bool {
+/// Whether a file with these attributes and reparse tag is refused as a temporary (review R3-1):
+/// only a name-surrogate reparse point (a symbolic link, junction or mount point: the name stands
+/// for another file) is. Cloud-file placeholders (`IO_REPARSE_TAG_CLOUD*`, OneDrive) and other
+/// non-surrogate tags are the file itself; the recorded hash still guards the content.
+pub fn refuses_reparse(attributes: u32, tag: u32) -> bool {
+    const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
+    // IsReparseTagNameSurrogate: bit 29 of the tag.
+    const NAME_SURROGATE: u32 = 0x2000_0000;
+    attributes & FILE_ATTRIBUTE_REPARSE_POINT != 0 && tag & NAME_SURROGATE != 0
+}
+
+/// `refuses_reparse` for the open file: its attributes and reparse tag read from the handle
+/// (`GetFileInformationByHandleEx(FileAttributeTagInfo)`); refused when they cannot be read.
+fn is_link(file: &std::fs::File, meta: &std::fs::Metadata) -> bool {
     #[cfg(windows)]
     {
-        use std::os::windows::fs::MetadataExt;
-        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
-        meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
+        let _ = meta;
+        use ::windows::Win32::Storage::FileSystem::{FileAttributeTagInfo, GetFileInformationByHandleEx, FILE_ATTRIBUTE_TAG_INFO};
+        use std::os::windows::io::AsRawHandle;
+        let mut info = FILE_ATTRIBUTE_TAG_INFO::default();
+        let read = unsafe { GetFileInformationByHandleEx(::windows::Win32::Foundation::HANDLE(file.as_raw_handle()), FileAttributeTagInfo, (&mut info as *mut FILE_ATTRIBUTE_TAG_INFO).cast(), std::mem::size_of::<FILE_ATTRIBUTE_TAG_INFO>() as u32) };
+        read.is_err() || refuses_reparse(info.FileAttributes, info.ReparseTag)
     }
     #[cfg(not(windows))]
-    meta.file_type().is_symlink()
+    {
+        let _ = file;
+        meta.file_type().is_symlink()
+    }
 }
 
 fn owned_by_user(file: &std::fs::File) -> bool {
@@ -244,6 +264,26 @@ mod tests {
         j.record(&tmp, b"saved text").unwrap();
         assert_eq!(j.read_recorded(&tmp), None);
         std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    /// R3-1: only name-surrogate reparse points are refused; OneDrive placeholders and other
+    /// non-surrogate tags are read (the hash still decides).
+    #[test]
+    fn only_name_surrogate_reparse_points_are_refused() {
+        const REPARSE: u32 = 0x400;
+        const ARCHIVE: u32 = 0x20;
+        // IO_REPARSE_TAG_SYMLINK, _MOUNT_POINT (junctions, mounted volumes): surrogates.
+        for tag in [0xA000_000Cu32, 0xA000_0003] {
+            assert!(refuses_reparse(REPARSE | ARCHIVE, tag), "{tag:#x}");
+        }
+        // IO_REPARSE_TAG_CLOUD, _CLOUD_1, _CLOUD_F (OneDrive), _DEDUP, _WOF, _APPEXECLINK: not
+        // surrogates. IO_REPARSE_TAG_LX_SYMLINK (0xA000001D) is one.
+        for tag in [0x9000_001Au32, 0x9000_101A, 0x9000_F01A, 0x8000_0013, 0x8000_0017, 0x8000_001B] {
+            assert!(!refuses_reparse(REPARSE | ARCHIVE, tag), "{tag:#x}");
+        }
+        assert!(refuses_reparse(REPARSE, 0xA000_001D));
+        // No reparse attribute: the tag is meaningless.
+        assert!(!refuses_reparse(ARCHIVE, 0xA000_000C));
     }
 
     /// Records of temporaries that are gone, old records and unfinished ones are pruned.
