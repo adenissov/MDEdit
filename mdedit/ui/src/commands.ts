@@ -734,19 +734,38 @@ export type FindOptions = {
 
 const WORD = /[\p{L}\p{N}_]/u;
 
-/** Matches of `find` in `text`: (start, end) pairs. Whole word: no letter, digit or `_` on either side. */
+/**
+ * Matches of `find` in `text`: (start, end) pairs, as offsets in `text` itself. Whole word: no letter,
+ * digit or `_` on either side. Without match case the comparison is Unicode case folding (a regular
+ * expression with `iu`, as raw view's find), never offsets in a lowercased copy: lowercasing changes the
+ * length of some characters ("İ" becomes two units), which shifted every later match (review DC1).
+ * Linear in the text: only the characters next to a match are looked at (review DC2).
+ */
 export function findMatches(text: string, o: { find: string } & Partial<FindOptions>): [number, number][] {
   const out: [number, number][] = [];
   if (!o.find) return out;
-  const hay = o.matchCase ? text : text.toLowerCase();
-  const needle = o.matchCase ? o.find : o.find.toLowerCase();
-  for (let i = hay.indexOf(needle); i >= 0; i = hay.indexOf(needle, i + needle.length)) {
-    const end = i + needle.length;
-    const before = i > 0 ? [...text.slice(0, i)].pop() ?? "" : "";
-    const after = [...text.slice(end)][0] ?? "";
-    if (!o.wholeWord || (!WORD.test(before) && !WORD.test(after))) out.push([i, end]);
+  const re = new RegExp(o.find.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), o.matchCase ? "gu" : "giu");
+  for (const m of text.matchAll(re)) {
+    const [i, end] = [m.index, m.index + m[0].length];
+    if (i === end) continue;
+    if (o.wholeWord && (WORD.test(charBefore(text, i)) || WORD.test(charAt(text, end)))) continue;
+    out.push([i, end]);
   }
   return out;
+}
+
+/** The character (code point) that ends at offset `i`, or "". */
+function charBefore(text: string, i: number): string {
+  if (i <= 0) return "";
+  const low = text.charCodeAt(i - 1);
+  const pair = i >= 2 && low >= 0xdc00 && low <= 0xdfff && (text.charCodeAt(i - 2) & 0xfc00) === 0xd800;
+  return text.slice(pair ? i - 2 : i - 1, i);
+}
+
+/** The character (code point) that starts at offset `i`, or "". */
+function charAt(text: string, i: number): string {
+  const cp = text.codePointAt(i);
+  return cp === undefined ? "" : String.fromCodePoint(cp);
 }
 
 /**

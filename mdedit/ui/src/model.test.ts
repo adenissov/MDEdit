@@ -104,6 +104,31 @@ describe("commands", () => {
     expect(cmd.findMatches("cat Cat category _cat cat.", { find: "cat", with: "", matchCase: true, wholeWord: true })).toEqual([[0, 3], [22, 25]]);
   });
 
+  it("case-insensitive find gives offsets in the text itself, also after characters lowercasing lengthens (review DC1)", () => {
+    expect(cmd.findMatches("İstanbul cat dog", { find: "cat" })).toEqual([[9, 12]]);
+    expect(cmd.findMatches("İİ CAT İ cat", { find: "cat" })).toEqual([[3, 6], [9, 12]]);
+    expect(cmd.findMatches("İstanbul CAT", { find: "cat", matchCase: true })).toEqual([]);
+    expect(cmd.findMatches("😀cat x", { find: "CAT", wholeWord: true })).toEqual([[2, 5]]);
+    expect(cmd.findMatches("écat cat", { find: "cat", wholeWord: true })).toEqual([[5, 8]]);
+    expect(cmd.findMatches("a.b a+b", { find: "a+b" })).toEqual([[4, 7]]);
+    const state = stateOf(doc(p(1, "İstanbul İ cat dog")));
+    const next = run(state, cmd.findReplace({ find: "cat", with: "cow" }));
+    expect(next.doc.firstChild!.textContent).toBe("İstanbul İ cow dog");
+  });
+
+  it("find is linear: a 500 KB paragraph is searched well under a second (review DC2)", () => {
+    const text = "ab ".repeat(170_000);
+    const t0 = performance.now();
+    const found = cmd.findMatches(text, { find: "a" });
+    const ms = performance.now() - t0;
+    expect(found).toHaveLength(170_000);
+    expect(found[169_999]).toEqual([509_997, 509_998]);
+    expect(ms).toBeLessThan(1000);
+    const t1 = performance.now();
+    expect(cmd.findMatches(text, { find: "B", wholeWord: true })).toHaveLength(0);
+    expect(performance.now() - t1).toBeLessThan(1000);
+  });
+
   it("Replace from the find bar takes the match at or after the caret; without one the first (milestone 6)", () => {
     const state = stateOf(doc(p(1, "cat one"), p(2, "cat two"), p(3, "cat three")));
     const text = (s: EditorState) => s.doc.textBetween(0, s.doc.content.size, "|");
