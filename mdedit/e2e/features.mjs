@@ -1066,6 +1066,23 @@ export async function nested(work, log) {
   } finally {
     await app.close();
   }
+  // Review CF1: Insert > Front Matter on existing front matter opens it with the caret in it; it is
+  // not all selected, so typing does not replace it.
+  {
+    const { app: fm, file: fmFile } = await startWith(work, "frontmatter", "---\ntitle: Keep me\n---\n\n# Doc\n");
+    try {
+      await caretAfter(fm, "Doc", true);
+      await menu(fm, "i", "r");
+      const opened = await waitFor(() => sourceEditorOpen(fm), 4000);
+      await sleep(300);
+      await fm.type("x");
+      await keys(fm, ["Escape"]);
+      const saved = await saveNow(fm, fmFile);
+      check(results, "review CF1: Insert > Front Matter on existing front matter puts the caret in it; typing keeps its text", opened && saved.startsWith("---\r\nxtitle: Keep me\r\n---\r\n"), `${opened} ${JSON.stringify(saved)}`);
+    } finally {
+      await fm.close();
+    }
+  }
   return results;
 }
 

@@ -358,8 +358,11 @@ export class Shell implements ShellApi {
       return;
     }
     const state = this.pm!;
+    // A new block's template is selected, so typing replaces it; an existing block is not (review CF1).
+    let template = true;
     if (kind === "frontMatter" && state.doc.firstChild?.type === nodes.front_matter) {
-      // Focus the existing one (§6.6).
+      // Focus the existing one (§6.6), with the caret at its start.
+      template = false;
       this.editor.controller.pm = state.apply(state.tr.setSelection(NodeSelection.create(state.doc, 0)).scrollIntoView());
     } else {
       const done =
@@ -375,7 +378,7 @@ export class Shell implements ShellApi {
       }
     }
     const v = this.editor.pmView!;
-    requestAnimationFrame(() => openSourceEditor(v.nodeDOM(v.state.selection.from), true));
+    requestAnimationFrame(() => openSourceEditor(v.nodeDOM(v.state.selection.from), template));
   }
 
   /** IMG-3: an untitled document is saved first, so that its images have a folder. */
