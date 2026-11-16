@@ -5,10 +5,12 @@
 //! - `GET /local?src=<the source as written>`: the file the source names, resolved against the
 //!   document's folder, served only when its bytes are an image (PNG, JPEG, GIF, WebP, BMP, ICO,
 //!   AVIF, SVG); anything else is 403, so the protocol cannot read a file that is not an image.
-//!   Network locations (UNC paths, mapped network drives) count as remote unless the document is
-//!   on that share or drive: opening them would make Windows contact the host.
-//! - `GET /remote?u=<http(s) URL>`: 403 until "Load remote images" (this document) or the setting
-//!   "Always load remote images"; then fetched here (GET only, at most 5 redirects, 10 s, 20 MB, no
+//!   Network locations (UNC paths, `file://host`, WebDAV forms, mapped network drives) are never
+//!   opened unless the document is on that same share or drive: opening them would make Windows
+//!   contact the host and send it the user's credentials (NTLM). The web-images permission does not
+//!   change that (whole-codebase review SP-2).
+//! - `GET /remote?u=<http(s) URL>`: 403 until "Load web images" (this document) or the setting
+//!   "Always load web images"; then fetched here (GET only, at most 5 redirects, 10 s, 20 MB, no
 //!   cookies or referrer), checked to be an image, and kept for the session.
 //!
 //! The page's CSP allows images from this origin only (`img-src 'self' http://mdimg.localhost data:
@@ -58,10 +60,10 @@ pub fn handle(app: &AppHandle, label: &str, request: &Request<Vec<u8>>) -> Respo
     match request.uri().path() {
         "/local" => {
             let Some(src) = query(request, "src") else { return status(StatusCode::BAD_REQUEST) };
-            let Ok((dir, allowed)) = slot.with(|s| (s.path.as_ref().and_then(|p| p.parent()).map(Path::to_path_buf), remote_allowed(app, s))) else {
+            let Ok(dir) = slot.with(|s| s.path.as_ref().and_then(|p| p.parent()).map(Path::to_path_buf)) else {
                 return status(StatusCode::NOT_FOUND);
             };
-            match local_path(&src, dir.as_deref(), allowed) {
+            match local_path(&src, dir.as_deref()) {
                 Ok(path) => serve_file(&path),
                 Err(code) => status(code),
             }
@@ -96,23 +98,24 @@ pub fn handle(app: &AppHandle, label: &str, request: &Request<Vec<u8>>) -> Respo
 }
 
 /// The file a local image source names, by the rules of `/local`: 403 for refused sources and for
-/// network locations not allowed, 404 for a relative source without a document folder.
-pub fn local_path(src: &str, dir: Option<&Path>, allowed: bool) -> Result<PathBuf, StatusCode> {
+/// network locations other than the document's own share or drive (whatever the web-images
+/// permission says, SP-2), 404 for a relative source without a document folder.
+pub fn local_path(src: &str, dir: Option<&Path>) -> Result<PathBuf, StatusCode> {
     match images::resolve(src, dir) {
         Source::Local(p) => {
             #[cfg(windows)]
-            if mdedit_platform::windows::is_remote_drive(&p) && !images::same_drive(&p, dir) && !allowed {
+            if mdedit_platform::windows::is_remote_drive(&p) && !images::same_drive(&p, dir) {
                 return Err(StatusCode::FORBIDDEN);
             }
             Ok(p)
         }
-        Source::Network(p) if images::same_share(&p, dir) || allowed => Ok(p),
+        Source::Network(p) if images::same_share(&p, dir) => Ok(p),
         Source::Network(_) | Source::Refused => Err(StatusCode::FORBIDDEN),
         Source::NoBase => Err(StatusCode::NOT_FOUND),
     }
 }
 
-/// An image of the document for an export (§10): local files by the protocol's rules, remote images
+/// An image of the document for an export (§10): local files by the protocol's rules, web images
 /// only when allowed (IMG-6), from the session's cache or fetched (and kept). `None` when the image
 /// cannot be shown, exactly where the view shows its placeholder.
 pub fn load_image(slot: &crate::session::Slot, src: &str, dir: Option<&Path>, allowed: bool) -> Option<(&'static str, Arc<Vec<u8>>, Option<PathBuf>)> {
@@ -136,7 +139,7 @@ pub fn load_image(slot: &crate::session::Slot, src: &str, dir: Option<&Path>, al
     if scheme.is_some() && !lower.starts_with("file:") {
         return None;
     }
-    let path = local_path(s, dir, allowed).ok()?;
+    let path = local_path(s, dir).ok()?;
     let file = std::fs::File::open(&path).ok()?;
     let meta = file.metadata().ok()?;
     if !meta.is_file() || meta.len() > images::MAX_LOCAL_BYTES {
@@ -252,22 +255,35 @@ mod tests {
         let _ = std::fs::remove_dir_all(html.parent().unwrap());
     }
 
-    /// P12: network locations need "Load remote images" unless the document is on that share; refused
-    /// sources are 403 and never reach the file system.
+    /// P12 and SP-2: network locations other than the document's own share are never opened, whatever
+    /// the web-images permission says (before, "Load remote images" opened `\\host\share` images on
+    /// any host, and Windows sent the user's NTLM credentials there; the old test asserted that);
+    /// refused sources are 403 and never reach the file system.
     #[test]
-    fn network_paths_are_gated() {
+    fn network_paths_of_other_hosts_are_never_served() {
         let doc = Path::new("C:\\docs\\notes");
-        for src in ["\\\\server\\share\\a.png", "//server/share/a.png", "file://server/share/a.png", "%5C%5Cserver%5Cshare%5Ca.png", "//x.example/a.png", "\\/server/share/a.png"] {
-            assert_eq!(local_path(src, Some(doc), false), Err(StatusCode::FORBIDDEN), "{src}");
-            assert!(local_path(src, Some(doc), true).is_ok(), "{src} once allowed");
+        for src in [
+            "\\\\server\\share\\a.png",
+            "//server/share/a.png",
+            "file://server/share/a.png",
+            "%5C%5Cserver%5Cshare%5Ca.png",
+            "//x.example/a.png",
+            "\\/server/share/a.png",
+            "\\\\server@SSL\\DavWWWRoot\\a.png",
+            "\\\\server@8080\\share\\a.png",
+            "file://server@SSL/DavWWWRoot/a.png",
+        ] {
+            assert_eq!(local_path(src, Some(doc)), Err(StatusCode::FORBIDDEN), "{src}");
         }
         let share = Path::new("\\\\server\\share\\docs");
-        assert!(local_path("a.png", Some(share), false).is_ok());
-        assert!(local_path("\\\\server\\share\\img\\a.png", Some(share), false).is_ok());
-        assert_eq!(local_path("\\\\other\\share\\a.png", Some(share), false), Err(StatusCode::FORBIDDEN));
+        assert!(local_path("a.png", Some(share)).is_ok());
+        assert!(local_path("\\\\server\\share\\img\\a.png", Some(share)).is_ok());
+        assert!(local_path("../img/a.png", Some(share)).is_ok());
+        assert_eq!(local_path("\\\\other\\share\\a.png", Some(share)), Err(StatusCode::FORBIDDEN));
+        assert_eq!(local_path("\\\\server\\other\\a.png", Some(share)), Err(StatusCode::FORBIDDEN));
         for src in ["\\\\?\\C:\\a.png", "\\\\.\\pipe\\x", "a.png:evil", "NUL", "data:image/png;base64,AAAA", "javascript:alert(1)"] {
-            assert_eq!(local_path(src, Some(doc), true), Err(StatusCode::FORBIDDEN), "{src}");
+            assert_eq!(local_path(src, Some(doc)), Err(StatusCode::FORBIDDEN), "{src}");
         }
-        assert_eq!(local_path("a.png", None, false), Err(StatusCode::NOT_FOUND));
+        assert_eq!(local_path("a.png", None), Err(StatusCode::NOT_FOUND));
     }
 }

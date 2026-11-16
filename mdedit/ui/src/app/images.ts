@@ -24,6 +24,27 @@ export function imageUrl(src: string): string | null {
   return `${ORIGIN}/local?src=${encodeURIComponent(s)}`;
 }
 
+/** Whether an image source (as written, or as its protocol URL) names a network location: a UNC
+ *  path (`\\host\share`, `//host/share`, WebDAV `\\host@SSL\…`) or `file://host/…`. Rust never
+ *  opens those unless the document is on that share (SP-2); the placeholder says why. */
+export function isNetworkImage(src: string): boolean {
+  let s = src.trim();
+  const local = `${ORIGIN}/local?`;
+  if (s.startsWith(local)) s = new URLSearchParams(s.slice(local.length)).get("src") ?? "";
+  try {
+    s = decodeURIComponent(s);
+  } catch {
+    /* kept as written */
+  }
+  s = s.trim().replace(/\//g, "\\");
+  const file = /^file:(.*)$/i.exec(s);
+  if (file) {
+    const host = /^\\\\([^\\]*)/.exec(file[1]);
+    return !!host && host[1] !== "" && host[1].toLowerCase() !== "localhost";
+  }
+  return s.startsWith("\\\\") && !s.startsWith("\\\\?") && !s.startsWith("\\\\.");
+}
+
 const REMOTE = /^https?:\/\//i;
 const REMOTE_IN_HTML = /<(?:img|source)\b[^>]*\s(?:src|srcset)\s*=\s*["']?\s*https?:/i;
 

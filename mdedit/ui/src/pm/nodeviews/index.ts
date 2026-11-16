@@ -8,6 +8,7 @@ import type { Node as PMNode } from "prosemirror-model";
 import { NodeSelection } from "prosemirror-state";
 import type { Command } from "prosemirror-state";
 import type { EditorView, NodeView, NodeViewConstructor } from "prosemirror-view";
+import { isNetworkImage } from "../../app/images.ts";
 import * as cmd from "../../commands.ts";
 import { COMMON_LANGUAGES } from "../../render/highlight.ts";
 import { renderTex } from "../../render/katex.ts";
@@ -323,9 +324,10 @@ class MathInlineView implements NodeView {
 
 // ---- images -------------------------------------------------------------------
 
+/** The placeholder of an image that is not shown; a network image of another computer says why (SP-2). */
 function placeholder(alt: string, src: string): HTMLElement {
   const p = el("span", "md-image-missing", alt || src.split(/[\\/]/).pop() || plain("image.missing"));
-  p.title = src;
+  p.title = isNetworkImage(src) ? `${src}\n${plain("image.networkBlocked")}` : src;
   p.setAttribute("role", "img");
   p.setAttribute("aria-label", alt || plain("image.missing"));
   return p;
