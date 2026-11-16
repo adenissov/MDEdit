@@ -175,8 +175,9 @@ export class TauriCore implements Core {
     return invoke("clipboard_write", { html, delta });
   }
 
-  async parseFragment(text: string): Promise<object[]> {
-    return ((await invoke("parse_fragment", { text })) as { nodes: object[] }).nodes;
+  /** `defs`: the sources of the document's reference definitions (review DC4). */
+  async parseFragment(text: string, defs?: string): Promise<object[]> {
+    return ((await invoke("parse_fragment", { text, defs: defs ?? null })) as { nodes: object[] }).nodes;
   }
 
   /** Insert > Image > Browse: a token for the chosen file (the page never names a file). */

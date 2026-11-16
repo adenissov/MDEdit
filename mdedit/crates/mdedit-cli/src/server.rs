@@ -142,7 +142,8 @@ impl Server {
             "save" => self.save(request).map(Reply::from),
             // Paste (§6.7): Markdown text parsed into nodes without sids.
             "parse_fragment" => {
-                let nodes = mdedit_core::parse_fragment(str_of("text").ok_or("parse_fragment needs the text")?, &Default::default());
+                let defs = mdedit_core::defs_of(str_of("defs").unwrap_or(""));
+                let nodes = mdedit_core::parse_fragment(str_of("text").ok_or("parse_fragment needs the text")?, &defs);
                 Ok(json!({"ok": true, "nodes": nodes}).into())
             }
             // Copy as Markdown (§6.7): copied blocks written in the document's style.

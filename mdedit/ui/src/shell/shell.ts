@@ -455,7 +455,7 @@ export class Shell implements ShellApi {
   /** The clipboard plugin's host (paste and copy, §6.7). */
   clipHost(): ClipHost {
     return {
-      parseFragment: (text) => this.core.parseFragment(text),
+      parseFragment: (text, defs) => this.core.parseFragment(text, defs),
       clipboardWrite: (html, delta) => this.core.clipboardWrite(html, delta as never),
       importPastedFile: async (url) => {
         try {

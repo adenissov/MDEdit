@@ -213,7 +213,7 @@ export class AppEditor {
     const own = [
       ...keys,
       clipboardPlugin({
-        parseFragment: (t) => shell().clipHost().parseFragment(t),
+        parseFragment: (t, d) => shell().clipHost().parseFragment(t, d),
         clipboardWrite: (h, d) => shell().clipHost().clipboardWrite(h, d),
         savePastedImage: (b) => shell().clipHost().savePastedImage(b),
         importPastedFile: (u) => shell().clipHost().importPastedFile(u),

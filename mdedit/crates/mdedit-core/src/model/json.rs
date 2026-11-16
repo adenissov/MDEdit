@@ -46,3 +46,20 @@ impl DeltaNode {
         DocNode { ty: self.ty.clone(), attrs: self.attrs.clone(), marks: self.marks.clone(), text: self.text.clone(), content: Vec::new() }
     }
 }
+
+impl Delta {
+    /// The generations the delta's sids name (`$keep` and nodes), for `SliceArena::ensure`.
+    pub fn generations(&self, out: &mut std::collections::HashSet<u32>) {
+        match self {
+            Delta::Keep { sid } => {
+                out.insert(sid.generation());
+            }
+            Delta::Node(n) => {
+                if let Some(sid) = n.sid() {
+                    out.insert(sid.generation());
+                }
+                n.content.iter().for_each(|c| c.generations(out));
+            }
+        }
+    }
+}

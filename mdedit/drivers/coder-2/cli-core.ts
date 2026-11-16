@@ -63,8 +63,8 @@ export class CliCore implements Core {
     return this.call({ cmd: "save", snapshot, save_as: options.saveAs, utf8: options.utf8, overwrite: options.overwrite });
   }
 
-  async parseFragment(text: string): Promise<object[]> {
-    return (await this.call<{ nodes: object[] }>({ cmd: "parse_fragment", text })).nodes;
+  async parseFragment(text: string, defs?: string): Promise<object[]> {
+    return (await this.call<{ nodes: object[] }>({ cmd: "parse_fragment", text, defs })).nodes;
   }
 
   async fragmentMarkdown(delta: Delta): Promise<string> {

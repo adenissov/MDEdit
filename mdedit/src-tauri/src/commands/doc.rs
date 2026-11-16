@@ -187,13 +187,14 @@ pub async fn window_ready(window: WebviewWindow) -> CmdResult<()> {
     Ok(())
 }
 
-/// Paste of plain text (§6.7): the text parsed as Markdown into nodes without sids.
+/// Paste of plain text (§6.7): the text parsed as Markdown into nodes without sids. `defs`: the
+/// sources of the document's reference definitions, which a pasted reference link uses (review DC4).
 #[tauri::command]
-pub async fn parse_fragment(text: String) -> CmdResult<Value> {
-    if text.len() > 8 * 1024 * 1024 {
+pub async fn parse_fragment(text: String, defs: Option<String>) -> CmdResult<Value> {
+    if text.len() > 8 * 1024 * 1024 || defs.as_ref().is_some_and(|d| d.len() > 8 * 1024 * 1024) {
         return Err("the pasted text is too long to convert".into());
     }
-    tauri::async_runtime::spawn_blocking(move || std::panic::catch_unwind(|| json!({"nodes": mdedit_core::parse_fragment(&text, &Default::default())})).map_err(|_| CmdError::new("core-failed", json!({}))))
+    tauri::async_runtime::spawn_blocking(move || std::panic::catch_unwind(|| json!({"nodes": mdedit_core::parse_fragment(&text, &mdedit_core::defs_of(defs.as_deref().unwrap_or("")))})).map_err(|_| CmdError::new("core-failed", json!({}))))
         .await
         .map_err(CmdError::internal)?
 }

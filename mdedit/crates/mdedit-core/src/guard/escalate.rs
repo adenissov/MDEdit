@@ -68,6 +68,10 @@ impl Plan {
 const MAX_PASSES: u8 = 5;
 
 pub fn emit_guarded(arena: &mut SliceArena, delta: &Delta, opts: &EmitOptions) -> Emitted {
+    // Generations the webview still names but the arena evicted are parsed again (review DC3).
+    let mut named = HashSet::new();
+    delta.generations(&mut named);
+    arena.ensure(&named);
     // An untouched document is its generation's text (§4.3): nothing to emit, nothing to guard.
     if let (Delta::Keep { sid }, EolPolicy::Preserve) = (delta, opts.eol) {
         if let Some(g) = arena.get(sid.generation()).filter(|_| sid.index() == 0).cloned() {

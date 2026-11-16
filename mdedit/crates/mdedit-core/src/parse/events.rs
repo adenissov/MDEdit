@@ -2,7 +2,7 @@
 
 use crate::arena::Span;
 use crate::RefDefTable;
-use pulldown_cmark::{Event, Options, Parser};
+use pulldown_cmark::{BrokenLink, CowStr, Event, Options, Parser};
 
 /// The parser options of §4.1. YAML metadata blocks stay off: front matter is cut by `frontmatter.rs`.
 pub fn options() -> Options {
@@ -24,7 +24,17 @@ pub struct Events<'a> {
 
 /// Parses `text` (the document after its front matter, which is `base` bytes long).
 pub fn parse(text: &str, base: usize) -> Events<'_> {
-    let parser = Parser::new_ext(text, options());
+    parse_with(text, base, None)
+}
+
+/// `parse`, where a reference whose label `text` does not define but `known` does is a link to
+/// `known`'s target (a pasted fragment and its document's definitions, review DC4).
+pub fn parse_with<'a>(text: &'a str, base: usize, known: Option<&RefDefTable>) -> Events<'a> {
+    let resolve = |link: BrokenLink<'a>| {
+        let (dest, title) = known?.get(&normalize_label(&link.reference))?;
+        Some((CowStr::from(dest.clone()), CowStr::from(title.clone())))
+    };
+    let parser = Parser::new_with_broken_link_callback(text, options(), Some(resolve));
     let mut defs = RefDefTable::new();
     let mut def_spans = Vec::new();
     for (label, def) in parser.reference_definitions().iter() {

@@ -101,8 +101,15 @@ pub struct Sid(pub u64);
 
 impl Sid {
     pub const INDEX_BITS: u32 = 22;
+    /// The most blocks a generation can address (2^22).
+    pub const MAX_INDEX: usize = (1 << Self::INDEX_BITS) - 1;
+    /// Panics beyond `MAX_INDEX` blocks, instead of spilling into the generation bits (review DC6).
     pub fn new(generation: u32, index: usize) -> Sid {
-        Sid(((generation as u64) << Self::INDEX_BITS) | index as u64)
+        Sid::try_new(generation, index).expect("a generation has at most 2^22 blocks")
+    }
+    /// `None` beyond `MAX_INDEX` blocks: such a block gets no sid (it is written from its content).
+    pub fn try_new(generation: u32, index: usize) -> Option<Sid> {
+        (index <= Self::MAX_INDEX).then(|| Sid(((generation as u64) << Self::INDEX_BITS) | index as u64))
     }
     pub fn generation(self) -> u32 {
         (self.0 >> Self::INDEX_BITS) as u32
@@ -167,9 +174,10 @@ pub fn map_to_text(generation: &Generation, probes: &[DocProbe]) -> Vec<TextProb
     posmap::map_to_text(generation, probes)
 }
 
-/// Parses pasted or committed source into nodes (no sids).
-pub fn parse_fragment(text: &str, _defs: &RefDefTable) -> Vec<DocNode> {
-    let mut doc = parse::parse_generation(0, Arc::from(text)).doc;
+/// Parses pasted or committed source into nodes (no sids). A reference the text does not define
+/// resolves with `defs`, the definitions of the document it goes into (review DC4).
+pub fn parse_fragment(text: &str, defs: &RefDefTable) -> Vec<DocNode> {
+    let mut doc = parse::parse_generation_with(0, Arc::from(text), Some(defs)).doc;
     doc.strip_sids();
     doc.content
 }
@@ -187,4 +195,10 @@ pub fn export_html_body<'a>(doc: &'a DocNode, opts: &'a HtmlOptions<'a>) -> expo
 /// The document as a DOCX package (§10.4).
 pub fn export_docx(doc: &DocNode, assets: &dyn export::docx::Assets, opts: &export::docx::Options) -> Vec<u8> {
     export::docx::docx(doc, assets, opts)
+}
+
+/// The reference definitions written in `src` (the sources of a document's `link_defs` blocks, as
+/// the webview sends them with a paste: review DC4).
+pub fn defs_of(src: &str) -> RefDefTable {
+    parse::events::parse(src, 0).defs
 }

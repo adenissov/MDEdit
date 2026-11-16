@@ -26,6 +26,11 @@ pub struct Converted {
 /// Converts a text into blocks. `whole_document` applies the front-matter rule (B14); a region of
 /// a document is converted without it. `want_maps` also builds the inline source maps.
 pub fn convert(text: &str, whole_document: bool, want_maps: bool) -> Converted {
+    convert_with(text, whole_document, want_maps, None)
+}
+
+/// `convert`, with the reference definitions of the document a fragment goes into (review DC4).
+pub fn convert_with(text: &str, whole_document: bool, want_maps: bool, known: Option<&RefDefTable>) -> Converted {
     // CommonMark ends a line at LF, CRLF or a lone CR; the parser misses some lone CRs (inside
     // fenced code, for one). It parses a copy in which every lone CR is an LF: the same length,
     // so every range is also a range of the original text.
@@ -44,7 +49,7 @@ pub fn convert(text: &str, whole_document: bool, want_maps: bool) -> Converted {
     };
     let fm = if whole_document { frontmatter::detect(text) } else { None };
     let base = fm.as_ref().map_or(0, |f| f.next);
-    let parsed = events::parse(&text[base..], base);
+    let parsed = events::parse_with(&text[base..], base, known);
     let mut conv = Conv::new(text, &parsed.events, want_maps);
     let mut blocks = conv.blocks();
     if let Some(f) = fm {
@@ -57,7 +62,12 @@ pub fn convert(text: &str, whole_document: bool, want_maps: bool) -> Converted {
 
 /// Parses a whole document into a generation with the given id.
 pub fn parse_generation(id: u32, text: Arc<str>) -> Generation {
-    let converted = convert(&text, true, false);
+    parse_generation_with(id, text, None)
+}
+
+/// `parse_generation`; references `text` does not define resolve with `known` (review DC4).
+pub fn parse_generation_with(id: u32, text: Arc<str>, known: Option<&RefDefTable>) -> Generation {
+    let converted = convert_with(&text, true, false, known);
     let built = extents::build(&text, id, converted.blocks);
     let mut footnotes = Vec::new();
     collect_footnotes(&built.doc, &mut footnotes);

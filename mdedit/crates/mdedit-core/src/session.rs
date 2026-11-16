@@ -261,7 +261,12 @@ impl Session {
                 if self.lossy && !opts.other_file && !opts.confirm_lossy {
                     return SaveOutcome::NeedsLossyConfirm;
                 }
-                match crate::encode(&text, &target) {
+                // In the file's own legacy encoding, untouched lines keep their bytes (review DI-6).
+                let encoded = match &self.original_bytes {
+                    Some(original) if target == self.encoding && !self.lossy => crate::text::encode::encode_keeping(&text, &target, original, &self.original_text),
+                    _ => crate::encode(&text, &target),
+                };
+                match encoded {
                     Ok(bytes) => bytes,
                     Err(_) if opts.unmappable_as_utf8 => {
                         target = EncodingSpec::Utf8 { bom: false };

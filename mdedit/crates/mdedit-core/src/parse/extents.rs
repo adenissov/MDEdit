@@ -224,7 +224,11 @@ fn add_children(text: &str, generation: u32, blocks: Vec<PBlock>, parent: usize,
             top: if parent == 0 { index } else { entries[parent].top },
         });
         entries[parent].children.push(index);
-        let mut node = b.node.with("sid", Sid::new(generation, index).0);
+        // Beyond 2^22 blocks a block has no sid (review DC6): never one that names another generation.
+        let mut node = match Sid::try_new(generation, index) {
+            Some(sid) => b.node.with("sid", sid.0),
+            None => b.node,
+        };
         if !b.children.is_empty() {
             node.content = add_children(text, generation, b.children, index, entries);
         }

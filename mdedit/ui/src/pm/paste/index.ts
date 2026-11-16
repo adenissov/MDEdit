@@ -26,7 +26,8 @@ import { t } from "../../strings/index.ts";
 const { nodes } = schema;
 
 export interface ClipHost {
-  parseFragment(text: string): Promise<object[]>;
+  /** `defs`: the sources of the document's reference definitions, which pasted references use (review DC4). */
+  parseFragment(text: string, defs?: string): Promise<object[]>;
   /** Rust writes the copied blocks as Markdown and puts it on the clipboard with the HTML. */
   clipboardWrite(html: string, delta: object): Promise<unknown>;
   /** Copies a picture another program pasted as a temporary file into the images folder (Word); null when refused. */
@@ -179,6 +180,16 @@ async function savePending(view: EditorView, host: ClipHost): Promise<void> {
 
 const URL_ONLY = /^(?:https?:\/\/|mailto:)[^\s<>"]+$/i;
 
+/** The sources of the document's reference definitions: a pasted `[text][label]` uses them (review DC4). */
+export function linkDefs(doc: PMNode): string {
+  const srcs: string[] = [];
+  doc.descendants((n) => {
+    if (n.type === nodes.link_defs) srcs.push(n.attrs.src as string);
+    return !n.isTextblock;
+  });
+  return srcs.join("\n\n");
+}
+
 /** The selection as it was when the paste began, if the document did not change since. */
 function sameState(view: EditorView, start: EditorState): boolean {
   return view.state.doc === start.doc;
@@ -199,7 +210,7 @@ export async function pasteMarkdown(view: EditorView, text: string, host: ClipHo
   const atStart = start.doc.childCount === 1 && start.doc.firstChild!.type === nodes.paragraph && start.doc.firstChild!.childCount === 0;
   let parsed: PMNode[];
   try {
-    const json = await host.parseFragment(atStart ? text : `\n${text}`);
+    const json = await host.parseFragment(atStart ? text : `\n${text}`, linkDefs(start.doc));
     parsed = json.map((j) => PMNode.fromJSON(schema, j)).filter((n) => n.type !== nodes.front_matter);
   } catch {
     parsed = [];
