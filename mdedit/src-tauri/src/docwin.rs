@@ -87,7 +87,9 @@ enum RecoveredFrom {
 /// Reads offer `id`: a recovery folder, or `tmp-…` for a temporary file found at start.
 pub fn recovered(state: &AppState, id: &str) -> Option<Recovered> {
     if let Some((original, tmp)) = state.temporaries.lock().ok()?.get(id).cloned() {
-        let bytes = std::fs::read(&tmp).ok()?;
+        // Read again through one handle, as at the scan: recorded, unchanged, no reparse point, the
+        // user's (review R2-4: the scan's answer is not trusted for what is read now).
+        let bytes = mdedit_platform::journal::global()?.read_recorded(&tmp)?;
         let text = mdedit_core::decode(&bytes, state.ansi, None).text.to_string();
         // The file under the name may be half-written: always say so.
         return Some(Recovered { text, original: Some(original), forced: None, saved_hash: Some(String::new()), source: RecoveredFrom::Temporary(tmp) });
@@ -137,7 +139,7 @@ pub fn apply_recovered(state: &AppState, s: &mut DocSession, r: Recovered) {
             let meta = serde_json::json!({"originalPath": s.path.as_ref().map(|p| p.to_string_lossy()), "updatedAt": recovery::now_ms()});
             if let Ok(copy) = recovery::RecoveryCopy::create(root, &s.id) {
                 if copy.write(&r.text, &meta).is_ok() {
-                    let _ = std::fs::remove_file(&tmp);
+                    mdedit_platform::fs::remove_temporary(&tmp);
                 }
                 s.recovery = Some(copy);
             }
@@ -150,7 +152,7 @@ pub fn apply_recovered(state: &AppState, s: &mut DocSession, r: Recovered) {
 /// "Discard" for an offer: the recovery folder, or the temporary file.
 pub fn discard(state: &AppState, id: &str) {
     if let Some((_, tmp)) = state.temporaries.lock().ok().and_then(|t| t.get(id).cloned()) {
-        let _ = std::fs::remove_file(tmp);
+        mdedit_platform::fs::remove_temporary(&tmp);
     } else if let Some(root) = state.recovery_root.as_deref() {
         recovery::discard(root, id);
     }

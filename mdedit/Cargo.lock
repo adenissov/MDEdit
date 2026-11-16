@@ -2268,6 +2268,7 @@ version = "0.0.0"
 dependencies = [
  "codepage",
  "encoding_rs",
+ "sha2",
  "webview2-com",
  "windows",
  "windows-core",

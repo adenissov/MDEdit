@@ -5,7 +5,7 @@ use crate::commands::doc::{file_meta, with_session};
 use crate::docwin::{self, Opening, Target};
 use crate::error::{CmdError, CmdResult};
 use crate::files::recovery::{self, RecoveryCopy};
-use crate::files::save::{compare, write_atomically, DiskStamp, OnDisk};
+use crate::files::save::{compare, write_document, DiskStamp, OnDisk};
 use crate::files::watch::{self, Reported};
 use crate::session::{DocSession, Sessions};
 use crate::state::AppState;
@@ -70,7 +70,7 @@ pub async fn doc_save(window: WebviewWindow, request: Value) -> CmdResult<Value>
         let mut detected = None;
         let ansi = s.ansi;
         let mut result = wire::save(&mut s.core, &core_request, |bytes| {
-            write_atomically(&path, bytes).map_err(|e| {
+            write_document(&path, bytes).map_err(|e| {
                 let code = e.code;
                 wire::WriteFailure { code, params: json!({"path": path.to_string_lossy(), "detail": e.detail, "kept": e.kept.map(|k| k.to_string_lossy().to_string())}) }
             })?;

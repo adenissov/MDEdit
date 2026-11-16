@@ -6,7 +6,7 @@ use std::io::Read;
 use std::path::Path;
 use std::time::SystemTime;
 
-pub use mdedit_platform::fs::write_atomically;
+pub use mdedit_platform::fs::{write_atomically, write_document};
 
 /// The file as MDEdit last read or wrote it (§8.3 step 5): length, modification time, a hash of the
 /// bytes. An external change shows as a different hash; a touch that keeps the bytes does not count.

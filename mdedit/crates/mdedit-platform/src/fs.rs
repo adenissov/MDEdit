@@ -21,6 +21,8 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
+pub use crate::journal::Journal;
+
 static COUNTER: AtomicU32 = AtomicU32::new(0);
 
 /// Why a write failed: a `code` the webview turns into a message (TC-7), the path, and the
@@ -131,11 +133,22 @@ pub fn leftover_temporaries_of(targets: &[PathBuf], owned: impl Fn(&Path) -> boo
 
 /// Removes this process's temporary files of `target` kept by an earlier failed in-place write: the
 /// save that just succeeded holds newer content. Exactly this file's temporaries (DI-2).
-fn drop_own_leftovers(target: &Path) {
+fn drop_own_leftovers(target: &Path, journal: Option<&Journal>) {
     let Some(dir) = target.parent() else { return };
     for (p, pid) in temporaries_in(&listing(dir), target) {
-        if pid == std::process::id() {
-            let _ = std::fs::remove_file(p);
+        if pid == std::process::id() && std::fs::remove_file(&p).is_ok() {
+            if let Some(j) = journal {
+                j.forget(&p);
+            }
+        }
+    }
+}
+
+/// Deletes a leftover temporary (restored or discarded) and its record (review R2-4).
+pub fn remove_temporary(tmp: &Path) {
+    if std::fs::remove_file(tmp).is_ok() || !tmp.exists() {
+        if let Some(j) = crate::journal::global() {
+            j.forget(tmp);
         }
     }
 }
@@ -157,12 +170,53 @@ pub fn resolve_target(path: &Path) -> std::io::Result<PathBuf> {
 
 /// Writes `bytes` to `path` atomically (see the module documentation).
 pub fn write_atomically(path: &Path, bytes: &[u8]) -> Result<(), WriteError> {
+    write_atomically_with(path, bytes, None)
+}
+
+/// `write_atomically` for a document the user saves: its temporary is recorded in the
+/// application's journal (`journal::set_global`) while it exists, so an interrupted save can be
+/// offered at the next start, and only then (review R2-4). Without a journal, as `write_atomically`.
+pub fn write_document(path: &Path, bytes: &[u8]) -> Result<(), WriteError> {
+    write_atomically_with(path, bytes, crate::journal::global())
+}
+
+/// Whether the temporary of a save may be recorded: only where the start-up scan looks (a plain
+/// local drive path), so a record never names a network location.
+fn recordable(tmp: &Path) -> bool {
+    #[cfg(windows)]
+    return crate::windows::links::plain_local_drive(tmp);
+    #[cfg(not(windows))]
+    return tmp.is_absolute();
+}
+
+/// `write_atomically`, recording the temporary in `journal` from before it is created until it is
+/// renamed into place or deleted; a temporary kept after a failed in-place write keeps its record.
+pub fn write_atomically_with(path: &Path, bytes: &[u8], journal: Option<&Journal>) -> Result<(), WriteError> {
     let target = resolve_target(path).map_err(|e| WriteError::of(path, &e))?;
+    let tmp = temporary_name(&target);
+    let journal = journal.filter(|_| recordable(&tmp));
+    if let Some(j) = journal {
+        // Not fatal: an unrecorded temporary is only never offered after a crash.
+        if let Err(e) = j.record(&tmp, bytes) {
+            eprintln!("MDEdit: the save of {} is not recorded: {e}", path.display());
+        }
+    }
+    let result = write_with_temporary(path, &target, &tmp, bytes, journal);
+    if let Some(j) = journal {
+        if !tmp.exists() {
+            j.forget(&tmp);
+        }
+    }
+    result
+}
+
+fn write_with_temporary(path: &Path, target: &Path, tmp: &Path, bytes: &[u8], journal: Option<&Journal>) -> Result<(), WriteError> {
+    let target = target.to_path_buf();
+    let tmp = tmp.to_path_buf();
     let meta = std::fs::metadata(&target).ok();
     if meta.as_ref().is_some_and(|m| m.permissions().readonly()) {
         return Err(WriteError { code: "read-only", path: path.to_path_buf(), detail: std::io::Error::from(std::io::ErrorKind::PermissionDenied).to_string(), kept: None });
     }
-    let tmp = temporary_name(&target);
     let fail = |e: std::io::Error, keep_tmp: bool| {
         if !keep_tmp {
             let _ = std::fs::remove_file(&tmp);
@@ -177,7 +231,7 @@ pub fn write_atomically(path: &Path, bytes: &[u8]) -> Result<(), WriteError> {
     .map_err(|e| fail(e, false))?;
     let done = |r: Result<(), WriteError>| {
         if r.is_ok() {
-            drop_own_leftovers(&target);
+            drop_own_leftovers(&target, journal);
         }
         r
     };
@@ -474,6 +528,37 @@ mod tests {
         write_atomically(&a, b"the new content").unwrap();
         assert_eq!(std::fs::read(&b).unwrap(), b"the new content");
         assert!(leftover_temporaries(&a).is_empty(), "the next save removes it");
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    /// R2-4: a document save records its temporary (in a journal in a temporary folder here) from
+    /// before it is written until it is renamed into place; a safety copy kept by a failed in-place
+    /// write keeps its record and reads back with its content; the next save removes both.
+    #[cfg(windows)]
+    #[test]
+    fn a_document_save_records_its_temporary_until_it_is_in_place() {
+        let d = dir("journal");
+        let j = Journal::new(d.join("saves"));
+        let records = || std::fs::read_dir(j.dir()).map(|r| r.count()).unwrap_or(0);
+        let (a, b) = (d.join("a.md"), d.join("b.md"));
+        write_atomically_with(&a, b"new file", Some(&j)).unwrap();
+        std::fs::write(&a, b"old content").unwrap();
+        write_atomically_with(&a, b"replaced", Some(&j)).unwrap();
+        assert_eq!(std::fs::read(&a).unwrap(), b"replaced");
+        assert_eq!(records(), 0, "renamed into place: no record left");
+        std::fs::hard_link(&a, &b).unwrap();
+        let locker = std::fs::OpenOptions::new().read(true).write(true).open(&b).unwrap();
+        locker.lock().unwrap();
+        let kept = write_atomically_with(&a, b"the new content", Some(&j)).unwrap_err().kept.expect("kept");
+        assert_eq!(j.read_recorded(&kept).as_deref(), Some(&b"the new content"[..]), "the safety copy is this computer's");
+        locker.unlock().unwrap();
+        drop(locker);
+        write_atomically_with(&a, b"the new content", Some(&j)).unwrap();
+        assert!(!kept.exists() && j.recorded_hash(&kept).is_none(), "the next save removes the copy and its record");
+        assert_eq!(records(), 0);
+        // A plain write (settings, recovery copies) records nothing.
+        write_atomically(&a, b"x").unwrap();
+        assert_eq!(records(), 0);
         std::fs::remove_dir_all(&d).unwrap();
     }
 

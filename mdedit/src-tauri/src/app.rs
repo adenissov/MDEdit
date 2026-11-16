@@ -250,6 +250,11 @@ pub fn run() {
     #[cfg(not(windows))]
     let ansi = encoding_rs::WINDOWS_1252;
     let recovery_root = recovery::root();
+    // Document saves record their temporaries beside the recovery copies (review R2-4); an `e2e`
+    // build's local data folder is the test's own (MDEDIT_LOCAL_DATA).
+    if let Some(dir) = recovery::local_data_dir() {
+        mdedit_platform::journal::set_global(mdedit_platform::journal::Journal::new(dir.join("saves")));
+    }
     let state = AppState {
         settings: Mutex::new({
             let (path, refused) = settings::locate();
@@ -302,7 +307,7 @@ pub fn run() {
                 *state.interrupted.lock().expect("fresh lock") = Some(rx);
                 let handle = app.handle().clone();
                 std::thread::spawn(move || {
-                    let found = interrupted_saves(&recent);
+                    let found = interrupted_saves(&recent, mdedit_platform::journal::global());
                     let state = handle.state::<AppState>();
                     let mut offers = Vec::new();
                     if let (Ok(mut temporaries), Ok(mut offered)) = (state.temporaries.lock(), state.offered.lock()) {
@@ -355,19 +360,15 @@ fn scannable(file: &Path) -> bool {
 
 /// The temporary files of interrupted saves of the recent files (review F7), as (file, temporary):
 /// only plain local-drive paths are looked at, never anything on or through the network (DI-1,
-/// VA-3, R2-2); each folder is listed once; only exact temporary names of each file (DI-2) that the
-/// user owns (VA-4).
-pub fn interrupted_saves(recent: &[String]) -> Vec<(PathBuf, PathBuf)> {
+/// VA-3, R2-2); each folder is listed once; only exact temporary names of each file (DI-2) that this
+/// computer recorded, unchanged since, not a reparse point and owned by the user (VA-4, R2-4: read
+/// through one handle, `Journal::read_recorded`). Without a journal nothing is offered. Stale records
+/// are pruned first.
+pub fn interrupted_saves(recent: &[String], journal: Option<&mdedit_platform::journal::Journal>) -> Vec<(PathBuf, PathBuf)> {
+    let Some(journal) = journal else { return Vec::new() };
+    journal.prune(std::time::SystemTime::now(), &|tmp| plain_local_file(tmp) && tmp.exists());
     let targets: Vec<PathBuf> = recent.iter().map(PathBuf::from).filter(|p| scannable(p)).collect();
-    mdedit_platform::fs::leftover_temporaries_of(&targets, |p| {
-        #[cfg(windows)]
-        return mdedit_platform::windows::owner::owned_by_current_user(p);
-        #[cfg(not(windows))]
-        {
-            let _ = p;
-            true
-        }
-    })
+    mdedit_platform::fs::leftover_temporaries_of(&targets, |p| journal.read_recorded(p).is_some())
 }
 
 #[cfg(test)]
@@ -383,6 +384,12 @@ mod tests {
         std::fs::write(d.join("README.md"), b"x").unwrap();
         let tmp = d.join(".README.md.7-0.mdedit-tmp");
         std::fs::write(&tmp, b"saved text").unwrap();
+        // This computer wrote it (R2-4): recorded in a journal in a temporary folder.
+        let journal = mdedit_platform::journal::Journal::new(d.join("saves"));
+        journal.record(&tmp, b"saved text").unwrap();
+        // A file of a temporary's name that this computer never wrote (a synced or extracted folder
+        // writes it under the user's own account): not offered.
+        std::fs::write(d.join(".README.md.8-0.mdedit-tmp"), b"planted text").unwrap();
         let s = |p: PathBuf| p.to_string_lossy().to_string();
         // 192.0.2.1 is a documentation address: a lookup there would hang for seconds.
         let mut recent = vec![s(d.join("README")), s(d.join("README.md")), "\\\\192.0.2.1\\share\\a.md".to_string(), "//192.0.2.1/share/b.md".to_string(), "\\\\?\\UNC\\192.0.2.1\\share\\c.md".to_string(), "relative.md".to_string()];
@@ -393,9 +400,10 @@ mod tests {
         }
         recent.push(format!("\\\\?\\{}", s(d.join("README.md"))));
         let t0 = std::time::Instant::now();
-        let found = interrupted_saves(&recent);
+        let found = interrupted_saves(&recent, Some(&journal));
         assert!(t0.elapsed() < std::time::Duration::from_secs(2), "no network contact: {:?}", t0.elapsed());
         assert_eq!(found, vec![(d.join("README.md"), tmp)]);
+        assert!(interrupted_saves(&recent, None).is_empty(), "without a journal nothing is offered");
         let _ = std::fs::remove_dir_all(&d);
     }
 

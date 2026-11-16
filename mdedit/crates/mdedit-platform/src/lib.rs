@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 pub mod windows;
 pub mod unsupported;
 pub mod fs;
+pub mod journal;
 pub mod geometry;
 pub mod menu;
 pub mod shellreg;

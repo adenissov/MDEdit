@@ -10,6 +10,8 @@ publish.workspace = true
 [dependencies]
 encoding_rs.workspace = true
 codepage.workspace = true
+# The content hash of recorded save temporaries (review R2-4); the version tauri already brings.
+sha2 = "0.10"
 
 [target.'cfg(windows)'.dependencies]
 # The versions tauri and wry use (§7.1).
