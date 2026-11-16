@@ -1,7 +1,8 @@
 //! Settings (§11.5, §12.4, W-5): one JSON file. Portable mode keeps it next to the executable
-//! (`mdedit-settings.json`, when it exists or the folder accepts a probe file); otherwise it is
-//! `%APPDATA%\MDEdit\settings.json`. Unknown keys are kept; writes are atomic. Milestone 5 uses it
-//! for the recent files only; the Settings dialog and the other keys are milestone 6.
+//! (`mdedit-settings.json`), only when the user created that file there; otherwise it is
+//! `%APPDATA%\MDEdit\settings.json`. A writable folder no longer selects portable mode (whole-
+//! codebase review VA-3: a file planted beside an exe in Downloads was trusted, and the user's
+//! recent paths were written there). Unknown keys are kept; writes are atomic.
 
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
@@ -37,29 +38,34 @@ pub fn locate() -> Option<PathBuf> {
             return Some(PathBuf::from(dir).join("mdedit-settings.json"));
         }
     }
-    if let Some(dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf)) {
-        let portable = dir.join("mdedit-settings.json");
-        if portable.exists() || writable(&dir) {
+    let exe_dir = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf));
+    locate_in(exe_dir.as_deref(), std::env::var_os("APPDATA").as_deref())
+}
+
+/// `locate` for an executable in `exe_dir`: portable only when `mdedit-settings.json` already is a
+/// file there (the user made it, for example as `{}`), else under `appdata`.
+fn locate_in(exe_dir: Option<&Path>, appdata: Option<&std::ffi::OsStr>) -> Option<PathBuf> {
+    if let Some(portable) = exe_dir.map(|d| d.join("mdedit-settings.json")) {
+        if portable.is_file() {
             return Some(portable);
         }
     }
-    std::env::var_os("APPDATA").map(|d| PathBuf::from(d).join("MDEdit").join("settings.json"))
-}
-
-fn writable(dir: &Path) -> bool {
-    let probe = dir.join(format!(".mdedit-probe-{}", std::process::id()));
-    let ok = std::fs::File::create_new(&probe).is_ok();
-    let _ = std::fs::remove_file(&probe);
-    ok
+    appdata.map(|d| PathBuf::from(d).join("MDEdit").join("settings.json"))
 }
 
 impl Settings {
     /// Reads the settings. A file that exists but cannot be read as settings is never overwritten:
     /// it is renamed to `….bak` (kept for the user), defaults are used, and `kept_unreadable` says
-    /// where it went (review F7).
+    /// where it went (review F7). Only a missing file means "no settings yet": a file that cannot be
+    /// read at all (locked by another program, no access) is left alone and nothing is written this
+    /// session (whole-codebase review DI-3: defaults used to overwrite it at the next write).
     pub fn load(path: Option<PathBuf>) -> Settings {
         let mut kept_unreadable = None;
         let value = match path.as_ref().map(|p| (p, std::fs::read(p))) {
+            Some((p, Err(e))) if e.kind() != std::io::ErrorKind::NotFound => {
+                eprintln!("MDEdit: settings not readable ({e}); they are not written this session");
+                return Settings { path: None, value: Map::new(), kept_unreadable: Some(p.clone()) };
+            }
             Some((p, Ok(bytes))) => match parse(&bytes) {
                 Ok(m) => m,
                 Err(e) => {
@@ -164,5 +170,49 @@ mod tests {
         let s2 = Settings::load(Some(f.clone()));
         assert_eq!(s2.kept_unreadable, Some(d.join("mdedit-settings.json.1.bak")));
         let _ = std::fs::remove_dir_all(d);
+    }
+
+    /// DI-3: a settings file that is briefly locked when MDEdit starts is not replaced by defaults at
+    /// the next write; the first window says the settings cannot be saved this session.
+    #[test]
+    fn a_locked_file_is_never_overwritten() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let d = dir();
+        let f = d.join("mdedit-settings.json");
+        std::fs::write(&f, br#"{"theme":"dark","recent":["C:\\a.md"]}"#).unwrap();
+        let hold = std::fs::OpenOptions::new().read(true).share_mode(0).open(&f).unwrap();
+        let mut s = Settings::load(Some(f.clone()));
+        drop(hold);
+        assert_eq!(s.get("theme"), None, "defaults are used");
+        s.set("zoom", json!(1.25));
+        let now = String::from_utf8(std::fs::read(&f).unwrap()).unwrap();
+        assert!(now.contains("dark") && !now.contains("zoom"), "settings file overwritten with defaults: {now}");
+        assert_eq!(s.take_notice(), Some(json!({"kind": "unwritable", "path": f.to_string_lossy()})));
+        // A missing file is simply "no settings yet": written on the first change.
+        let g = d.join("new.json");
+        let mut n = Settings::load(Some(g.clone()));
+        assert!(n.take_notice().is_none());
+        n.set("zoom", json!(1.5));
+        assert!(g.is_file());
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    /// VA-3: portable mode only when `mdedit-settings.json` already exists beside the executable;
+    /// a writable folder (Downloads) no longer selects it.
+    #[test]
+    fn portable_only_when_the_file_exists() {
+        let exe_dir = dir();
+        let appdata = std::ffi::OsString::from("C:\\Users\\u\\AppData\\Roaming");
+        let roaming = PathBuf::from("C:\\Users\\u\\AppData\\Roaming\\MDEdit\\settings.json");
+        assert_eq!(locate_in(Some(&exe_dir), Some(&appdata)), Some(roaming.clone()), "a writable folder is not portable");
+        assert!(std::fs::read_dir(&exe_dir).unwrap().next().is_none(), "nothing is written beside the exe");
+        // A folder of that name is not a settings file.
+        std::fs::create_dir(exe_dir.join("mdedit-settings.json")).unwrap();
+        assert_eq!(locate_in(Some(&exe_dir), Some(&appdata)), Some(roaming));
+        std::fs::remove_dir(exe_dir.join("mdedit-settings.json")).unwrap();
+        std::fs::write(exe_dir.join("mdedit-settings.json"), b"{}").unwrap();
+        assert_eq!(locate_in(Some(&exe_dir), Some(&appdata)), Some(exe_dir.join("mdedit-settings.json")));
+        assert_eq!(locate_in(None, None), None);
+        let _ = std::fs::remove_dir_all(exe_dir);
     }
 }

@@ -51,7 +51,8 @@ Menu paths are written as *Menu > Item*. Keys in brackets are the access keys: f
   where MDEdit was never registered. Windows Sandbox also works for section A, but it forgets
   everything when closed, so do section A in one sitting there.
 - The other sections can run on any Windows PC, also your daily one: the test copy of MDEdit keeps its
-  settings next to its own exe (portable mode). It shares two folders with any other MDEdit on that
+  settings next to its own exe (portable mode, because you create its `mdedit-settings.json` in step 1
+  below; since the security fix round of 2026-11-15 a writable folder alone is not enough). It shares two folders with any other MDEdit on that
   PC: the recovery folder `%LOCALAPPDATA%\MDEdit\recovery\` and WebView2's cache
   `%LOCALAPPDATA%\MDEdit\WebView2\` (ARCHITECTURE §8.5, §12.4).
 - Some steps change Windows settings for a while (theme, contrast, display scale, keyboard layouts,
@@ -60,7 +61,9 @@ Menu paths are written as *Menu > Item*. Keys in brackets are the access keys: f
 **Which executable.** The release candidate `mdedit/target/release/mdedit.exe` (built with
 `npm run tauri:build` in `mdedit/ui`), never an `e2e` build from `mdedit/target/e2e/`.
 1. Create the folder `C:\Tools\MDEdit\` and copy `mdedit.exe` into it. Do not start it from the
-   build folder.
+   build folder. Next to it, create a text file **`mdedit-settings.json`** containing just `{}` (in
+   PowerShell: `Set-Content C:\Tools\MDEdit\mdedit-settings.json '{}'`): this makes the copy portable,
+   so it never uses your real settings in `%APPDATA%\MDEdit\`.
 2. If the exe came to the test PC over the network, a USB stick or a download, Windows may show
    "Windows protected your PC" (the exe is unsigned, NF-7): choose *More info > Run anyway*. That is
    expected.
@@ -248,10 +251,10 @@ MDEdit's *File > Settings…* dialog.
   - Do: close all MDEdit windows but one. Move and resize that window, close MDEdit, start it again.
     Then maximize it, close MDEdit, start it again. Look into `C:\Tools\MDEdit\`.
   - Expected: it opens where it was, in its size; after the second restart it opens maximized (no
-    flash of a smaller window first). A **`mdedit-settings.json`** exists next to the exe (portable
-    mode: it is written when something is stored, such as the window's place on close, so it may
-    already have appeared after an earlier close; merely opening Settings does not write it, M9 review
-    F4.4).
+    flash of a smaller window first). The **`mdedit-settings.json`** you created next to the exe in
+    section 0 is no longer just `{}` (portable mode: it is written when something is stored, such as
+    the window's place on close, so it may already have changed after an earlier close; merely opening
+    Settings does not write it, M9 review F4.4).
   - Notes / result:
 
 - [ ] **12. A double-click while the Open dialog is up**
@@ -262,8 +265,8 @@ MDEdit's *File > Settings…* dialog.
   - Notes / result:
 
 - [ ] **13. A second copy of the exe**
-  - Do: close MDEdit. Copy `mdedit.exe` to a second folder, `C:\Tools\MDEdit-second\`, and start that
-    copy.
+  - Do: close MDEdit. Copy `mdedit.exe` to a second folder, `C:\Tools\MDEdit-second\`, create an
+    `mdedit-settings.json` containing `{}` next to it (as in section 0), and start that copy.
   - Expected: an info bar names the first copy's path ("MDEdit is registered to open .md, .markdown and
     .txt files from another location (C:\Tools\MDEdit\mdedit.exe). Repair …") with **Repair**. Close
     the bar with × and do **not** repair (M9 decision 4: the bar comes back at every start of this
@@ -1191,12 +1194,13 @@ with a USB stick that holds nothing else, never with files you need.
   - Notes / result:
 
 - [ ] **Q5. Two copies sharing one settings file** (M6 review §6)
-  - Do: put two copies of the exe in two folders that are **not** writable for you (for example under
-    `C:\Program Files\MDEdit-test-1` and `-2`, created as administrator), so both use
-    `%APPDATA%\MDEdit\settings.json`. Start both; change the theme in one.
+  - Do: put two copies of the exe in two folders **without** an `mdedit-settings.json` (for example
+    `C:\Tools\MDEdit-q5-1` and `-2`), so both use `%APPDATA%\MDEdit\settings.json`. Only on a spare PC,
+    or after copying your own `%APPDATA%\MDEdit\settings.json` aside if you use MDEdit for real (put it
+    back afterwards). Start both; change the theme in one.
   - Expected: neither window breaks; the other copy shows the new theme at the latest after its next
     start; the settings file stays valid and keeps both copies' settings (nothing reset to defaults). Delete both folders and `%APPDATA%\MDEdit` afterwards (only if it did not exist
-    before).
+    before; otherwise put your copy of `settings.json` back).
   - Notes / result:
 
 - [ ] **Q6. Ctrl+click on a relative link on a network share** (M7 review F14) — *only with a share*
@@ -1264,11 +1268,14 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
     missing, see step 106.
   - Notes / result (Windows version from `winver`; the PC's RAM):
 
-- [ ] **R2. Settings stay with the copy**
+- [ ] **R2. Where the settings are**
   - Do: *File > Settings…*, change one setting you would change anyway; close MDEdit; look in the
     exe's folder, then in `%APPDATA%\MDEdit\`.
-  - Expected: `mdedit-settings.json` next to `mdedit.exe` if that folder is writable, otherwise
-    `%APPDATA%\MDEdit\settings.json`; on the next start the setting is kept.
+  - Expected: `%APPDATA%\MDEdit\settings.json` holds the setting, and nothing new is next to
+    `mdedit.exe` (since 2026-11-15 a writable folder does not make MDEdit portable). If you want the
+    settings to stay with the copy instead, create `mdedit-settings.json` containing `{}` next to the
+    exe before starting it: then that file holds them. Either way, on the next start the setting is
+    kept.
   - Notes / result:
 
 - [ ] **R3. Real documents keep their unedited parts**
@@ -1300,8 +1307,8 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
 - [ ] **R6. When you stop testing on that PC**
   - Do: copy the feedback log back to this project (for example as
     `6-milestones/FEEDBACK-other-pc.md`); then answer the open decisions on the sign-off page. To
-    remove MDEdit from that PC: delete the exe's folder and `%LOCALAPPDATA%\MDEdit\` (and
-    `%APPDATA%\MDEdit\` if it exists); if you registered it, unregister first (step 107).
+    remove MDEdit from that PC: delete the exe's folder, `%LOCALAPPDATA%\MDEdit\` and
+    `%APPDATA%\MDEdit\`; if you registered it, unregister first (step 107).
   - Expected: nothing else of MDEdit is left on that PC.
   - Notes / result:
 
@@ -1330,7 +1337,7 @@ Nothing here deletes your own documents: only the test folders and the test copy
     holds the recent list, Page Setup and window place), `C:\Tools\MDEdit-second\`, and the share copy
     of step 94; delete `C:\Tools\` and `C:\Apps\` if they are empty. Delete
     `%USERPROFILE%\Documents\MDEdit-test\` (only test files and the pictures and exports made in it).
-  - Expected: gone. If the exe's folder had not been writable, the settings would be in
+  - Expected: gone. A copy started without its own `mdedit-settings.json` keeps its settings in
     `%APPDATA%\MDEdit\settings.json`; delete that only if no other MDEdit on this PC uses it.
   - Notes / result:
 

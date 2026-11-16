@@ -20,13 +20,17 @@ what to check by hand: `../6-milestones/MANUAL-CHECKLIST.md`.
 
 | What | Where |
 |---|---|
-| Settings | `mdedit-settings.json` **next to `mdedit.exe`** when that folder is writable (portable), else `%APPDATA%\MDEdit\settings.json`. The file is written when something is stored (a setting, the window's place on close). |
+| Settings | `%APPDATA%\MDEdit\settings.json`, or **`mdedit-settings.json` next to `mdedit.exe`** when you have created that file there yourself (portable mode; an empty `{}` is enough). A writable folder alone no longer makes MDEdit portable, so a settings file someone else put beside the exe (in Downloads, say) is only used if you made it on purpose. The file is written when something is stored (a setting, the window's place on close); if it exists but cannot be read (locked by another program, no access), MDEdit says so and does not write it in that session. |
 | Recovery copies of unsaved documents | `%LOCALAPPDATA%\MDEdit\recovery\` (one folder per window; deleted on save and normal close; offered at the next start after a crash). |
 | WebView2's data (cache, spelling) | `%LOCALAPPDATA%\MDEdit\WebView2\` |
 | Registration (only after *Register*) | `HKEY_CURRENT_USER\Software\Classes\MDEdit.Document`, `…\Classes\.md`, `.markdown`, `.txt` `\OpenWithProgids`, `…\Classes\Applications\mdedit.exe`, `HKCU\Software\MDEdit`, `HKCU\Software\RegisteredApplications\MDEdit` |
 
 To remove MDEdit: *File > Settings > File types > Unregister*, close it, delete the exe (and its
-`mdedit-settings.json`), and delete `%LOCALAPPDATA%\MDEdit`.
+`mdedit-settings.json`, if you made one), and delete `%LOCALAPPDATA%\MDEdit` and `%APPDATA%\MDEdit`.
+
+**Portable use** (for example from a USB stick): create a text file `mdedit-settings.json` containing
+`{}` next to `mdedit.exe` before the first start; MDEdit then keeps its settings, recent files and
+window place in it. The recovery folder and WebView2's data stay under `%LOCALAPPDATA%\MDEdit`.
 
 ## Registering for .md files (W-1, W-2)
 
