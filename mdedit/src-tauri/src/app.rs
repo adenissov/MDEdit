@@ -125,7 +125,11 @@ fn on_window_event(window: &Window, event: &WindowEvent) {
             }
             if let Some(slot) = app.state::<Sessions>().remove(window.label()) {
                 // Off the main thread: a command may still hold the session.
-                std::thread::spawn(move || drop(slot.take()));
+                std::thread::spawn(move || {
+                    if let Some(s) = slot.take() {
+                        crate::images::remote_cache().forget(&s.id);
+                    }
+                });
             }
         }
         _ => {}
@@ -264,7 +268,8 @@ pub fn run() {
         // thread; a remote image may take up to 10 s.
         .register_asynchronous_uri_scheme_protocol("mdimg", |ctx, request, responder| {
             let (app, label) = (ctx.app_handle().clone(), ctx.webview_label().to_string());
-            crate::protocol::submit(move || responder.respond(crate::protocol::handle(&app, &label, &request)));
+            let remote = request.uri().path() == "/remote";
+            crate::protocol::submit(remote, move || responder.respond(crate::protocol::handle(&app, &label, &request)));
         })
         .setup(move |app| {
             crate::timing::mark("setup", "");

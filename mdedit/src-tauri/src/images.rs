@@ -23,8 +23,72 @@ pub struct SessionImages {
     next: u64,
     /// "Load remote images" was chosen for this document (IMG-6); until the window closes.
     pub allow_remote: bool,
-    /// Remote images fetched for this document: URL → (content type, bytes).
-    pub remote: HashMap<String, (String, Arc<Vec<u8>>)>,
+}
+
+/// Web images fetched so far, for all windows (review CF9): at most `limit` bytes in all (64 MB in
+/// the app); the least recently used go first. Keyed by the document's session id and the URL, so
+/// a window never gets an image another window was allowed to load.
+pub struct RemoteCache {
+    entries: HashMap<(String, String), (String, Arc<Vec<u8>>, u64)>,
+    bytes: usize,
+    clock: u64,
+    limit: usize,
+}
+
+/// The web-image cache's limit.
+pub const REMOTE_CACHE_BYTES: usize = 64 * 1024 * 1024;
+
+impl RemoteCache {
+    pub fn new(limit: usize) -> RemoteCache {
+        RemoteCache { entries: HashMap::new(), bytes: 0, clock: 0, limit }
+    }
+
+    /// The cached image (content type, bytes); it becomes the most recently used.
+    pub fn get(&mut self, doc: &str, url: &str) -> Option<(String, Arc<Vec<u8>>)> {
+        self.clock += 1;
+        let e = self.entries.get_mut(&(doc.to_string(), url.to_string()))?;
+        e.2 = self.clock;
+        Some((e.0.clone(), e.1.clone()))
+    }
+
+    /// Keeps an image, dropping the least recently used ones beyond the limit.
+    pub fn put(&mut self, doc: &str, url: &str, ct: &str, bytes: Arc<Vec<u8>>) {
+        if bytes.len() > self.limit {
+            return;
+        }
+        self.clock += 1;
+        self.bytes += bytes.len();
+        if let Some(old) = self.entries.insert((doc.to_string(), url.to_string()), (ct.to_string(), bytes, self.clock)) {
+            self.bytes -= old.1.len();
+        }
+        while self.bytes > self.limit {
+            let Some(key) = self.entries.iter().min_by_key(|(_, e)| e.2).map(|(k, _)| k.clone()) else { break };
+            if let Some(e) = self.entries.remove(&key) {
+                self.bytes -= e.1.len();
+            }
+        }
+    }
+
+    /// A window closed: its images go.
+    pub fn forget(&mut self, doc: &str) {
+        let gone: Vec<_> = self.entries.keys().filter(|k| k.0 == doc).cloned().collect();
+        for k in gone {
+            if let Some(e) = self.entries.remove(&k) {
+                self.bytes -= e.1.len();
+            }
+        }
+    }
+
+    #[cfg(test)]
+    pub fn bytes(&self) -> usize {
+        self.bytes
+    }
+}
+
+/// The process's web-image cache.
+pub fn remote_cache() -> std::sync::MutexGuard<'static, RemoteCache> {
+    static CACHE: std::sync::OnceLock<std::sync::Mutex<RemoteCache>> = std::sync::OnceLock::new();
+    CACHE.get_or_init(|| std::sync::Mutex::new(RemoteCache::new(REMOTE_CACHE_BYTES))).lock().unwrap_or_else(|p| p.into_inner())
 }
 
 impl SessionImages {
@@ -423,6 +487,29 @@ pub fn png_from_dib(dib: &[u8]) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// CF9: the web-image cache keeps at most its limit, dropping the least recently used first, and
+    /// forgets a closed window's images.
+    #[test]
+    fn the_web_image_cache_is_capped() {
+        let mut c = RemoteCache::new(100);
+        let img = |n: usize| Arc::new(vec![0u8; n]);
+        c.put("a", "u1", "image/png", img(40));
+        c.put("a", "u2", "image/png", img(40));
+        assert!(c.get("a", "u1").is_some(), "u1 is now the most recently used");
+        c.put("b", "u3", "image/png", img(40));
+        assert_eq!(c.bytes(), 80);
+        assert!(c.get("a", "u2").is_none(), "the least recently used went");
+        assert!(c.get("a", "u1").is_some() && c.get("b", "u3").is_some());
+        assert!(c.get("b", "u1").is_none(), "another window does not see it");
+        c.put("a", "u1", "image/png", img(10));
+        assert_eq!(c.bytes(), 50, "a new copy replaces the old one");
+        c.put("a", "big", "image/png", img(101));
+        assert!(c.get("a", "big").is_none() && c.bytes() == 50, "larger than the limit: not kept");
+        c.forget("a");
+        assert_eq!(c.bytes(), 40);
+        assert_eq!(REMOTE_CACHE_BYTES, 64 << 20);
+    }
 
     fn dir() -> PathBuf {
         PathBuf::from("C:\\docs\\notes")

@@ -74,12 +74,13 @@ pub fn handle(app: &AppHandle, label: &str, request: &Request<Vec<u8>>) -> Respo
             if !(lower.starts_with("http://") || lower.starts_with("https://")) || url.chars().any(char::is_control) {
                 return status(StatusCode::FORBIDDEN);
             }
-            let Ok((allowed, cached)) = slot.with(|s| (remote_allowed(app, s), s.images.remote.get(&url).cloned())) else {
+            let Ok((allowed, doc)) = slot.with(|s| (remote_allowed(app, s), s.id.clone())) else {
                 return status(StatusCode::NOT_FOUND);
             };
             if !allowed {
                 return status(StatusCode::FORBIDDEN);
             }
+            let cached = images::remote_cache().get(&doc, &url);
             if let Some((ct, bytes)) = cached {
                 return image(&ct, bytes.to_vec());
             }
@@ -87,7 +88,7 @@ pub fn handle(app: &AppHandle, label: &str, request: &Request<Vec<u8>>) -> Respo
             match fetch(&url) {
                 Some((ct, bytes)) => {
                     let bytes = Arc::new(bytes);
-                    let _ = slot.with(|s| s.images.remote.insert(url.clone(), (ct.to_string(), bytes.clone())));
+                    images::remote_cache().put(&doc, &url, ct, bytes.clone());
                     image(ct, bytes.to_vec())
                 }
                 None => status(StatusCode::NOT_FOUND),
@@ -121,13 +122,14 @@ pub fn load_image(slot: &crate::session::Slot, src: &str, dir: Option<&Path>, al
         if !allowed || s.chars().any(char::is_control) {
             return None;
         }
-        if let Ok(Some((ct, bytes))) = slot.with(|x| x.images.remote.get(s).cloned()) {
-            let _ = ct;
+        let doc = slot.with(|x| x.id.clone()).ok()?;
+        let cached = images::remote_cache().get(&doc, s);
+        if let Some((_, bytes)) = cached {
             return images::sniff(&bytes).map(|c| (c, bytes, None));
         }
         let (ct, bytes) = fetch(s)?;
         let bytes = Arc::new(bytes);
-        let _ = slot.with(|x| x.images.remote.insert(s.to_string(), (ct.to_string(), bytes.clone())));
+        images::remote_cache().put(&doc, s, ct, bytes.clone());
         return Some((ct, bytes, None));
     }
     // Other schemes (and `data:`) are not shown by the view either.
@@ -319,18 +321,21 @@ fn fetch(url: &str) -> Option<(&'static str, Vec<u8>)> {
 }
 
 /// Workers that answer the protocol's requests (review F12): a document with thousands of images
-/// queues them here instead of starting a thread each; a slow remote image holds one worker.
-const WORKERS: usize = 8;
+/// queues them here instead of starting a thread each. Web images have workers of their own
+/// (review CF6): a slow fetch (up to 10 s) holds a web worker, never one that serves local files.
+const LOCAL_WORKERS: usize = 8;
+const REMOTE_WORKERS: usize = 6;
 
 type Job = Box<dyn FnOnce() + Send>;
 
-/// Runs `job` on one of the protocol's workers.
-pub fn submit(job: impl FnOnce() + Send + 'static) {
-    static POOL: std::sync::OnceLock<std::sync::Mutex<std::sync::mpsc::Sender<Job>>> = std::sync::OnceLock::new();
-    let pool = POOL.get_or_init(|| {
+/// A fixed set of threads taking jobs from one queue.
+struct Pool(std::sync::Mutex<std::sync::mpsc::Sender<Job>>);
+
+impl Pool {
+    fn new(workers: usize) -> Pool {
         let (tx, rx) = std::sync::mpsc::channel::<Job>();
         let rx = Arc::new(std::sync::Mutex::new(rx));
-        for _ in 0..WORKERS {
+        for _ in 0..workers {
             let rx = rx.clone();
             std::thread::spawn(move || {
                 loop {
@@ -342,16 +347,45 @@ pub fn submit(job: impl FnOnce() + Send + 'static) {
                 }
             });
         }
-        std::sync::Mutex::new(tx)
-    });
-    if let Ok(tx) = pool.lock() {
-        let _ = tx.send(Box::new(job));
+        Pool(std::sync::Mutex::new(tx))
     }
+
+    fn submit(&self, job: Job) {
+        if let Ok(tx) = self.0.lock() {
+            let _ = tx.send(job);
+        }
+    }
+}
+
+/// Runs `job` on one of the protocol's workers: a web-image worker when `remote`.
+pub fn submit(remote: bool, job: impl FnOnce() + Send + 'static) {
+    static LOCAL: std::sync::OnceLock<Pool> = std::sync::OnceLock::new();
+    static REMOTE: std::sync::OnceLock<Pool> = std::sync::OnceLock::new();
+    let pool = if remote { REMOTE.get_or_init(|| Pool::new(REMOTE_WORKERS)) } else { LOCAL.get_or_init(|| Pool::new(LOCAL_WORKERS)) };
+    pool.submit(Box::new(job));
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// CF6: web-image fetches that hang hold only the web workers; local images are still served.
+    #[test]
+    fn slow_web_images_do_not_starve_local_ones() {
+        let (release, wait) = std::sync::mpsc::channel::<()>();
+        let wait = Arc::new(std::sync::Mutex::new(wait));
+        for _ in 0..LOCAL_WORKERS + REMOTE_WORKERS {
+            let w = wait.clone();
+            submit(true, move || {
+                let _ = w.lock().map(|r| r.recv_timeout(std::time::Duration::from_secs(20)));
+            });
+        }
+        let (done, served) = std::sync::mpsc::channel();
+        submit(false, move || done.send(()).unwrap());
+        let ok = served.recv_timeout(std::time::Duration::from_secs(5)).is_ok();
+        drop(release);
+        assert!(ok, "a local image is served while every web worker waits");
+    }
 
     fn scratch(name: &str, bytes: &[u8]) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("mdedit-p12-{}", std::process::id()));
