@@ -479,6 +479,13 @@ See §4. The publishing decisions:
 - The user created an empty private remote repository and asked for the project to be
   placed there "when you are done with other tasks".
 - This log was requested.
+- **11-16.** The history rewrite was done on a full backup: author and committer `MDEdit <noreply@mdedit.invalid>`
+  in UTC, session lines removed, names, account folder, disk paths and machine details replaced in every
+  version of every file, PDF metadata neutralised, seven screenshots cropped. A scan of every blob and
+  commit message found no traces. Old commit IDs map to new ones in `COMMIT-MAP.md`.
+- **11-16.** On the user's OK, `main`, `contest/coder-1` and `contest/coder-2` were pushed to the
+  private GitHub repository. The first try failed on an outdated credential-helper name and a stale
+  saved login; it went through after the user signed in again.
 
 ---
 
@@ -718,7 +725,7 @@ flag 0x800 and the delay-loaded DLLs were checked again. Checklist step R1 names
 | 11-14 (M7) | Low-memory kill | The builder's last e2e run was killed for low memory. The coordinator finished the gates | Run heavy suites one at a time; the coordinator owns the final gate run |
 | 11-14 (M7) | Garbled report | A report update was garbled and was reverted (`824bef8`) | (none recorded) |
 | 11-14 (M7) | Unit tests green, window red | The first fix round passed every unit test but failed 2 of 105 checks in the real window | Real-window e2e remains a gate |
-| 11-14 (M8) | A name in the evidence PDF | The system PDF print driver wrote the Windows account's full name into the Author field of a committed evidence PDF. MDEdit did not write it. The review caught it (F13). The suite now strips it; two old versions stay in local git history, never pushed | Scan committed evidence for names and paths before each commit. The user later decided to rewrite history anonymously (11-15) |
+| 11-14 (M8) | A name in the evidence PDF | The system PDF print driver wrote the Windows account's full name into the Author field of a committed evidence PDF. MDEdit did not write it. The review caught it (F13). The suite now strips it; the two old versions were neutralised by the history rewrite before the first push (11-16) | Scan committed evidence for names and paths before each commit. The user later decided to rewrite history anonymously (11-15) |
 | 11-14 (M8) | Line endings | 23 existing source files were changed from LF to CRLF (review F10) | Fixed in `23cee99` |
 | 11-14 (M9) | Recent items | One builder experiment called Windows' add-to-Recent function for real. Windows evicted the two oldest of the user's Recent items. They were restored from a snapshot; one shortcut's bytes differ (778 instead of 840) | For OS-integration work, prefer a VM or sandbox; forbid one-off calls to shell APIs that write user history |
 | 11-14 (M9) | OS caches | Every test run left MuiCache and compatibility-store values naming the test copies; 34 were removed (review F1) | Snapshot the OS's own caches too, and clean at the very end |
@@ -768,9 +775,8 @@ These were still waiting for the user when this log was written.
     (7 items), plus the R3 decisions in its §7.
 12. R3-4: DNS rebinding through a proxy is kept as a documented limit, not fixed. The coordinator
     decided this; the user has not confirmed it.
-13. Publishing: first an anonymising history rewrite and a scan of every version of every file for
-    traces. Then a push to a private GitHub repository, only after the user's OK on the scan. The
-    user decided to rewrite on 11-15.
+13. ~~Publishing~~ done on 11-16: anonymising rewrite, scan, and push of all three branches to the
+    private GitHub repository. Making it public is the user's later choice.
 
 **Later steps:**
 
