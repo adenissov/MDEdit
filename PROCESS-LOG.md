@@ -486,6 +486,10 @@ See §4. The publishing decisions:
 - **11-16.** On the user's OK, `main`, `contest/coder-1` and `contest/coder-2` were pushed to the
   private GitHub repository. The first try failed on an outdated credential-helper name and a stale
   saved login; it went through after the user signed in again.
+- **11-17.** MIT licence added; a second history rewrite removed local clock times (force-pushed).
+- **11-18.** New app icon from the user (a blue page with a white `#`). The build script now reruns
+  when the icons or the Tauri config change; before, a new icon was silently not compiled in. Rebuilt
+  0.1.0-rc.2: 21,107,712 bytes, SHA-256 `B1066F75…D91A51A`; runner 409/409, DLL load flags unchanged.
 
 ---
 

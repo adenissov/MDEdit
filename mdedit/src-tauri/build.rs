@@ -67,6 +67,10 @@ fn dll_hardening() {
 }
 
 fn main() {
+    // The rerun-if-changed lines above stop Cargo's default "rerun on any change", so name the
+    // inputs tauri_build embeds: without these, a new icon or config is not compiled in.
+    println!("cargo:rerun-if-changed=icons");
+    println!("cargo:rerun-if-changed=tauri.conf.json");
     katex_css();
     dll_hardening();
     tauri_build::build()
