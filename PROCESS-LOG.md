@@ -490,6 +490,11 @@ See §4. The publishing decisions:
 - **11-18.** New app icon from the user (a blue page with a white `#`). The build script now reruns
   when the icons or the Tauri config change; before, a new icon was silently not compiled in. Rebuilt
   0.1.0-rc.2: 21,107,712 bytes, SHA-256 `B1066F75…D91A51A`; runner 409/409, DLL load flags unchanged.
+- **11-20.** Sign-off page rebuilt for rc.2 (same private link, outside the repository): the
+  rc.2 hash, the current checklist (135 steps), 38 decisions. d02 (history rewrite) removed as done;
+  added s01 (R3-4), s02 (no fallback when a save needs more old versions than the R2-6 cap), f2-01 …
+  f2-14 and f3-01 … f3-08 (the fixers' choices of items 11 and 12 below, in plain words). No answers
+  had been saved on the page before.
 
 ---
 
@@ -768,16 +773,16 @@ These were still waiting for the user when this log was written.
    - hard-linked files saved in place;
    - HTML export embedding images;
    - Page Setup defaults.
-9. The 15 decisions d01–d15 on the sign-off page. The page is outside the repository, and its exact
-   list was not read for this log.
+9. The open decisions on the sign-off page (rebuilt 11-20): d01 and d03–d15 (d02, the history
+   rewrite, is done), s01 and s02. The page is outside the repository.
 10. Confirmation of the 69 "decisions made" items of M4–M10. The user confirmed only the six part-1
     behaviour changes (11-15).
 
 **Waiting for the user after the fix rounds** (named by the coordinator):
 
 11. The fixers' decisions in `WHOLE-FIX-REPORT-2.md` §2 (14 items) and `WHOLE-FIX-REPORT-3.md` §2
-    (7 items), plus the R3 decisions in its §7.
-12. R3-4: DNS rebinding through a proxy is kept as a documented limit, not fixed. The coordinator
+    (7 items), plus the R3 decisions in its §7: sign-off page f2-01 … f2-14, f3-01 … f3-08.
+12. R3-4 (sign-off page s01): DNS rebinding through a proxy is kept as a documented limit, not fixed. The coordinator
     decided this; the user has not confirmed it.
 13. ~~Publishing~~ done on 11-16: anonymising rewrite, scan, and push of all three branches to the
     private GitHub repository. Making it public is the user's later choice.
