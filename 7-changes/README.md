@@ -33,6 +33,9 @@ Any of these works:
 2. Write notes in a file on the PC where the problem showed (for example in MDEdit), and bring the
    text over.
 3. Write the item file directly.
+4. Put a report as you wrote it into `7-changes/inbox/`. That folder is not in the repository
+   (git ignores it), so a raw report may hold real paths and names; the coordinator writes the
+   cleaned item from it.
 
 What helps most: what you did, what you expected, what happened, and the build (Help > About, or
 the SHA-256 of the exe).

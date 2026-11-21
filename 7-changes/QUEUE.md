@@ -22,10 +22,18 @@ In order. The next batch is taken from the top.
 | # | Item | Kind | Severity | Lane | Title |
 |---|---|---|---|---|---|
 | 1 | [CR-001](CR-001.md) | change request | wish | Small | Every build can be told apart (commit ID in Help > About, a new version per release build) |
+| 2 | [CR-002](CR-002.md) | change request | wish | Small | App icons regenerated from the new logo picture |
 
 ## New, not yet triaged
 
-*(nothing)*
+Reported 2026-11-21; none reproduced yet. Severity and lane are the coordinator's first guess.
+
+| Item | Kind | Severity | Lane | Title | Open point |
+|---|---|---|---|---|---|
+| [BUG-002](BUG-002.md) | bug | to set | to set | A UTF-8 file with a few Windows-1252 bytes opens as Windows-1252 | First check: does a save change other bytes? If yes: Hotfix. What did MDEdit show? |
+| [BUG-004](BUG-004.md) | bug | major | to set | Double-click on a .md file: the window appears late or not at all | "Not at all" and "slowly" are two problems; the second is partly a change request |
+| [BUG-001](BUG-001.md) | bug | major | Small | Find Next does not scroll to the next match | Which view |
+| [BUG-003](BUG-003.md) | bug | minor | Small | Save scrolls the page down | Probably scrolls back to the caret; to confirm |
 
 ## Later
 

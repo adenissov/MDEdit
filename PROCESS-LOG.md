@@ -506,6 +506,10 @@ See §4. The publishing decisions:
   number with every release build. The user also decided that dates in the documents are UTC.
 - **11-21.** The user added the logo as a 1024-pixel picture: `mdedit/src-tauri/icons/MDEdit-logo.png`
   (the same design as the app icon; not built into the exe).
+- **11-21.** First reports from the user: CR-002 (icons from the new logo picture), BUG-001 (Find
+  Next does not scroll), BUG-002 (a UTF-8 file with a few Windows-1252 bytes), BUG-003 (Save
+  scrolls the page), BUG-004 (double-click on a `.md` file: window late or missing). Filed as
+  `new`, not reproduced yet. `7-changes/inbox/` added for raw reports and ignored by git.
 
 ---
 

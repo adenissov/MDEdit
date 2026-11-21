@@ -39,3 +39,6 @@ mdedit/corpus/c7/
 
 # End-to-end test drivers (downloaded by mdedit/e2e/drivers.mjs)
 mdedit/e2e/.drivers/
+
+# Raw bug reports as written (may hold real paths and names); cleaned items are in 7-changes/
+7-changes/inbox/
