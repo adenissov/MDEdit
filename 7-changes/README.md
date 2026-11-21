@@ -1,11 +1,12 @@
 # Changes: bugs and change requests
 
 This folder is MDEdit's tracker. Every bug and every change request is one Markdown file here, and
-`QUEUE.md` says what is worked on next. Set up 2026-11-20.
+`QUEUE.md` says what is worked on next. Set up 2026-11-21.
 
 Rules that hold for every file in this folder:
 
-- **Dates only**, never clock times.
+- **Dates only, in UTC**, never clock times. (The commit dates are UTC; a local date next to them
+  would show the time zone.)
 - **No names, account names, folder paths of a real PC, or machine details.** A path in a report is
   written as `<Documents>\…` or replaced by a made-up one.
 - **No screenshots that show real folders or documents.** A screenshot is kept only if it shows a

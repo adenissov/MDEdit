@@ -1,7 +1,7 @@
 # Queue
 
 The working order of the items in this folder. The coordinator proposes it; the user decides it.
-How it works: `README.md`. Last changed 2026-11-20.
+How it works: `README.md`. Last changed 2026-11-21.
 
 ## Now
 
@@ -21,7 +21,7 @@ In order. The next batch is taken from the top.
 
 | # | Item | Kind | Severity | Lane | Title |
 |---|---|---|---|---|---|
-| 1 | [CR-001](CR-001.md) | change request | wish | Small | Every build can be told apart (version or build ID in Help > About) |
+| 1 | [CR-001](CR-001.md) | change request | wish | Small | Every build can be told apart (commit ID in Help > About, a new version per release build) |
 
 ## New, not yet triaged
 

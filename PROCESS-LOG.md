@@ -8,7 +8,7 @@ retrospective.
 Conventions:
 
 - `<repo>` is the project root.
-- Only dates (month-day, 2026) are given. They come from `git log` and the session transcripts.
+- Only dates (month-day, 2026) are given. From 11-21 on they are UTC dates, like the commit dates. They come from `git log` and the session transcripts.
 - "Coordinator" is the main Claude Code session. It wrote the briefs, launched the agents and made
   the commits.
 - "(not recorded)" means no file or transcript says it.
@@ -490,18 +490,20 @@ See §4. The publishing decisions:
 - **11-18.** New app icon from the user (a blue page with a white `#`). The build script now reruns
   when the icons or the Tauri config change; before, a new icon was silently not compiled in. Rebuilt
   0.1.0-rc.2: 21,107,712 bytes, SHA-256 `B1066F75…D91A51A`; runner 409/409, DLL load flags unchanged.
-- **11-20.** Sign-off page rebuilt for rc.2 (same private link, outside the repository): the
+- **11-21.** Sign-off page rebuilt for rc.2 (same private link, outside the repository): the
   rc.2 hash, the current checklist (135 steps), 38 decisions. d02 (history rewrite) removed as done;
   added s01 (R3-4), s02 (no fallback when a save needs more old versions than the R2-6 cap), f2-01 …
   f2-14 and f3-01 … f3-08 (the fixers' choices of items 11 and 12 below, in plain words). No answers
   had been saved on the page before.
-- **11-20.** Change tracker set up in `7-changes/` after a discussion with the user: files in the
+- **11-21.** Change tracker set up in `7-changes/` after a discussion with the user: files in the
   repository, not a hosted issue tracker (hosted issues carry the account name, clock times and
   uploaded screenshots, and become public with the repository). One file per bug or change
   request, `QUEUE.md` for the order (the user decides it), four lanes (Hotfix, Small, Feature,
   Large). The two-authors-and-judge contest stays for the Large lane and for fixes that fail;
   tests keep an independent author and holdout cases; every change keeps an independent reviewer.
   First item: CR-001 (builds that can be told apart: three executables were all 0.1.0-rc.2).
+- **11-21.** The user decided CR-001: the short commit ID in Help > About, and a higher version
+  number with every release build. The user also decided that dates in the documents are UTC.
 
 ---
 
@@ -780,7 +782,7 @@ These were still waiting for the user when this log was written.
    - hard-linked files saved in place;
    - HTML export embedding images;
    - Page Setup defaults.
-9. The open decisions on the sign-off page (rebuilt 11-20): d01 and d03–d15 (d02, the history
+9. The open decisions on the sign-off page (rebuilt 11-21): d01 and d03–d15 (d02, the history
    rewrite, is done), s01 and s02. The page is outside the repository.
 10. Confirmation of the 69 "decisions made" items of M4–M10. The user confirmed only the six part-1
     behaviour changes (11-15).

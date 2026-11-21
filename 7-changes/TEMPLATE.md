@@ -5,7 +5,7 @@ kind: bug
 severity:
 lane:
 status: new
-reported: 2026-00-00
+reported: 2026-00-00  # UTC date
 found-in:
 batch:
 fixed-in:
