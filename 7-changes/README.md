@@ -1,0 +1,101 @@
+# Changes: bugs and change requests
+
+This folder is MDEdit's tracker. Every bug and every change request is one Markdown file here, and
+`QUEUE.md` says what is worked on next. Set up 2026-11-20.
+
+Rules that hold for every file in this folder:
+
+- **Dates only**, never clock times.
+- **No names, account names, folder paths of a real PC, or machine details.** A path in a report is
+  written as `<Documents>\…` or replaced by a made-up one.
+- **No screenshots that show real folders or documents.** A screenshot is kept only if it shows a
+  test document.
+
+## 1. Items
+
+| Kind | File | What it is |
+|---|---|---|
+| Bug | `BUG-nnn.md` | MDEdit does something other than the requirements, the architecture or the test contract say; or it loses data, crashes, or is unsafe. |
+| Change request | `CR-nnn.md` | The behaviour is as specified, and something else is wanted: a new feature, a changed behaviour, a changed limit. |
+
+Numbers are given in order and never reused. A report that turns out to be a duplicate, or not a
+bug, keeps its file with the status `rejected` and the reason.
+
+Start a new item from `TEMPLATE.md`. The reporter fills in only "Report"; a single sentence is
+enough. The coordinator fills in the rest at triage.
+
+## 2. Reporting
+
+Any of these works:
+
+1. Tell the coordinator in the chat.
+2. Write notes in a file on the PC where the problem showed (for example in MDEdit), and bring the
+   text over.
+3. Write the item file directly.
+
+What helps most: what you did, what you expected, what happened, and the build (Help > About, or
+the SHA-256 of the exe).
+
+## 3. Triage (coordinator)
+
+For each new report:
+
+1. **Clean it:** remove names, paths and machine details.
+2. **Reproduce it** on the named build, or the current one. A report that cannot be reproduced
+   stays `new` with what was tried.
+3. **Name what it touches:** the requirement, architecture section or contract clause. This decides
+   the kind: the specification is clear and MDEdit differs (bug); the specification is silent or
+   says otherwise (change request).
+4. **Set the severity and the lane** (below).
+5. **Propose a place in `QUEUE.md`.** The user decides the order.
+
+**Severity**
+
+| Severity | Meaning |
+|---|---|
+| `security` | Anything that lets a document, a file or the network do what the user did not allow. |
+| `data-loss` | Text or a file is lost, damaged or silently changed. |
+| `major` | A feature does not work, with no reasonable way round it. |
+| `minor` | It works, with a flaw or a way round it. |
+| `wish` | Change requests only. |
+
+## 4. Lanes
+
+| Lane | What goes in | Pipeline |
+|---|---|---|
+| **Hotfix** | `security`, `data-loss` | At once, alone, ahead of the queue: failing test, one fixer, an independent security review, every gate, a new build. |
+| **Small** | A bug where the specification is clear | In a batch: failing test first, one coder, one reviewer. |
+| **Feature** | A change request that fits the architecture | The requirement change is approved by the user first. Then tests by an author who does not see the code, plus holdout cases the coder never sees; one coder; one reviewer. |
+| **Large** | A new subsystem, or a change to the architecture | The full contest: two designs and a judge, then two coders and a judge. |
+
+A **Small** item moves to the contest form (two coders, or two independent diagnoses) when its
+first fix fails review, or when the cause is unclear after one attempt.
+
+Rules for every lane:
+
+- **Test first.** Every bug gets a permanent test that fails before the fix. A bug only a person can
+  see gets a step in `6-milestones/MANUAL-CHECKLIST.md`.
+- **Expected results of existing tests change only with a requirement change or the user's
+  approval.**
+- **A reviewer who did not write the change** checks it in the real app, not only through the
+  tests.
+- **Requirements first.** A change request changes `REQUIREMENTS.md`, then the test contract and
+  cases, then the code; never the other way round.
+
+## 5. Batches
+
+- **One batch at a time** (one build and test run at a time on this PC). A hotfix interrupts it.
+- A batch is 3–8 related items from the top of "Next" in `QUEUE.md`, and is a change milestone
+  (M11, M12, …) with its report and review in `6-milestones/`.
+- A batch ends with: every gate green, a new build with its own version, the new SHA-256 in
+  checklist step R1, and a line per item in the batch's report.
+- The user then checks each item on that build. Only that closes an item.
+
+## 6. Status
+
+`new` → `triaged` → `queued` → `in work` → `fixed` (names the build) → `verified` (by the user) →
+`closed`.
+
+Side exits: `rejected` (with the reason), `deferred` (with what would bring it back).
+
+The status in the item file is the record. `QUEUE.md` lists the same items in working order.

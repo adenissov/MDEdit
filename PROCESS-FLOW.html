@@ -315,19 +315,22 @@ td.num { font-variant-numeric: tabular-nums; }
     <div class="arrow"></div>
     <div class="node you"><div class="nh"><span class="sid">5.1</span><h4>Second PC and real use</h4><span class="chip m-you">You</span><span class="st run">running</span></div>
       <p>The release exe copied alone to another PC (R1–R2), then used for real work over several sessions with a feedback log (R3–R5). Other checklist sections as you choose.</p>
-      <div class="out">feedback log → 6-milestones/FEEDBACK-other-pc.md</div></div>
+      <div class="out">reports → 7-changes/ (one file per bug or change request)</div></div>
     <div class="arrow"></div>
     <div class="node you"><div class="nh"><span class="sid">5.2</span><h4>Answer the open decisions</h4><span class="chip m-you">You</span><span class="st pend">to do</span></div>
       <p>The open decisions on the sign-off page (rebuilt 2026-11-20 for rc.2), informed by the field use: d01 and d03–d15 (d02, the history rewrite, is done), s01–s02 (R3-4 and the R2-6 limit), and the fixers' choices f2-01 … f2-14 and f3-01 … f3-08 to confirm.</p></div>
     <div class="arrow"></div>
-    <div class="node coord"><div class="nh"><span class="sid">5.3</span><h4>Triage into change requests</h4><span class="chip m-coord">Coordinator</span><span class="st pend">to do</span></div>
-      <ul><li><b>Bug</b>: a failing test first, then the fix.</li>
-      <li><b>Requirement change</b>: REQUIREMENTS, the test contract and the cases change first, with your approval.</li>
-      <li><b>Wish</b>: estimated and put to you; rejected or postponed ones recorded.</li></ul>
-      <div class="out">a numbered change list for your approval</div></div>
+    <div class="node coord"><div class="nh"><span class="sid">5.3</span><h4>Tracker and triage</h4><span class="chip m-coord">Coordinator</span><span class="st run">set up</span></div>
+      <p>The tracker is files in the repository (set up 2026-11-20): one Markdown file per bug (BUG-nnn) or change request (CR-nnn), dates only, no names or paths. You report in one sentence; the coordinator cleans, reproduces, names the requirement it touches, and sets the severity and the lane.</p>
+      <ul><li><b>Hotfix</b> (security, data loss): at once and alone: failing test, one fixer, an independent security review, every gate, a new build.</li>
+      <li><b>Small</b> (a bug where the specification is clear): in a batch: failing test first, one coder, one reviewer.</li>
+      <li><b>Feature</b> (a change request): REQUIREMENTS change with your approval first; tests by an author who does not see the code, plus holdout cases; one coder; one reviewer.</li>
+      <li><b>Large</b> (a new subsystem, an architecture change): the full contest: two designs and a judge, then two coders and a judge.</li></ul>
+      <p>A Small item moves to two coders or two independent diagnoses when its first fix fails review or the cause is unclear.</p>
+      <div class="out">7-changes/README.md · QUEUE.md (the order is yours) · TEMPLATE.md</div></div>
     <div class="arrow"></div>
     <div class="node opus"><div class="nh"><span class="sid">5.4</span><h4>Change milestones M11+</h4><span class="chip m-opus">Opus 5.5 high</span><span class="st pend">to do</span></div>
-      <p>The approved changes in small batches, each through the milestone loop: builder, gates, fresh reviewer, fixes, gates, commit. A contest only if you ask for one.</p></div>
+      <p>One batch at a time: 3–8 related items from the top of "Next" in QUEUE.md, through the milestone loop: tests first, builder, gates, fresh reviewer, fixes, gates, commit. Each batch ends with a new build that can be told apart (CR-001), its SHA-256 in checklist R1, and your check of every item on that build; only that closes an item. A contest only in the Large lane, or when a fix fails.</p></div>
     <div class="arrow"></div>
     <div class="node opus judge"><div class="nh"><span class="sid">5.5</span><h4>Whole-codebase review before 1.0</h4><span class="chip m-opus">several reviewers</span><span class="st done">done</span></div>
       <p>Each milestone reviewer saw only its own milestone. Five focused reviewers (data integrity, document core, security and privacy, cross-feature behaviour, vulnerability audit) plus a verifier found 30 findings on rc.1: 29 confirmed or plausible (8 major), 1 refuted. Fixed in three parts, security first, with two security re-reviews (R2: 2 major, 5 minor; R3: 3 minor fixed, DNS rebinding through a proxy kept as a documented limit). Result 0.1.0-rc.2 (21.1 MB): runner 409/409, cargo 221, npm 138, e2e 154/154. The fixers' decisions await your confirmation (PROCESS-LOG §6).</p>

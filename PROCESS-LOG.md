@@ -495,6 +495,13 @@ See §4. The publishing decisions:
   added s01 (R3-4), s02 (no fallback when a save needs more old versions than the R2-6 cap), f2-01 …
   f2-14 and f3-01 … f3-08 (the fixers' choices of items 11 and 12 below, in plain words). No answers
   had been saved on the page before.
+- **11-20.** Change tracker set up in `7-changes/` after a discussion with the user: files in the
+  repository, not a hosted issue tracker (hosted issues carry the account name, clock times and
+  uploaded screenshots, and become public with the repository). One file per bug or change
+  request, `QUEUE.md` for the order (the user decides it), four lanes (Hotfix, Small, Feature,
+  Large). The two-authors-and-judge contest stays for the Large lane and for fixes that fail;
+  tests keep an independent author and holdout cases; every change keeps an independent reviewer.
+  First item: CR-001 (builds that can be told apart: three executables were all 0.1.0-rc.2).
 
 ---
 
@@ -789,8 +796,8 @@ These were still waiting for the user when this log was written.
 
 **Later steps:**
 
-14. Field use on the second PC (checklist section R, a feedback log), then triage into change
-    requests (milestones M11+).
+14. Field use on the second PC (checklist section R), reports into `7-changes/`, then batches
+    from `7-changes/QUEUE.md` (milestones M11+).
 15. Release 1.0: the version number, optional size tuning (about 21 MB now) and optional code
     signing.
 16. The process retrospective (step 5.7 of `PROCESS-FLOW.html`).

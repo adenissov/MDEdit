@@ -1356,8 +1356,8 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
   - Notes / result:
 
 - [ ] **R6. When you stop testing on that PC**
-  - Do: copy the feedback log back to this project (for example as
-    `6-milestones/FEEDBACK-other-pc.md`); then answer the open decisions on the sign-off page. To
+  - Do: bring the feedback log back to this project: each problem or wish becomes an item in
+    `7-changes/` (tell the coordinator, or bring the text over); then answer the open decisions on the sign-off page. To
     remove MDEdit from that PC: delete the exe's folder, `%LOCALAPPDATA%\MDEdit\` and
     `%APPDATA%\MDEdit\`; if you registered it, unregister first (step 107).
   - Expected: nothing else of MDEdit is left on that PC.
