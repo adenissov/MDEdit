@@ -512,6 +512,12 @@ See §4. The publishing decisions:
   `new`, not reproduced yet. `7-changes/inbox/` added for raw reports and ignored by git. The user
   then withdrew BUG-004 (the app does open; to be watched) and named the formatted view for
   BUG-001 and BUG-003.
+- **11-21.** Triage: BUG-001, BUG-002 and BUG-003 reproduced on an e2e build of the current code
+  with made-up files (tauri-driver had to be installed again). BUG-001: formatted view, focus in
+  the find bar. BUG-003: File > Save after scrolling away from the caret (Ctrl+S does not scroll).
+  BUG-002: a normal save keeps every byte; "Save as UTF-8" garbles every correct character for
+  good, so it is proposed as `data-loss`, waiting for the user's choice. BUG-001 and BUG-003 are
+  queued after CR-001 and CR-002.
 
 ---
 

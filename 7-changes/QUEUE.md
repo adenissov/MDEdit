@@ -23,16 +23,18 @@ In order. The next batch is taken from the top.
 |---|---|---|---|---|---|
 | 1 | [CR-001](CR-001.md) | change request | wish | Small | Every build can be told apart (commit ID in Help > About, a new version per release build) |
 | 2 | [CR-002](CR-002.md) | change request | wish | Small | App icons regenerated from the new logo picture |
+| 3 | [BUG-001](BUG-001.md) | bug | major | Small | Find Next does not scroll to the next match (formatted view, focus in the find bar) |
+| 4 | [BUG-003](BUG-003.md) | bug | minor | Small | Save scrolls the page down (File > Save after scrolling away from the caret) |
 
 ## New, not yet triaged
 
-Reported 2026-11-21; none reproduced yet. Severity and lane are the coordinator's first guess.
+*(nothing)*
+
+## Triaged, waiting for the user's decision
 
 | Item | Kind | Severity | Lane | Title | Open point |
 |---|---|---|---|---|---|
-| [BUG-002](BUG-002.md) | bug | to set | to set | A UTF-8 file with a few Windows-1252 bytes opens as Windows-1252 | First checks: does a save change other bytes (if yes: Hotfix); can MDEdit itself ever write two encodings into one file |
-| [BUG-001](BUG-001.md) | bug | major | Small | Find Next does not scroll to the next match | Formatted view |
-| [BUG-003](BUG-003.md) | bug | minor | Small | Save scrolls the page down | Formatted view. Probably scrolls back to the caret; to confirm |
+| [BUG-002](BUG-002.md) | bug | data-loss | Feature | A UTF-8 file with a few Windows-1252 bytes opens as Windows-1252 | A normal save keeps every byte; "Save as UTF-8" on such a file garbles every correct character for good. Which option, and Hotfix or with the next batch |
 
 ## Later
 
