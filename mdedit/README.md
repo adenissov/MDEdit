@@ -66,7 +66,7 @@ Tests: `cargo test --workspace`; `npm test` in `ui`; the contract suite and the 
   in MDEdit's default style; list numbers are kept.
 - **Rendering differences with GitHub** (all rare, the saved file is unchanged): `H~2~O` is not shown
   struck through; `[a][^1]` with `[a]` defined shows a link GitHub does not.
-- The exe is unsigned and has a placeholder icon.
+- The exe is unsigned.
 - **States Markdown cannot write** (rare; found by fuzzing): emphasis that CommonMark's rules cannot open
   or close at that spot, a task box on an item that starts with a quote, an item holding only a line
   break. The save keeps the text and shows a fidelity warning instead of writing something else.

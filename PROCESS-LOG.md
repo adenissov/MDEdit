@@ -504,6 +504,8 @@ See §4. The publishing decisions:
   First item: CR-001 (builds that can be told apart: three executables were all 0.1.0-rc.2).
 - **11-21.** The user decided CR-001: the short commit ID in Help > About, and a higher version
   number with every release build. The user also decided that dates in the documents are UTC.
+- **11-21.** The user added the logo as a 1024-pixel picture: `mdedit/src-tauri/icons/MDEdit-logo.png`
+  (the same design as the app icon; not built into the exe).
 
 ---
 
