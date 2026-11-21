@@ -509,7 +509,9 @@ See §4. The publishing decisions:
 - **11-21.** First reports from the user: CR-002 (icons from the new logo picture), BUG-001 (Find
   Next does not scroll), BUG-002 (a UTF-8 file with a few Windows-1252 bytes), BUG-003 (Save
   scrolls the page), BUG-004 (double-click on a `.md` file: window late or missing). Filed as
-  `new`, not reproduced yet. `7-changes/inbox/` added for raw reports and ignored by git.
+  `new`, not reproduced yet. `7-changes/inbox/` added for raw reports and ignored by git. The user
+  then withdrew BUG-004 (the app does open; to be watched) and named the formatted view for
+  BUG-001 and BUG-003.
 
 ---
 

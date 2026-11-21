@@ -30,10 +30,9 @@ Reported 2026-11-21; none reproduced yet. Severity and lane are the coordinator'
 
 | Item | Kind | Severity | Lane | Title | Open point |
 |---|---|---|---|---|---|
-| [BUG-002](BUG-002.md) | bug | to set | to set | A UTF-8 file with a few Windows-1252 bytes opens as Windows-1252 | First check: does a save change other bytes? If yes: Hotfix. What did MDEdit show? |
-| [BUG-004](BUG-004.md) | bug | major | to set | Double-click on a .md file: the window appears late or not at all | "Not at all" and "slowly" are two problems; the second is partly a change request |
-| [BUG-001](BUG-001.md) | bug | major | Small | Find Next does not scroll to the next match | Which view |
-| [BUG-003](BUG-003.md) | bug | minor | Small | Save scrolls the page down | Probably scrolls back to the caret; to confirm |
+| [BUG-002](BUG-002.md) | bug | to set | to set | A UTF-8 file with a few Windows-1252 bytes opens as Windows-1252 | First checks: does a save change other bytes (if yes: Hotfix); can MDEdit itself ever write two encodings into one file |
+| [BUG-001](BUG-001.md) | bug | major | Small | Find Next does not scroll to the next match | Formatted view |
+| [BUG-003](BUG-003.md) | bug | minor | Small | Save scrolls the page down | Formatted view. Probably scrolls back to the caret; to confirm |
 
 ## Later
 
@@ -50,3 +49,4 @@ Deferred items, each with what would bring it back.
 
 | Item | Title | Reason |
 |---|---|---|
+| [BUG-004](BUG-004.md) | Double-click on a .md file: the window appears late or not at all | Withdrawn by the user 2026-11-21: the app does open; a new report reopens it |
