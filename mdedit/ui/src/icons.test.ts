@@ -66,20 +66,51 @@ function icoEntries(buf: Buffer): Buffer[] {
 }
 
 const ONLY_IMAGE = ["IHDR", "IDAT", "IEND"];
+/** Sizes drawn by hand on the pixel grid (the user's decision on the 16-px icon, M11 §9.2). */
+const HAND_DRAWN = [16, 20, 24];
 
 describe("app icons (W-6, CR-002)", () => {
   const logo = look(png(readFileSync(join(DIR, "MDEdit-logo.png"))));
 
-  it("icon.ico holds 16 to 256 pixels, each a PNG made from the logo, without metadata", () => {
+  it("icon.ico holds 16 to 256 pixels without metadata: 16, 20 and 24 hand-drawn on the pixel grid, the larger sizes made from the logo", () => {
     const entries = icoEntries(readFileSync(join(DIR, "icon.ico"))).map(png);
-    expect(entries.map((e) => e.width)).toEqual([16, 24, 32, 48, 64, 128, 256]);
+    expect(entries.map((e) => e.width)).toEqual([16, 20, 24, 32, 48, 64, 128, 256]);
     for (const e of entries) {
       expect(e.width).toBe(e.height);
       expect(e.chunks.filter((c) => c !== "IDAT"), `${e.width}`).toEqual(["IHDR", "IEND"]);
-      // The same picture: the mean colour and the covered share within a few levels of the logo's
-      // (small sizes blur the edges a little more).
+      if (HAND_DRAWN.includes(e.width)) {
+        // The small sizes (M11 §9.2): exactly their source picture in icons/src/.
+        const src = png(readFileSync(join(DIR, "src", `${e.width}.png`)));
+        expect([src.width, src.height]).toEqual([e.width, e.width]);
+        expect(Buffer.from(e.rgba).equals(Buffer.from(src.rgba)), `${e.width} px differs from src/${e.width}.png`).toBe(true);
+        continue;
+      }
+      // The same picture: the mean colour and the covered share within a few levels of the logo's.
       const tol = e.width < 48 ? 10 : 5;
       look(e).forEach((v, k) => expect(Math.abs(v - logo[k]), `${e.width} px, channel ${k}: ${look(e)} vs ${logo}`).toBeLessThan(tol));
+    }
+  });
+
+  it("the hand-drawn sources are the logo's page and blue with a white # on whole pixels, without metadata", () => {
+    for (const n of HAND_DRAWN) {
+      const p = png(readFileSync(join(DIR, "src", `${n}.png`)));
+      expect(p.chunks.every((c) => ONLY_IMAGE.includes(c)), `${n}: ${p.chunks}`).toBe(true);
+      // Only opaque white, opaque blues of the logo's range, the light fold, half-covered corners, and transparency.
+      const kinds = new Set<string>();
+      for (let i = 0; i < p.rgba.length; i += 4) {
+        const [r, g, b, a] = [p.rgba[i], p.rgba[i + 1], p.rgba[i + 2], p.rgba[i + 3]];
+        if (a === 0) kinds.add("clear");
+        else if (r === 255 && g === 255 && b === 255) kinds.add("white");
+        else if (b > 230 && g > r) kinds.add("blue");
+        else kinds.add(`other ${r},${g},${b},${a}`);
+      }
+      expect([...kinds].sort(), `${n}`).toEqual(["blue", "clear", "white"]);
+      // The # is one or two whole-pixel white columns crossing whole-pixel white rows.
+      const white = (x: number, y: number) => p.rgba[(y * n + x) * 4] === 255 && p.rgba[(y * n + x) * 4 + 1] === 255 && p.rgba[(y * n + x) * 4 + 3] === 255;
+      const cols = [...Array(n).keys()].filter((x) => [...Array(n).keys()].filter((y) => white(x, y)).length >= n / 2);
+      const rows = [...Array(n).keys()].filter((y) => [...Array(n).keys()].filter((x) => white(x, y)).length >= n / 2);
+      expect(cols.length, `${n}: columns`).toBe(n === 16 ? 2 : 4);
+      expect(rows.length, `${n}: rows`).toBe(n === 16 ? 2 : 4);
     }
   });
 
