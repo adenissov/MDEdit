@@ -523,6 +523,13 @@ See §4. The publishing decisions:
 - **11-22.** The user decided CR-003 (a Save button on the toolbar, greyed out when there is
   nothing to save; icons in the menus) and put BUG-002 into M11 rather than a Hotfix. M11 is
   planned as CR-001, CR-002, BUG-001, BUG-003, BUG-002, CR-003.
+- **11-22.** The user chose for BUG-002: open such files as UTF-8 with the stray bytes read as
+  Windows-1252, an info bar with Convert to UTF-8 and Keep as is, and no save that writes a
+  character other than the one shown. Written as requirements v0.6 (with UI-9 for CR-001, UI-2 for
+  CR-003, W-6 for CR-002) and test contract v1.4 (B9a); no existing case changes. An independent
+  test author, who does not see the code, writes the v1.4 cases and holdout cases. BUG-005 filed:
+  the rc.2 exe holds the Cargo cache path in the build account's user folder. M11 started with one
+  coder (`6-milestones/M11-BRIEF.md`); CR-003 moved before BUG-002, so the B9a cases can be ready.
 
 ---
 
