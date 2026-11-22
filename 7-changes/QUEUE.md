@@ -7,7 +7,17 @@ How it works: `README.md`. Last changed 2026-11-22.
 
 The batch in work. One at a time.
 
-*(nothing)*
+**M11** (started 2026-11-22; brief `6-milestones/M11-BRIEF.md`), in this order:
+
+| # | Item | Kind | Severity | Lane | Title |
+|---|---|---|---|---|---|
+| 1 | [CR-001](CR-001.md) | change request | wish | Small | Every build can be told apart (commit ID in Help > About, a new version per release build) |
+| 1a | [BUG-005](BUG-005.md) | bug | security | Small | The release exe holds the build account's folder path (with CR-001) |
+| 2 | [CR-002](CR-002.md) | change request | wish | Small | App icons regenerated from the new logo picture |
+| 3 | [BUG-001](BUG-001.md) | bug | major | Small | Find Next does not scroll to the next match (formatted view, focus in the find bar) |
+| 4 | [BUG-003](BUG-003.md) | bug | minor | Small | Save scrolls the page down (File > Save after scrolling away from the caret) |
+| 5 | [CR-003](CR-003.md) | change request | wish | Small | Save button with a diskette icon (greyed out when nothing to save); icons in the menus |
+| 6 | [BUG-002](BUG-002.md) | bug | data-loss | Feature | A UTF-8 file with a few Windows-1252 bytes; "Save as UTF-8" garbles it (decided: open as UTF-8, info bar, Convert to UTF-8; contract B9a) |
 
 ## Hotfix
 
@@ -17,16 +27,9 @@ The batch in work. One at a time.
 
 ## Next
 
-In order. The next batch is taken from the top. Planned by the user for M11 (2026-11-22): items 1–6.
+In order. The next batch is taken from the top.
 
-| # | Item | Kind | Severity | Lane | Title |
-|---|---|---|---|---|---|
-| 1 | [CR-001](CR-001.md) | change request | wish | Small | Every build can be told apart (commit ID in Help > About, a new version per release build) |
-| 2 | [CR-002](CR-002.md) | change request | wish | Small | App icons regenerated from the new logo picture |
-| 3 | [BUG-001](BUG-001.md) | bug | major | Small | Find Next does not scroll to the next match (formatted view, focus in the find bar) |
-| 4 | [BUG-003](BUG-003.md) | bug | minor | Small | Save scrolls the page down (File > Save after scrolling away from the caret) |
-| 5 | [BUG-002](BUG-002.md) | bug | data-loss | Feature | A UTF-8 file with a few Windows-1252 bytes; "Save as UTF-8" garbles it (option still to choose) |
-| 6 | [CR-003](CR-003.md) | change request | wish | Small | Save button with a diskette icon (greyed out when nothing to save); icons in the menus |
+*(nothing)*
 
 ## New, not yet triaged
 
