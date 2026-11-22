@@ -25,12 +25,17 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 /** Values shorter than this are not searched (they would match by chance); they are reported. */
 export const MIN_LENGTH = 3;
 
-/** The 8.3 short form of a folder (Windows), or null when there is none or it is the same. */
-function shortName(path) {
-  if (process.platform !== "win32" || !path || /["%^&|<>]/.test(path)) return null;
+/**
+ * The 8.3 short form of a folder (Windows), or null when there is none, it is the same, or it could
+ * not be read. The command line goes to cmd verbatim (`/s /c "…"`): Node's own quoting of the inner
+ * quotes made cmd return the long path in stray quotes. A result is used only if it holds a `~` and
+ * no `"`.
+ */
+export function shortName(path) {
+  if (process.platform !== "win32" || !path || /["%^&|<>!]/.test(path)) return null;
   try {
-    const s = execFileSync("cmd", ["/d", "/c", `for %I in ("${path}") do @echo %~sI`], { encoding: "utf8", windowsHide: true }).trim();
-    return s && s.toLowerCase() !== path.toLowerCase() ? s : null;
+    const s = execFileSync("cmd", ["/d", "/s", "/c", `"for %I in ("${path}") do @echo %~sI"`], { encoding: "utf8", windowsHide: true, windowsVerbatimArguments: true }).trim();
+    return s && s.includes("~") && !s.includes('"') && s.toLowerCase() !== path.toLowerCase() ? s : null;
   } catch {
     return null;
   }

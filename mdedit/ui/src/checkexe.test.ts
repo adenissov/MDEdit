@@ -2,9 +2,13 @@
 // account or computer name in an executable's bytes in ASCII and UTF-16, in any case and with either
 // path separator, and counts by kind only. Made-up names here; the real ones come from the
 // environment when the check runs.
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error a plain JavaScript module of the build scripts
-import { buildTimeFound, needles, peTimes, scan, skipped } from "../scripts/check-exe.mjs";
+import { buildTimeFound, needles, peTimes, scan, shortName, skipped } from "../scripts/check-exe.mjs";
 
 const LIST: [string, string][] = [
   ["user profile folder", "C:\\Users\\Example.Person"],
@@ -90,5 +94,27 @@ describe("the path check, after the review of M11", () => {
     expect(buildTimeFound(peTimes(pe(0xa1b2c3d4, [[2, 0xa1b2c3d4], [16, 0]])), now)).toBe(false);
     expect(buildTimeFound(peTimes(pe(0, [[2, 0]])), now)).toBe(false);
     expect(peTimes(Buffer.from("not an image"))).toBeNull();
+  });
+});
+
+describe("the 8.3 short name, for real (re-review of M11, A)", () => {
+  it.runIf(process.platform === "win32")("gives the short form of a folder with a long name, or nothing; never the long path in quotes", () => {
+    const dir = mkdtempSync(join(tmpdir(), "mdedit-check Long Folder Name "));
+    try {
+      const got = shortName(dir);
+      // Whether the volume makes 8.3 names: `dir /x` lists them.
+      const listing = execFileSync("cmd", ["/d", "/c", "dir", "/x", "/ad", dirname(dir)], { encoding: "utf8" });
+      const made = listing.split(/\r?\n/).some((l) => l.includes(basename(dir)) && /\S+~\d/.test(l));
+      if (made) {
+        expect(got).toMatch(/~/);
+        expect(got).not.toMatch(/"/);
+        expect(got!.toLowerCase()).not.toBe(dir.toLowerCase());
+      } else {
+        // 8.3 names are off on this volume: no short-name needle (noted, nothing to check).
+        expect(got).toBeNull();
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
