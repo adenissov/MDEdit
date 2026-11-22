@@ -130,8 +130,12 @@ re-read with the clarifications of that commit.
   `doc_convert_utf8`; the info bar "This file is UTF-8, but N characters (lines …) are in another
   encoding (windows-1252)." with **Convert to UTF-8** (marks the document changed) and **Keep as is**
   (only closes the bar); also shown after a reload from disk. The status bar shows UTF-8.
-- **The "Save as UTF-8" trap** of the item is closed for detected files: they open as UTF-8, so typing
-  Ω saves without a question, and nothing garbled is ever written (T-ENC-045, e2e).
+- **The "Save as UTF-8" trap** of the item (a one-click switch that writes the garbled text) does not
+  happen for detected files: they open as UTF-8, so typing Ω saves without a question (T-ENC-045, e2e).
+  *Corrected after the review:* the claim that "nothing garbled is ever written" was too strong. Two
+  gaps were found: a Save As to another file with the encoding unchanged copied the stray bytes (fixed,
+  §9 item 1), and a **kept-bytes save can produce a file that no longer reads as UTF-8 / B9a** (the
+  reviewer's HIGH finding, **open**, §9).
   **Forced windows-1252** (Reopen with Encoding > windows-1252 on such a file): B9a does not apply
   (detection only), the file is shown as windows-1252 — the correct UTF-8 characters garbled
   (`â€“`), as the user asked for — and everything behaves as before v1.4: a plain save keeps untouched
@@ -254,3 +258,33 @@ Questions for the user:
    an earlier design?
 3. (From BUG-002) on a file the user reopens as **windows-1252** on purpose, "Save as UTF-8" still writes
    the garbled characters as shown, without a warning (B9a: detection only). Add a warning there?
+
+## 9. Fixes after the independent review
+
+The review of M11 found the items below; fixed on `main` after `cd5ad04`, one commit each, failing
+test first. The version stays 0.1.0-rc.3.
+
+| # | Finding | Commit | Fix and tests |
+|---|---|---|---|
+| 1 (medium) | Save As to another file with the encoding unchanged kept the stray bytes (the page sends `saveAs` only when the encoding changed) | `dbb6a54` | Decided in the core: for a stray session every save to another file (`otherFile`) and every Save As (`wholeText`, set by the app whenever the file was chosen in the Save As dialog, also for the same file) writes the whole text as shown. Core test (otherFile and wholeText, unedited and edited); e2e `stray`: Save As to another file writes valid UTF-8 (failed before: 96 and B7 copied). |
+| 2 (medium) | The exe held the link time (COFF TimeDateStamp and the debug directory's stamps) | `23baae6`, `1000fb5` | Linked with `/Brepro` (`build.rs`). `check-exe.mjs` reads the PE header and fails when a stamp looks like a real time (2000 to tomorrow) unless a REPRO debug entry is there; it prints the values (to be changed: only hash values may be printed). The rc.3 exe of `9730ad6`: COFF and debug entries 2, 12, 13 held the link time → FAILED. After /Brepro: a hash in all of them plus a REPRO entry → passes (values in the final build line below). |
+| 3 (low) | Gaps of `check-exe.mjs`; RUSTFLAGS drops the mapping | `1000fb5` | Unicode case folding (the file read as UTF-8 and UTF-16LE at both alignments); the profile's 8.3 short name searched when it differs (it does on this computer: 6 kinds searched now); values under 3 characters reported as not searched; `tauri.mjs` refuses to build while `RUSTFLAGS` or `CARGO_ENCODED_RUSTFLAGS` is set, with a message. Unit tests for each. |
+| 4 (low) | Save pressed by keyboard: disabled while it held the focus and the roving tab stop | `09c49fd` | The tab stop is kept on an enabled button; a focused toolbar button that becomes disabled gives the focus back to the document (as after Ctrl+S). Unit test; e2e `savebutton` (F6, Home, Enter) failed before (focus on the body, the stop on the disabled Save). |
+| 5 (low) | The runner read a non-B9a UTF-8-looking output as lossy UTF-8 | `c61cb3c` | Read with the reference B9 detection (B9a, else the system code page), as §6 v1.4 says. Runner gate unchanged: 435/435, must 0/896, should 0/182, properties ok. |
+
+**Open — the HIGH finding (needs a contract change, awaiting the user):** a plain save that keeps the
+bytes of unchanged lines can leave a file whose counts no longer meet B9a. Example: `A — b — c —
+
+Bad  x
+` (V = 3, I = 2) with line 1 rewritten as `café x` gives V = 1, I = 2: it reopens as
+windows-1252, every correct character garbled. Not implemented. Where the check would go:
+`mdedit-core/src/text/encode.rs`, `encode_keeping_stray`, at its end, beside the existing
+read-back check (`decode_stray(&out, cp).0 == text`): also require that `out` is still detected as
+UTF-8 or B9a (`std::str::from_utf8(&out).is_ok() || is_stray_utf8(&out)`, the latter made `pub(crate)`
+in `text/decode.rs`) and decide what to write when it is not (whole-text UTF-8 — which changes the
+bytes of unchanged lines, hence the contract change — or a question). `Session::prepare_save` in
+`session.rs` (the `stray_cp.is_some()` arm) is where a question would be returned instead.
+
+**Gates after the fixes:** runner 435/435, must 0/896, should 0/182, properties ok; `cargo test
+--workspace` all pass; `npm test` 153 tests pass; e2e run11 60/60; run10 (a11y, keys, contrast):
+128/128; run5 not rerun (finding 1 touches only the Save As path, covered by run11); fuzz seeds 1–3: 1 / 0 / 2, as before. Final `npm run tauri:build` at `09c49fd` (built before a commit-message correction, under its earlier ID; the release build is made again) (version 0.1.0-rc.3, ID without `+`): `nothing of this computer found (6 kinds searched)`; `no build time in the PE header (COFF 0xe60ccd07, debug 2:0xe60ccd07 12:0xe60ccd07 13:0xe60ccd07 16:0xe60ccd07, REPRO entry)` — a hash, not a time; the check run alone gives the same (exit 0). All seven icon entries are in the exe. This exe supersedes the one of `9730ad6` in §3 for the release build.
