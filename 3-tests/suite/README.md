@@ -6,6 +6,8 @@ Merged by the judge on 2026-11-12 from the conformance set (`../conformance/`, 2
 
 > **Contract v1.3 (2026-11-13).** One case added, T-EOL-024 (the B7 tie-break between LF and lone CR). This folder now holds 327 cases (635 must, 156 should); with the holdout, 409 cases (828 must, 180 should). The tables below still describe the 408 cases of v1.2.
 
+> **Contract v1.4 (2026-11-22).** 21 cases added, T-ENC-030 … T-ENC-050 (B9a, UTF-8 with stray bytes: detection and its threshold, the byte count, the stray code page, saves that keep or convert the stray bytes, Save As, reopen, and a BOM file that stays lossy), plus 5 in the holdout. This folder now holds 348 cases (689 must, 158 should); with the holdout, 435 cases (896 must, 182 should). The tables below still describe the 408 cases of v1.2.
+
 ## Contents
 
 | Path | Content |

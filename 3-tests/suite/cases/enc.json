@@ -1100,5 +1100,980 @@
         "strength": "must"
       }
     ]
+  },
+  {
+    "id": "T-ENC-030",
+    "title": "UTF-8 with two stray windows-1252 bytes (96, B7) opens as UTF-8; an unedited save is byte-identical",
+    "provenance": [
+      "v1.4"
+    ],
+    "requirements": [
+      "F-3",
+      "F-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a",
+      "B1"
+    ],
+    "rationale": "The shape of the BUG-002 file: three correct UTF-8 en dashes and two single-byte characters written by another tool (V = 3, I = 2). Catches a detector that falls back to windows-1252 and garbles every correct character, and a save that re-encodes the stray bytes.",
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": false,
+        "lossy": false,
+        "stray": 2,
+        "strength": "must"
+      },
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "IyBOb3RlcyDigJMgZHJhZnQKClN0ZXBzIOKAkyBvbmUgliB0d28KRG90cyC3IGhlcmUg4oCTIGVuZAo=",
+      "file_name": "notes.md"
+    }
+  },
+  {
+    "id": "T-ENC-031",
+    "title": "Threshold I = V: one correct UTF-8 character and one stray byte is UTF-8 with stray bytes",
+    "provenance": [
+      "v1.4"
+    ],
+    "requirements": [
+      "F-3"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a"
+    ],
+    "rationale": "The smallest file that meets B9a: V = 1, I = 1 (I ≤ V holds with equality). Catches a strict \"I < V\" comparison.",
+    "steps": [],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": false,
+        "lossy": false,
+        "stray": 1,
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "Y2Fmw6kgliBvawo=",
+      "file_name": "doc.md"
+    }
+  },
+  {
+    "id": "T-ENC-032",
+    "title": "Threshold I = V + 1: one correct UTF-8 character and two stray bytes stays windows-1252",
+    "provenance": [
+      "v1.4"
+    ],
+    "requirements": [
+      "F-3",
+      "F-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a",
+      "B1"
+    ],
+    "rationale": "V = 1, I = 2 fails I ≤ V, so B9 falls through to the system code page (windows-1252) and stray is 0. Catches an off-by-one in the threshold and a stray count reported for a file that is not B9a.",
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "windows-1252",
+        "bom": false,
+        "lossy": false,
+        "stray": 0,
+        "strength": "must"
+      },
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "Y2Fmw6kgliC3Cg==",
+      "file_name": "doc.md"
+    }
+  },
+  {
+    "id": "T-ENC-033",
+    "title": "No well-formed multi-byte sequence (V = 0) with invalid bytes stays windows-1252",
+    "provenance": [
+      "v1.4"
+    ],
+    "requirements": [
+      "F-3"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a"
+    ],
+    "rationale": "B9a needs V ≥ 1. A plain windows-1252 file with no UTF-8 character at all must not be read as UTF-8 with every non-ASCII byte stray.",
+    "steps": [],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "windows-1252",
+        "bom": false,
+        "lossy": false,
+        "stray": 0,
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "cHJpY2UgliA1ILcgNiBjYWbpCg==",
+      "file_name": "doc.md"
+    }
+  },
+  {
+    "id": "T-ENC-034",
+    "title": "A lone continuation byte right after a valid pair counts once; converted it becomes ©",
+    "provenance": [
+      "v1.4"
+    ],
+    "requirements": [
+      "F-3"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a"
+    ],
+    "rationale": "C3 A9 A9: the pair is well-formed (é), the second A9 is a lone continuation byte (I = 1, V = 2 with ï). Decoded on its own in windows-1252 it is ©, written as C2 A9 by Convert to UTF-8. Catches a scanner that swallows the extra byte into the sequence or loses sync after it.",
+    "steps": [
+      {
+        "op": "convert_to_utf8"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": false,
+        "lossy": false,
+        "stray": 1,
+        "strength": "must"
+      },
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "Y2Fmw6nCqSBuYcOvdmUK",
+        "strength": "must"
+      },
+      {
+        "check": "output_encoding",
+        "encoding": "utf-8",
+        "bom": false,
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "Y2Fmw6mpIG5hw692ZQo=",
+      "file_name": "doc.md"
+    }
+  },
+  {
+    "id": "T-ENC-035",
+    "title": "A truncated sequence at the end of the file counts each byte once",
+    "provenance": [
+      "v1.4"
+    ],
+    "requirements": [
+      "F-3",
+      "F-4"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a",
+      "B8"
+    ],
+    "rationale": "The file ends in E2 80 with no final line ending. Neither byte is part of a well-formed sequence, so I = 2 (not 1, as a count of maximal subparts would give); V = 2. Converted, they are â and € in UTF-8, and the file still has no final line ending.",
+    "steps": [
+      {
+        "op": "convert_to_utf8"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": false,
+        "lossy": false,
+        "stray": 2,
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "Y2Fmw6kgbmHDr3ZlIMOi4oKs",
+        "strength": "must"
+      },
+      {
+        "check": "output_encoding",
+        "encoding": "utf-8",
+        "bom": false,
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "Y2Fmw6kgbmHDr3ZlIOKA",
+      "file_name": "doc.md"
+    }
+  },
+  {
+    "id": "T-ENC-036",
+    "title": "The overlong form C0 AF is two stray bytes, not a slash",
+    "provenance": [
+      "v1.4"
+    ],
+    "requirements": [
+      "F-3"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a"
+    ],
+    "rationale": "C0 never starts a well-formed sequence (Table 3-7) and AF is then a lone continuation byte: I = 2, V = 2. In windows-1252 they are À and ¯. Catches a lenient decoder that reads the overlong form as \"/\".",
+    "steps": [
+      {
+        "op": "convert_to_utf8"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": false,
+        "lossy": false,
+        "stray": 2,
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "YcOAwq9iIGNhZsOpIG5hw692ZQo=",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "a/b",
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "YcCvYiBjYWbDqSBuYcOvdmUK",
+      "file_name": "doc.md"
+    }
+  },
+  {
+    "id": "T-ENC-037",
+    "title": "An encoded surrogate ED A0 80 is three stray bytes (I = V = 3)",
+    "provenance": [
+      "v1.4"
+    ],
+    "requirements": [
+      "F-3",
+      "F-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a",
+      "B1"
+    ],
+    "rationale": "After ED the next byte must be 80–9F, so ED, A0 and 80 each count once: I = 3, with V = 3 (é è ê) exactly at the threshold. Catches a scanner that accepts surrogates (CESU-8 / WTF-8) or counts the three bytes as one.",
+    "steps": [
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": false,
+        "lossy": false,
+        "stray": 3,
+        "strength": "must"
+      },
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "eO2ggHkgw6nDqMOqCg==",
+      "file_name": "doc.md"
+    }
+  },
+  {
+    "id": "T-ENC-038",
+    "title": "System code page windows-1251: stray bytes are read as Cyrillic",
+    "provenance": [
+      "v1.4"
+    ],
+    "requirements": [
+      "F-3"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a"
+    ],
+    "rationale": "The stray code page is the system ANSI code page when it is single-byte. EF F0 E8 are п р и in windows-1251 (V = 3 for Д, а and –; I = 3). Catches a stray decoder hard-wired to windows-1252, which would give ïðè.",
+    "open": {
+      "system_ansi": "windows-1251"
+    },
+    "steps": [
+      {
+        "op": "convert_to_utf8"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": false,
+        "lossy": false,
+        "stray": 3,
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "0JTQsCDigJMg0L/RgNC4Cg==",
+        "strength": "must"
+      },
+      {
+        "check": "output_encoding",
+        "encoding": "utf-8",
+        "bom": false,
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "0JTQsCDigJMg7/DoCg==",
+      "file_name": "ru.md"
+    }
+  },
+  {
+    "id": "T-ENC-039",
+    "title": "System code page 65001: stray bytes use windows-1252, and 81 is U+0081",
+    "provenance": [
+      "v1.4"
+    ],
+    "requirements": [
+      "F-3"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a"
+    ],
+    "rationale": "With system_ansi utf-8 (code page 65001) the stray code page is windows-1252. 96 is –, and 81, unassigned in Microsoft's table, is U+0081 by the WHATWG mapping (C2 81 in UTF-8). Catches a replacement character for 81 and a UTF-8 \"stray decoder\" that cannot decode a single byte.",
+    "open": {
+      "system_ansi": "utf-8"
+    },
+    "steps": [
+      {
+        "op": "convert_to_utf8"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": false,
+        "lossy": false,
+        "stray": 2,
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "Y2Fmw6kg4oCTIMKBIG5hw692ZQo=",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "�",
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "Y2Fmw6kgliCBIG5hw692ZQo=",
+      "file_name": "doc.md"
+    }
+  },
+  {
+    "id": "T-ENC-040",
+    "title": "System code page shift_jis: stray bytes use windows-1252, not the multi-byte code page",
+    "provenance": [
+      "v1.4"
+    ],
+    "requirements": [
+      "F-3"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a"
+    ],
+    "rationale": "Code page 932 is multi-byte, so the stray code page is windows-1252: B7 is · (C2 B7), not the half-width katakana ｷ that Shift_JIS gives.",
+    "open": {
+      "system_ansi": "shift_jis"
+    },
+    "steps": [
+      {
+        "op": "convert_to_utf8"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": false,
+        "lossy": false,
+        "stray": 1,
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "Y2Fmw6kgwrcgb2sK",
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "Y2Fmw6kgtyBvawo=",
+      "file_name": "doc.md"
+    }
+  },
+  {
+    "id": "T-ENC-041",
+    "title": "The stray line edited and changed back by hand: the save writes the original bytes",
+    "provenance": [
+      "v1.4"
+    ],
+    "requirements": [
+      "F-3",
+      "F-5",
+      "V-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a",
+      "B1"
+    ],
+    "rationale": "Content back to the original counts as unchanged (B1, B9a), so the stray byte B7 on that line is written back as B7, not as C2 B7. Catches a save that writes every once-touched line as UTF-8.",
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "Dots",
+        "with": "Points"
+      },
+      {
+        "op": "raw_replace",
+        "find": "Points",
+        "with": "Dots"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "IyBOb3RlcyDigJMgZHJhZnQKClN0ZXBzIOKAkyBvbmUgliB0d28KRG90cyC3IGhlcmUg4oCTIGVuZAo=",
+      "file_name": "notes.md"
+    }
+  },
+  {
+    "id": "T-ENC-042",
+    "title": "Raw-view edit on a line without stray bytes: the stray lines keep their exact bytes, no prompt",
+    "provenance": [
+      "v1.4"
+    ],
+    "requirements": [
+      "F-3",
+      "F-5",
+      "V-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a",
+      "B7"
+    ],
+    "rationale": "Keep as is: unchanged lines keep their exact bytes, stray bytes included, and the save never asks. Catches a save that re-encodes the whole text (96 → E2 80 93) and one that returns needs-lossy-confirm or needs-encoding-choice.",
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "ok",
+        "with": "all ok"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "stray": 2,
+        "strength": "must"
+      },
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          3,
+          3
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "YSCWIGIKYyC3IGQKYWxsIG9rIMOpIOKAkwo=",
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "YSCWIGIKYyC3IGQKb2sgw6kg4oCTCg==",
+      "file_name": "doc.md"
+    }
+  },
+  {
+    "id": "T-ENC-043",
+    "title": "Formatted-view edit in another paragraph: the stray line keeps its byte, the save is not refused",
+    "provenance": [
+      "v1.4"
+    ],
+    "requirements": [
+      "F-3",
+      "F-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a",
+      "B2",
+      "B4"
+    ],
+    "rationale": "The same rule from the formatted view: the paragraph with the stray 96 is outside the edited block and must keep its bytes; the save returns saved. Catches a formatted-view serializer that writes the whole file as UTF-8.",
+    "steps": [
+      {
+        "op": "replace",
+        "select": "three",
+        "with": "four"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          6,
+          7
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "IyBOb3RlcwoKQWxwaGEg4oCTIG9uZQoKQmV0YSCWIHR3bwoKR2FtbWEgZm91cgo=",
+        "strength": "should"
+      }
+    ],
+    "input": {
+      "base64": "IyBOb3RlcwoKQWxwaGEg4oCTIG9uZQoKQmV0YSCWIHR3bwoKR2FtbWEgdGhyZWUK",
+      "file_name": "doc.md"
+    }
+  },
+  {
+    "id": "T-ENC-044",
+    "title": "Raw-view edit on a stray line: that line is written as UTF-8, the other stray line keeps its byte",
+    "provenance": [
+      "v1.4"
+    ],
+    "requirements": [
+      "F-3",
+      "F-5",
+      "V-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a",
+      "B7"
+    ],
+    "rationale": "A changed line is written as UTF-8, so the stray – on line 1 becomes E2 80 93; line 2 is unchanged and keeps B7. Catches a save that keeps the stray byte inside a changed line (writing a character other than the one shown is not allowed) or that converts every line.",
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "a – b",
+        "with": "a – bb"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          1
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "YSDigJMgYmIKYyC3IGQKb2sgw6kg4oCTCg==",
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "YSCWIGIKYyC3IGQKb2sgw6kg4oCTCg==",
+      "file_name": "doc.md"
+    }
+  },
+  {
+    "id": "T-ENC-045",
+    "title": "Typing Ω, which windows-1252 cannot hold, is saved as UTF-8 without a prompt",
+    "provenance": [
+      "v1.4"
+    ],
+    "requirements": [
+      "F-3",
+      "F-5",
+      "V-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a"
+    ],
+    "rationale": "The file is UTF-8, so any character can be written; the stray code page only decodes stray bytes. Catches a save that treats the file as windows-1252 and returns needs-encoding-choice, and one that drops the stray byte on line 1.",
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "ohm",
+        "with": "Ω"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "YSCWIGIKciA9IDUgzqkgw6kK",
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "YSCWIGIKciA9IDUgb2htIMOpCg==",
+      "file_name": "doc.md"
+    }
+  },
+  {
+    "id": "T-ENC-046",
+    "title": "Convert to UTF-8 and save with no text edit: the whole file becomes valid UTF-8",
+    "provenance": [
+      "v1.4"
+    ],
+    "requirements": [
+      "F-3"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a"
+    ],
+    "rationale": "Convert to UTF-8 makes the document changed even though its text is not; the save then writes every line as UTF-8 without BOM, the stray 96 and B7 as E2 80 93 and C2 B7. Catches a convert that is lost because the text compares equal to the original (B1 would write the original bytes).",
+    "steps": [
+      {
+        "op": "convert_to_utf8"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "IyBOb3RlcyDigJMgZHJhZnQKClN0ZXBzIOKAkyBvbmUg4oCTIHR3bwpEb3RzIMK3IGhlcmUg4oCTIGVuZAo=",
+        "strength": "must"
+      },
+      {
+        "check": "output_encoding",
+        "encoding": "utf-8",
+        "bom": false,
+        "strength": "must"
+      },
+      {
+        "check": "file_unchanged",
+        "after_step": 0,
+        "strength": "should"
+      }
+    ],
+    "input": {
+      "base64": "IyBOb3RlcyDigJMgZHJhZnQKClN0ZXBzIOKAkyBvbmUgliB0d28KRG90cyC3IGhlcmUg4oCTIGVuZAo=",
+      "file_name": "notes.md"
+    }
+  },
+  {
+    "id": "T-ENC-047",
+    "title": "Save As windows-1252 writes the text as shown in windows-1252",
+    "provenance": [
+      "v1.4"
+    ],
+    "requirements": [
+      "F-3"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a"
+    ],
+    "rationale": "Save As writes the whole text as shown: the correct é and – and the stray – and · all become single windows-1252 bytes (E9, 96, 96, B7). Catches a Save As that copies the original bytes of unchanged lines.",
+    "steps": [
+      {
+        "op": "save_as",
+        "encoding": "windows-1252"
+      }
+    ],
+    "expect": [
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "Y2Fm6SCWIHggliB5ILcK",
+        "strength": "must"
+      },
+      {
+        "check": "output_encoding",
+        "encoding": "windows-1252",
+        "bom": false,
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "Y2Fmw6kg4oCTIHggliB5ILcK",
+      "file_name": "doc.md"
+    }
+  },
+  {
+    "id": "T-ENC-048",
+    "title": "Save As utf-8 writes the text as shown in UTF-8, stray characters included",
+    "provenance": [
+      "v1.4"
+    ],
+    "requirements": [
+      "F-3"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a"
+    ],
+    "rationale": "Save As utf-8 is not \"save unchanged\": every character, the stray ones included, is written as UTF-8 without BOM. Catches a Save As that keeps the stray bytes because the encoding name did not change.",
+    "steps": [
+      {
+        "op": "save_as",
+        "encoding": "utf-8"
+      }
+    ],
+    "expect": [
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "Y2Fmw6kg4oCTIHgg4oCTIHkgwrcK",
+        "strength": "must"
+      },
+      {
+        "check": "output_encoding",
+        "encoding": "utf-8",
+        "bom": false,
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "Y2Fmw6kg4oCTIHggliB5ILcK",
+      "file_name": "doc.md"
+    }
+  },
+  {
+    "id": "T-ENC-049",
+    "title": "Reopen with windows-1252 decodes every byte as windows-1252",
+    "provenance": [
+      "v1.4"
+    ],
+    "requirements": [
+      "F-3"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a"
+    ],
+    "rationale": "B9a applies to detection only: a forced reopen decodes with the encoding named, so é (C3 A9) shows as Ã©. Save As utf-8 then writes exactly those characters. Catches a reopen that applies the B9a mix again.",
+    "steps": [
+      {
+        "op": "reopen_with_encoding",
+        "encoding": "windows-1252"
+      },
+      {
+        "op": "save_as",
+        "encoding": "utf-8"
+      }
+    ],
+    "expect": [
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "Y2Fmw4PCqSDDouKCrOKAnCB4IOKAkyB5IMK3Cg==",
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "Y2Fmw6kg4oCTIHggliB5ILcK",
+      "file_name": "doc.md"
+    }
+  },
+  {
+    "id": "T-ENC-050",
+    "title": "UTF-8 with BOM and a stray byte is not B9a: lossy, and an edit asks for confirmation",
+    "provenance": [
+      "v1.4"
+    ],
+    "requirements": [
+      "F-3",
+      "V-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a"
+    ],
+    "rationale": "B9a applies only to files with no BOM. The BOM fixes UTF-8, the 96 decodes as a replacement character (lossy, stray 0), and a save of an edited document returns needs-lossy-confirm without writing, as before v1.4. The body alone (V = 1, I = 1) would meet B9a.",
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "ok",
+        "with": "fine"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": true,
+        "lossy": true,
+        "stray": 0,
+        "strength": "must"
+      },
+      {
+        "check": "status",
+        "value": "needs-lossy-confirm",
+        "strength": "must"
+      },
+      {
+        "check": "file_unchanged",
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "77u/Y2Fmw6kgliBvawo=",
+      "file_name": "doc.md"
+    }
   }
 ]

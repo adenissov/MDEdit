@@ -2,7 +2,7 @@
 
 Date: 2026-11-22
 
-**Changes in v1.4** (the user's decision of 2026-11-22 on BUG-002, requirements v0.6 F-3): B9 gets a step for files that are UTF-8 except for a few stray bytes, with its rules in the new B9a; a new step `convert_to_utf8`; `detected` gets the field `stray`.
+**Changes in v1.4** (the user's decision of 2026-11-22 on BUG-002, requirements v0.6 F-3): B9 gets a step for files that are UTF-8 except for a few stray bytes, with its rules in the new B9a; a new step `convert_to_utf8`; `detected` gets the field `stray`; §6 says how outputs are decoded for `contains`, `not_contains` and `matches`.
 
 **Changes in v1.3** (product decision of 2026-11-13: tie rule "as the industry standard or the most expected behaviour"): the B7 tie-break names its order. On a tie MDEdit never introduces an ending the tied styles do not include: CRLF if it is among the tied endings, otherwise LF; lone CR only when it is strictly the most frequent. A file with no line ending stays a CRLF tie. New case T-EOL-024.
 
@@ -50,9 +50,10 @@ The requirements leave some details open. These have been decided, and test writ
   - It is decoded as UTF-8, and each stray byte on its own as one character of the **stray code page**: the system ANSI code page when that is a single-byte code page, else windows-1252 (65001, unmapped, and the multi-byte code pages 932, 936, 949 and 950). WHATWG mapping: in windows-1252, `96` is `–`, `B7` is `·`, `81` is U+0081.
   - Open result: `encoding` `utf-8`, `bom` false, `lossy` false, and `stray` = *I*. Every other file has `stray` = 0.
   - Save, encoding unchanged: an unedited document (or one whose content is back to the original) writes the original bytes (B1). Otherwise every line whose text is unchanged keeps its exact original bytes, stray bytes included; changed and new lines are written as UTF-8. Lines are cut after each LF. The save never returns `needs-encoding-choice` or `needs-lossy-confirm`.
-  - `convert_to_utf8` (the info bar's "Convert to UTF-8"): the document counts as changed even when its text is not; the next save writes the whole text as UTF-8 without BOM, so every line, stray characters included, is valid UTF-8. After that save the file is plain UTF-8.
+  - `convert_to_utf8` (the info bar's "Convert to UTF-8"): it writes nothing to disk by itself; the document counts as changed even when its text is not; the next save writes the whole text as UTF-8 without BOM, so every line, stray characters included, is valid UTF-8. It changes the encoding only: no block is re-serialized, so B5 and the other emit rules do not apply (a stray `A0` is written as U+00A0, `C2 A0`). After that save the file is plain UTF-8.
   - Save As, and "Save with encoding", in any encoding: the whole text as shown, in that encoding (B9's rules for that encoding apply). No save writes a character other than the one shown.
   - `reopen_with_encoding` decodes with the encoding named, as for any file; B9a applies to detection only.
+  - A save that keeps stray bytes is reported by `output_encoding` as `utf-8`, `bom` false: the encoding of the session, though the bytes are not all valid UTF-8.
 
 **Style of new and rewritten content (F-6)**
 - **B10.** Inferred from the document; the default applies when the document gives no evidence:
@@ -203,6 +204,7 @@ How the runner computes the comparisons:
 - **`bytes` with `text`:** the text excludes any BOM. The runner encodes it with the encoding and BOM of the written file, which `output_encoding` checks separately. Use `base64` when the exact bytes matter beyond that.
 - **`unchanged_except`:** a minimal line diff (Myers) of input against output, where a line includes its line ending. If several minimal alignments exist, the check passes when any one of them satisfies it.
 - **`equivalent_to`:** front matter is cut off both texts by the B14 rule and compared byte for byte. The rest of each text is rendered by `comrak` with its GitHub options (tables, strikethrough, autolinks, task lists, footnotes, alerts, `$` math). The HTML is normalized by sorting attributes, writing line endings as LF, and collapsing whitespace between tags, but not inside `pre`, `code` or text. One exception inside text: the content of a math element (an element with a `data-math-style` attribute, and the `code` element inside such a `pre`) has its leading and trailing whitespace removed, so `$$x$$` and `$$`, `x`, `$$` on three lines are equivalent. Where `comrak` departs from B14, B15 or B16 (a lone `<img>` read as an image), both sides are rendered the same way, so the comparison stays fair. GitHub stays the truth (§2): where `comrak` and GitHub's parser (cmark-gfm) are known to read the same text differently, cases are written so that neither the target nor a correct output contains that text. The known divergence is a backslash directly before a cell's closing `|` (`|C:\\|2|` is one cell in `comrak`, an escaped backslash and a delimiter in cmark-gfm); B13 keeps correct output away from it.
+- **Decoded output** (`contains`, `not_contains`, `matches`) *(v1.4)*: the written bytes decoded as B9 and B9a would read them on open, with the case's `system_ansi`.
 - **`status` with `chars`:** an array of one-character strings, in order of first occurrence.
 
 | `check` | Fields | Passes when |
