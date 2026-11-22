@@ -1,6 +1,8 @@
-# MDEdit — Test contract for the document core (v1.3)
+# MDEdit — Test contract for the document core (v1.4)
 
-Date: 2026-11-13
+Date: 2026-11-22
+
+**Changes in v1.4** (the user's decision of 2026-11-22 on BUG-002, requirements v0.6 F-3): B9 gets a step for files that are UTF-8 except for a few stray bytes, with its rules in the new B9a; a new step `convert_to_utf8`; `detected` gets the field `stray`.
 
 **Changes in v1.3** (product decision of 2026-11-13: tie rule "as the industry standard or the most expected behaviour"): the B7 tie-break names its order. On a tie MDEdit never introduces an ending the tied styles do not include: CRLF if it is among the tied endings, otherwise LF; lone CR only when it is strictly the most frequent. A file with no line ending stays a CRLF tie. New case T-EOL-024.
 
@@ -43,7 +45,14 @@ The requirements leave some details open. These have been decided, and test writ
 - **B8.** An existing file without a final line ending stays without one; this includes an empty file, so text typed into an empty file ends without a line ending. (A new document is not an existing file: it ends with a final CRLF, B7.) Trailing blank lines at the end survive edits and appended blocks.
 
 **Encodings**
-- **B9.** Detection order: a BOM (`EF BB BF` UTF-8; `FF FE` UTF-16 LE; `FE FF` UTF-16 BE); else UTF-16 without a BOM when all of these hold: the length is even; in the **sample** (the first 65,536 bytes, or the whole file if it is shorter) there is at least one zero byte per 64 bytes (number of zero bytes × 64 ≥ sample length), so a file with no zero byte is never UTF-16; at least 95 % of the sample's zero bytes sit at odd offsets (LE) or at least 95 % at even offsets (BE), the same tolerance for both byte orders; and a strict decode of the whole file in that byte order succeeds; else valid UTF-8, including pure ASCII; else the system ANSI code page (windows-1252 if the code page is 65001 or unmapped). Save uses the original encoding and BOM. New documents are UTF-8 without BOM. Save As `utf-16le` and `utf-16be` write a BOM, `utf-8-bom` writes one, `utf-8` and the single-byte encodings write none; answering `utf8` to `needs-encoding-choice` writes UTF-8 without BOM, like a new document. If the text holds characters the encoding cannot represent, save returns `needs-encoding-choice` with those characters and writes nothing until answered. If the file was decoded with replacement characters (`lossy`), a plain save of an **edited** document returns `needs-lossy-confirm`; an unedited save still writes the original bytes (B1).
+- **B9.** Detection order: a BOM (`EF BB BF` UTF-8; `FF FE` UTF-16 LE; `FE FF` UTF-16 BE); else UTF-16 without a BOM when all of these hold: the length is even; in the **sample** (the first 65,536 bytes, or the whole file if it is shorter) there is at least one zero byte per 64 bytes (number of zero bytes × 64 ≥ sample length), so a file with no zero byte is never UTF-16; at least 95 % of the sample's zero bytes sit at odd offsets (LE) or at least 95 % at even offsets (BE), the same tolerance for both byte orders; and a strict decode of the whole file in that byte order succeeds; else valid UTF-8, including pure ASCII; else **UTF-8 with stray bytes** (B9a); else the system ANSI code page (windows-1252 if the code page is 65001 or unmapped). Save uses the original encoding and BOM. New documents are UTF-8 without BOM. Save As `utf-16le` and `utf-16be` write a BOM, `utf-8-bom` writes one, `utf-8` and the single-byte encodings write none; answering `utf8` to `needs-encoding-choice` writes UTF-8 without BOM, like a new document. If the text holds characters the encoding cannot represent, save returns `needs-encoding-choice` with those characters and writes nothing until answered. If the file was decoded with replacement characters (`lossy`), a plain save of an **edited** document returns `needs-lossy-confirm`; an unedited save still writes the original bytes (B1).
+- **B9a. UTF-8 with stray bytes** *(v1.4)*. Applies to a file with no BOM that is not UTF-16 by B9 and not valid UTF-8. Count, scanning from the start: *V*, the well-formed multi-byte UTF-8 sequences (Unicode Table 3-7), and *I*, the bytes that are not part of a well-formed sequence (each such byte counts once; the scan goes on at the next byte). When *V* ≥ 1 and *I* ≤ *V*, the file is **UTF-8 with stray bytes**:
+  - It is decoded as UTF-8, and each stray byte on its own as one character of the **stray code page**: the system ANSI code page when that is a single-byte code page, else windows-1252 (65001, unmapped, and the multi-byte code pages 932, 936, 949 and 950). WHATWG mapping: in windows-1252, `96` is `–`, `B7` is `·`, `81` is U+0081.
+  - Open result: `encoding` `utf-8`, `bom` false, `lossy` false, and `stray` = *I*. Every other file has `stray` = 0.
+  - Save, encoding unchanged: an unedited document (or one whose content is back to the original) writes the original bytes (B1). Otherwise every line whose text is unchanged keeps its exact original bytes, stray bytes included; changed and new lines are written as UTF-8. Lines are cut after each LF. The save never returns `needs-encoding-choice` or `needs-lossy-confirm`.
+  - `convert_to_utf8` (the info bar's "Convert to UTF-8"): the document counts as changed even when its text is not; the next save writes the whole text as UTF-8 without BOM, so every line, stray characters included, is valid UTF-8. After that save the file is plain UTF-8.
+  - Save As, and "Save with encoding", in any encoding: the whole text as shown, in that encoding (B9's rules for that encoding apply). No save writes a character other than the one shown.
+  - `reopen_with_encoding` decodes with the encoding named, as for any file; B9a applies to detection only.
 
 **Style of new and rewritten content (F-6)**
 - **B10.** Inferred from the document; the default applies when the document gives no evidence:
@@ -184,6 +193,7 @@ Text in these is plain: no inline formatting.
 | `save_as` | `encoding`: `utf-8`, `utf-8-bom`, `utf-16le`, `utf-16be`, or a WHATWG label such as `windows-1251` | Save As with that encoding. |
 | `answer` | `choice`: `utf8` \| `overwrite` \| `cancel` | Answers a pending `needs-encoding-choice` or `needs-lossy-confirm`. |
 | `reopen_with_encoding` | `encoding` | Reopen the file with a forced encoding. |
+| `convert_to_utf8` | — | *(v1.4)* The "Convert to UTF-8" button of the info bar for a file that is UTF-8 with stray bytes (B9a). Not offered for other files. |
 
 ## 6. Checks
 
@@ -208,7 +218,7 @@ How the runner computes the comparisons:
 | `fidelity_warning` | `value`: true \| false | Whether a fidelity warning was reported (B6). |
 | `file_unchanged` | — (optional `after_step`, any step) | The file on disk at the document's path holds exactly the input bytes after that step — for example after a save that returned `needs-encoding-choice` or `needs-lossy-confirm`, or after `answer: cancel`. For `{ "new": true }`: no file has been written. |
 | `output_encoding` | `encoding` (WHATWG label), `bom` (true \| false) | The written file has this encoding and BOM. |
-| `detected` | any of `encoding` (WHATWG label), `bom`, `eol` (dominant: `LF` `CRLF` `CR`), `mixed_eol`, `lossy`, `view` (`formatted` \| `raw`) | The open result. |
+| `detected` | any of `encoding` (WHATWG label), `bom`, `eol` (dominant: `LF` `CRLF` `CR`), `mixed_eol`, `lossy`, `view` (`formatted` \| `raw`), `stray` (number, B9a; v1.4) | The open result. |
 | `blocks` | `outline`: array | The top-level blocks MDEdit sees, in order, using this vocabulary: `front_matter`, `heading:N`, `paragraph`, `quote`, `alert:<type>`, `list:bullet`, `list:ordered`, `list:task`, `code[:language]`, `math`, `diagram`, `html`, `table`, `hr`, `link_definitions`, `footnote_definition`. A list with at least one task item is `list:task`. |
 
 ## 7. Example
