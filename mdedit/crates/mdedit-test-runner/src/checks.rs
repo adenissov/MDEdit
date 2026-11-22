@@ -142,10 +142,11 @@ pub fn output_view<'a>(case: &Case, target: usize, reply: &'a SaveReply) -> Outp
     };
     let text = bytes.map(|b| {
         let body = if !enc.bom().is_empty() && b.starts_with(enc.bom()) { &b[enc.bom().len()..] } else { b };
-        // v1.4 §6: the output is decoded as B9 and B9a would read it on open, so a UTF-8 file that
-        // keeps stray bytes is read with them as stray characters.
+        // v1.4 §6: the output is decoded as B9 and B9a would read it on open: a UTF-8 file that keeps
+        // stray bytes is read with them as stray characters, and one that is neither UTF-8 nor B9a
+        // (I > V) in the system code page (windows-1252 for utf-8), never as lossy UTF-8.
         match (enc, body.len() == b.len()) {
-            (EncKind::Utf8, true) => encoding::decode_b9a(body, &case.system_ansi).map(|(t, _)| t).unwrap_or_else(|| encoding::decode(body, enc).0),
+            (EncKind::Utf8, true) => encoding::detect_b9(body, &case.system_ansi).text,
             _ => encoding::decode(body, enc).0,
         }
     });
