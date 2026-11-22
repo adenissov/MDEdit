@@ -278,3 +278,66 @@ export async function saveScroll(work, log, shots) {
   }
   return results;
 }
+
+// ---- CR-003: the toolbar's Save button and the menus' icons ----------------------------------------
+
+export async function saveButton(work, log, shots) {
+  live = log;
+  const results = [];
+  const { app, path } = await start(work, "savebutton", longDoc(120, []));
+  try {
+    await clickFirstParagraph(app);
+    const button = () => app.eval(`(() => { const b = document.querySelector('.toolbar [data-command="file.save"]'); const h = document.querySelector('.toolbar .heading-list'); const r = b.getBoundingClientRect(); const first = document.querySelector('.toolbar button'); return { disabled: b.disabled, title: b.title, name: b.getAttribute('aria-label'), svg: !!b.querySelector('svg'), first: first === b, leftOfHeading: r.right <= h.getBoundingClientRect().left, x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    const clean = await button();
+    check(results, "the Save button is the first on the toolbar, left of the heading list, a diskette icon, tooltip \"Save (Ctrl+S)\", disabled while clean", clean.first && clean.leftOfHeading && clean.svg && clean.title === "Save (Ctrl+S)" && clean.name === "Save" && clean.disabled, JSON.stringify(clean));
+    await editAt(app, 100);
+    await sleep(300);
+    const dirty = await button();
+    check(results, "after an edit the Save button is enabled", !dirty.disabled, JSON.stringify(dirty));
+    if (shots) writeFileSync(join(shots, "cr003-toolbar-save.png"), await app.screenshot());
+    await scrollPane(app, 600);
+    const before = await app.call(paneState);
+    await app.click(dirty.x, dirty.y);
+    const saved = await waitSaved(app);
+    await sleep(400);
+    const after = await app.call(paneState);
+    const onDisk = readFileSync(path, "utf8");
+    const again = await button();
+    check(results, "a click on Save saves the file; the button is disabled again; the scroll position stays", saved && onDisk.includes("Paragraph 100 z") && again.disabled && Math.abs(after.scroll - before.scroll) <= 1 && after.pos === before.pos, JSON.stringify({ saved, again: again.disabled, before, after }));
+    // The menus: File > Save shows the diskette; items with a toolbar button show its icon; the others
+    // show none, and every label starts at the same place.
+    const menu = async (id) => {
+      await app.eval(`(document.querySelector('.menubar [data-menu="${id}"]').click(), true)`);
+      await sleep(300);
+      const rows = await app.eval(`[...document.querySelectorAll('.menu [role^="menuitem"]')].map((r) => ({ id: r.dataset.command, icon: !!r.querySelector('.icon svg'), path: r.querySelector('.icon path')?.getAttribute('d') ?? null, text: Math.round(r.querySelector('.text').getBoundingClientRect().left) }))`);
+      return rows;
+    };
+    const file = await menu("file");
+    if (shots) writeFileSync(join(shots, "cr003-file-menu.png"), await app.screenshot());
+    await keys(app, ["Escape"], 200);
+    const tbPath = await app.eval(`document.querySelector('.toolbar [data-command="file.save"] path').getAttribute('d')`);
+    const save = file.find((r) => r.id === "file.save");
+    const lined = new Set(file.map((r) => r.text)).size === 1;
+    check(results, "File > Save shows the toolbar's diskette; File > Open and the others show none; the labels line up", save?.icon && save.path === tbPath && file.filter((r) => r.icon).length === 1 && lined, JSON.stringify(file));
+    const format = await menu("format");
+    if (shots) writeFileSync(join(shots, "cr003-format-menu.png"), await app.screenshot());
+    await keys(app, ["Escape"], 200);
+    const withIcon = format.filter((r) => r.icon).map((r) => r.id).sort();
+    const want = ["format.bold", "format.bulletList", "format.code", "format.italic", "format.orderedList", "format.quote", "format.strike", "format.taskList", "format.underline"];
+    check(results, "Format: Bold, Italic, Strikethrough, Underline, Quote, Inline Code and the three lists show their toolbar icons; the labels line up", want.every((id) => withIcon.includes(id)) && new Set(format.map((r) => r.text)).size === 1, JSON.stringify(withIcon));
+    // The icon follows the theme: drawn in the button's own text colour, in light and in dark.
+    const colours = async () => app.eval(`(() => { const b = document.querySelector('.toolbar [data-command="file.save"]'); return [getComputedStyle(b.querySelector('svg')).fill, getComputedStyle(b).color]; })()`);
+    const light = await colours();
+    await app.eval(`(window.mdedit.shell.setSettings({ theme: "dark" }), true)`);
+    await sleep(400);
+    const dark = await colours();
+    if (shots) writeFileSync(join(shots, "cr003-toolbar-dark.png"), await app.screenshot());
+    await app.eval(`(window.mdedit.shell.setSettings({ theme: "system" }), true)`);
+    await sleep(300);
+    check(results, "the diskette is drawn in the toolbar's text colour, in the light and the dark theme", light[0] === light[1] && dark[0] === dark[1] && light[1] !== dark[1], JSON.stringify({ light, dark }));
+    check(results, "no page errors", (await app.errors()).length === 0, JSON.stringify(await app.errors()));
+  } finally {
+    await app.close();
+  }
+  return results;
+}

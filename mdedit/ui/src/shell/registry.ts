@@ -64,6 +64,8 @@ export interface ShellApi {
   /** The context menu's target (a table, an alert), set when the menu was built. */
   readonly target: Target;
   readonly hasFile: boolean;
+  /** The document has unsaved changes (§8.7). */
+  readonly dirty: boolean;
   files: {
     newWindow(): void;
     open(): void;

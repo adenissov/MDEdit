@@ -21,6 +21,8 @@ export type MenuItem =
       checked?: boolean;
       /** The command id (for tests and diagnosis). */
       id?: string;
+      /** The icon of the command's toolbar button, as SVG markup (CR-003); items without one keep the space. */
+      icon?: string;
       run: () => void | Promise<void>;
     }
   | { key: string; params?: Record<string, unknown>; text?: string; disabled?: boolean; id?: string; submenu: () => MenuItem[] | Promise<MenuItem[]> }
@@ -117,10 +119,14 @@ export function openMenu(anchor: HTMLElement, items: MenuItem[], o: MenuOptions 
     const mark = document.createElement("span");
     mark.className = "check";
     mark.textContent = !sub && item.checked ? (item.role === "radio" ? "•" : "✓") : "";
+    // The icon column (CR-003): the toolbar button's icon, or empty, so every label starts at the same place.
+    const icon = document.createElement("span");
+    icon.className = "icon";
+    if (!sub && item.icon) icon.innerHTML = item.icon;
     const text = document.createElement("span");
     text.className = "text";
     renderLabel(text, l);
-    el.append(mark, text);
+    el.append(mark, icon, text);
     if (!sub && item.shortcut) {
       const k = document.createElement("span");
       k.className = "shortcut";

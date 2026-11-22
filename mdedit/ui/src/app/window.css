@@ -79,6 +79,8 @@ body { background: var(--bg); color: var(--fg); font-family: "Segoe UI", system-
   border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 8px 24px var(--shadow); font-size: 13px; }
 .menu [role^="menuitem"] { display: flex; gap: 8px; align-items: baseline; padding: 4px 16px 4px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none; }
 .menu [role^="menuitem"] .check { width: 16px; text-align: center; flex: none; }
+/* The icon column (CR-003): the same width for every item, so labels line up with or without an icon. */
+.menu [role^="menuitem"] .icon { width: 16px; height: 16px; flex: none; align-self: center; display: inline-flex; }
 .menu [role^="menuitem"] .text { flex: 1; margin-right: 24px; }
 .menu [role^="menuitem"]:focus { background: var(--accent); color: var(--accent-fg); }
 .menu [role^="menuitem"][aria-disabled="true"] { opacity: 0.5; }

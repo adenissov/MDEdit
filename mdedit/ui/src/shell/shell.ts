@@ -33,6 +33,7 @@ import { aboutDialog, linkDialog, pageSetupDialog, settingsDialog, shortcutsDial
 import { Exporter } from "../app/export.ts";
 import { FindBar } from "./findbar.ts";
 import type { FindTarget, Query, Range } from "./findbar.ts";
+import { iconSvg } from "./icons.ts";
 import { closeMenus, menuOpen, openMenu, setChromeZoom } from "./menu.ts";
 import type { MenuItem } from "./menu.ts";
 import { MenuBar } from "./menubar.ts";
@@ -100,6 +101,8 @@ export class Shell implements ShellApi {
     s.eol.onclick = () => this.eolMenu(s.eol);
     for (const el of [s.mode, s.zoom, s.encoding, s.eol]) el.onmousedown = (e) => e.preventDefault();
     editor.onUpdate = () => this.refresh();
+    // The Save button follows the dirty flag (CR-003), also when a save clears it.
+    editor.controller.onDirty = () => this.refresh();
     editor.onStatus = () => this.showStatus();
     window.addEventListener("keydown", (e) => this.onKey(e), true);
     window.addEventListener("keyup", (e) => this.onKey(e), true);
@@ -123,6 +126,10 @@ export class Shell implements ShellApi {
 
   get pm() {
     return this.editor.controller.active === "pm" ? this.editor.controller.pm : undefined;
+  }
+
+  get dirty(): boolean {
+    return this.editor.controller.dirty;
   }
 
   get hasFile(): boolean {
@@ -596,7 +603,7 @@ export class Shell implements ShellApi {
     if (e === "-") return { separator: true };
     if (typeof e === "string") {
       const c = command(e);
-      return { key: c.label, id: c.id, shortcut: shortcutText(c), disabled: !isEnabled(c, this), role: c.kind, checked: c.kind ? isActive(c, this) : undefined, run: () => void this.run(c.id) };
+      return { key: c.label, id: c.id, icon: iconSvg(c.id) ?? undefined, shortcut: shortcutText(c), disabled: !isEnabled(c, this), role: c.kind, checked: c.kind ? isActive(c, this) : undefined, run: () => void this.run(c.id) };
     }
     if ("submenu" in e) return { key: e.label, id: `menu.${e.submenu}`, submenu: () => this.entries(e.items) };
     const f = this.fileOps;
