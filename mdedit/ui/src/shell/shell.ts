@@ -814,7 +814,11 @@ export class Shell implements ShellApi {
         matches: (q) => cmd.findRanges(ed.controller.pm!.doc, q).map(([from, to]) => ({ from, to })),
         caret: () => ed.controller.pm!.selection.from,
         show: (ranges, current) => ed.pmView?.dispatch(showMatches(ed.pmView.state, { ranges, current })),
-        select: (r) => ed.pmView?.dispatch(ed.pmView.state.tr.setSelection(TextSelection.create(ed.pmView.state.doc, r.from, r.to)).scrollIntoView()),
+        // ProseMirror's scrollIntoView does not scroll while the focus is in the bar: the editor scrolls its own pane (BUG-001).
+        select: (r) => {
+          ed.pmView?.dispatch(ed.pmView.state.tr.setSelection(TextSelection.create(ed.pmView.state.doc, r.from, r.to)).scrollIntoView());
+          ed.revealRange(r.from, r.to);
+        },
         replace: (q: Query, at: Range | null) => this.runPm(cmd.findReplace({ find: q.find, with: q.with, matchCase: q.matchCase, wholeWord: q.wholeWord, all: at === null, from: at?.from })),
       };
     }

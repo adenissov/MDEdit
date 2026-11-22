@@ -304,6 +304,36 @@ export class AppEditor {
     this.scrollCaretIntoView();
   }
 
+  /**
+   * Scrolls the formatted view's pane so that `from`–`to` is on screen (BUG-001): the find bar keeps
+   * the focus while it selects a match, and ProseMirror's own scroll (`scrollIntoView` on the
+   * transaction) starts from the browser's selection, which is then in the bar, so it does nothing.
+   * A range already on screen is left where it is; one off screen comes to a third of the pane's
+   * height, as in VS Code. Measured again over a few frames: blocks with `content-visibility` take
+   * their real height only when they come near the screen.
+   */
+  revealRange(from: number, to: number): void {
+    const view = this.pmView;
+    if (!view || this.controller.active !== "pm") return;
+    const host = this.parts.pmHost;
+    const margin = 8;
+    const once = (): boolean => {
+      const box = host.getBoundingClientRect();
+      const a = view.coordsAtPos(from);
+      const z = view.coordsAtPos(to);
+      if (a.top >= box.top + margin && z.bottom <= box.bottom - margin) return true;
+      host.scrollTop += a.top - box.top - box.height / 3;
+      return false;
+    };
+    if (once()) return;
+    void (async () => {
+      for (let i = 0; i < 4; i++) {
+        await frame();
+        if (this.controller.active !== "pm" || once()) return;
+      }
+    })();
+  }
+
   private scrollCaretIntoView(): void {
     if (this.controller.active === "pm") this.pmView?.dispatch(this.pmView.state.tr.scrollIntoView());
     else if (this.cmView) this.cmView.dispatch({ effects: rawModule!.scrollTo(this.cmView.state.selection.main.head) });

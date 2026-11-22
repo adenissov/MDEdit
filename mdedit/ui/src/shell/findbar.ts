@@ -226,11 +226,12 @@ export class FindBar {
     this.update(true);
   }
 
+  // F3 / Shift+F3 are the window's (shell.ts), in the bar too: handled here as well, one press moved
+  // two matches (found with BUG-001).
   private onKey(e: KeyboardEvent): void {
     if (e.key === "Escape") this.close();
     else if (e.key === "Enter" && e.target === this.find) this.step(e.shiftKey ? -1 : 1);
     else if (e.key === "Enter" && e.target === this.repl) this.replaceOne();
-    else if (e.key === "F3") this.step(e.shiftKey ? -1 : 1);
     else if (e.altKey && !e.ctrlKey) {
       const tgl = Object.values(this.toggles).find((b) => isAccessKey(e, b.dataset.key) && !b.disabled);
       const btn = [...this.el.querySelectorAll<HTMLButtonElement>("button[data-action]")].find((b) => !b.closest("[hidden]") && isAccessKey(e, label(b.dataset.action!).key));
