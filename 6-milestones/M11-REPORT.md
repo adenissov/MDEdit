@@ -267,16 +267,16 @@ test first. The version stays 0.1.0-rc.3.
 | # | Finding | Commit | Fix and tests |
 |---|---|---|---|
 | 1 (medium) | Save As to another file with the encoding unchanged kept the stray bytes (the page sends `saveAs` only when the encoding changed) | `dbb6a54` | Decided in the core: for a stray session every save to another file (`otherFile`) and every Save As (`wholeText`, set by the app whenever the file was chosen in the Save As dialog, also for the same file) writes the whole text as shown. Core test (otherFile and wholeText, unedited and edited); e2e `stray`: Save As to another file writes valid UTF-8 (failed before: 96 and B7 copied). |
-| 2 (medium) | The exe held the link time (COFF TimeDateStamp and the debug directory's stamps) | `23baae6`, `1000fb5` | Linked with `/Brepro` (`build.rs`). `check-exe.mjs` reads the PE header and fails when a stamp looks like a real time (2000 to tomorrow) unless a REPRO debug entry is there; it prints the values (to be changed: only hash values may be printed). The rc.3 exe of `9730ad6`: COFF and debug entries 2, 12, 13 held the link time → FAILED. After /Brepro: a hash in all of them plus a REPRO entry → passes (values in the final build line below). |
-| 3 (low) | Gaps of `check-exe.mjs`; RUSTFLAGS drops the mapping | `1000fb5` | Unicode case folding (the file read as UTF-8 and UTF-16LE at both alignments); the profile's 8.3 short name searched when it differs (it does on this computer: 6 kinds searched now); values under 3 characters reported as not searched; `tauri.mjs` refuses to build while `RUSTFLAGS` or `CARGO_ENCODED_RUSTFLAGS` is set, with a message. Unit tests for each. |
+| 2 (medium) | The exe held the link time (COFF TimeDateStamp and the debug directory's stamps) | `23baae6`, `1000fb5` | Linked with `/Brepro` (`build.rs`). `check-exe.mjs` reads the PE header and fails when a stamp looks like a real time (2000 to tomorrow) unless a REPRO debug entry is there; it prints the stamp values only when a REPRO entry says they are hashes, never on a failure (re-review B, `364e2ad`). The rc.3 exe of `9730ad6`: COFF and debug entries 2, 12, 13 held the link time → FAILED. After /Brepro: a hash in all of them plus a REPRO entry → passes (values in the final build line below). |
+| 3 (low) | Gaps of `check-exe.mjs`; RUSTFLAGS drops the mapping | `1000fb5` | Unicode case folding (the file read as UTF-8 and UTF-16LE at both alignments); the profile's 8.3 short name searched when it differs (the first version of the lookup was broken and gave a quoted long path that could never match; fixed in re-review A, `05918be`; on this computer the profile folder has no separate short form, so **5 kinds** are searched); values under 3 characters reported as not searched; `tauri.mjs` refuses to build while `RUSTFLAGS` or `CARGO_ENCODED_RUSTFLAGS` is set, with a message. Unit tests for each. |
 | 4 (low) | Save pressed by keyboard: disabled while it held the focus and the roving tab stop | `09c49fd` | The tab stop is kept on an enabled button; a focused toolbar button that becomes disabled gives the focus back to the document (as after Ctrl+S). Unit test; e2e `savebutton` (F6, Home, Enter) failed before (focus on the body, the stop on the disabled Save). |
 | 5 (low) | The runner read a non-B9a UTF-8-looking output as lossy UTF-8 | `c61cb3c` | Read with the reference B9 detection (B9a, else the system code page), as §6 v1.4 says. Runner gate unchanged: 435/435, must 0/896, should 0/182, properties ok. |
 
 **Open — the HIGH finding (needs a contract change, awaiting the user):** a plain save that keeps the
-bytes of unchanged lines can leave a file whose counts no longer meet B9a. Example: `A — b — c —
-
-Bad  x
-` (V = 3, I = 2) with line 1 rewritten as `café x` gives V = 1, I = 2: it reopens as
+bytes of unchanged lines can leave a file whose counts no longer meet B9a. Example: a file of two lines, line 1 `A — b — c —` in UTF-8 (three `E2 80 94`) and line 2 the bytes
+`42 61 64 20 96 96 20 78` ("Bad", a space, two stray bytes `96`, a space, "x"), both ending in `0A`
+(V = 3, I = 2). Line 1 rewritten as `café x` (one `C3 A9`) and line 2 kept byte for byte gives
+V = 1, I = 2: it reopens as
 windows-1252, every correct character garbled. Not implemented. Where the check would go:
 `mdedit-core/src/text/encode.rs`, `encode_keeping_stray`, at its end, beside the existing
 read-back check (`decode_stray(&out, cp).0 == text`): also require that `out` is still detected as
@@ -286,5 +286,18 @@ bytes of unchanged lines, hence the contract change — or a question). `Session
 `session.rs` (the `stray_cp.is_some()` arm) is where a question would be returned instead.
 
 **Gates after the fixes:** runner 435/435, must 0/896, should 0/182, properties ok; `cargo test
---workspace` all pass; `npm test` 153 tests pass; e2e run11 60/60; run10 (a11y, keys, contrast):
-128/128; run5 not rerun (finding 1 touches only the Save As path, covered by run11); fuzz seeds 1–3: 1 / 0 / 2, as before. Final `npm run tauri:build` at `09c49fd` (built before a commit-message correction, under its earlier ID; the release build is made again) (version 0.1.0-rc.3, ID without `+`): `nothing of this computer found (6 kinds searched)`; `no build time in the PE header (COFF 0xe60ccd07, debug 2:0xe60ccd07 12:0xe60ccd07 13:0xe60ccd07 16:0xe60ccd07, REPRO entry)` — a hash, not a time; the check run alone gives the same (exit 0). All seven icon entries are in the exe. This exe supersedes the one of `9730ad6` in §3 for the release build.
+--workspace` all pass; `npm test` 153 tests pass (156 after the re-review fixes); e2e run11 60/60; run10 (a11y, keys, contrast):
+128/128; run5 not rerun (finding 1 touches only the Save As path, covered by run11); fuzz seeds 1–3: 1 / 0 / 2, as before. Final `npm run tauri:build` at `09c49fd` (built before a commit-message correction, under its earlier ID; the release build is made again) (version 0.1.0-rc.3, ID without `+`): `nothing of this computer found` (it said 6 kinds; the sixth was the broken short-name needle, re-review A); `no build time in the PE header`, the COFF and debug stamps one hash value `0xe60ccd07` with a REPRO entry; the check run alone gives the same (exit 0). All seven icon entries are in the exe. This exe supersedes the one of `9730ad6` in §3 for the release build.
+
+### 9.1 Fixes after the re-review
+
+| # | Finding | Commit | Fix and tests |
+|---|---|---|---|
+| A (medium) | The 8.3 short-name lookup gave the long path in stray quotes (Node quoted the inner quotes for cmd), a needle that never matches | `05918be` | cmd gets the command line verbatim (`/s /c "…"`, `windowsVerbatimArguments`); a result is used only if it holds `~` and no `"`. Test runs the real function on a temporary folder with a long name (the volume makes 8.3 names here; failed before). On this computer: **5 kinds searched** (the profile folder has no separate short form). |
+| B (medium) | On a failure the check printed the PE stamps, i.e. the time it found | `364e2ad` | `peReport`: a failure names no value; the stamps are printed only with a REPRO entry (hashes). README updated (also: a value under 3 characters is reported as not searched and does not fail the check). Test: a failing header's line holds no stamp in hex or decimal (failed before). |
+
+Gates touched: `npm test` 156 tests pass. The check run on the existing release exe (built from the
+code of `09c49fd`, before these two commits, which change only the check script and its tests):
+`nothing of this computer found (5 kinds searched)`; `no build time in the PE header (linked
+reproducibly; hashes: COFF 0xe60ccd07, debug 2, 12, 13, 16 the same)`; exit 0. Not rebuilt (the
+coordinator makes the release build).
