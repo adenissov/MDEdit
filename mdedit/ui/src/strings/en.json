@@ -171,7 +171,7 @@
   "shortcuts.title": "Keyboard Shortcuts",
   "shortcuts.menus": "Alt or F10 opens the menu bar, and Alt with an underlined letter opens that menu. F6 moves between the menu bar, the toolbar, the editor and the status bar. In the find bar, Enter finds the next match and Shift+Enter the previous one.",
   "about.title": "About MDEdit",
-  "about.text": "MDEdit {version}\nA Markdown editor for Windows.\n\nWebView2 {webview}",
+  "about.text": "MDEdit {version} ({commit})\nA Markdown editor for Windows.\n\nWebView2 {webview}",
   "encoding.utf-8": "UTF-8",
   "encoding.utf-8-bom": "UTF-8 with BOM",
   "encoding.utf-16le": "UTF-16 LE",

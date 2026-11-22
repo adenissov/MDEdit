@@ -44,7 +44,13 @@ only after registering.
 ## Building
 
 From `mdedit/ui`: `npm install`, then `npm run tauri:build` → `mdedit/target/release/mdedit.exe`
-(`--no-bundle`: no installer). A plain `cargo build --release` at the workspace root overwrites
+(`--no-bundle`: no installer). The build script also puts the short ID of the commit into Help > About (with `+` when the files of
+`mdedit/` differ from it, `unknown` without git), maps the folders of the build computer (the user
+profile, Cargo's and rustup's folders, the repository) to neutral names so that none of them is written
+into the exe, and then runs the path check: `node ui/scripts/check-exe.mjs <exe>` searches a file for
+this computer's user folder, account name, computer name, repository folder and Cargo folder (read from
+the environment, in ASCII and UTF-16, ignoring case) and fails with the number found; it can be run
+alone on any exe. A plain `cargo build --release` at the workspace root overwrites
 `mdedit.exe` with a build without the embedded frontend. Toolchain: Rust ≥ 1.90 (MSVC), Node 24.
 
 Tests: `cargo test --workspace`; `npm test` in `ui`; the contract suite and the fuzz (see

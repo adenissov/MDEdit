@@ -280,7 +280,7 @@ export class Shell implements ShellApi {
   }
 
   aboutDialog(): Promise<void> {
-    return aboutDialog(this.info.version ?? "", this.info.webview ?? "");
+    return aboutDialog(this.info.version ?? "", this.info.commit ?? "", this.info.webview ?? "");
   }
 
   async setSettings(patch: SettingsPatch): Promise<void> {

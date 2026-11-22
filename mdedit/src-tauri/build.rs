@@ -3,6 +3,10 @@
 // with formulas needs nothing beside it.
 
 use std::path::Path;
+use std::process::Command;
+
+#[path = "src/buildid.rs"]
+mod buildid;
 
 fn base64(bytes: &[u8]) -> String {
     const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -66,11 +70,34 @@ fn dll_hardening() {
     println!("cargo:rustc-link-arg-bin=mdedit=delayimp.lib");
 }
 
+/// The commit ID shown in Help > About (UI-9, CR-001), as `MDEDIT_COMMIT` for `env!`. The build
+/// scripts (`ui/scripts/tauri.mjs`) work it out and hand it in; a plain `cargo build` asks git here.
+/// `+` when the files of `mdedit/` differ from the commit; `unknown` without git. Only the label is
+/// passed on: nothing else of the build computer.
+fn commit_id() {
+    println!("cargo:rerun-if-env-changed=MDEDIT_COMMIT");
+    let given = std::env::var("MDEDIT_COMMIT").ok().filter(|v| buildid::valid(v));
+    let id = given.unwrap_or_else(|| {
+        // A plain cargo build is rebuilt when the commit or the index changes.
+        for f in ["../../.git/HEAD", "../../.git/index"] {
+            if Path::new(f).exists() {
+                println!("cargo:rerun-if-changed={f}");
+            }
+        }
+        let git = |args: &[&str]| Command::new("git").args(args).current_dir("..").output().ok().filter(|o| o.status.success()).map(|o| String::from_utf8_lossy(&o.stdout).into_owned());
+        let hash = git(&["rev-parse", "--short=7", "HEAD"]);
+        let dirty = git(&["status", "--porcelain", "--", "."]).is_some_and(|s| !s.trim().is_empty());
+        buildid::label(hash.as_deref(), dirty)
+    });
+    println!("cargo:rustc-env=MDEDIT_COMMIT={id}");
+}
+
 fn main() {
     // The rerun-if-changed lines above stop Cargo's default "rerun on any change", so name the
     // inputs tauri_build embeds: without these, a new icon or config is not compiled in.
     println!("cargo:rerun-if-changed=icons");
     println!("cargo:rerun-if-changed=tauri.conf.json");
+    commit_id();
     katex_css();
     dll_hardening();
     tauri_build::build()

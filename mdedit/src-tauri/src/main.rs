@@ -3,6 +3,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
+// The build script uses its functions; the app has their result in `env!("MDEDIT_COMMIT")`.
+#[allow(dead_code)]
+mod buildid;
 mod commands;
 mod docwin;
 mod error;

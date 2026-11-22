@@ -345,11 +345,16 @@ export async function shortcutsDialog(): Promise<void> {
   await ask({ title: plain("shortcuts.title"), text: "", body, buttons: [{ id: "ok", key: "button.close", primary: true }], cancel: "ok" });
 }
 
+/** The text of Help > About (UI-9): the version with the commit the build was made from, "0.1.0-rc.3 (1a2b3c4)". */
+export function aboutText(version: string, commit: string, webview: string): string {
+  return t("about.text", { version, commit: commit || "unknown", webview });
+}
+
 /** Help > About. */
-export async function aboutDialog(version: string, webview: string): Promise<void> {
+export async function aboutDialog(version: string, commit: string, webview: string): Promise<void> {
   await ask({
     title: plain("about.title"),
-    text: t("about.text", { version, webview }),
+    text: aboutText(version, commit, webview),
     buttons: [{ id: "ok", key: "button.ok", primary: true }],
     cancel: "ok",
   });

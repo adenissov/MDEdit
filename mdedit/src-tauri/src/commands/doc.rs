@@ -94,6 +94,8 @@ pub async fn session_init(window: WebviewWindow) -> CmdResult<Value> {
     // Read on its own thread at start (review F3); waited for here, off the main thread.
     info["registration"] = tauri::async_runtime::spawn_blocking(crate::shellint::startup_notice).await.ok().flatten().unwrap_or(Value::Null);
     info["version"] = json!(window.app_handle().package_info().version.to_string());
+    // The commit the build was made from (UI-9): a short ID, "+" for uncommitted changes, or "unknown".
+    info["commit"] = json!(env!("MDEDIT_COMMIT"));
     info["webview"] = json!(tauri::webview_version().unwrap_or_default());
     let _ = window.set_title(&title);
     Ok(info)

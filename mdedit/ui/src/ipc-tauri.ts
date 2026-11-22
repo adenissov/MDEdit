@@ -42,6 +42,8 @@ export type SessionInfo = {
   /** A portable settings file beside the program was not used: it came from the web or belongs to another account (review R2-2). */
   portableNotice?: { path: string; reason: "downloaded" | "foreign" } | null;
   version?: string;
+  /** The commit the build was made from (UI-9): a short ID, with "+" for uncommitted changes, or "unknown". */
+  commit?: string;
   webview?: string;
   /** The file types are registered for another executable (W-2): the first window offers Repair. */
   registration?: Registration | null;

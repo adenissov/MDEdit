@@ -905,6 +905,11 @@ export async function settings(work, log, shots) {
     if (shots) writeFileSync(join(shots, "shortcuts-dialog.png"), await app.screenshot());
     await keys(app, ["Escape"]);
     check(results, "Help > Keyboard Shortcuts lists the shortcuts (Ctrl+B, Ctrl+Shift+7, Ctrl+/, Ctrl+Plus)", ["Ctrl+B", "Ctrl+Shift+7", "Ctrl+/", "Ctrl+Plus"].every((k) => list.includes(k)), list.slice(0, 200));
+    // UI-9 (CR-001): Help > About names the version and the commit the build was made from.
+    await keys(app, ["+Alt", "h", "-Alt", "a"], 400);
+    const about = await app.eval("document.querySelector('.dialog')?.textContent ?? ''");
+    await keys(app, ["Escape"]);
+    check(results, "Help > About shows the version and the commit ID (\"0.1.0-rc.3 (1a2b3c4)\", + for uncommitted changes)", /MDEdit \d+\.\d+\.\d+(-[\w.]+)? \(([0-9a-f]{7,40}\+?|unknown)\)/.test(about), about.slice(0, 200));
     check(results, "no page errors", (await app.errors()).length === 0, JSON.stringify(await app.errors()));
     // Alt+F4 (File > Close's shortcut) is Windows' own: the page's Alt handling must not swallow it.
     const front = ps("os-front.ps1", ["-Title", "settings.md"]);
