@@ -29,6 +29,8 @@ export class Toolbar {
     private readonly host: HTMLElement,
     private readonly shell: ShellApi,
     private readonly run: (id: string) => void,
+    /** A toolbar button that had the keyboard focus became disabled (Save after saving): where the focus goes. */
+    private readonly focusLost: () => void = () => undefined,
   ) {
     host.setAttribute("role", "toolbar");
     host.setAttribute("aria-label", plain("toolbar.name"));
@@ -100,7 +102,7 @@ export class Toolbar {
   }
 
   private roving(to: HTMLButtonElement): void {
-    for (const b of this.all()) b.tabIndex = b === to ? 0 : -1;
+    for (const b of this.host.querySelectorAll<HTMLButtonElement>("button")) b.tabIndex = b === to ? 0 : -1;
   }
 
   private onKey(e: KeyboardEvent): void {
@@ -128,6 +130,7 @@ export class Toolbar {
 
   /** Pressed and disabled states (UI-5), and the heading list's current style. */
   refresh(): void {
+    const focused = document.activeElement;
     for (const [id, b] of this.buttons) {
       const c = command(id);
       // Save is offered only while there is something to save (CR-003); File > Save and Ctrl+S stay.
@@ -139,5 +142,14 @@ export class Toolbar {
     // The accessible name contains the visible text (WCAG 2.5.3), then what the list is.
     this.heading.setAttribute("aria-label", current ? `${this.heading.textContent}, ${plain("toolbar.heading")}` : plain("toolbar.heading"));
     this.heading.disabled = this.shell.view === "pm" && !STYLES.some((id) => isEnabled(command(id), this.shell));
+    // The roving tab stop is never on a disabled button (F6 and Tab look for it); a disabled button
+    // loses the keyboard focus, which then goes back to the document, as after Ctrl+S (review of M11, 4).
+    const all = [...this.host.querySelectorAll<HTMLButtonElement>("button")];
+    const stop = all.find((b) => b.tabIndex === 0);
+    if (!stop || stop.disabled) {
+      const next = all.find((b) => !b.disabled);
+      if (next) this.roving(next);
+    }
+    if (focused instanceof HTMLButtonElement && focused.disabled && this.host.contains(focused)) this.focusLost();
   }
 }

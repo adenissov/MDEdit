@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { App, sleep } from "./app.mjs";
 import { freshEnv } from "./files.mjs";
 
-const KEY = { Alt: "", Control: "", Shift: "", Escape: "", Enter: "", Tab: "", F3: "", Home: "", End: "", Down: "", Up: "" };
+const KEY = { F6: "", Alt: "", Control: "", Shift: "", Escape: "", Enter: "", Tab: "", F3: "", Home: "", End: "", Down: "", Up: "" };
 
 let live = null;
 
@@ -304,6 +304,21 @@ export async function saveButton(work, log, shots) {
     const onDisk = readFileSync(path, "utf8");
     const again = await button();
     check(results, "a click on Save saves the file; the button is disabled again; the scroll position stays", saved && onDisk.includes("Paragraph 100 z") && again.disabled && Math.abs(after.scroll - before.scroll) <= 1 && after.pos === before.pos, JSON.stringify({ saved, again: again.disabled, before, after }));
+    // By keyboard (review of M11, 4): F6 to the toolbar, Home to Save, Enter. Save becomes disabled
+    // while it has the focus: the focus goes back to the document, the tab stop to an enabled button.
+    await editAt(app, 100);
+    await sleep(300);
+    const where = () => app.eval(`(() => { const a = document.activeElement; const stop = document.querySelector(".toolbar button[tabindex='0']"); return { inToolbar: !!a?.closest(".toolbar"), command: a?.dataset?.command ?? null, inEditor: !!a?.closest(".ProseMirror"), stop: stop ? { command: stop.dataset.command ?? stop.className, disabled: stop.disabled } : null }; })()`);
+    for (let i = 0; i < 6 && !(await where()).inToolbar; i++) await keys(app, ["F6"], 200);
+    await keys(app, ["Home"], 200);
+    const onSave = await where();
+    await keys(app, ["Enter"], 300);
+    const savedByKey = await waitSaved(app);
+    await sleep(400);
+    const after2 = await where();
+    await keys(app, ["q"], 300);
+    const typed = (await app.eval("window.mdedit.controller.pm.doc.textContent")).includes("Paragraph 100 zq");
+    check(results, "Save by keyboard: saved; Save disabled, the focus back in the document (typing goes there), the toolbar's tab stop on an enabled button", onSave.command === "file.save" && savedByKey && after2.inEditor && after2.stop && !after2.stop.disabled && typed, JSON.stringify({ onSave, after2, typed }));
     // The menus: File > Save shows the diskette; items with a toolbar button show its icon; the others
     // show none, and every label starts at the same place.
     const menu = async (id) => {

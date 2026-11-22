@@ -78,3 +78,28 @@ describe("menu icons (UI-2, CR-003)", () => {
     closeMenus();
   });
 });
+
+describe("toolbar keyboard focus on Save (review of M11, 4)", () => {
+  it("when Save becomes disabled while it has the focus and the tab stop, the stop moves to an enabled button and the focus goes back", () => {
+    const s = { dirty: true };
+    const host = document.createElement("div");
+    document.body.append(host);
+    let lost = 0;
+    const tb = new Toolbar(host, new Proxy({} as ShellApi, { get: (_t, k) => (shell(s.dirty) as unknown as Record<string | symbol, unknown>)[k] }), () => undefined, () => lost++);
+    tb.refresh();
+    const save = host.querySelector<HTMLButtonElement>('[data-command="file.save"]')!;
+    // The keyboard user is on Save (Home in the toolbar), and presses it.
+    save.focus();
+    save.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
+    expect(document.activeElement, "save focused").toBe(save);
+    expect(save.tabIndex).toBe(0);
+    s.dirty = false;
+    tb.refresh();
+    expect(save.disabled).toBe(true);
+    expect(save.tabIndex).toBe(-1);
+    const stops = [...host.querySelectorAll<HTMLButtonElement>("button[tabindex='0']")];
+    expect(stops.length).toBe(1);
+    expect(stops[0].disabled).toBe(false);
+    expect(lost).toBe(1);
+  });
+});

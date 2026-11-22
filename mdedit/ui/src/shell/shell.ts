@@ -91,7 +91,7 @@ export class Shell implements ShellApi {
     this.settings = info.settings;
     this.exporter = new Exporter(editor, core, editor.bars, () => this.settings.pageSetup);
     this.menubar = new MenuBar(parts.menubar, MENUS, (m) => this.itemsFor(m));
-    this.toolbar = new Toolbar(parts.toolbar, this, (id) => void this.run(id));
+    this.toolbar = new Toolbar(parts.toolbar, this, (id) => void this.run(id), () => this.editor.focusActive(true));
     this.status = new StatusBar(parts.status);
     this.findbar = new FindBar(parts.findbar, () => this.findTarget(), () => this.refresh());
     const s = this.status.parts;
