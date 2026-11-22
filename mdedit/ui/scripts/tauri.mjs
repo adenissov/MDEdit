@@ -58,6 +58,14 @@ function remapFlags() {
 const env = { ...process.env, TAURI_FRONTEND_PATH: ui, TAURI_APP_PATH: resolve(ui, "../src-tauri") };
 let cargoArgs = [];
 if (building) {
+  // RUSTFLAGS and CARGO_ENCODED_RUSTFLAGS replace every rustflags of Cargo's configuration, so the path
+  // mapping passed below (and the static C runtime of .cargo/config.toml) would be dropped silently.
+  for (const v of ["RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS"]) {
+    if (process.env[v]) {
+      console.error(`${v} is set: it replaces the build's own compiler flags (the path mapping of UI-9 and the static C runtime). Unset it for this build.`);
+      process.exit(1);
+    }
+  }
   env.MDEDIT_COMMIT = commitId();
   // Added to the rustflags of .cargo/config.toml (same key: Cargo joins the two lists), so the static
   // C runtime stays. Passed on the command line, so no path of this computer is written anywhere.

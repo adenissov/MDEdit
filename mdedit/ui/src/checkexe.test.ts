@@ -4,7 +4,7 @@
 // environment when the check runs.
 import { describe, expect, it } from "vitest";
 // @ts-expect-error a plain JavaScript module of the build scripts
-import { needles, scan } from "../scripts/check-exe.mjs";
+import { buildTimeFound, needles, peTimes, scan, skipped } from "../scripts/check-exe.mjs";
 
 const LIST: [string, string][] = [
   ["user profile folder", "C:\\Users\\Example.Person"],
@@ -38,5 +38,57 @@ describe("the path check of the release build", () => {
     expect(kinds["Cargo home folder"]).toBe("D:\\Profiles\\someone\\.cargo");
     expect(kinds["account name"]).toBe("someone");
     expect(kinds["repository folder"]).toMatch(/\S/);
+  });
+});
+
+describe("the path check, after the review of M11", () => {
+  it("folds case beyond ASCII (an account name with Ä in UTF-8 and UTF-16, at either alignment)", () => {
+    const list: [string, string][] = [["account name", "Änne.Ölz"]];
+    expect(scan(bytes(Buffer.from("c:/users/änne.ölz/x", "utf8")), list)).toEqual({ "account name": 1 });
+    expect(scan(bytes(Buffer.from("ÄNNE.ÖLZ", "utf16le")), list)).toEqual({ "account name": 1 });
+    expect(scan(bytes(Buffer.from([0]), Buffer.from("änne.ölz", "utf16le")), list)).toEqual({ "account name": 1 });
+  });
+
+  it("reports a value too short to search instead of leaving it out silently; searches the profile's 8.3 short name", () => {
+    const list = needles({ USERPROFILE: "C:\\Users\\Long Example Name", USERNAME: "ab", COMPUTERNAME: "PC-1" }, { short: () => "C:\\Users\\LONGEX~1" });
+    expect(skipped(list)).toEqual(["account name"]);
+    const kinds = Object.fromEntries(list);
+    expect(kinds["user profile folder (8.3 short name)"]).toBe("C:\\Users\\LONGEX~1");
+    expect(scan(bytes(Buffer.from("C:/USERS/longex~1/.cargo/registry")), list)["user profile folder (8.3 short name)"]).toBe(1);
+  });
+
+  it("finds the link time in the PE header unless the image was linked reproducibly (/Brepro)", () => {
+    // A minimal PE32+ header: COFF time stamp, one section holding the debug directory.
+    const pe = (coff: number, debug: [number, number][]) => {
+      const b = Buffer.alloc(0x400);
+      b.write("MZ", 0, "latin1");
+      b.writeUInt32LE(0x80, 0x3c);
+      b.writeUInt32LE(0x4550, 0x80);
+      const c = 0x84;
+      b.writeUInt16LE(1, c + 2);
+      b.writeUInt32LE(coff, c + 4);
+      b.writeUInt16LE(240, c + 16);
+      const opt = c + 20;
+      b.writeUInt16LE(0x20b, opt);
+      b.writeUInt32LE(0x1000, opt + 112 + 6 * 8);
+      b.writeUInt32LE(28 * debug.length, opt + 112 + 6 * 8 + 4);
+      const s = opt + 240;
+      b.writeUInt32LE(0x200, s + 8);
+      b.writeUInt32LE(0x1000, s + 12);
+      b.writeUInt32LE(0x200, s + 16);
+      b.writeUInt32LE(0x200, s + 20);
+      debug.forEach(([type, time], i) => {
+        b.writeUInt32LE(time, 0x200 + 28 * i + 4);
+        b.writeUInt32LE(type, 0x200 + 28 * i + 12);
+      });
+      return b;
+    };
+    const now = Date.UTC(2026, 10, 22);
+    const linked = peTimes(pe(Date.UTC(2026, 10, 22) / 1000 - 3600, [[2, Date.UTC(2026, 10, 22) / 1000 - 3600]]));
+    expect(linked.debug).toEqual([{ type: 2, time: Date.UTC(2026, 10, 22) / 1000 - 3600 }]);
+    expect(buildTimeFound(linked, now)).toBe(true);
+    expect(buildTimeFound(peTimes(pe(0xa1b2c3d4, [[2, 0xa1b2c3d4], [16, 0]])), now)).toBe(false);
+    expect(buildTimeFound(peTimes(pe(0, [[2, 0]])), now)).toBe(false);
+    expect(peTimes(Buffer.from("not an image"))).toBeNull();
   });
 });

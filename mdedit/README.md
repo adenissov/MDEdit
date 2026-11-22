@@ -48,9 +48,11 @@ From `mdedit/ui`: `npm install`, then `npm run tauri:build` → `mdedit/target/r
 `mdedit/` differ from it, `unknown` without git), maps the folders of the build computer (the user
 profile, Cargo's and rustup's folders, the repository) to neutral names so that none of them is written
 into the exe, and then runs the path check: `node ui/scripts/check-exe.mjs <exe>` searches a file for
-this computer's user folder, account name, computer name, repository folder and Cargo folder (read from
-the environment, in ASCII and UTF-16, ignoring case) and fails with the number found; it can be run
-alone on any exe. A plain `cargo build --release` at the workspace root overwrites
+this computer's user folder (also its 8.3 short name), account name, computer name, repository folder
+and Cargo folder (read from the environment, in UTF-8 and UTF-16, ignoring case) and fails with the
+number found; it also fails when the PE header holds the link time (the exe is linked with `/Brepro`,
+which writes a hash there). It can be run alone on any exe. A `RUSTFLAGS` or `CARGO_ENCODED_RUSTFLAGS`
+variable would replace the build's compiler flags, so the build refuses to start while one is set. A plain `cargo build --release` at the workspace root overwrites
 `mdedit.exe` with a build without the embedded frontend. Toolchain: Rust ≥ 1.90 (MSVC), Node 24.
 
 Tests: `cargo test --workspace`; `npm test` in `ui`; the contract suite and the fuzz (see
