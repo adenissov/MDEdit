@@ -1,7 +1,7 @@
 # MDEdit
 
 A WYSIWYG Markdown editor for Windows (GitHub-flavoured Markdown), in one portable executable.
-Release candidate **0.1.0-rc.2** (milestone 10 plus the security fix round of 2026-11-15, `../6-milestones/WHOLE-FIX-REPORT.md`). Requirements: `../1-requirements/REQUIREMENTS.md`;
+Release candidate **0.1.0-rc.3** (milestone 10, the security fix rounds (`../6-milestones/WHOLE-FIX-REPORT*.md`) and the change batch M11 (`../6-milestones/M11-REPORT.md`)). Requirements: `../1-requirements/REQUIREMENTS.md`;
 design: `../2-architecture/ARCHITECTURE.md`; results of the release candidate: `../6-milestones/RESULTS-RC.md`;
 what to check by hand: `../6-milestones/MANUAL-CHECKLIST.md`.
 
