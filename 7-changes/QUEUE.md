@@ -1,7 +1,7 @@
 # Queue
 
 The working order of the items in this folder. The coordinator proposes it; the user decides it.
-How it works: `README.md`. Last changed 2026-11-21.
+How it works: `README.md`. Last changed 2026-11-22.
 
 ## Now
 
@@ -28,7 +28,10 @@ In order. The next batch is taken from the top.
 
 ## New, not yet triaged
 
-*(nothing)*
+| Item | Kind | Severity | Lane | Title | Open point |
+|---|---|---|---|---|---|
+| [BUG-004](BUG-004.md) | bug | major | Small | Double-click on a .md file while another file is open: sometimes it does not open | Reopened by the user 2026-11-22; to reproduce |
+| [CR-003](CR-003.md) | change request | wish | Small | A Save button with a diskette icon | Toolbar button or menu icon; changes UI-2 |
 
 ## Triaged, waiting for the user's decision
 
@@ -49,6 +52,4 @@ Deferred items, each with what would bring it back.
 
 ## Rejected
 
-| Item | Title | Reason |
-|---|---|---|
-| [BUG-004](BUG-004.md) | Double-click on a .md file: the window appears late or not at all | Withdrawn by the user 2026-11-21: the app does open; a new report reopens it |
+*(nothing)*

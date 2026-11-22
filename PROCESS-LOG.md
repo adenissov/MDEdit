@@ -518,6 +518,8 @@ See §4. The publishing decisions:
   BUG-002: a normal save keeps every byte; "Save as UTF-8" garbles every correct character for
   good, so it is proposed as `data-loss`, waiting for the user's choice. BUG-001 and BUG-003 are
   queued after CR-001 and CR-002.
+- **11-22.** The user reopened BUG-004 (the withdrawal was a mistake): with another file open, a
+  double-clicked file sometimes does not open. New: CR-003, a Save button with a diskette icon.
 
 ---
 
