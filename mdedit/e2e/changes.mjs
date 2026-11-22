@@ -6,7 +6,7 @@
 //   - BUG-002: a UTF-8 file with a few Windows-1252 bytes (contract B9a).
 // Input is WebDriver actions (trusted key and pointer events into the page).
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { App, sleep } from "./app.mjs";
 import { freshEnv } from "./files.mjs";
@@ -399,6 +399,15 @@ export async function strayBytes(work, log, shots) {
     const bytes = readFileSync(path);
     const expected = Buffer.concat([strayFile().subarray(0, strayFile().length - "Last line.\r\n".length), Buffer.from("Last line. Edited\r\n", "utf8")]);
     check(results, "Keep as is, edit, Ctrl+S: saved without a question; the stray line is byte for byte as it was, the edited line is UTF-8", saved && bytes.includes(STRAY_LINE) && bytes.equals(expected), bytes.toString("hex").slice(0, 400));
+    // Save As to another file with the encoding left as it is: the whole text as shown, valid UTF-8
+    // (review of M11, finding 1).
+    const other = join(work, "stray-keep-copy.md");
+    await app.invoke("e2e_dialog_answer", { answer: { path: other } });
+    await keys(app, chord("Ctrl+Shift+S"), 300);
+    await app.idle();
+    const copied = await waitFor(async () => (existsSync(other) ? readFileSync(other) : null), 5000);
+    const wantCopy = Buffer.from("# Stray bytes\r\n\r\nA correct dash – and a long one — here.\r\n\r\nBad – line · here.\r\n\r\nLast line. Edited\r\n", "utf8");
+    check(results, "Save As to another file, encoding unchanged: the whole text as shown, valid UTF-8 (no stray byte copied)", copied && copied.equals(wantCopy), copied?.toString("hex").slice(0, 400));
     check(results, "no page errors (keep)", (await app.errors()).length === 0, JSON.stringify(await app.errors()));
   } finally {
     await app.close();

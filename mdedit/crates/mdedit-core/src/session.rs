@@ -60,6 +60,9 @@ pub struct SaveOptions {
     /// Save As to a file other than the one the document was read from: the original bytes stay
     /// where they are, so a lossy document is not asked about (milestone 5 review F1).
     pub other_file: bool,
+    /// A Save As (the file was chosen in the Save As dialog), also with the encoding left as it was:
+    /// a file that is UTF-8 with stray bytes is written as the whole text as shown (B9a).
+    pub whole_text: bool,
 }
 
 /// The first half of a save (§8.3): what to write. Nothing in the session has changed yet; the
@@ -281,9 +284,10 @@ impl Session {
         let unchanged = *text == *self.original_text;
         // UTF-8 with stray bytes (B9a): a plain save keeps the stray bytes of unchanged lines; Save As
         // and Save with encoding (in any encoding, UTF-8 too) and a save after "Convert to UTF-8"
-        // write the whole text as shown.
+        // write the whole text as shown; so does every save to another file and every Save As, also
+        // with the encoding left as it was (review of M11, finding 1).
         let stray_cp = self.stray_cp.filter(|_| self.stray > 0);
-        let whole = stray_cp.is_some() && (opts.save_as.is_some() || self.convert_pending);
+        let whole = stray_cp.is_some() && (opts.save_as.is_some() || opts.whole_text || opts.other_file || self.convert_pending);
         let bytes = match &self.original_bytes {
             Some(original) if unchanged && target == self.encoding && !whole => original.clone(),
             Some(original) if target == self.encoding && !whole && stray_cp.is_some() => crate::text::encode::encode_keeping_stray(&text, original, &self.original_text, stray_cp.unwrap()),

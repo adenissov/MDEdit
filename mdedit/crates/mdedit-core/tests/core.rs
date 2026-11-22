@@ -401,6 +401,15 @@ fn b9a_utf8_with_stray_bytes() {
     let mut s = open();
     let as_utf8 = SaveOptions { save_as: EncodingSpec::for_save_as("utf-8"), ..Default::default() };
     assert_eq!(s.save_in_memory(&text(shown), &as_utf8).ok().unwrap().0, shown.as_bytes());
+    // Save As with the encoding left as it is (no `save_as`): to another file, or to any file chosen
+    // in the Save As dialog, the whole text as shown too (review of M11, finding 1).
+    for opts in [SaveOptions { other_file: true, ..Default::default() }, SaveOptions { whole_text: true, ..Default::default() }] {
+        let mut s = open();
+        assert_eq!(s.save_in_memory(&text(shown), &opts).ok().unwrap().0, shown.as_bytes());
+        let mut s = open();
+        let edited = shown.replace("Last", "Last!");
+        assert_eq!(s.save_in_memory(&text(&edited), &opts).ok().unwrap().0, edited.as_bytes());
+    }
     // A forced reopen as UTF-8 is not B9a: lossy, as before v1.4.
     let (s, _) = Session::open(original, encoding_rs::WINDOWS_1252, EncodingSpec::for_save_as("utf-8"));
     assert!(s.lossy && s.stray == 0);

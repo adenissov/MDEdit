@@ -66,6 +66,8 @@ pub async fn doc_save(window: WebviewWindow, request: Value) -> CmdResult<Value>
         let mut core_request = request.clone();
         // The lossy question is asked for every save over the document's own file (review F1).
         core_request["otherFile"] = json!(!same_file);
+        // A Save As writes the text as shown, also with the encoding unchanged (B9a; review of M11, 1).
+        core_request["wholeText"] = json!(save_as.is_some());
         if let Some(enc) = request.get("encoding").filter(|e| e.is_string()) {
             core_request["saveAs"] = enc.clone();
         }
