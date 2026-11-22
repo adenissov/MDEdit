@@ -520,6 +520,9 @@ See §4. The publishing decisions:
   queued after CR-001 and CR-002.
 - **11-22.** The user reopened BUG-004 (the withdrawal was a mistake): with another file open, a
   double-clicked file sometimes does not open. New: CR-003, a Save button with a diskette icon.
+- **11-22.** The user decided CR-003 (a Save button on the toolbar, greyed out when there is
+  nothing to save; icons in the menus) and put BUG-002 into M11 rather than a Hotfix. M11 is
+  planned as CR-001, CR-002, BUG-001, BUG-003, BUG-002, CR-003.
 
 ---
 
