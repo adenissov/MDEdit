@@ -156,3 +156,125 @@ export async function findScroll(work, log, shots) {
   }
   return results;
 }
+
+
+// ---- BUG-003: Save leaves the scroll position alone ---------------------------------------------
+
+/** The active pane's scroll position and where its first visible line of text stands. */
+function paneState() {
+  const c = window.mdedit.controller;
+  if (c.active === "pm") {
+    const host = document.querySelector(".pm-host");
+    const v = window.mdedit.pmView;
+    const box = host.getBoundingClientRect();
+    const hit = v.posAtCoords({ left: box.left + box.width / 2, top: box.top + 40 });
+    const pos = hit ? hit.pos : 0;
+    return { scroll: host.scrollTop, pos, top: Math.round(v.coordsAtPos(pos).top - box.top), dirty: c.dirty };
+  }
+  const v = window.mdedit.cmView;
+  const box = v.scrollDOM.getBoundingClientRect();
+  const pos = v.posAtCoords({ x: box.left + 60, y: box.top + 40 }) ?? 0;
+  return { scroll: v.scrollDOM.scrollTop, pos, top: Math.round((v.coordsAtPos(pos)?.top ?? 0) - box.top), dirty: c.dirty };
+}
+
+/** Puts the caret in paragraph `n` and types a letter there (a real edit, the caret on screen). */
+async function editAt(app, n) {
+  await app.call((n) => {
+    const c = window.mdedit.controller;
+    const word = `Paragraph ${n} `;
+    if (c.active === "pm") {
+      const v = window.mdedit.pmView;
+      let at = null;
+      v.state.doc.descendants((node, pos) => {
+        if (at !== null) return false;
+        if (node.isText && node.text.startsWith(word)) at = pos + word.length;
+        return !node.isText;
+      });
+      v.focus();
+      v.dispatch(v.state.tr.setSelection(v.state.selection.constructor.create(v.state.doc, at)).scrollIntoView());
+    } else {
+      const v = window.mdedit.cmView;
+      const at = v.state.doc.toString().indexOf(word) + word.length;
+      v.focus();
+      v.dispatch({ selection: { anchor: at }, scrollIntoView: true });
+    }
+    return true;
+  }, n);
+  await sleep(200);
+  await keys(app, ["z"], 300);
+}
+
+/** Scrolls the active pane to `y` (away from the caret). */
+async function scrollPane(app, y) {
+  await app.call((y) => {
+    const c = window.mdedit.controller;
+    (c.active === "pm" ? document.querySelector(".pm-host") : window.mdedit.cmView.scrollDOM).scrollTop = y;
+    return true;
+  }, y);
+  await sleep(300);
+}
+
+async function waitSaved(app) {
+  return waitFor(async () => !(await app.eval("window.mdedit.controller.dirty")) && !(await app.eval("window.mdedit.busy")), 8000);
+}
+
+export async function saveScroll(work, log, shots) {
+  live = log;
+  const results = [];
+  const { app } = await start(work, "savescroll", longDoc(200, []));
+  try {
+    await clickFirstParagraph(app);
+    const fileMenuByMouse = async () => {
+      const b = await app.call(() => {
+        const r = document.querySelector('.menubar [data-menu="file"]').getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      });
+      await app.click(b.x, b.y);
+      await sleep(300);
+      const it = await app.call(() => {
+        const r = document.querySelector('.menu [data-command="file.save"]').getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      });
+      await app.click(it.x, it.y);
+    };
+    const ways = [
+      ["File > Save by mouse", fileMenuByMouse],
+      ["File > Save by keyboard (Alt, F, S)", () => keys(app, ["Alt", "f", "s"], 200)],
+      ["Ctrl+S", () => keys(app, chord("Ctrl+S"), 200)],
+    ];
+    for (const view of ["formatted", "raw"]) {
+      if (view === "raw") await app.toggle();
+      for (const [how, save] of ways) {
+        // Away from the caret: the caret in paragraph 150, the pane scrolled up to near the top.
+        await editAt(app, 150);
+        await scrollPane(app, 900);
+        const before = await app.call(paneState);
+        await save();
+        const saved = await waitSaved(app);
+        await sleep(400);
+        const after = await app.call(paneState);
+        // The scroll position as the user sees it: the same text at the top of the pane, at the same
+        // height. (After a save the blocks are drawn anew; off-screen ones may take another estimated
+        // height, so scrollTop itself can differ by those pixels while nothing on screen moves.)
+        check(results, `${view} view, ${how}, caret off screen: saved; the same text at the same place at the top of the pane`, saved && before.dirty && after.pos === before.pos && Math.abs(after.top - before.top) <= 1 && Math.abs(after.scroll - before.scroll) < 50, JSON.stringify({ before, after, saved }));
+        // The caret on screen: nothing moves either (triage saw the text move by about 8 px).
+        await editAt(app, 100);
+        const before2 = await app.call(paneState);
+        await save();
+        const saved2 = await waitSaved(app);
+        await sleep(400);
+        const after2 = await app.call(paneState);
+        check(results, `${view} view, ${how}, caret on screen: the text does not move`, saved2 && after2.pos === before2.pos && Math.abs(after2.top - before2.top) <= 1 && Math.abs(after2.scroll - before2.scroll) < 50, JSON.stringify({ before2, after2, saved2 }));
+        // The keys still go into the document after the save.
+        const typed = await app.eval("window.mdedit.controller.active === 'pm' ? window.mdedit.controller.pm.doc.textContent : window.mdedit.controller.cm.doc.toString()");
+        await keys(app, ["q"], 300);
+        const typedAfter = await app.eval("window.mdedit.controller.active === 'pm' ? window.mdedit.controller.pm.doc.textContent : window.mdedit.controller.cm.doc.toString()");
+        check(results, `${view} view, ${how}: after the save the keys still go into the document`, typedAfter.length === typed.length + 1 && typedAfter.includes("zq"), JSON.stringify(await app.eval("document.activeElement?.className ?? null")));
+      }
+    }
+    check(results, "no page errors", (await app.errors()).length === 0, JSON.stringify(await app.errors()));
+  } finally {
+    await app.close();
+  }
+  return results;
+}

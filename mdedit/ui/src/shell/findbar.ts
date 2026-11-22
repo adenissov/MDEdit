@@ -163,7 +163,7 @@ export class FindBar {
     this.ranges = [];
     const back = this.returnTo;
     this.returnTo = null;
-    if (back && document.contains(back)) back.focus();
+    if (back && document.contains(back)) back.focus({ preventScroll: true });
     this.onClose();
   }
 

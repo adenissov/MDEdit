@@ -230,12 +230,12 @@ export function openMenu(anchor: HTMLElement, items: MenuItem[], o: MenuOptions 
     document.removeEventListener("keydown", onKey, true);
     if (level === 0) document.removeEventListener("pointerdown", onDown, true);
     if (level > 0) {
-      if (restore) anchor.focus();
+      if (restore) anchor.focus({ preventScroll: true });
       return;
     }
     // The focus goes back before a chosen command runs (Cut and Copy act on the editor's selection).
     if (o.onClose) o.onClose(how);
-    else if (restore) before?.focus?.();
+    else if (restore) before?.focus?.({ preventScroll: true });
   }
   stack.push({ el: menu, close, anchor });
   document.addEventListener("keydown", onKey, true);

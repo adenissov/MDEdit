@@ -91,8 +91,14 @@ export class AppEditor {
     setImageRewrite(imageUrl);
     this.controller.host = {
       pm: (state) => {
-        if (this.pmView) this.pmView.updateState(state);
-        else this.createPmView();
+        if (this.pmView) {
+          // A rebase after a save gives every block a new sid, and ProseMirror draws those blocks
+          // anew; blocks off screen then have their estimated height (`content-visibility`), and the
+          // text on screen moved by a few pixels (BUG-003). What is at the top of the pane stays put.
+          const keep = this.controller.rebasing ? this.topOfPane() : null;
+          this.pmView.updateState(state);
+          if (keep) this.keepTopOfPane(keep);
+        } else this.createPmView();
         this.onUpdate?.();
       },
       cm: (change) => {
@@ -119,6 +125,10 @@ export class AppEditor {
   /** Runs `f` while the editor takes no input (a save or reload must not race a toggle). */
   async exclusive<T>(f: () => Promise<T>): Promise<T> {
     await this.idle();
+    // The formatted view is not editable while busy, and an element that stops being editable loses
+    // the focus: it comes back afterwards, without a scroll (found with BUG-003: after Ctrl+S the
+    // keys went nowhere).
+    const hadFocus = this.hasFocus();
     this.busy = true;
     this.pmView?.setProps({});
     try {
@@ -126,6 +136,8 @@ export class AppEditor {
     } finally {
       this.busy = false;
       this.pmView?.setProps({});
+      const lost = !document.activeElement || document.activeElement === document.body;
+      if (hadFocus && lost && !this.hasFocus()) this.focusActive(true);
       this.showStatus();
     }
   }
@@ -330,6 +342,43 @@ export class AppEditor {
       for (let i = 0; i < 4; i++) {
         await frame();
         if (this.controller.active !== "pm" || once()) return;
+      }
+    })();
+  }
+
+  /** The top-level block at the top of the formatted view's pane (its index) and its distance from the pane's top. */
+  private topOfPane(): { index: number; count: number; offset: number } | null {
+    const view = this.pmView;
+    if (!view || this.parts.pmHost.hidden) return null;
+    const top = this.parts.pmHost.getBoundingClientRect().top;
+    const blocks = view.dom.children;
+    for (let i = 0; i < blocks.length; i++) {
+      const r = blocks[i].getBoundingClientRect();
+      if (r.bottom > top) return { index: i, count: blocks.length, offset: r.top - top };
+    }
+    return null;
+  }
+
+  /** After a rebase the blocks are the same, in the same order (only their sids changed). */
+  private keepTopOfPane(at: { index: number; count: number; offset: number }): void {
+    const blocks = this.pmView!.dom.children;
+    if (blocks.length !== at.count) return;
+    const host = this.parts.pmHost;
+    const block = blocks[at.index];
+    const once = (): boolean => {
+      if (!block.isConnected) return true;
+      const delta = block.getBoundingClientRect().top - host.getBoundingClientRect().top - at.offset;
+      if (Math.abs(delta) < 1) return true;
+      host.scrollTop += delta;
+      return false;
+    };
+    once();
+    // The redrawn blocks near the screen take their real height in the next frames (and the
+    // browser's own scroll anchoring may move the page meanwhile): measured again until it is still.
+    void (async () => {
+      for (let i = 0; i < 6; i++) {
+        await frame();
+        if (once() && i >= 1) return;
       }
     })();
   }

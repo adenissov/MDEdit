@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { removeDir } from "./app.mjs";
-import { findScroll } from "./changes.mjs";
+import { findScroll, saveScroll } from "./changes.mjs";
 
 const argv = process.argv.slice(2);
 const evidence = argv.includes("--evidence") ? argv[argv.indexOf("--evidence") + 1] : null;
@@ -17,6 +17,7 @@ const work = mkdtempSync(join(tmpdir(), "mdedit-e2e11-"));
 
 const sections = [
   ["find", "BUG-001: find scrolls the current match into view while the find bar has the focus", (w) => findScroll(w, log, evidence)],
+  ["save", "BUG-003: Save leaves the scroll position alone", (w) => saveScroll(w, log, evidence)],
 ];
 
 const all = {};

@@ -148,6 +148,9 @@ export class DocController {
     this.host?.cm?.(tr);
   }
 
+  /** A rebase is being applied (§4.4 step 4): only sids change, the text and every position stay. */
+  rebasing = false;
+
   private applyPm(tr: Transaction): void {
     this.pm = this._pm!.apply(tr);
   }
@@ -513,7 +516,13 @@ export class DocController {
     for (const { pos, start } of starts) tr.setNodeAttribute(pos, "start", start);
     if (this.afterCommand && undoDepth(this._pm!) > 0) tr.setMeta("appendedTransaction", tr);
     else tr.setMeta("addToHistory", false);
-    this.applyPm(tr);
+    // The view redraws every block whose sid changed: it keeps what is on screen where it was (BUG-003).
+    this.rebasing = true;
+    try {
+      this.applyPm(tr);
+    } finally {
+      this.rebasing = false;
+    }
     this.baseline.register(this._pm!.doc);
   }
 }

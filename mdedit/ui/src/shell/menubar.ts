@@ -86,7 +86,7 @@ export class MenuBar {
     closeMenus();
     const back = this.returnTo;
     this.returnTo = null;
-    if (back && document.contains(back)) back.focus();
+    if (back && document.contains(back)) back.focus({ preventScroll: true });
     else (document.activeElement as HTMLElement | null)?.blur?.();
   }
 
