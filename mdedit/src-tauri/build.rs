@@ -68,6 +68,9 @@ fn dll_hardening() {
         println!("cargo:rustc-link-arg-bin=mdedit=/DELAYLOAD:{dll}");
     }
     println!("cargo:rustc-link-arg-bin=mdedit=delayimp.lib");
+    // A reproducible link (UI-9; review of M11, 2): the COFF and debug-directory time stamps hold a
+    // hash of the image instead of the link time, and a REPRO debug entry says so.
+    println!("cargo:rustc-link-arg-bin=mdedit=/Brepro");
 }
 
 /// The commit ID shown in Help > About (UI-9, CR-001), as `MDEDIT_COMMIT` for `env!`. The build
