@@ -142,7 +142,12 @@ pub fn output_view<'a>(case: &Case, target: usize, reply: &'a SaveReply) -> Outp
     };
     let text = bytes.map(|b| {
         let body = if !enc.bom().is_empty() && b.starts_with(enc.bom()) { &b[enc.bom().len()..] } else { b };
-        encoding::decode(body, enc).0
+        // v1.4 §6: the output is decoded as B9 and B9a would read it on open, so a UTF-8 file that
+        // keeps stray bytes is read with them as stray characters.
+        match (enc, body.len() == b.len()) {
+            (EncKind::Utf8, true) => encoding::decode_b9a(body, &case.system_ansi).map(|(t, _)| t).unwrap_or_else(|| encoding::decode(body, enc).0),
+            _ => encoding::decode(body, enc).0,
+        }
     });
     Output { reply, bytes, enc, expected_bom, text, actual_enc, actual_bom, notes }
 }

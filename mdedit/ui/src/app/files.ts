@@ -299,6 +299,33 @@ export class FileOps {
     );
   }
 
+  /**
+   * A file that is UTF-8 with a few bytes in another encoding (F-3, contract B9a): the bar names how
+   * many and on which lines, and offers Convert to UTF-8 (the next save writes the whole file as
+   * UTF-8; the document counts as changed) or Keep as is (only closes the bar: saves keep those bytes
+   * on unchanged lines).
+   */
+  offerStrayConversion(file: FileMeta): void {
+    if (!file.stray) {
+      this.bars.hide("stray");
+      return;
+    }
+    const lines = file.strayLines ?? [];
+    const shown = lines.join(", ") + (lines.length >= 10 ? ", …" : "");
+    this.bars.show("stray", t(lines.length === 1 ? "bar.stray.one" : "bar.stray", { count: file.stray, lines: shown, encoding: file.strayEncoding ?? "windows-1252" }), [
+      { key: "button.convertUtf8", run: () => void this.convertToUtf8() },
+      { key: "button.keepAsIs", run: () => undefined },
+    ]);
+  }
+
+  private async convertToUtf8(): Promise<void> {
+    try {
+      await this.editor.controller.convertToUtf8();
+    } catch (e) {
+      this.bars.show("stray", errorText(e), [], "warning");
+    }
+  }
+
   /** "Reopen with encoding…": a fresh document read with `encoding`; asks first if there are unsaved changes. */
   async reopenWithEncoding(encoding: string): Promise<void> {
     if (this.editor.controller.dirty) {
@@ -369,6 +396,7 @@ export class FileOps {
         const r = await this.core.reload();
         await this.editor.controller.applyIncoming(r.text, r.dominant, r.exceptions, { clean: true });
         this.setFile(r.file);
+        this.offerStrayConversion(r.file);
       });
       this.bars.hide("disk");
     } catch (e) {

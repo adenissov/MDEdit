@@ -341,3 +341,92 @@ export async function saveButton(work, log, shots) {
   }
   return results;
 }
+
+// ---- BUG-002: a UTF-8 file with a few Windows-1252 bytes (contract B9a) --------------------------
+
+/** Made-up bytes like the item's file: correct UTF-8 dashes, and one line with 96 and B7 written by "another tool". */
+export function strayFile() {
+  const parts = [Buffer.from("# Stray bytes\r\n\r\nA correct dash – and a long one — here.\r\n\r\n", "utf8"), Buffer.from([0x42, 0x61, 0x64, 0x20, 0x96, 0x20, 0x6c, 0x69, 0x6e, 0x65, 0x20, 0xb7, 0x20, 0x68, 0x65, 0x72, 0x65, 0x2e, 0x0d, 0x0a]), Buffer.from("\r\nLast line.\r\n", "utf8")];
+  return Buffer.concat(parts);
+}
+
+const STRAY_LINE = Buffer.from([0x42, 0x61, 0x64, 0x20, 0x96, 0x20, 0x6c, 0x69, 0x6e, 0x65, 0x20, 0xb7, 0x20, 0x68, 0x65, 0x72, 0x65, 0x2e, 0x0d, 0x0a]);
+
+async function strayOpen(work, name) {
+  const { app, path } = await start(work, name, "", { bytes: strayFile() });
+  await clickFirstParagraph(app);
+  const bar = await waitFor(() => app.eval(`(() => { const b = document.querySelector('[data-bar="stray"]'); return b ? { text: b.textContent, actions: [...b.querySelectorAll("button.action")].map((x) => x.textContent) } : null; })()`), 4000);
+  const status = await app.eval("document.querySelector('.status .encoding')?.textContent ?? ''");
+  const text = await app.eval("window.mdedit.controller.pm.doc.textContent");
+  return { app, path, bar, status, text };
+}
+
+/** Clicks one of the bar's buttons by its label. */
+async function barButton(app, label) {
+  const at = await app.call((l) => {
+    const b = [...document.querySelectorAll('[data-bar="stray"] button.action')].find((x) => x.textContent.replace(/&/g, "") === l);
+    if (!b) return null;
+    const r = b.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }, label);
+  if (!at) throw new Error(`no "${label}" on the bar`);
+  await app.click(at.x, at.y);
+  await sleep(300);
+}
+
+/** Types `s` at the end of the last paragraph. */
+async function typeAtEnd(app, s) {
+  await app.eval(`(() => { const v = window.mdedit.pmView; v.focus(); v.dispatch(v.state.tr.setSelection(v.state.selection.constructor.atEnd(v.state.doc))); return true; })()`);
+  await sleep(150);
+  for (const ch of s) await keys(app, [ch], 40);
+}
+
+export async function strayBytes(work, log, shots) {
+  live = log;
+  const results = [];
+  // Keep as is: the bar closes; an edit elsewhere is saved, the stray line keeps its bytes.
+  let { app, path, bar, status, text } = await strayOpen(work, "stray-keep");
+  try {
+    check(results, "open: the info bar says the file is UTF-8 with 2 characters in another encoding (windows-1252) on line 5, with Convert to UTF-8 and Keep as is", bar && /This file is UTF-8, but 2 characters \(line 5\) are in another encoding \(windows-1252\)\./.test(bar.text) && bar.actions.join("|") === "Convert to UTF-8|Keep as is", JSON.stringify(bar));
+    check(results, "open: the status bar shows UTF-8; the correct characters and the stray ones show as they are meant", /^UTF-8$/i.test(status.trim()) && text.includes("A correct dash – and a long one — here.") && text.includes("Bad – line · here."), `${status} | ${text}`);
+    if (shots) writeFileSync(join(shots, "bug002-stray-bar.png"), await app.screenshot());
+    await barButton(app, "Keep as is");
+    const after = await app.eval(`[!!document.querySelector('[data-bar="stray"]'), window.mdedit.controller.dirty]`);
+    check(results, "Keep as is closes the bar and changes nothing", !after[0] && !after[1], JSON.stringify(after));
+    await typeAtEnd(app, " Edited");
+    await keys(app, chord("Ctrl+S"), 300);
+    const saved = await waitSaved(app);
+    const bytes = readFileSync(path);
+    const expected = Buffer.concat([strayFile().subarray(0, strayFile().length - "Last line.\r\n".length), Buffer.from("Last line. Edited\r\n", "utf8")]);
+    check(results, "Keep as is, edit, Ctrl+S: saved without a question; the stray line is byte for byte as it was, the edited line is UTF-8", saved && bytes.includes(STRAY_LINE) && bytes.equals(expected), bytes.toString("hex").slice(0, 400));
+    check(results, "no page errors (keep)", (await app.errors()).length === 0, JSON.stringify(await app.errors()));
+  } finally {
+    await app.close();
+  }
+  // Convert to UTF-8: the document counts as changed; the save writes the whole file as UTF-8.
+  ({ app, path, bar } = await strayOpen(work, "stray-convert"));
+  try {
+    await barButton(app, "Convert to UTF-8");
+    const state = await app.eval(`[!!document.querySelector('[data-bar="stray"]'), window.mdedit.controller.dirty]`);
+    const title = await app.title();
+    const disk = readFileSync(path);
+    check(results, "Convert to UTF-8: the bar closes, the document is changed (title *), nothing is written yet", !state[0] && state[1] && title.startsWith("*") && disk.equals(strayFile()), JSON.stringify({ state, title }));
+    await keys(app, chord("Ctrl+S"), 300);
+    const saved = await waitSaved(app);
+    const bytes = readFileSync(path);
+    const want = "# Stray bytes\r\n\r\nA correct dash – and a long one — here.\r\n\r\nBad – line · here.\r\n\r\nLast line.\r\n";
+    let valid = true;
+    try {
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch {
+      valid = false;
+    }
+    check(results, "Convert to UTF-8, Ctrl+S: the whole file is valid UTF-8 (96 and B7 written as E2 80 93 and C2 B7), every character as shown", saved && valid && bytes.equals(Buffer.from(want, "utf8")), bytes.toString("hex").slice(0, 400));
+    const status = await app.eval("document.querySelector('.status .encoding')?.textContent ?? ''");
+    check(results, "after the save: clean, UTF-8", !(await app.eval("window.mdedit.controller.dirty")) && /^UTF-8$/i.test(status.trim()), status);
+    check(results, "no page errors (convert)", (await app.errors()).length === 0, JSON.stringify(await app.errors()));
+  } finally {
+    await app.close();
+  }
+  return results;
+}

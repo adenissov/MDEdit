@@ -17,6 +17,10 @@ export type FileMeta = {
   mixedEol: boolean;
   readOnly: boolean;
   lossy: boolean;
+  /** UTF-8 with stray bytes (contract B9a): how many, the first lines that hold them, their code page. */
+  stray?: number;
+  strayLines?: number[];
+  strayEncoding?: string | null;
   /** The file exists (a path given on the command line that does not exist yet has none). */
   onDisk: boolean;
 };
@@ -114,6 +118,11 @@ export class TauriCore implements Core {
 
   reload(): Promise<IncomingText & { file: FileMeta }> {
     return invoke("doc_reload");
+  }
+
+  /** "Convert to UTF-8" (B9a): the next save writes the whole text as UTF-8. */
+  convertToUtf8(): Promise<boolean> {
+    return invoke<boolean>("doc_convert_utf8");
   }
 
   reopen(encoding: string): Promise<void> {

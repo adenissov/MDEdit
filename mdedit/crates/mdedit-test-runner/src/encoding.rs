@@ -108,6 +108,8 @@ pub struct Detection {
     pub lossy: bool,
     /// Decoded text, BOM removed, replacement characters where lossy.
     pub text: String,
+    /// UTF-8 with stray bytes (B9a, v1.4): the number of stray bytes; 0 for every other file.
+    pub stray: usize,
 }
 
 /// B9 v1.2, step by step.
@@ -115,19 +117,72 @@ pub fn detect_b9(bytes: &[u8], ansi_label: &str) -> Detection {
     if let Some(enc) = sniff_bom(bytes) {
         let body = &bytes[enc.bom().len()..];
         let (text, lossy) = decode(body, enc);
-        return Detection { enc, bom: true, lossy, text };
+        return Detection { enc, bom: true, lossy, text, stray: 0 };
     }
     if let Some(enc) = utf16_without_bom(bytes) {
         let (text, lossy) = decode(bytes, enc);
         debug_assert!(!lossy);
-        return Detection { enc, bom: false, lossy, text };
+        return Detection { enc, bom: false, lossy, text, stray: 0 };
     }
     if let Ok(s) = std::str::from_utf8(bytes) {
-        return Detection { enc: EncKind::Utf8, bom: false, lossy: false, text: s.to_string() };
+        return Detection { enc: EncKind::Utf8, bom: false, lossy: false, text: s.to_string(), stray: 0 };
+    }
+    if let Some((text, stray)) = decode_b9a(bytes, ansi_label) {
+        return Detection { enc: EncKind::Utf8, bom: false, lossy: false, text, stray };
     }
     let enc = EncKind::Legacy(system_ansi(ansi_label));
     let (text, lossy) = decode(bytes, enc);
-    Detection { enc, bom: false, lossy, text }
+    Detection { enc, bom: false, lossy, text, stray: 0 }
+}
+
+/// B9a (v1.4): the length of the well-formed multi-byte UTF-8 sequence at the start of `b`
+/// (Unicode Table 3-7), 0 when none starts there.
+fn b9a_sequence(b: &[u8]) -> usize {
+    let cont = |i: usize, lo: u8, hi: u8| matches!(b.get(i), Some(x) if *x >= lo && *x <= hi);
+    let (len, lo, hi) = match b.first() {
+        Some(0xC2..=0xDF) => (2, 0x80, 0xBF),
+        Some(0xE0) => (3, 0xA0, 0xBF),
+        Some(0xE1..=0xEC) | Some(0xEE..=0xEF) => (3, 0x80, 0xBF),
+        Some(0xED) => (3, 0x80, 0x9F),
+        Some(0xF0) => (4, 0x90, 0xBF),
+        Some(0xF1..=0xF3) => (4, 0x80, 0xBF),
+        Some(0xF4) => (4, 0x80, 0x8F),
+        _ => return 0,
+    };
+    if cont(1, lo, hi) && (2..len).all(|i| cont(i, 0x80, 0xBF)) { len } else { 0 }
+}
+
+/// B9a (v1.4): a file without a BOM that is not valid UTF-8 is "UTF-8 with stray bytes" when it
+/// has V >= 1 well-formed multi-byte sequences and I <= V bytes outside them. Then it is read as
+/// UTF-8 with each stray byte decoded on its own in the stray code page (the system ANSI code page
+/// when it is single-byte, else windows-1252). Returns the text and I; `None` when B9a does not apply.
+pub fn decode_b9a(bytes: &[u8], ansi_label: &str) -> Option<(String, usize)> {
+    if sniff_bom(bytes).is_some() || std::str::from_utf8(bytes).is_ok() {
+        return None;
+    }
+    let ansi = system_ansi(ansi_label);
+    let cp = if ansi.is_single_byte() { ansi } else { encoding_rs::WINDOWS_1252 };
+    let (mut v, mut i, mut at) = (0usize, 0usize, 0usize);
+    let mut text = String::new();
+    while at < bytes.len() {
+        let b = bytes[at];
+        if b < 0x80 {
+            text.push(b as char);
+            at += 1;
+            continue;
+        }
+        let n = b9a_sequence(&bytes[at..]);
+        if n > 0 {
+            text.push_str(std::str::from_utf8(&bytes[at..at + n]).ok()?);
+            v += 1;
+            at += n;
+        } else {
+            text.push_str(&cp.decode_without_bom_handling(&bytes[at..at + 1]).0);
+            i += 1;
+            at += 1;
+        }
+    }
+    (v >= 1 && i <= v).then_some((text, i))
 }
 
 /// The UTF-16-without-BOM test of B9 v1.2.
@@ -433,6 +488,15 @@ mod tests {
         assert_eq!(detect_b9(b"\xCF\xF0", "windows-1251").enc, EncKind::Legacy(encoding_rs::WINDOWS_1251));
         // empty file: UTF-8
         assert_eq!(detect_b9(b"", "windows-1252").enc, EncKind::Utf8);
+        // B9a (v1.4): V >= 1 and I <= V is UTF-8 with stray bytes; the stray code page is the
+        // system's single-byte one, else windows-1252.
+        let d = detect_b9(b"caf\xC3\xA9 \x96 ok", "windows-1252");
+        assert_eq!((d.enc, d.stray, d.text.as_str()), (EncKind::Utf8, 1, "caf\u{e9} \u{2013} ok"));
+        assert_eq!(detect_b9(b"caf\xC3\xA9 \x96\xB7", "windows-1252").enc, EncKind::Legacy(encoding_rs::WINDOWS_1252));
+        assert_eq!(detect_b9(b"\xC3\xA9 \xB7", "shift_jis").text, "\u{e9} \u{b7}");
+        assert_eq!(detect_b9(b"\xC3\xA9 \xEF", "windows-1251").text, "\u{e9} \u{43f}");
+        assert_eq!(detect_b9(b"\xC3\xA9 \xED\xA0\x80", "windows-1252").enc, EncKind::Legacy(encoding_rs::WINDOWS_1252));
+        assert_eq!(detect_b9(b"\xEF\xBB\xBF\xC3\xA9 \x96", "windows-1252").stray, 0);
     }
 
     #[test]

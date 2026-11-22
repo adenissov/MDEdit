@@ -182,6 +182,7 @@ macro_rules! commands {
             files::doc_new,
             files::doc_reload,
             files::doc_reopen,
+            files::doc_convert_utf8,
             files::doc_follow,
             files::recovery_checkpoint,
             files::recovery_discard,

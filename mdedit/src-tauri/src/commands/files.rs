@@ -319,6 +319,13 @@ pub async fn doc_reload(window: WebviewWindow) -> CmdResult<Value> {
     .await
 }
 
+/// "Convert to UTF-8" of the info bar for a file that is UTF-8 with stray bytes (contract B9a): the
+/// next save writes the whole text as UTF-8; nothing is written now. → `true` when it applies.
+#[tauri::command]
+pub async fn doc_convert_utf8(window: WebviewWindow) -> CmdResult<bool> {
+    with_session(&window, |s| Ok(s.core.convert_to_utf8())).await
+}
+
 /// "Reopen with encoding" (§8.1): the file is read again with `encoding`, as a fresh document with an
 /// empty history (the webview reloads its page). The webview has asked first if there were unsaved
 /// changes.

@@ -5,7 +5,8 @@
 import type { Eol, EolExceptions } from "./cm/eol.ts";
 import type { Delta } from "./pm/delta.ts";
 
-export type Detected = { encoding: string; bom: boolean; eol: Eol; mixed_eol: boolean; lossy: boolean; view: "formatted" | "raw" };
+/** `stray`: UTF-8 with stray bytes (contract B9a, v1.4), the number of bytes read in the stray code page; 0 otherwise. */
+export type Detected = { encoding: string; bom: boolean; eol: Eol; mixed_eol: boolean; lossy: boolean; stray?: number; view: "formatted" | "raw" };
 
 /** `doc_payload`: the parsed document (formatted view) or the text and its line endings (raw view). */
 export type Opened = { detected: Detected; doc?: object; text?: string; dominant?: Eol; exceptions?: EolExceptions };
@@ -48,6 +49,8 @@ export interface Core {
   mapUnchanged?(probes: TextProbe[]): Promise<DocProbe[]>;
   /** Emit, guard, encode, atomic write. */
   save(snapshot: Snapshot, options?: SaveOptions): Promise<SaveResult>;
+  /** "Convert to UTF-8" (B9a): the next save writes the whole text as UTF-8; nothing is written now. */
+  convertToUtf8?(): Promise<boolean>;
   /** The dirty flag changed (§8.7); the host shows it in the title. */
   setDirty?(dirty: boolean): void;
   /** Paste of plain text (§6.7): Markdown parsed into nodes without sids (`parse_fragment`). */

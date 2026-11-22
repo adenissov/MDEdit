@@ -63,6 +63,11 @@ export class CliCore implements Core {
     return this.call({ cmd: "save", snapshot, save_as: options.saveAs, utf8: options.utf8, overwrite: options.overwrite });
   }
 
+  /** "Convert to UTF-8" (B9a, contract v1.4). */
+  async convertToUtf8(): Promise<boolean> {
+    return (await this.call<{ converted: boolean }>({ cmd: "convert_to_utf8" })).converted;
+  }
+
   async parseFragment(text: string, defs?: string): Promise<object[]> {
     return (await this.call<{ nodes: object[] }>({ cmd: "parse_fragment", text, defs })).nodes;
   }

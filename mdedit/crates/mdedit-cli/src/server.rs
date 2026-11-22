@@ -11,6 +11,7 @@
 //! | `{cmd:"to_doc", text, exceptions, dominant, probes?}` | `{doc, probes, evicted}` |
 //! | `{cmd:"map_unchanged", probes}` | `{probes}` (raw text unchanged since the last `to_text`) |
 //! | `{cmd:"save", snapshot, save_as?, utf8?, overwrite?}` | `{status, chars?, encoding?, bom?, warnings, rebase?, evicted}` |
+//! | `{cmd:"convert_to_utf8"}` | `{converted}` (B9a: the next save writes the whole text as UTF-8; nothing is written now) |
 //!
 //! Probes (§5.2): document positions `{path, offset}`, text positions `{line, col}`.
 
@@ -104,7 +105,7 @@ impl Server {
                 let (session, opened) = Session::open(&bytes, self.ansi, forced);
                 let mut reply = json!({"ok": true, "detected": {
                     "encoding": session.encoding.label(), "bom": session.encoding.has_bom(), "eol": session.dominant.name(),
-                    "mixed_eol": session.mixed_eol, "lossy": session.lossy, "view": if opened.raw_view { "raw" } else { "formatted" }}});
+                    "mixed_eol": session.mixed_eol, "lossy": session.lossy, "stray": session.stray, "view": if opened.raw_view { "raw" } else { "formatted" }}});
                 if let Some((text, exceptions)) = &opened.text {
                     reply["text"] = json!(text);
                     reply["dominant"] = json!(session.dominant.name());
@@ -117,7 +118,7 @@ impl Server {
                 self.path = PathBuf::from(str_of("path").ok_or("new needs the path a save will write")?);
                 let (session, opened) = Session::new_document();
                 let reply = json!({"ok": true, "detected": {
-                    "encoding": "utf-8", "bom": false, "eol": "CRLF", "mixed_eol": false, "lossy": false, "view": "formatted"}});
+                    "encoding": "utf-8", "bom": false, "eol": "CRLF", "mixed_eol": false, "lossy": false, "stray": 0, "view": "formatted"}});
                 self.session = Some(session);
                 Ok(Reply { fields: reply, doc: opened.doc })
             }
@@ -140,6 +141,8 @@ impl Server {
                 Ok(json!({"ok": true, "probes": mapped}).into())
             }
             "save" => self.save(request).map(Reply::from),
+            // "Convert to UTF-8" of the info bar (B9a, contract v1.4): nothing is written.
+            "convert_to_utf8" => Ok(json!({"ok": true, "converted": self.session()?.convert_to_utf8()}).into()),
             // Paste (§6.7): Markdown text parsed into nodes without sids.
             "parse_fragment" => {
                 let defs = mdedit_core::defs_of(str_of("defs").unwrap_or(""));

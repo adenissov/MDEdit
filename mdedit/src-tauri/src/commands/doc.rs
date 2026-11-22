@@ -42,12 +42,22 @@ pub fn file_meta(s: &DocSession) -> Value {
         "path": s.path.as_ref().map(|p| p.to_string_lossy()), "name": s.name(), "encoding": s.core.encoding.label(), "bom": s.core.encoding.has_bom(),
         "eol": s.core.dominant.name(), "mixedEol": s.core.mixed_eol, "lossy": s.core.lossy, "onDisk": s.stamp.is_some(),
         "readOnly": s.path.as_ref().and_then(|p| std::fs::metadata(p).ok()).is_some_and(|m| m.permissions().readonly()),
+        // UTF-8 with stray bytes (contract B9a): how many, on which lines, read in which code page.
+        "stray": s.core.stray, "strayLines": stray_lines(s), "strayEncoding": s.core.stray_cp.map(|e| e.name().to_ascii_lowercase()),
     })
+}
+
+/// The lines that hold stray bytes (B9a): the first ten, for the info bar.
+fn stray_lines(s: &DocSession) -> Vec<usize> {
+    match (&s.core.original_bytes, s.core.stray) {
+        (Some(bytes), n) if n > 0 => mdedit_core::text::decode::stray_lines(bytes).into_iter().take(10).collect(),
+        _ => Vec::new(),
+    }
 }
 
 fn detected(s: &DocSession, raw: bool) -> Value {
     json!({"encoding": s.core.encoding.label(), "bom": s.core.encoding.has_bom(), "eol": s.core.dominant.name(),
-        "mixed_eol": s.core.mixed_eol, "lossy": s.core.lossy, "view": if raw { "raw" } else { "formatted" }})
+        "mixed_eol": s.core.mixed_eol, "lossy": s.core.lossy, "stray": s.core.stray, "view": if raw { "raw" } else { "formatted" }})
 }
 
 /// A page starts: what it shows besides the document. The first window to ask also gets the

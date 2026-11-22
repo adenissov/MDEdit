@@ -366,6 +366,50 @@ fn f1_a_lossy_document_is_asked_about_before_any_save_over_its_file() {
     assert!(matches!(s.prepare_save(&unedited(), &confirmed), SaveOutcome::Ready(_)));
 }
 
+/// BUG-002, contract B9a (v1.4): a file that is UTF-8 except for a few Windows-1252 bytes opens as
+/// UTF-8 with the stray bytes read as windows-1252 characters; a plain save keeps them on unchanged
+/// lines and never asks; Convert to UTF-8 writes the whole text as UTF-8 at the next save; Save As
+/// writes the text as shown; a forced reopen decodes as named (detection only).
+#[test]
+fn b9a_utf8_with_stray_bytes() {
+    use mdedit_core::session::{SaveOptions, SaveOutcome, Session};
+    use mdedit_core::Snapshot;
+    let original: &[u8] = b"A \xE2\x80\x93 b \xE2\x80\x94\r\nBad \x96 line \xB7 here.\r\nLast\r\n";
+    let shown = "A \u{2013} b \u{2014}\r\nBad \u{2013} line \u{b7} here.\r\nLast\r\n";
+    let text = |t: &str| Snapshot::Text { text: t.replace("\r\n", "\n"), eol_exceptions: vec![] };
+    let open = || Session::open(original, encoding_rs::WINDOWS_1252, None).0;
+    let s = open();
+    assert_eq!((s.encoding.clone(), s.lossy, s.stray, &*s.original_text), (EncodingSpec::Utf8 { bom: false }, false, 2, shown));
+    assert_eq!(mdedit_core::text::decode::stray_lines(original), vec![2]);
+    // An edit on another line: the stray line keeps its bytes; no question, even for Ω.
+    let mut s = open();
+    let SaveOutcome::Ready(p) = s.prepare_save(&text(&shown.replace("Last", "Last \u{3a9}")), &SaveOptions::default()) else { panic!("asked") };
+    assert_eq!(p.bytes, b"A \xE2\x80\x93 b \xE2\x80\x94\r\nBad \x96 line \xB7 here.\r\nLast \xCE\xA9\r\n");
+    s.commit_save(p);
+    assert_eq!(s.stray, 2, "the file on disk still has its stray bytes");
+    // Unedited: the original bytes (B1).
+    let mut s = open();
+    assert_eq!(s.save_in_memory(&text(shown), &SaveOptions::default()).ok().unwrap().0, original);
+    // Convert to UTF-8: nothing written by itself; the next save (text unchanged) writes UTF-8.
+    let mut s = open();
+    assert!(s.convert_to_utf8());
+    let (bytes, _) = s.save_in_memory(&text(shown), &SaveOptions::default()).ok().unwrap();
+    assert_eq!(bytes, shown.as_bytes());
+    assert_eq!((s.stray, s.convert_pending), (0, false));
+    assert!(!s.convert_to_utf8(), "a plain UTF-8 file has nothing to convert");
+    // Save As utf-8 and windows-1252: the text as shown.
+    let mut s = open();
+    let as_utf8 = SaveOptions { save_as: EncodingSpec::for_save_as("utf-8"), ..Default::default() };
+    assert_eq!(s.save_in_memory(&text(shown), &as_utf8).ok().unwrap().0, shown.as_bytes());
+    // A forced reopen as UTF-8 is not B9a: lossy, as before v1.4.
+    let (s, _) = Session::open(original, encoding_rs::WINDOWS_1252, EncodingSpec::for_save_as("utf-8"));
+    assert!(s.lossy && s.stray == 0);
+    // The stray code page: the system's single-byte page, else windows-1252.
+    let cyr = Session::open(b"\xC3\xA9 \xE2\x80\x93 \xEF", encoding_rs::WINDOWS_1251, None).0;
+    assert_eq!(&*cyr.original_text, "\u{e9} \u{2013} \u{43f}");
+    let sjis = Session::open(b"\xC3\xA9 \xB7", encoding_rs::SHIFT_JIS, None).0;
+    assert_eq!(&*sjis.original_text, "\u{e9} \u{b7}");
+}
 
 /// Milestone 7 review F13: text typed into an empty footnote definition at the end of a file with a
 /// final line ending keeps that line ending (B8).

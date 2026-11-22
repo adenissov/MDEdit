@@ -115,6 +115,34 @@ pub fn encode_keeping(text: &str, enc: &EncodingSpec, original_bytes: &[u8], ori
     Ok(if back.as_deref() == Some(text) { out } else { plain })
 }
 
+/// The plain save of a file that is UTF-8 with stray bytes (B9a): every line whose text is unchanged
+/// keeps its exact original bytes, stray bytes included; changed and new lines are written as UTF-8.
+/// Lines are cut after each LF (no well-formed sequence contains 0x0A). The result is checked to read
+/// back as `text` (B9a decoding), else the whole text is written as UTF-8. Never fails: UTF-8 holds
+/// every character.
+pub fn encode_keeping_stray(text: &str, original_bytes: &[u8], original_text: &str, cp: &'static encoding_rs::Encoding) -> Vec<u8> {
+    use crate::text::decode::decode_stray;
+    let plain = text.as_bytes().to_vec();
+    let byte_lines: Vec<&[u8]> = original_bytes.split_inclusive(|b| *b == b'\n').collect();
+    let old_lines: Vec<String> = byte_lines.iter().map(|b| decode_stray(b, cp).0).collect();
+    if old_lines.concat() != original_text {
+        return plain;
+    }
+    let old: Vec<&str> = old_lines.iter().map(String::as_str).collect();
+    let new: Vec<&str> = text.split_inclusive('\n').collect();
+    let mut out = Vec::with_capacity(plain.len());
+    let deadline = std::time::Instant::now() + std::time::Duration::from_millis(500);
+    for op in similar::capture_diff_slices_deadline(similar::Algorithm::Myers, &old, &new, Some(deadline)) {
+        let (tag, a, b) = op.as_tag_tuple();
+        if tag == similar::DiffTag::Equal {
+            byte_lines[a].iter().for_each(|l| out.extend_from_slice(l));
+        } else if !b.is_empty() {
+            out.extend_from_slice(new[b].concat().as_bytes());
+        }
+    }
+    if decode_stray(&out, cp).0 == text { out } else { plain }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -138,5 +166,30 @@ mod tests {
         assert_eq!(encode_keeping(&old.replace("a\n", ""), &big5, bytes, &old).unwrap(), b"\xA4\xA4\nb");
         // unmappable characters are still reported
         assert!(encode_keeping("\u{1F600}", &sjis, b"x", "x").is_err());
+    }
+
+    #[test]
+    fn utf8_with_stray_bytes_keeps_unchanged_lines_and_writes_changed_ones_as_utf8() {
+        use crate::text::decode::{decode_stray, stray_counts};
+        let cp = encoding_rs::WINDOWS_1252;
+        let bytes: &[u8] = b"caf\xC3\xA9 \xE2\x80\x93 ok\r\na \x96 b\r\nDots \xB7 here\r\n";
+        assert_eq!(stray_counts(bytes), (2, 2));
+        let (old, n) = decode_stray(bytes, cp);
+        assert_eq!((old.as_str(), n), ("caf\u{e9} \u{2013} ok\r\na \u{2013} b\r\nDots \u{b7} here\r\n", 2));
+        // an edit on line 1: lines 2 and 3 keep their stray bytes
+        let out = encode_keeping_stray(&old.replace("ok", "all ok"), bytes, &old, cp);
+        assert_eq!(out, b"caf\xC3\xA9 \xE2\x80\x93 all ok\r\na \x96 b\r\nDots \xB7 here\r\n");
+        // an edit on a stray line: that line is UTF-8, the other keeps its byte
+        let out = encode_keeping_stray(&old.replace("a \u{2013} b", "a \u{2013} bb"), bytes, &old, cp);
+        assert_eq!(out, b"caf\xC3\xA9 \xE2\x80\x93 ok\r\na \xE2\x80\x93 bb\r\nDots \xB7 here\r\n");
+        // a character windows-1252 does not have is written as UTF-8
+        let out = encode_keeping_stray(&old.replace("ok", "\u{3a9}"), bytes, &old, cp);
+        assert!(out.starts_with(b"caf\xC3\xA9 \xE2\x80\x93 \xCE\xA9\r\na \x96 b"));
+        // Table 3-7: a lone continuation byte, an overlong form, a surrogate, a cut sequence count byte by byte
+        assert_eq!(stray_counts(b"\xC3\xA9\xA9"), (1, 1));
+        assert_eq!(stray_counts(b"\xC0\xAF"), (0, 2));
+        assert_eq!(stray_counts(b"\xED\xA0\x80"), (0, 3));
+        assert_eq!(stray_counts(b"\xE2\x80"), (0, 2));
+        assert_eq!(stray_counts(b"\xF4\x90\x80\x80 \xF0\x9F\x98\x80"), (1, 4));
     }
 }

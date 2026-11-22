@@ -218,6 +218,10 @@ export async function runStep(c: DocController, step: Json): Promise<StepOutcome
     case "convert_eol":
       c.convertEol(step.to);
       return {};
+    case "convert_to_utf8":
+      // The info bar's "Convert to UTF-8" (B9a, contract v1.4).
+      await c.convertToUtf8();
+      return {};
     case "save":
       return { save: await c.save() };
     case "save_as":

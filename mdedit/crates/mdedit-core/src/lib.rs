@@ -27,6 +27,12 @@ pub struct Decoded {
     pub text: Arc<str>,
     pub encoding: EncodingSpec,
     pub lossy: bool,
+    /// UTF-8 with stray bytes (B9a, contract v1.4): the number of stray bytes, each decoded on its own
+    /// in `stray_cp`; 0 for every other file.
+    pub stray: usize,
+    /// The stray code page of such a file (B9a): the system ANSI code page if it is single-byte, else
+    /// windows-1252. `None` for every other file.
+    pub stray_cp: Option<&'static encoding_rs::Encoding>,
 }
 
 #[derive(Clone, Debug, PartialEq)]

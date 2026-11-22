@@ -37,6 +37,7 @@ pub fn canned(case: &Case) -> Canned {
         c.detected.insert("encoding".into(), json!(d.enc.label()));
         c.detected.insert("bom".into(), json!(d.bom));
         c.detected.insert("lossy".into(), json!(d.lossy));
+        c.detected.insert("stray".into(), json!(d.stray));
         c.detected.insert("eol".into(), json!(encoding::dominant_eol(&d.text).name()));
         c.detected.insert("mixed_eol".into(), json!(kinds.len() > 1));
         c.detected.insert("view".into(), json!(if bytes.len() > 2_097_152 { "raw" } else { "formatted" }));

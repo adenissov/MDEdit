@@ -22,7 +22,7 @@ const KNOWN_INCONSISTENT: &[(&str, usize)] = &[];
 /// the edit itself is checked only at `should`. Reported to the judge; a
 /// change of this list means the evaluator became more or less lenient.
 const KNOWN_LENIENT: &[&str] = &[
-    "T-ALERT-007", "T-ALERT-013", "T-BLK-002", "T-BLK-027", "T-EOL-004", "T-EOL-007", "T-EOL-009", "T-EOL-019", "T-ESC-001",
+    "T-ALERT-007", "T-ALERT-013", "T-BLK-002", "T-BLK-027", "T-ENC-043", "T-EOL-004", "T-EOL-007", "T-EOL-009", "T-EOL-019", "T-ESC-001",
     "T-INL-031", "T-LINK-024", "T-SRC-001", "T-SRC-012", "T-SRC-013", "T-SRC-018", "T-SRC-020", "T-SRC-021", "T-TAIL-001",
     "T-TAIL-004", "T-TAIL-007", "T-TAIL-011",
 ];
@@ -47,7 +47,8 @@ fn suite_dirs() -> Vec<PathBuf> {
 
 /// (cases, must checks, should checks) expected for the sets that are present.
 fn expected_counts() -> (usize, usize, usize) {
-    if holdout_dir().join("cases").is_dir() { (409, 828, 180) } else { (327, 635, 156) }
+    // Contract v1.4 added the B9a cases (suite and holdout).
+    if holdout_dir().join("cases").is_dir() { (435, 896, 182) } else { (348, 689, 158) }
 }
 
 fn load_suite() -> Vec<Case> {

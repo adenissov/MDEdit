@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { removeDir } from "./app.mjs";
-import { findScroll, saveButton, saveScroll } from "./changes.mjs";
+import { findScroll, saveButton, saveScroll, strayBytes } from "./changes.mjs";
 
 const argv = process.argv.slice(2);
 const evidence = argv.includes("--evidence") ? argv[argv.indexOf("--evidence") + 1] : null;
@@ -19,6 +19,7 @@ const sections = [
   ["find", "BUG-001: find scrolls the current match into view while the find bar has the focus", (w) => findScroll(w, log, evidence)],
   ["save", "BUG-003: Save leaves the scroll position alone", (w) => saveScroll(w, log, evidence)],
   ["savebutton", "CR-003: the Save button on the toolbar, the icons in the menus", (w) => saveButton(w, log, evidence)],
+  ["stray", "BUG-002: a UTF-8 file with a few Windows-1252 bytes (contract B9a)", (w) => strayBytes(w, log, evidence)],
 ];
 
 const all = {};

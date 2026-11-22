@@ -486,6 +486,16 @@ export class DocController {
     return result;
   }
 
+  /**
+   * "Convert to UTF-8" of a file that is UTF-8 with stray bytes (B9a): the core writes the whole text
+   * as UTF-8 at the next save; the document counts as changed until then, even when its text is not.
+   */
+  async convertToUtf8(): Promise<boolean> {
+    const done = (await this.core.convertToUtf8?.()) ?? false;
+    if (done) this.markDirty();
+    return done;
+  }
+
   /** Answers a pending question; `cancel` leaves the document and the file as they are. */
   async answer(choice: "utf8" | "overwrite" | "cancel"): Promise<SaveResult | null> {
     const pending = this.pending;

@@ -23,6 +23,13 @@ pub struct Session {
     pub encoding: EncodingSpec,
     /// The file was decoded with replacement characters (B9).
     pub lossy: bool,
+    /// UTF-8 with stray bytes (B9a): how many, and the code page they were read in. A plain save keeps
+    /// the bytes of every unchanged line; 0 / `None` for every other file.
+    pub stray: usize,
+    pub stray_cp: Option<&'static Encoding>,
+    /// "Convert to UTF-8" (B9a) was chosen: the next save writes the whole text as UTF-8 without BOM,
+    /// even when the text is unchanged. Nothing is written by the choice itself.
+    pub convert_pending: bool,
     /// The file's dominant line ending (B7): set at load, updated at save.
     pub dominant: Eol,
     pub mixed_eol: bool,
@@ -130,6 +137,9 @@ impl Session {
             original_text: decoded.text.clone(),
             encoding: decoded.encoding,
             lossy: decoded.lossy,
+            stray: decoded.stray,
+            stray_cp: decoded.stray_cp,
+            convert_pending: false,
             dominant: stats.dominant(),
             mixed_eol: stats.mixed(),
             last_emit: None,
@@ -151,6 +161,9 @@ impl Session {
             original_text: Arc::from(""),
             encoding: EncodingSpec::Utf8 { bom: false },
             lossy: false,
+            stray: 0,
+            stray_cp: None,
+            convert_pending: false,
             dominant: Eol::CrLf,
             mixed_eol: false,
             last_emit: None,
@@ -216,9 +229,23 @@ impl Session {
         self.original_text = decoded.text;
         self.encoding = decoded.encoding;
         self.lossy = decoded.lossy;
+        self.stray = decoded.stray;
+        self.stray_cp = decoded.stray_cp;
+        self.convert_pending = false;
         self.dominant = stats.dominant();
         self.mixed_eol = stats.mixed();
         self.last_emit = None;
+    }
+
+    /// "Convert to UTF-8" of the info bar (B9a): the next save writes the whole text as UTF-8 without
+    /// BOM, so the stray characters become valid UTF-8; the document counts as changed (the host
+    /// marks it). Nothing is written here. `false` for a file that has no stray bytes.
+    pub fn convert_to_utf8(&mut self) -> bool {
+        if self.stray_cp.is_none() || self.stray == 0 {
+            return false;
+        }
+        self.convert_pending = true;
+        true
     }
 
     /// The document's text, as a save would write it before encoding: what a recovery copy holds
@@ -252,8 +279,14 @@ impl Session {
         };
         let mut target = opts.save_as.clone().unwrap_or_else(|| self.encoding.clone());
         let unchanged = *text == *self.original_text;
+        // UTF-8 with stray bytes (B9a): a plain save keeps the stray bytes of unchanged lines; Save As
+        // and Save with encoding (in any encoding, UTF-8 too) and a save after "Convert to UTF-8"
+        // write the whole text as shown.
+        let stray_cp = self.stray_cp.filter(|_| self.stray > 0);
+        let whole = stray_cp.is_some() && (opts.save_as.is_some() || self.convert_pending);
         let bytes = match &self.original_bytes {
-            Some(original) if unchanged && target == self.encoding => original.clone(),
+            Some(original) if unchanged && target == self.encoding && !whole => original.clone(),
+            Some(original) if target == self.encoding && !whole && stray_cp.is_some() => crate::text::encode::encode_keeping_stray(&text, original, &self.original_text, stray_cp.unwrap()),
             _ => {
                 // Anything but the original bytes, written over the file that was decoded with
                 // replacement characters, loses its undecodable bytes: ask first, whether or not an
@@ -286,6 +319,11 @@ impl Session {
     pub fn commit_save(&mut self, prepared: PreparedSave) -> Committed {
         let PreparedSave { bytes, text, encoding, lossy, generation, .. } = prepared;
         self.lossy = lossy;
+        // B9a: the file on disk still has stray bytes only where a plain save kept unchanged lines.
+        let still_stray = self.stray_cp.filter(|_| matches!(encoding, EncodingSpec::Utf8 { bom: false }) && std::str::from_utf8(&bytes).is_err());
+        self.stray = still_stray.map_or(0, |_| crate::text::decode::stray_counts(&bytes).1);
+        self.stray_cp = still_stray;
+        self.convert_pending = false;
         self.encoding = encoding;
         self.original_bytes = Some(bytes);
         self.original_text = text.clone();

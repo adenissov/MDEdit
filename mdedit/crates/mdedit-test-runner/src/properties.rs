@@ -708,6 +708,17 @@ const ANSI: &[&str] = &["windows-1252", "windows-1251", "windows-1250", "windows
 
 /// A text in a given encoding that B9 detects as that encoding.
 fn gen_encoded(s: &mut Src) -> (Vec<u8>, &'static str, EncKind, bool, String) {
+    // PROPERTIES.md v1.4: a single-byte file is constrained so that B9 detects its encoding, so it is
+    // never UTF-8 with stray bytes (B9a). Such a draw is replaced by another.
+    loop {
+        let r = gen_encoded_once(s);
+        if !matches!(r.2, EncKind::Legacy(_)) || encoding::decode_b9a(&r.0, r.1).is_none() {
+            return r;
+        }
+    }
+}
+
+fn gen_encoded_once(s: &mut Src) -> (Vec<u8>, &'static str, EncKind, bool, String) {
     let d = gen_good_doc(s, 1, 3);
     let base = d.text.clone();
     match s.pick(8) {
@@ -1052,10 +1063,23 @@ fn p09(s: &mut Src, n: u32) -> Gen {
     Gen::new(mk("P-09", n, b64_input(&bytes, "doc.md"), steps, expect))
 }
 
-/// P-10: detection equals the reference B9 v1.2, including the boundaries.
+/// P-10: detection equals the reference B9 v1.2, including the boundaries. Inputs that are UTF-8
+/// with stray bytes (B9a, v1.4) are left to the suite's cases: they are drawn again.
 fn p10(s: &mut Src, n: u32) -> Gen {
     let ansi = *s.one(ANSI);
-    let bytes = match s.pick(4) {
+    let mut bytes = p10_bytes(s);
+    while encoding::decode_b9a(&bytes, ansi).is_some() {
+        bytes = p10_bytes(s);
+    }
+    let r = encoding::detect_b9(&bytes, ansi);
+    let expect = vec![must("detected", json!({"encoding": r.enc.label(), "bom": r.bom, "lossy": r.lossy}))];
+    let mut c = mk("P-10", n, b64_input(&bytes, "doc.md"), vec![], expect);
+    c["open"] = json!({"system_ansi": ansi});
+    Gen::new(c)
+}
+
+fn p10_bytes(s: &mut Src) -> Vec<u8> {
+    match s.pick(4) {
         0 => gen_bytes(s),
         1 => gen_encoded(s).0,
         2 => {
@@ -1081,12 +1105,7 @@ fn p10(s: &mut Src, n: u32) -> Gen {
             }
             v
         }
-    };
-    let r = encoding::detect_b9(&bytes, ansi);
-    let expect = vec![must("detected", json!({"encoding": r.enc.label(), "bom": r.bom, "lossy": r.lossy}))];
-    let mut c = mk("P-10", n, b64_input(&bytes, "doc.md"), vec![], expect);
-    c["open"] = json!({"system_ansi": ansi});
-    Gen::new(c)
+    }
 }
 
 /// P-11: inserted characters are saved in the file's encoding, or the save asks.

@@ -39,6 +39,8 @@
         if (info.registration?.status === "stale") files.offerRepair(info.registration);
         if (info.rawReason === "large") editor.bars.show("large", plain("bar.large"));
         if (info.file.lossy) editor.bars.show("lossy", t("bar.lossy", { name: info.file.name, encoding: info.file.encoding }));
+        // UTF-8 with stray bytes (F-3, contract B9a): Convert to UTF-8 or Keep as is.
+        files.offerStrayConversion(info.file);
         await files.applyRestored(info);
         // Deleted or renamed outside before a reload (review DI-5): still unsaved, the bar again.
         if (info.fileGone) files.fileChanged(info.fileGone);
