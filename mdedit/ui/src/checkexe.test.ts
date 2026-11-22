@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error a plain JavaScript module of the build scripts
-import { buildTimeFound, needles, peTimes, scan, shortName, skipped } from "../scripts/check-exe.mjs";
+import { buildTimeFound, needles, peReport, peTimes, scan, shortName, skipped } from "../scripts/check-exe.mjs";
 
 const LIST: [string, string][] = [
   ["user profile folder", "C:\\Users\\Example.Person"],
@@ -116,5 +116,22 @@ describe("the 8.3 short name, for real (re-review of M11, A)", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("what the path check prints about the PE header (re-review of M11, B)", () => {
+  const t = (coff: number, repro: boolean) => ({ coff, debug: [{ type: 2, time: coff }, ...(repro ? [{ type: 16, time: 0 }] : [])], repro });
+  it("never prints a time stamp it found (a failure names no value)", () => {
+    const stamp = Math.floor(Date.UTC(2026, 0, 2) / 1000);
+    const r = peReport(t(stamp, false), Date.UTC(2026, 0, 3));
+    expect(r.failed).toBe(true);
+    expect(r.text).not.toContain(stamp.toString(16));
+    expect(r.text).not.toContain(String(stamp));
+    expect(r.text).not.toMatch(/0x[0-9a-f]{8}/i);
+  });
+  it("prints the values when they are hashes (a REPRO entry)", () => {
+    const r = peReport(t(0xa1b2c3d4, true), Date.UTC(2026, 0, 3));
+    expect(r.failed).toBe(false);
+    expect(r.text).toContain("0xa1b2c3d4");
   });
 });

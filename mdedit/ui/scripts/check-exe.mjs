@@ -7,8 +7,9 @@
 //   short to search (under 3 characters) is reported as skipped.
 // - Reads the PE header: the COFF TimeDateStamp and the debug directory's time stamps must not be a
 //   real time. A reproducible link (/Brepro) writes a hash there and marks it with a REPRO debug entry.
-// Prints only how many were found and of which kind, never the strings themselves (this output may
-// end up in a log or a report).
+// Prints only how many were found and of which kind, never the strings themselves, and never a time
+// stamp it found; the PE stamps are printed only when they are hashes (REPRO entry). This output may
+// end up in a log or a report.
 //   node ui/scripts/check-exe.mjs <file.exe> [<more files>]
 // Exit code 0 when nothing was found, 1 when something was, 2 when a file cannot be read.
 // The release build (`npm run tauri:build`, scripts/tauri.mjs) runs it on the exe it made.
@@ -142,6 +143,18 @@ export function buildTimeFound(t, now = Date.now()) {
   return real(t.coff) || t.debug.some((d) => real(d.time));
 }
 
+/**
+ * The line about the PE header. The stamp values are printed only when the image was linked
+ * reproducibly (they are hashes then); a found time is never printed, nor any value of an image
+ * without a REPRO entry.
+ */
+export function peReport(t, now = Date.now()) {
+  if (buildTimeFound(t, now)) return { failed: true, text: "FAILED, the PE header holds what looks like the link time (COFF or debug-directory time stamp, no REPRO entry); link with /Brepro" };
+  if (!t.repro) return { failed: false, text: "no build time in the PE header (no REPRO entry; the time stamps are not a time between 2000 and tomorrow)" };
+  const hex = (v) => `0x${v.toString(16).padStart(8, "0")}`;
+  return { failed: false, text: `no build time in the PE header (linked reproducibly; hashes: COFF ${hex(t.coff)}, debug ${t.debug.map((d) => `${d.type}:${hex(d.time)}`).join(" ")})` };
+}
+
 function main(files) {
   if (!files.length) {
     console.error("usage: node check-exe.mjs <file.exe> [<more files>]");
@@ -166,12 +179,9 @@ function main(files) {
     console.log(n === 0 ? `path check: ${basename(file)}: nothing of this computer found (${searched} kinds searched)` : `path check: ${basename(file)}: FAILED, ${n} found (${detail})`);
     const t = peTimes(bytes);
     if (t) {
-      const hex = (v) => `0x${v.toString(16).padStart(8, "0")}`;
-      const stamps = `COFF ${hex(t.coff)}, debug ${t.debug.map((d) => `${d.type}:${hex(d.time)}`).join(" ") || "none"}${t.repro ? ", REPRO entry" : ""}`;
-      if (buildTimeFound(t)) {
-        total++;
-        console.log(`path check: ${basename(file)}: FAILED, the PE header holds the link time (${stamps}); link with /Brepro`);
-      } else console.log(`path check: ${basename(file)}: no build time in the PE header (${stamps})`);
+      const r = peReport(t);
+      if (r.failed) total++;
+      console.log(`path check: ${basename(file)}: ${r.text}`);
     }
   }
   return total === 0 ? 0 : 1;
