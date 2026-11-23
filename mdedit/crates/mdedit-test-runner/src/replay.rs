@@ -168,10 +168,16 @@ pub fn serve(cases: &[Case], input: impl BufRead, mut output: impl Write) -> std
                 let inp = &msg["input"];
                 let bytes = if inp["kind"] == "new" { None } else { inp["base64"].as_str().and_then(|b| protocol::unb64(b).ok()) };
                 let ansi = msg["system_ansi"].as_str().unwrap_or("windows-1252").to_string();
+                // Cases with the same bytes can differ in the file name only (contract v1.6 B19).
+                let name = inp["file_name"].as_str().unwrap_or("doc.md");
+                let same_name = |c: &Case| match &c.input {
+                    Input::File { file_name, .. } => file_name == name,
+                    Input::New => true,
+                };
                 candidates = cases
                     .iter()
                     .enumerate()
-                    .filter(|(_, c)| c.input.bytes().map(<[u8]>::to_vec) == bytes && c.system_ansi == ansi)
+                    .filter(|(_, c)| c.input.bytes().map(<[u8]>::to_vec) == bytes && c.system_ansi == ansi && same_name(c))
                     .map(|(i, _)| i)
                     .collect();
                 disk = bytes;
