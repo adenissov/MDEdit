@@ -38,7 +38,8 @@ content.
 - `mdedit_platform::windows::bring_to_front` puts the window in front. It first calls
   `SetForegroundWindow`, which works while the right handed over by the second process is still
   valid. If that fails, it tries once more with the window's thread attached to the input of the
-  foreground window's thread (`AttachThreadInput`).
+  foreground window's thread (`AttachThreadInput`). *Removed after the review (§9, fix 1): when
+  Windows refuses, the window now flashes its taskbar button.*
 - No input is synthesized. tao's `set_focus`, which `focus()` used before, presses Alt for this,
   and Alt opens the menu bar of the program in front, for example Explorer's.
 - A new window calls it on its first show (`window_ready`, not after a page reload).
@@ -100,8 +101,6 @@ Setup:
 - **Whether it ends up in front depends on whether Windows activates it while it is still hidden.**
   In these runs that happened with unsaved changes and right after a start, and almost never
   otherwise. I did not find what triggers that activation; the fix no longer depends on it.
-- **This computer's foreground lock timeout** is set to the maximum, so Windows never lets a
-  background program take the foreground by waiting. This makes the failure easier to see.
 - **Input:** the user may have used the desktop during the runs; I cannot control that. The test
   sends none.
 
@@ -112,7 +111,7 @@ Setup:
 - A bar the user closed (Keep as is, or ×) stays closed (decision §6.3).
 - **Test:** e2e `run11` section `stray`. The file has stray bytes on lines 5 and 7. Line 7 is
   edited, then Ctrl+S. The bytes on disk must show line 7 as UTF-8 and line 5 kept, and the bar
-  must say "1 characters (line 5)". A bar closed with × must stay closed after the next save.
+  must say "1 characters (line 5)" (since §9, fix 4: "1 character (line 5) is"). A bar closed with × must stay closed after the next save.
 - **Failing first:** on a build without the fix the bar still said "2 characters (lines 5, 7)".
   After the fix: 16/16.
 
@@ -254,7 +253,7 @@ to fold them in:
 
 ## 6. Decisions made (for the user to confirm)
 
-1. **BUG-004 fallback.** When Windows no longer allows the window to come to the front, MDEdit uses
+1. *(Superseded by §9, fix 1: no fallback; the taskbar button flashes.)* **BUG-004 fallback.** When Windows no longer allows the window to come to the front, MDEdit uses
    `AttachThreadInput` once. It does not press Alt (tao's way, which opens the menu bar of the
    program in front). If that also fails, the window stays where Windows puts it, and its taskbar
    button flashes.
@@ -271,14 +270,14 @@ to fold them in:
 
 ## 7. Known gaps
 
-- **BUG-004:** the `attached` fallback is not exercised by an automatic test. The test cannot take
+- *(Closed by §9, fix 1: the fallback is removed.)* **BUG-004:** the `attached` fallback is not exercised by an automatic test. The test cannot take
   the foreground right away without sending input. It is about 20 lines (`bring_to_front`).
 - **BUG-004:** a file handed over while MDEdit is exiting (its last window just closed) can still be
   lost. The hand-over reaches the dying process. That is not the reported case, and I did not test
   or change it.
 - **BUG-004 part 2** (a faster visible window) is not in M12. The window still needs 0.8 to 2.9 s
   to show.
-- **CR-004:** a page reloaded after a renderer crash comes back in the view the document was opened
+- *(Closed by §9, fix 2.)* **CR-004:** a page reloaded after a renderer crash comes back in the view the document was opened
   in (as before for large files and `--raw`), not in the view it was in. Reload, Reopen and Save As
   keep the view.
 - The architecture text (§5).
@@ -296,3 +295,31 @@ Questions for the user:
    As built, it does not (§6.3).
 2. **CR-004:** should a new named file that does not exist yet (`mdedit notes.txt`) open raw, as
    built (§6.4), or formatted like an untitled document?
+
+## 9. Review fixes
+
+The independent review of M12 found the items below. Each is fixed on `main` in its own commit,
+with its test first where practical. The version stays 0.1.0-rc.4.
+
+| # | Finding | Commit | Fix and tests |
+|---|---|---|---|
+| 1 (medium, security) | `bring_to_front` fell back to `AttachThreadInput`, which works around Windows' foreground lock. A user who typed into another program (a browser, a password prompt) during the 1–4 s start could have had keys go to MDEdit. The fallback was also untested. | `0f11a80` | Removed. MDEdit asks once with `SetForegroundWindow`. When Windows refuses, the window stays where it is and its taskbar button flashes (`FlashWindowEx`, `FLASHW_TRAY \| FLASHW_TIMERNOFG`); the timing mark is `front-flashed`. Tests: the decision (`front_step`: already / allowed / refused → flash), and a source check that nothing in `mdedit-platform` or `src-tauri` uses `AttachThreadInput` (it failed on the previous code). In the BUG-004 runs every window came to the front as `already` or `direct`, never through the fallback. An e2e check that a window does not take the foreground after the user typed elsewhere is not practical: the test may not send input, and without input Windows keeps the right that was handed over. |
+| 2 (low–medium) | A page reloaded after a renderer crash came back in the view the document opened in, not the one it was in. | `ea5410f` | After every switch the controller tells the host the view (`Core.setView`, command `session_set_view`, numbered like the dirty flag so a late older call is ignored). `payload` and `session_init` of a reloaded page use that view; the large-file bar comes back only in the raw view. The test driver's core has no `setView`, so nothing changes there. Tests: app unit test (a `.md` switched to raw and a `.txt` switched to formatted come back in that view; an older report is ignored; a new page numbers from 1) and a controller test (each switch reports its view; it failed before). No e2e check: after a renderer crash WebDriver no longer reaches the page (see `flow7`). |
+| 3 (low) | A window that was ready before a newer one waited for the newer one to come forward. If the newer one closed, failed or never got ready, the older window never came forward. | `e82455e` | Each window comes to the front when its page is ready, unless a window asked for after it is already shown (that one is put back in front). Closing the shown window clears it. Tests: the order as before, plus a newer window closed before it is shown, one that never gets ready, and one shown and then closed. The first of these got "wait" from the old rule. |
+| 4 (low) | The BUG-006 bar was removed and appended again (a new place, announced again, focus lost), and said "1 characters". | `8b76643` | `Bars.setText` changes the text of the open bar in place: it keeps its place, its buttons and the focus. The count decides "character"/"characters" ("1 character (line 5) is …"), the number of lines decides "line"/"lines" (new string `bar.stray.oneChar`). This reverses M11 decision 9 ("N characters" also for one). Tests: `ui/src/stray.test.ts` (texts for 1, 2 and 12 characters on one, two and ten lines; the bar changed in place keeps its element, order and focus). The e2e `stray` check now expects "1 character (line 5) is" and the same bar element after the save. |
+| 5 | §1.1 named a setting of this computer. | (this report) | Removed. |
+
+Gates after the fixes:
+
+| Gate | Result |
+|---|---|
+| Runner, suite + holdout + properties | 460/460, must 0/970, should 0/184; properties ok |
+| `cargo test --workspace` | 235 passed, 0 failed, 2 ignored |
+| `npm test` | 17 files, 161 tests |
+| Fuzz seeds 1–3 | 1 / 0 / 2, as before |
+| e2e build of `8b76643` | clean ID; path check "nothing of this computer found (5 kinds searched)", "no build time in the PE header" |
+| e2e run12 | **32/32**: handover 27 of 27 in front (13 `already`, 12 `direct`, none flashed), view 24 |
+| e2e run11 `stray` | **16/16**, including "1 character (line 5) is" on the same bar (the check that failed in the coordinator's full run on the older exe) |
+| e2e run6 | 186/186 |
+| e2e run5 `enc`, `large`, `windows`, `flow7` | 43/43 |
+| e2e run9 `sequences` | 6/6 |
