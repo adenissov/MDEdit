@@ -183,6 +183,9 @@ export class FileOps {
           this.bars.hide("disk");
           this.checkpoints.saved(options.checkpointSeq ?? 0);
           this.setFile(r.file);
+          // The file is plain UTF-8 now (Convert, a Save As, or a save that had to write the whole text,
+          // contract v1.5): the stray-bytes bar has nothing left to say.
+          if (r.file && !r.file.stray) this.bars.hide("stray");
           if (r.warnings.length > 0) this.bars.show("fidelity", t("bar.savedFidelity", { count: r.warnings.length }));
           // Save As to another folder (review CF3): images show as they resolve from there.
           if (r.folderChanged) this.editor.redrawLocalImages();

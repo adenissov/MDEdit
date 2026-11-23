@@ -452,5 +452,39 @@ export async function strayBytes(work, log, shots) {
   } finally {
     await app.close();
   }
+  // Contract v1.5: an edit that removes the only correct multi-byte character (V = 1, I = 1 → V = 0)
+  // would leave a file that reopens as windows-1252; the save writes the whole text as UTF-8 instead.
+  const small = Buffer.concat([Buffer.from("A — b\r\n\r\n", "utf8"), Buffer.from([0x42, 0x61, 0x64, 0x20, 0x96, 0x20, 0x78, 0x0d, 0x0a])]);
+  ({ app, path } = await start(work, "stray-v15", "", { bytes: small }));
+  try {
+    await clickFirstParagraph(app);
+    const shown = await waitFor(() => app.eval(`!!document.querySelector('[data-bar="stray"]')`), 4000);
+    await app.eval(`(() => { const v = window.mdedit.pmView; let at = null; v.state.doc.descendants((n, pos) => { if (at === null && n.isText && n.text.includes("—")) at = pos + n.text.indexOf("—"); return !n.isText; }); v.focus(); v.dispatch(v.state.tr.setSelection(v.state.selection.constructor.create(v.state.doc, at, at + 2))); return true; })()`);
+    await sleep(150);
+    await keys(app, [""], 200); // Backspace: "A — b" becomes "A b"
+    await keys(app, chord("Ctrl+S"), 300);
+    const saved = await waitSaved(app);
+    const bytes = readFileSync(path);
+    let valid = true;
+    try {
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch {
+      valid = false;
+    }
+    const barAfter = await app.eval(`!!document.querySelector('[data-bar="stray"]')`);
+    check(results, "v1.5: the — edited away (no correct UTF-8 character left), Ctrl+S: no question, the whole file valid UTF-8, the stray byte written as E2 80 93; the bar gone", shown && saved && valid && bytes.equals(Buffer.from("A b\r\n\r\nBad – x\r\n", "utf8")) && !barAfter, `${shown} ${saved} ${valid} ${barAfter} ${bytes.toString("hex")}`);
+  } finally {
+    await app.close();
+  }
+  ({ app } = await start(work, "stray-v15-reopen", "", { bytes: readFileSync(path) }));
+  try {
+    await sleep(500);
+    const bar = await app.eval(`!!document.querySelector('[data-bar="stray"]')`);
+    const status = await app.eval("document.querySelector('.status .encoding')?.textContent ?? ''");
+    const text = await app.eval("window.mdedit.controller.pm.doc.textContent");
+    check(results, "v1.5: the saved file reopens as UTF-8, without the bar, every character as shown", !bar && /^UTF-8$/i.test(status.trim()) && text.includes("Bad – x"), `${bar} ${status} ${text}`);
+  } finally {
+    await app.close();
+  }
   return results;
 }

@@ -47,8 +47,8 @@ fn suite_dirs() -> Vec<PathBuf> {
 
 /// (cases, must checks, should checks) expected for the sets that are present.
 fn expected_counts() -> (usize, usize, usize) {
-    // Contract v1.4 added the B9a cases (suite and holdout).
-    if holdout_dir().join("cases").is_dir() { (435, 896, 182) } else { (348, 689, 158) }
+    // Contract v1.4 added the B9a cases, v1.5 the cases of its exception (suite and holdout).
+    if holdout_dir().join("cases").is_dir() { (444, 939, 183) } else { (357, 732, 159) }
 }
 
 fn load_suite() -> Vec<Case> {

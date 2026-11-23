@@ -118,7 +118,8 @@ pub fn encode_keeping(text: &str, enc: &EncodingSpec, original_bytes: &[u8], ori
 /// The plain save of a file that is UTF-8 with stray bytes (B9a): every line whose text is unchanged
 /// keeps its exact original bytes, stray bytes included; changed and new lines are written as UTF-8.
 /// Lines are cut after each LF (no well-formed sequence contains 0x0A). The result is checked to read
-/// back as `text` (B9a decoding), else the whole text is written as UTF-8. Never fails: UTF-8 holds
+/// back as `text` (B9a decoding) and to be detected again as UTF-8 or UTF-8 with stray bytes (contract
+/// v1.5); else the whole text is written as UTF-8. Never fails: UTF-8 holds
 /// every character.
 pub fn encode_keeping_stray(text: &str, original_bytes: &[u8], original_text: &str, cp: &'static encoding_rs::Encoding) -> Vec<u8> {
     use crate::text::decode::decode_stray;
@@ -140,7 +141,18 @@ pub fn encode_keeping_stray(text: &str, original_bytes: &[u8], original_text: &s
             out.extend_from_slice(new[b].concat().as_bytes());
         }
     }
-    if decode_stray(&out, cp).0 == text { out } else { plain }
+    if decode_stray(&out, cp).0 != text {
+        return plain;
+    }
+    // Contract v1.5, B9a exception: the kept bytes must still be detected as UTF-8 or as UTF-8 with
+    // stray bytes (an edit that removes correct multi-byte characters can leave I > V, or V = 0, and
+    // the file would reopen in the system code page, every correct character garbled). Otherwise the
+    // whole text is written as UTF-8 without BOM, as after "Convert to UTF-8"; no question.
+    // (The stray code page is single-byte, so detection with it gives UTF-8 exactly when B9 would.)
+    if crate::text::decode::detect(&out, cp) != (crate::EncodingSpec::Utf8 { bom: false }) {
+        return plain;
+    }
+    out
 }
 
 #[cfg(test)]

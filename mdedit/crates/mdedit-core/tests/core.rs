@@ -366,6 +366,44 @@ fn f1_a_lossy_document_is_asked_about_before_any_save_over_its_file() {
     assert!(matches!(s.prepare_save(&unedited(), &confirmed), SaveOutcome::Ready(_)));
 }
 
+/// Contract v1.5, B9a "Exception": a plain save whose kept bytes would no longer be detected as UTF-8
+/// or as UTF-8 with stray bytes writes the whole text as UTF-8 (the review of M11, HIGH finding).
+#[test]
+fn b9a_v15_a_kept_bytes_save_that_would_not_reopen_as_utf8_writes_the_whole_text() {
+    use mdedit_core::session::{SaveOptions, Session};
+    use mdedit_core::Snapshot;
+    // (original bytes, the text after the edit with \n endings, whether the stray bytes are kept)
+    let save = |original: &[u8], edit: &dyn Fn(&str) -> String| {
+        let (mut s, _) = Session::open(original, encoding_rs::WINDOWS_1252, None);
+        assert!(s.stray > 0, "{:?} is B9a", String::from_utf8_lossy(original));
+        let edited = edit(&s.original_text.replace("\r\n", "\n"));
+        let (bytes, _) = s.save_in_memory(&Snapshot::Text { text: edited, eol_exceptions: vec![] }, &SaveOptions::default()).ok().expect("saved, no question");
+        let after = s.stray;
+        (bytes, after)
+    };
+    // The review's example: V = 3, I = 2; line 1 becomes "café x" → V = 1, I = 2: the whole text as UTF-8.
+    let (bytes, stray) = save(b"A \xE2\x80\x94 b \xE2\x80\x94 c \xE2\x80\x94\nBad \x96\x96 x\n", &|t| t.replacen("A \u{2014} b \u{2014} c \u{2014}", "caf\u{e9} x", 1));
+    assert_eq!(bytes, "caf\u{e9} x\nBad \u{2013}\u{2013} x\n".as_bytes());
+    assert_eq!(stray, 0, "the file is plain UTF-8 now");
+    // CRLF, the same case: the line endings stay.
+    let (bytes, _) = save(b"A \xE2\x80\x94 b \xE2\x80\x94 c \xE2\x80\x94\r\nBad \x96\x96 x\r\n", &|t| t.replacen("A \u{2014} b \u{2014} c \u{2014}", "caf\u{e9} x", 1));
+    assert_eq!(bytes, "caf\u{e9} x\r\nBad \u{2013}\u{2013} x\r\n".as_bytes());
+    // I = V after the edit: still B9a, the stray bytes are kept.
+    let (bytes, stray) = save(b"\xC3\xA9 \xC3\xA9 \xC3\xA9\nBad \x96\x96\n", &|t| t.replacen("\u{e9} \u{e9} \u{e9}", "\u{e9} \u{e9}", 1));
+    assert_eq!(bytes, b"\xC3\xA9 \xC3\xA9\nBad \x96\x96\n");
+    assert_eq!(stray, 2);
+    // V = 0 after the edit: the whole text as UTF-8.
+    let (bytes, _) = save(b"\xC3\xA9\nBad \x96\n", &|t| t.replacen('\u{e9}', "e", 1));
+    assert_eq!(bytes, "e\nBad \u{2013}\n".as_bytes());
+    // An edit that puts U+FEFF at the start: the kept bytes would begin with EF BB BF, which B9 reads
+    // as a BOM, not as UTF-8 without BOM or B9a: not detected again, so the whole text as UTF-8.
+    let (bytes, stray) = save(b"A \xE2\x80\x94\nBad \x96\n", &|t| format!("\u{feff}{t}"));
+    assert_eq!((bytes.as_slice(), stray), ("\u{feff}A \u{2014}\nBad \u{2013}\n".as_bytes(), 0));
+    // The last line without a line ending.
+    let (bytes, stray) = save(b"A \xE2\x80\x94\nBad \x96", &|t| t.replacen("A \u{2014}", "A", 1));
+    assert_eq!((bytes.as_slice(), stray), ("A\nBad \u{2013}".as_bytes(), 0));
+}
+
 /// BUG-002, contract B9a (v1.4): a file that is UTF-8 except for a few Windows-1252 bytes opens as
 /// UTF-8 with the stray bytes read as windows-1252 characters; a plain save keeps them on unchanged
 /// lines and never asks; Convert to UTF-8 writes the whole text as UTF-8 at the next save; Save As
