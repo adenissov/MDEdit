@@ -1312,7 +1312,7 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
   - Do: on the other PC, put `mdedit.exe` in a folder of its own (for example `C:\Apps\MDEdit\`). In
     PowerShell: `Get-FileHash C:\Apps\MDEdit\mdedit.exe` (or in cmd:
     `certutil -hashfile C:\Apps\MDEdit\mdedit.exe SHA256`). Double-click `mdedit.exe`.
-  - Expected: the hash is `B1066F75D860AAB88C126C003E1B423B02CE211EE4A7927B2A50F8BE4D91A51A` (0.1.0-rc.2 with the part-3 and re-check fixes and the new app icon, 2026-11-18; 21,107,712 bytes). The exe shows the blue page with a white `#` in Explorer and the taskbar.
+  - Expected: the hash is `D1377758B5F32BD09D07FAB6EB81C4AC5914048430D801BFF5DFE99F6E324D1E` (0.1.0-rc.3, batch M11, commit `99aa335`, 2026-11-23; 21,128,704 bytes). The exe shows the blue page with a white `#` in Explorer and the taskbar; Help > About says `0.1.0-rc.3 (99aa335)`.
     Windows SmartScreen may say "Windows protected your PC" (the file is not signed): *More info >
     Run anyway*. The window opens with an empty document within about 2–3 s the first time, faster
     afterwards. No message about a missing DLL or Visual C++. If a box says the WebView2 Runtime is
@@ -1361,6 +1361,66 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
     remove MDEdit from that PC: delete the exe's folder, `%LOCALAPPDATA%\MDEdit\` and
     `%APPDATA%\MDEdit\`; if you registered it, unregister first (step 107).
   - Expected: nothing else of MDEdit is left on that PC.
+  - Notes / result:
+
+## S. Changes in 0.1.0-rc.3 (batch M11, added 2026-11-23)
+
+Each step checks one item of `7-changes/` on the rc.3 build. An item is closed only when you have
+checked it here. Use made-up files in a test folder.
+
+- [ ] **S1. Help > About (CR-001)**
+  - Do: Help > About.
+  - Expected: `MDEdit 0.1.0-rc.3 (99aa335)`, without `+`. Nothing else about the build computer.
+  - Notes / result:
+
+- [ ] **S2. The app icon (CR-002)**
+  - Do: look at the exe in Explorer (small, medium and large icons), the window's title bar, the
+    taskbar and Alt+Tab; if you use display scaling 125 % or 150 %, look there too.
+  - Expected: the blue page with a white `#` in every place; at the smallest sizes the `#` is crisp
+    and readable (16, 20 and 24 px are drawn on the pixel grid).
+  - Notes / result:
+
+- [ ] **S3. Find scrolls to the match (BUG-001)**
+  - Do: open a long document (several screens) in the formatted view; Ctrl+F; type a word that
+    appears near the end and further down; press Enter, Shift+Enter, F3, Shift+F3, the arrow buttons,
+    and Replace; then the same in the raw view (Ctrl+/).
+  - Expected: each time the current match is visible in the document pane; F3 moves one match, not
+    two.
+  - Notes / result:
+
+- [ ] **S4. Save keeps the scroll position (BUG-003)**
+  - Do: in a long document, type something, scroll away from the caret, then File > Save with the
+    mouse; again with Alt, F, S; again with Ctrl+S. Then type a letter.
+  - Expected: the text does not move on any save (no small jump either); after the save, typing goes
+    into the document without a click.
+  - Notes / result:
+
+- [ ] **S5. Save button and menu icons (CR-003)**
+  - Do: look at the toolbar's left end and at the File and Format menus; edit, then press the Save
+    button; switch between light and dark theme.
+  - Expected: a diskette button left of the Heading list, greyed out while there is nothing to save,
+    enabled after an edit, tooltip "Save (Ctrl+S)"; File > Save and the formatting items show the
+    same icons as the toolbar; the labels line up; the diskette follows the theme.
+  - Notes / result:
+
+- [ ] **S6. A UTF-8 file with a few stray bytes (BUG-002)**
+  - Do: make a test file: in PowerShell,
+    `[IO.File]::WriteAllBytes("$env:TEMP\mdedit-stray.md", [byte[]](0x23,0x20,0x41,0x20,0xE2,0x80,0x94,0x20,0x6F,0x6B,0x20,0xE2,0x80,0x94,0x0A,0x42,0x61,0x64,0x20,0x96,0x20,0x6C,0x69,0x6E,0x65,0x20,0xB7,0x20,0x68,0x65,0x72,0x65,0x0A))`
+    (the line `# A — ok —` in UTF-8 and the line `Bad – line · here` with `–` and `·` as single
+    Windows-1252 bytes). Open it. Press **Keep as is**, edit the first line, save. Reopen it, press
+    **Convert to UTF-8**, save.
+  - Expected: on open, both lines show correctly, the status bar says UTF-8, and a bar says 2
+    characters on line 2 are in another encoding (windows-1252). After Keep as is and the save, the
+    second line is unchanged on disk; after Convert and the save, the bar is gone and the file is plain
+    UTF-8 (reopen: no bar). Your original real file with this problem can be checked the same way, on a
+    copy.
+  - Notes / result:
+
+- [ ] **S7. A save that would leave such a file unreadable as UTF-8 (BUG-002, review)**
+  - Do: make the same test file again; open it; in the first line delete both `—`; Ctrl+S; close
+    and reopen.
+  - Expected: no question on the save; on reopen the file is plain UTF-8 with no bar, and `–` and `·`
+    show correctly.
   - Notes / result:
 
 ## P. Cleanup

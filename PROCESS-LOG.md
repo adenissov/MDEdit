@@ -530,6 +530,26 @@ See §4. The publishing decisions:
   test author, who does not see the code, writes the v1.4 cases and holdout cases. BUG-005 filed:
   the rc.2 exe holds the Cargo cache path in the build account's user folder. M11 started with one
   coder (`6-milestones/M11-BRIEF.md`); CR-003 moved before BUG-002, so the B9a cases can be ready.
+- **11-22.** CR-004 filed (the starting view by file type). The M11 coder finished all six items
+  (8 commits, gates green). The full e2e suite passed except run7's cmark-gfm check (the optional
+  renderer is no longer on this PC). An independent reviewer found 1 high (a save that keeps the
+  stray bytes can leave a file that reopens as Windows-1252, so the old trap comes back; a gap in
+  contract v1.4 itself), 2 medium (Save As kept stray bytes; the link time in the exe) and 3 low
+  findings. The coder fixed the medium and low ones; a re-review found the path check's 8.3 search
+  broken and a link time committed as a hex value in a report and a commit message. The coordinator
+  removed it from both (the local, unpushed messages were rewritten); the check no longer prints a
+  time it finds. The user's decisions: a bolder 16 px icon (16, 20 and 24 px drawn on the pixel
+  grid), `.markdown` as `.md` (CR-004), push.
+- **11-23.** The user's decisions: fix the high finding silently (requirements v0.7, contract v1.5:
+  such a save writes the whole file as UTF-8); no warning after a forced Windows-1252 reopen;
+  `icon.svg` deleted from the current files only; CR-004's two test changes approved, batch M12.
+  The independent test author wrote T-ENC-056…064; the coder's fix passed them (6 failed before)
+  and the reviewer closed the high finding (3 low points; one filed as BUG-006). Release build
+  **0.1.0-rc.3** from `99aa335`: 21,128,704 bytes, SHA-256 `D1377758…324D1E`, Help > About
+  `0.1.0-rc.3 (99aa335)`; the path check found nothing and a reproducible PE header. Gates: runner
+  444/444 (0 must failures), cargo and npm (157) green, e2e run11 62/62. Checklist R1 has the new
+  hash; new section S checks each M11 item on that build. The seven items are `fixed`, waiting for
+  the user's check.
 
 ---
 

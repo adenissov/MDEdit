@@ -7,7 +7,7 @@ How it works: `README.md`. Last changed 2026-11-22.
 
 The batch in work. One at a time.
 
-**M11** (started 2026-11-22; brief `6-milestones/M11-BRIEF.md`), in this order:
+**M11** (started 2026-11-22; brief `6-milestones/M11-BRIEF.md`). **Built 2026-11-23 as 0.1.0-rc.3**; every item is `fixed` and waits for the user's check (manual checklist section S):
 
 | # | Item | Kind | Severity | Lane | Title |
 |---|---|---|---|---|---|
