@@ -13,6 +13,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import * as readline from "node:readline";
 import { DocController } from "../../ui/src/controller/index.ts";
+import { schema } from "../../ui/src/pm/schema.ts";
 import type { Opened, SaveResult } from "../../ui/src/ipc.ts";
 import { CliCore } from "./cli-core.ts";
 import { runStep, outline } from "./steps.ts";
@@ -47,7 +48,11 @@ async function open(m: Json): Promise<Json> {
     opened = await core.open(file, ansi);
   }
   session = { controller: new DocController(core, opened), file, ansi };
-  return { type: "opened", ok: true, detected: opened.detected, blocks: session.controller.pm ? outline(session.controller.pm.doc) : [] };
+  // The blocks MDEdit sees (contract §6): in the raw view (B19 v1.6), those of the core's parse of
+  // the text, the document the formatted view would show.
+  const parsed = (opened as Opened & { parsed?: object }).parsed;
+  const blocks = session.controller.pm ? outline(session.controller.pm.doc) : parsed ? outline(schema.nodeFromJSON(parsed)) : [];
+  return { type: "opened", ok: true, detected: opened.detected, blocks };
 }
 
 /** The save part of a step result: what was written is read back from the file. */
@@ -62,8 +67,8 @@ async function step(m: Json): Promise<Json> {
   const s = session;
   let outcome: StepOutcome;
   if (m.step.op === "reopen_with_encoding") {
-    // A fresh state with an empty history (§8.1).
-    const opened = await core.open(s.file, s.ansi, m.step.encoding);
+    // A fresh state with an empty history (§8.1), in the view the document is in now (B19 v1.6).
+    const opened = await core.open(s.file, s.ansi, m.step.encoding, s.controller.active === "cm" ? "raw" : "formatted");
     session = { ...s, controller: new DocController(core, opened) };
     outcome = {};
   } else {

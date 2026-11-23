@@ -37,9 +37,13 @@ export class CliCore implements Core {
     return reply as T;
   }
 
-  /** Opens the file at `path` as the application would: decode, parse, view decision. */
-  open(file: string, ansi: string, encoding?: string): Promise<Opened> {
-    return this.call({ cmd: "open", path: file, ansi, encoding });
+  /**
+   * Opens the file at `path` as the application would: decode, parse, view decision (B19: by the
+   * file name and size). `view`: the view to open in instead, for "Reopen with encoding", which
+   * keeps the current view (contract v1.6 B19), as the application's page asks for it.
+   */
+  open(file: string, ansi: string, encoding?: string, view?: "raw" | "formatted"): Promise<Opened> {
+    return this.call({ cmd: "open", path: file, ansi, encoding, view });
   }
 
   /** A new, untitled document; a save writes `file`. */

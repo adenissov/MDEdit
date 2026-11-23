@@ -5,7 +5,7 @@
 //!
 //! | Request | Reply |
 //! |---|---|
-//! | `{cmd:"open", path, ansi, encoding?}` | `{detected, doc}` or, above 2 MiB, `{detected, text, dominant, exceptions}` |
+//! | `{cmd:"open", path, ansi, encoding?, view?}` | `{detected, doc}`, or in the raw view (B19: over 2 MiB, an extension other than `.md`/`.markdown`, or `view: "raw"`) `{detected, text, dominant, exceptions, parsed}` (`parsed`: the document the formatted view would show, for the driver's `blocks`) |
 //! | `{cmd:"new", path}` | `{detected, doc}` |
 //! | `{cmd:"to_text", delta, probes?}` | `{text, dominant, exceptions, warnings, probes}` |
 //! | `{cmd:"to_doc", text, exceptions, dominant, probes?}` | `{doc, probes, evicted}` |
@@ -16,7 +16,7 @@
 //! Probes (§5.2): document positions `{path, offset}`, text positions `{line, col}`.
 
 use mdedit_core::Generation;
-use mdedit_core::session::Session;
+use mdedit_core::session::{starts_in_raw_view, Session};
 use mdedit_core::wire::{self, eol_exceptions, exceptions_json, warnings_json};
 use mdedit_platform::fs::write_atomically;
 use mdedit_core::{Delta, EncodingSpec, Eol};
@@ -102,7 +102,15 @@ impl Server {
                     None => None,
                 };
                 let bytes = std::fs::read(&self.path).map_err(|e| e.to_string())?;
-                let (session, opened) = Session::open(&bytes, self.ansi, forced);
+                // B19 (contract v1.6): the starting view by the file name and size; `view` is the
+                // view the document is in, which "Reopen with encoding" keeps (the app's page sends it).
+                let raw_view = match str_of("view") {
+                    Some("raw") => true,
+                    Some("formatted") => false,
+                    Some(other) => return Err(format!("unknown view {other}")),
+                    None => starts_in_raw_view(&self.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), bytes.len()),
+                };
+                let (session, opened) = Session::open_in(&bytes, self.ansi, forced, raw_view);
                 let mut reply = json!({"ok": true, "detected": {
                     "encoding": session.encoding.label(), "bom": session.encoding.has_bom(), "eol": session.dominant.name(),
                     "mixed_eol": session.mixed_eol, "lossy": session.lossy, "stray": session.stray, "view": if opened.raw_view { "raw" } else { "formatted" }}});
@@ -110,6 +118,11 @@ impl Server {
                     reply["text"] = json!(text);
                     reply["dominant"] = json!(session.dominant.name());
                     reply["exceptions"] = exceptions_json(exceptions);
+                    // The test driver's `blocks` (contract §6) in the raw view: the document the formatted
+                    // view would show, parsed apart from the session (a fresh arena, as a formatted open
+                    // has), so nothing of the session changes. Not `doc`: the view stays raw.
+                    let parsed = mdedit_core::parse(&mut mdedit_core::SliceArena::new(), session.original_text.clone());
+                    reply["parsed"] = serde_json::to_value(&parsed.doc).map_err(|e| e.to_string())?;
                 }
                 self.session = Some(session);
                 Ok(Reply { fields: reply, doc: opened.doc })
@@ -185,6 +198,59 @@ mod tests {
         expected["doc"] = serde_json::to_value(&g.doc).unwrap();
         assert_eq!(serde_json::from_str::<Value>(&line).unwrap(), expected);
         assert_eq!(Reply::from(json!({"ok": false})).to_line(), "{\"ok\":false}\n");
+    }
+
+    /// B19 (contract v1.6): without `view` the starting view follows the name and size; with it (the
+    /// driver's and the page's "Reopen with encoding") the document opens in that view.
+    #[test]
+    fn open_decides_the_view_by_name_or_keeps_the_view_given() {
+        let dir = std::env::temp_dir().join(format!("mdedit-cli-b19-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut server = Server { session: None, path: PathBuf::new(), ansi: encoding_rs::WINDOWS_1252 };
+        let mut view = |name: &str, extra: Value| {
+            let file = dir.join(name);
+            std::fs::write(&file, b"# T\n\ntext\n").unwrap();
+            let mut open = json!({"cmd": "open", "path": file.to_string_lossy(), "ansi": "windows-1252"});
+            if let Value::Object(m) = extra {
+                open.as_object_mut().unwrap().extend(m);
+            }
+            let reply = server.handle(&open).unwrap();
+            let v = reply.fields["detected"]["view"].as_str().unwrap().to_string();
+            assert_eq!(reply.doc.is_some(), v == "formatted", "{name}: a doc only in the formatted view");
+            assert_eq!(reply.fields.get("text").is_some(), v == "raw", "{name}: the text only in the raw view");
+            v
+        };
+        assert_eq!(view("readme.md", json!({})), "formatted");
+        assert_eq!(view("Guide.MARKDOWN", json!({})), "formatted");
+        assert_eq!(view("notes.txt", json!({})), "raw");
+        assert_eq!(view("README", json!({})), "raw");
+        assert_eq!(view("notes.md.txt", json!({})), "raw");
+        // A reopen with an encoding keeps the view the document is in.
+        assert_eq!(view("notes.txt", json!({"encoding": "utf-8", "view": "formatted"})), "formatted");
+        assert_eq!(view("readme.md", json!({"encoding": "utf-8", "view": "raw"})), "raw");
+        assert_eq!(view("notes.txt", json!({"encoding": "utf-8"})), "raw");
+        assert!(server.handle(&json!({"cmd": "open", "path": dir.join("readme.md").to_string_lossy(), "ansi": "windows-1252", "view": "wysiwyg"})).is_err());
+        // A raw open carries `parsed`: byte for byte the `doc` a formatted open of the same text has.
+        let text = "# Title
+
+1986. A great year.
+
+* * *
+
++1 from me
+";
+        std::fs::write(dir.join("same.txt"), text).unwrap();
+        std::fs::write(dir.join("same.md"), text).unwrap();
+        let raw = server.handle(&json!({"cmd": "open", "path": dir.join("same.txt").to_string_lossy(), "ansi": "windows-1252"})).unwrap();
+        let formatted = server.handle(&json!({"cmd": "open", "path": dir.join("same.md").to_string_lossy(), "ansi": "windows-1252"})).unwrap();
+        assert!(raw.doc.is_none() && formatted.fields.get("parsed").is_none());
+        let doc = serde_json::to_value(&formatted.doc.as_ref().unwrap().doc).unwrap();
+        assert_eq!(raw.fields["parsed"], doc);
+        assert_eq!(raw.fields["parsed"].to_string(), doc.to_string(), "the same JSON, byte for byte when serialized alike");
+        let kinds: Vec<&str> = raw.fields["parsed"]["content"].as_array().unwrap().iter().map(|b| b["type"].as_str().unwrap()).collect();
+        assert_eq!(kinds.len(), 4, "{kinds:?}");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
