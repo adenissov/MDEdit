@@ -176,6 +176,7 @@ macro_rules! commands {
             doc::doc_to_text,
             doc::text_to_doc,
             doc::session_set_dirty,
+            doc::session_set_view,
             doc::window_ready,
             files::doc_save,
             files::doc_save_dialog,

@@ -53,6 +53,8 @@ export interface Core {
   convertToUtf8?(): Promise<boolean>;
   /** The dirty flag changed (§8.7); the host shows it in the title. */
   setDirty?(dirty: boolean): void;
+  /** The view was switched (Ctrl+/): the host keeps it for a reloaded page (review of M12). */
+  setView?(view: "raw" | "formatted"): void;
   /** Paste of plain text (§6.7): Markdown parsed into nodes without sids (`parse_fragment`). */
   parseFragment?(text: string, defs?: string): Promise<object[]>;
   /** Copy as Markdown (§6.7): copied blocks written in the document's style, LF line endings. */

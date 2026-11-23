@@ -309,6 +309,8 @@ export class DocController {
     } finally {
       this.switching = false;
     }
+    // The host keeps the view for a page that is reloaded (a renderer crash; review of M12).
+    this.core.setView?.(this.active === "cm" ? "raw" : "formatted");
     // §8.7: after a clean handover the newly active view's document is the clean reference; after a
     // dirty one its reference stays as it was (unset, or still naming the file's content).
     if (clean && this.active === "pm") this.savedPm = this._pm!.doc;

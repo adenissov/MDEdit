@@ -55,6 +55,10 @@ pub struct DocSession {
     /// What the webview gets from `doc_payload` the first time.
     pub opened: Option<Opened>,
     pub raw_reason: Option<RawReason>,
+    /// The view the page is in, as it last said (`session_set_view`); `None` until it switches. A
+    /// reloaded page (a renderer crash) comes back in it (review of M12).
+    pub view_raw: Option<bool>,
+    view_seq: u64,
     pub dirty: bool,
     /// Sequence number of the last `session_set_dirty` applied (review F8).
     dirty_seq: u64,
@@ -109,6 +113,8 @@ impl DocSession {
             ansi,
             opened: Some(opened),
             raw_reason,
+            view_raw: None,
+            view_seq: 0,
             dirty: false,
             dirty_seq: 0,
             ever_dirty: false,
@@ -200,15 +206,31 @@ impl DocSession {
     pub fn payload(&mut self) -> Opened {
         self.dirty = false;
         self.dirty_seq = 0;
+        self.view_seq = 0;
         if let Some(opened) = self.opened.take() {
             return opened;
         }
         let text = self.core.original_text.clone();
-        if self.raw_reason.is_some() {
+        if self.raw_now() {
             let raw = mdedit_core::text::eol::disassemble(&text, self.core.dominant);
             Opened { raw_view: true, doc: None, text: Some(raw) }
         } else {
             Opened { raw_view: false, doc: Some(mdedit_core::parse(&mut self.core.arena, text)), text: None }
+        }
+    }
+
+    /// Whether the document is in the raw view now: the view the page last said it switched to, else
+    /// the one it opened in.
+    pub fn raw_now(&self) -> bool {
+        self.view_raw.unwrap_or(self.raw_reason.is_some())
+    }
+
+    /// The page switched views (`session_set_view`); `seq` numbers the switches of one page, and an
+    /// older call that arrives late is ignored (as for the dirty flag, review F8).
+    pub fn set_view(&mut self, raw: bool, seq: u64) {
+        if seq > self.view_seq {
+            self.view_seq = seq;
+            self.view_raw = Some(raw);
         }
     }
 
@@ -476,6 +498,38 @@ mod tests {
         assert_eq!(view(&new_txt), (true, Some(RawReason::Extension)));
         assert!(new_txt.stamp.is_none() && new_txt.opened.as_ref().unwrap().text.is_some());
         assert_eq!(view(&DocSession::open(&dir.join("new.md"), false, ansi, None)), (false, None));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Review of M12: a reloaded page (a renderer crash) comes back in the view the document is in,
+    /// not the one it opened in; a late, older switch report is ignored.
+    #[test]
+    fn a_reloaded_page_comes_back_in_the_current_view() {
+        let dir = temp("view-now");
+        let ansi = encoding_rs::WINDOWS_1252;
+        std::fs::write(dir.join("a.md"), "# T
+").unwrap();
+        std::fs::write(dir.join("b.txt"), "# T
+").unwrap();
+        let mut s = DocSession::open(&dir.join("a.md"), false, ansi, None);
+        s.page_started();
+        assert!(s.payload().doc.is_some());
+        s.set_view(true, 1);
+        s.set_view(false, 1);
+        assert!(s.raw_now(), "the older report is ignored");
+        s.page_started();
+        let again = s.payload();
+        assert!(again.raw_view && again.doc.is_none() && again.text.is_some(), "back in the raw view");
+        let mut t = DocSession::open(&dir.join("b.txt"), false, ansi, None);
+        t.page_started();
+        assert!(t.payload().text.is_some());
+        t.set_view(false, 1);
+        t.page_started();
+        let again = t.payload();
+        assert!(!again.raw_view && again.doc.is_some(), "back in the formatted view");
+        // A new page numbers its switches from 1 again.
+        t.set_view(true, 1);
+        assert!(t.raw_now());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

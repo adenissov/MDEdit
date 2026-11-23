@@ -67,10 +67,11 @@ pub async fn session_init(window: WebviewWindow) -> CmdResult<Value> {
     crate::timing::mark("session_init", window.label());
     let (mut info, title) = with_session(&window, |s| {
         s.page_started();
-        let raw = s.raw_reason.is_some();
+        // The view the document is in now (a reloaded page comes back in it, review of M12).
+        let raw = s.raw_now();
         let info = json!({
             "file": file_meta(s), "mode": if raw { "raw" } else { "formatted" },
-            "rawReason": match s.raw_reason { Some(RawReason::Large) => json!("large"), Some(RawReason::Cli) => json!("cli"), Some(RawReason::Extension) => json!("extension"), None => Value::Null },
+            "rawReason": match s.raw_reason.filter(|_| raw) { Some(RawReason::Large) => json!("large"), Some(RawReason::Cli) => json!("cli"), Some(RawReason::Extension) => json!("extension"), None => Value::Null },
             "error": s.open_error, "restore": s.restore.is_some(), "restoredConflict": s.restored_conflict,
             // Deleted or renamed outside (review DI-5): a reloaded page is told again.
             "fileGone": s.reported.gone_payload(),
@@ -191,6 +192,22 @@ pub async fn session_set_dirty(window: WebviewWindow, dirty: bool, seq: u64) -> 
         w.set_title(&t)?;
     }
     Ok(())
+}
+
+/// The page switched views (Ctrl+/): a reloaded page comes back in this one (review of M12). `seq`
+/// numbers the switches of one page; an older call that arrives late is ignored.
+#[tauri::command]
+pub async fn session_set_view(window: WebviewWindow, view: String, seq: u64) -> CmdResult<()> {
+    let raw = match view.as_str() {
+        "raw" => true,
+        "formatted" => false,
+        other => return Err(CmdError::new("bad-request", json!({"view": other}))),
+    };
+    with_session(&window, move |s| {
+        s.set_view(raw, seq);
+        Ok(())
+    })
+    .await
 }
 
 /// The webview has rendered: show the window (§7.6). A page that was reloaded (a render-process

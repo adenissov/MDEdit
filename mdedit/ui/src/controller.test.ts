@@ -69,6 +69,11 @@ class FakeCore implements Core {
   setDirty(dirty: boolean) {
     this.dirtyCalls.push(dirty);
   }
+
+  viewCalls: string[] = [];
+  setView(view: "raw" | "formatted") {
+    this.viewCalls.push(view);
+  }
 }
 
 function setup(text = "one\n\ntwo\n") {
@@ -78,6 +83,17 @@ function setup(text = "one\n\ntwo\n") {
 }
 
 const selectPm = (c: DocController, from: number, to = from) => (c.pm = c.pm!.apply(cmd.select(c.pm!, from, to)));
+
+describe("the host knows the current view (review of M12)", () => {
+  it("every switch tells the host the view it went to", async () => {
+    const { core, c } = setup();
+    expect(core.viewCalls).toEqual([]);
+    await c.toggle();
+    await c.toggle();
+    await c.toggle();
+    expect(core.viewCalls).toEqual(["raw", "formatted", "raw"]);
+  });
+});
 
 describe("dirty flag (§8.7)", () => {
   it("an edit makes the document dirty, and undoing it makes it clean again", () => {

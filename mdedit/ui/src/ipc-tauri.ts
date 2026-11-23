@@ -171,9 +171,14 @@ export class TauriCore implements Core {
 
   /** Numbers the flips, so Rust can drop one that overtakes a newer one (review F8). */
   private dirtySeq = 0;
+  private viewSeq = 0;
 
   setDirty(dirty: boolean): void {
     void invoke("session_set_dirty", { dirty, seq: ++this.dirtySeq });
+  }
+
+  setView(view: "raw" | "formatted"): void {
+    void invoke("session_set_view", { view, seq: ++this.viewSeq });
   }
 
   /** Changes settings; theme and zoom apply to every window (§11.5, §11.6). */
