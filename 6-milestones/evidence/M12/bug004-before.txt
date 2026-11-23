@@ -1,0 +1,61 @@
+# BUG-004 reproduction on the e2e build of 459e186 (before the fix): one row per file handed over (os-launch.ps1, first version: 'front' = foreground, visibility not required)
+## idle
+1 {"launcherFront":true,"exitCode":0,"exitMs":101,"createdMs":151,"shownMs":null,"frontMs":429,"visible":false,"minimized":false,"aboveLauncher":true,"foreground":"new","label":"doc-2","content":"ok"}
+2 {"launcherFront":true,"exitCode":0,"exitMs":248,"createdMs":254,"shownMs":1148,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-3","content":"ok"}
+3 {"launcherFront":true,"exitCode":0,"exitMs":247,"createdMs":254,"shownMs":1546,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-4","content":"ok"}
+4 {"launcherFront":true,"exitCode":0,"exitMs":175,"createdMs":182,"shownMs":883,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-5","content":"ok"}
+5 {"launcherFront":true,"exitCode":0,"exitMs":111,"createdMs":159,"shownMs":867,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-6","content":"ok"}
+6 {"launcherFront":true,"exitCode":0,"exitMs":784,"createdMs":791,"shownMs":4373,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-7","content":"ok"}
+7 {"launcherFront":true,"exitCode":0,"exitMs":228,"createdMs":236,"shownMs":1759,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-8","content":"ok"}
+8 {"launcherFront":true,"exitCode":0,"exitMs":161,"createdMs":167,"shownMs":985,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-9","content":"ok"}
+9 {"launcherFront":true,"exitCode":0,"exitMs":146,"createdMs":154,"shownMs":1016,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-10","content":"ok"}
+10 {"launcherFront":true,"exitCode":0,"exitMs":138,"createdMs":171,"shownMs":994,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-11","content":"ok"}
+11 {"launcherFront":true,"exitCode":0,"exitMs":240,"createdMs":249,"shownMs":1785,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-12","content":"ok"}
+12 {"launcherFront":true,"exitCode":0,"exitMs":277,"createdMs":283,"shownMs":2375,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-13","content":"ok"}
+13 {"launcherFront":true,"exitCode":0,"exitMs":204,"createdMs":211,"shownMs":1315,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-14","content":"ok"}
+14 {"launcherFront":true,"exitCode":0,"exitMs":114,"createdMs":121,"shownMs":786,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-15","content":"ok"}
+15 {"launcherFront":true,"exitCode":0,"exitMs":121,"createdMs":126,"shownMs":792,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-16","content":"ok"}
+16 {"launcherFront":true,"exitCode":0,"exitMs":147,"createdMs":167,"shownMs":985,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-17","content":"ok"}
+17 {"launcherFront":true,"exitCode":0,"exitMs":142,"createdMs":154,"shownMs":1131,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-18","content":"ok"}
+18 {"launcherFront":true,"exitCode":0,"exitMs":182,"createdMs":186,"shownMs":943,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-19","content":"ok"}
+19 {"launcherFront":true,"exitCode":0,"exitMs":276,"createdMs":283,"shownMs":1438,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"other","label":"doc-20","content":"ok"}
+20 {"launcherFront":true,"exitCode":0,"exitMs":167,"createdMs":174,"shownMs":996,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"other","label":"doc-21","content":"ok"}
+idle: 1/20 in front with content
+## unsaved
+1 {"launcherFront":true,"exitCode":0,"exitMs":366,"createdMs":416,"shownMs":null,"frontMs":1349,"visible":false,"minimized":false,"aboveLauncher":true,"foreground":"new","label":"doc-2","content":"ok"}
+2 {"launcherFront":true,"exitCode":0,"exitMs":429,"createdMs":435,"shownMs":null,"frontMs":949,"visible":false,"minimized":false,"aboveLauncher":true,"foreground":"new","label":"doc-3","content":"ok"}
+3 {"launcherFront":true,"exitCode":0,"exitMs":318,"createdMs":333,"shownMs":null,"frontMs":745,"visible":false,"minimized":false,"aboveLauncher":true,"foreground":"new","label":"doc-4","content":"ok"}
+4 {"launcherFront":false,"exitCode":0,"exitMs":531,"createdMs":536,"shownMs":null,"frontMs":643,"visible":false,"minimized":false,"aboveLauncher":true,"foreground":"new","label":"doc-5","content":"ok"}
+5 {"launcherFront":false,"exitCode":0,"exitMs":232,"createdMs":242,"shownMs":null,"frontMs":829,"visible":false,"minimized":false,"aboveLauncher":true,"foreground":"new","label":"doc-6","content":"ok"}
+6 {"launcherFront":true,"exitCode":0,"exitMs":176,"createdMs":184,"shownMs":null,"frontMs":616,"visible":false,"minimized":false,"aboveLauncher":true,"foreground":"new","label":"doc-7","content":"ok"}
+7 {"launcherFront":true,"exitCode":0,"exitMs":174,"createdMs":180,"shownMs":null,"frontMs":555,"visible":false,"minimized":false,"aboveLauncher":true,"foreground":"new","label":"doc-8","content":"ok"}
+8 {"launcherFront":true,"exitCode":0,"exitMs":162,"createdMs":166,"shownMs":null,"frontMs":518,"visible":false,"minimized":false,"aboveLauncher":true,"foreground":"new","label":"doc-9","content":"ok"}
+unsaved: 8/8 in front with content
+## busy
+1 {"launcherFront":true,"exitCode":0,"exitMs":198,"createdMs":204,"shownMs":null,"frontMs":614,"visible":false,"minimized":false,"aboveLauncher":true,"foreground":"new","label":"doc-2","content":"ok"}
+2 {"launcherFront":true,"exitCode":0,"exitMs":166,"createdMs":216,"shownMs":1091,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-3","content":"ok"}
+3 {"launcherFront":true,"exitCode":0,"exitMs":253,"createdMs":258,"shownMs":1200,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-4","content":"ok"}
+4 {"launcherFront":true,"exitCode":0,"exitMs":511,"createdMs":515,"shownMs":2237,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-5","content":"ok"}
+5 {"launcherFront":true,"exitCode":0,"exitMs":330,"createdMs":335,"shownMs":1304,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-6","content":"ok"}
+6 {"launcherFront":true,"exitCode":0,"exitMs":358,"createdMs":367,"shownMs":1283,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-7","content":"ok"}
+7 {"launcherFront":true,"exitCode":0,"exitMs":459,"createdMs":464,"shownMs":1537,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-8","content":"ok"}
+8 {"launcherFront":true,"exitCode":0,"exitMs":373,"createdMs":378,"shownMs":1344,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-9","content":"ok"}
+busy: 1/8 in front with content
+## minimised
+1 {"launcherFront":true,"exitCode":0,"exitMs":174,"createdMs":182,"shownMs":2016,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-2","content":"ok"}
+2 {"launcherFront":true,"exitCode":0,"exitMs":140,"createdMs":147,"shownMs":941,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-3","content":"ok"}
+3 {"launcherFront":true,"exitCode":0,"exitMs":143,"createdMs":149,"shownMs":1597,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-4","content":"ok"}
+4 {"launcherFront":true,"exitCode":0,"exitMs":170,"createdMs":179,"shownMs":927,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-5","content":"ok"}
+5 {"launcherFront":true,"exitCode":0,"exitMs":268,"createdMs":273,"shownMs":1129,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-6","content":"ok"}
+6 {"launcherFront":true,"exitCode":0,"exitMs":136,"createdMs":142,"shownMs":897,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-7","content":"ok"}
+7 {"launcherFront":true,"exitCode":0,"exitMs":168,"createdMs":177,"shownMs":906,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-8","content":"ok"}
+8 {"launcherFront":true,"exitCode":0,"exitMs":186,"createdMs":193,"shownMs":1879,"frontMs":null,"visible":true,"minimized":false,"aboveLauncher":false,"foreground":"launcher","label":"doc-9","content":"ok"}
+minimised: 0/8 in front with content
+## start
+1 {"launcherFront":true,"exitCode":0,"exitMs":274,"createdMs":1199,"shownMs":null,"frontMs":2956,"visible":false,"minimized":false,"aboveLauncher":true,"foreground":"new","windows":2,"content":"ok","delay":600}
+2 {"launcherFront":true,"exitCode":0,"exitMs":203,"createdMs":208,"shownMs":null,"frontMs":718,"visible":false,"minimized":false,"aboveLauncher":true,"foreground":"new","windows":2,"content":"ok","delay":1200}
+3 {"launcherFront":true,"exitCode":0,"exitMs":462,"createdMs":467,"shownMs":null,"frontMs":1112,"visible":false,"minimized":false,"aboveLauncher":true,"foreground":"new","windows":2,"content":"ok","delay":200}
+4 {"launcherFront":true,"exitCode":0,"exitMs":268,"createdMs":273,"shownMs":null,"frontMs":775,"visible":false,"minimized":false,"aboveLauncher":true,"foreground":"new","windows":2,"content":"ok","delay":600}
+5 {"launcherFront":true,"exitCode":0,"exitMs":313,"createdMs":320,"shownMs":null,"frontMs":726,"visible":false,"minimized":false,"aboveLauncher":true,"foreground":"new","windows":2,"content":"ok","delay":1200}
+6 {"launcherFront":true,"exitCode":0,"exitMs":474,"createdMs":479,"shownMs":null,"frontMs":896,"visible":false,"minimized":false,"aboveLauncher":true,"foreground":"new","windows":2,"content":"ok","delay":200}
+start: 6/6 in front with content

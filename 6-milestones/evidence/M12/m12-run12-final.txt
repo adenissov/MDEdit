@@ -1,0 +1,36 @@
+BUG-004: a file opened by a double-click while MDEdit runs opens in a new window in front
+  ok   BUG-004 idle: 6 of 6 files handed over open in a new window in front, visible, with their content and title
+  ok   BUG-004 unsaved: 6 of 6 files handed over open in a new window in front, visible, with their content and title
+  ok   BUG-004 minimised: 6 of 6 files handed over open in a new window in front, visible, with their content and title
+  ok   BUG-004 busy: 6 of 6 files handed over open in a new window in front, visible, with their content and title
+  ok   BUG-004: the first window still has its unsaved text and is still dirty
+  ok   BUG-004: no page errors in the first window
+  ok   BUG-004 right after a start: 3 of 3 files handed over 0.2, 0.6 and 1.2 s after the start open in front with their content
+  ok   BUG-004: 27 of 27 files opened into a running MDEdit in a row, each in front with its content (at least 20)
+  (how the windows came to the front: {"front-already":13,"front-direct":12}; times to the front, ms: 1055, 1050, 856, 835, 870, 909, 950, 1004, 840, 836, 979, 908, 808, 1193, 883, 970, 1090, 1213, 1497, 1232, 1316, 1577, 1288, 1417, 1298, 1138, 1261)
+CR-004: the starting view depends on the file's extension (contract v1.6 B19)
+  ok   CR-004: notes.md (33 bytes) opens in the formatted view
+  ok   CR-004: notes.md: Ctrl+/ switches to the other view and back; nothing changed
+  ok   CR-004: notes.md: no page errors
+  ok   CR-004: guide.markdown (33 bytes) opens in the formatted view
+  ok   CR-004: guide.markdown: Ctrl+/ switches to the other view and back; nothing changed
+  ok   CR-004: guide.markdown: no page errors
+  ok   CR-004: UPPER.MD (33 bytes) opens in the formatted view
+  ok   CR-004: UPPER.MD: Ctrl+/ switches to the other view and back; nothing changed
+  ok   CR-004: UPPER.MD: no page errors
+  ok   CR-004: notes.txt (33 bytes) opens in the raw view
+  ok   CR-004: notes.txt: Ctrl+/ switches to the other view and back; nothing changed
+  ok   CR-004: notes.txt: no page errors
+  ok   CR-004: README (33 bytes) opens in the raw view
+  ok   CR-004: README: Ctrl+/ switches to the other view and back; nothing changed
+  ok   CR-004: README: no page errors
+  ok   CR-004: large.md (2098160 bytes) opens in the raw view with the large-file bar
+  ok   CR-004: large.md: Ctrl+/ switches to the other view and back; nothing changed
+  ok   CR-004: large.md: no page errors
+  ok   CR-004: a new, untitled document starts in the formatted view
+  ok   CR-004: keep.txt opens raw; switched to formatted, Reopen with Encoding keeps the formatted view
+  ok   CR-004: switched back to raw, Reopen with Encoding keeps the raw view
+  ok   CR-004: Reload from disk keeps the raw view
+  ok   CR-004: Save As to a .md name keeps the raw view
+  ok   CR-004: no page errors (keep)
+all 32 end-to-end checks passed

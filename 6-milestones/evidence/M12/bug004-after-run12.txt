@@ -1,0 +1,11 @@
+BUG-004: a file opened by a double-click while MDEdit runs opens in a new window in front
+  ok   BUG-004 idle: 6 of 6 files handed over open in a new window in front, visible, with their content and title
+  ok   BUG-004 unsaved: 6 of 6 files handed over open in a new window in front, visible, with their content and title
+  ok   BUG-004 minimised: 6 of 6 files handed over open in a new window in front, visible, with their content and title
+  ok   BUG-004 busy: 6 of 6 files handed over open in a new window in front, visible, with their content and title
+  ok   BUG-004: the first window still has its unsaved text and is still dirty
+  ok   BUG-004: no page errors in the first window
+  ok   BUG-004 right after a start: 3 of 3 files handed over 0.2, 0.6 and 1.2 s after the start open in front with their content
+  ok   BUG-004: 27 of 27 files opened into a running MDEdit in a row, each in front with its content (at least 20)
+  (how the windows came to the front: {"front-already":13,"front-direct":12}; times to the front, ms: 1075, 1082, 1026, 992, 1766, 1579, 1679, 1588, 1601, 1275, 1272, 1451, 1124, 976, 1048, 1017, 1149, 1196, 1314, 1251, 1218, 1346, 1272, 1259, 1589, 2642, 1419)
+all 8 end-to-end checks passed
