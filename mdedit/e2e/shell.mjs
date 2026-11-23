@@ -908,8 +908,12 @@ export async function settings(work, log, shots) {
     // UI-9 (CR-001): Help > About names the version and the commit the build was made from.
     await keys(app, ["+Alt", "h", "-Alt", "a"], 400);
     const about = await app.eval("document.querySelector('.dialog')?.textContent ?? ''");
+    const aboutLines = await app.eval("(document.querySelector('.dialog p')?.textContent ?? '').split('\\n')");
     await keys(app, ["Escape"]);
     check(results, "Help > About shows the version and the commit ID (\"0.1.0-rc.3 (1a2b3c4)\", + for uncommitted changes)", /MDEdit \d+\.\d+\.\d+(-[\w.]+)? \(([0-9a-f]{7,40}\+?|unknown)\)/.test(about), about.slice(0, 200));
+    // CR-005: the author on its own line directly under the description, before the WebView2 line.
+    const at = aboutLines.indexOf("Author: Alexander Denissov");
+    check(results, "Help > About names the author on its own line directly under \"A Markdown editor for Windows.\", before the WebView2 line", at > 0 && aboutLines[at - 1] === "A Markdown editor for Windows." && aboutLines.findIndex((l) => l.startsWith("WebView2")) > at, JSON.stringify(aboutLines));
     check(results, "no page errors", (await app.errors()).length === 0, JSON.stringify(await app.errors()));
     // Alt+F4 (File > Close's shortcut) is Windows' own: the page's Alt handling must not swallow it.
     const front = ps("os-front.ps1", ["-Title", "settings.md"]);
