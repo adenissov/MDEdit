@@ -486,5 +486,31 @@ export async function strayBytes(work, log, shots) {
   } finally {
     await app.close();
   }
+  // BUG-006: while the bar is open, every save shows the count and lines of the bytes just written.
+  // Stray bytes on lines 5 and 7; an edit of line 7 writes it as UTF-8, so one is left, on line 5.
+  const two = Buffer.concat([Buffer.from("# Two\r\n\r\nGood – — · here.\r\n\r\n", "utf8"), Buffer.from([0x58, 0x20, 0x96, 0x20, 0x79, 0x0d, 0x0a, 0x0d, 0x0a, 0x5a, 0x20, 0xb7, 0x20, 0x77, 0x0d, 0x0a])]);
+  ({ app, path } = await start(work, "stray-count", "", { bytes: two }));
+  try {
+    const barNow = () => app.eval(`document.querySelector('[data-bar="stray"] span')?.textContent ?? null`);
+    const before = await waitFor(barNow, 4000);
+    check(results, "BUG-006: open: the bar says 2 characters on lines 5, 7", before === "This file is UTF-8, but 2 characters (lines 5, 7) are in another encoding (windows-1252).", before);
+    await typeAtEnd(app, " Edited");
+    await keys(app, chord("Ctrl+S"), 300);
+    const saved = await waitSaved(app);
+    const bytes = readFileSync(path);
+    const want = Buffer.concat([two.subarray(0, two.length - 7), Buffer.from("Z · w Edited\r\n", "utf8")]);
+    const after = await waitFor(async () => ((await barNow()) !== before ? barNow() : null), 3000);
+    check(results, "BUG-006: an edit of line 7, Ctrl+S: line 7 written as UTF-8, line 5 kept; the bar now says 1 character on line 5", saved && bytes.equals(want) && after === "This file is UTF-8, but 1 characters (line 5) are in another encoding (windows-1252).", `${saved} ${after} ${bytes.toString("hex")}`);
+    // A bar the user closed stays closed after the next save.
+    await app.eval(`(document.querySelector('[data-bar="stray"] button.close').click(), true)`);
+    await typeAtEnd(app, "!");
+    await keys(app, chord("Ctrl+S"), 300);
+    const savedAgain = await waitSaved(app);
+    await sleep(300);
+    check(results, "BUG-006: a bar closed with × stays closed after the next save", savedAgain && (await barNow()) === null, await barNow());
+    check(results, "no page errors (count)", (await app.errors()).length === 0, JSON.stringify(await app.errors()));
+  } finally {
+    await app.close();
+  }
   return results;
 }

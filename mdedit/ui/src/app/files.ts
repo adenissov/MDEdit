@@ -186,6 +186,10 @@ export class FileOps {
           // The file is plain UTF-8 now (Convert, a Save As, or a save that had to write the whole text,
           // contract v1.5): the stray-bytes bar has nothing left to say.
           if (r.file && !r.file.stray) this.bars.hide("stray");
+          // BUG-006: a bar still open follows the bytes just written (an edit can rewrite a line
+          // that held stray bytes as UTF-8, and the count and lines change). A bar the user closed
+          // (Keep as is, ×) stays closed.
+          else if (r.file && this.bars.has("stray")) this.offerStrayConversion(r.file);
           if (r.warnings.length > 0) this.bars.show("fidelity", t("bar.savedFidelity", { count: r.warnings.length }));
           // Save As to another folder (review CF3): images show as they resolve from there.
           if (r.folderChanged) this.editor.redrawLocalImages();
