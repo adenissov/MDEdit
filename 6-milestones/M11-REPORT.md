@@ -272,7 +272,7 @@ test first. The version stays 0.1.0-rc.3.
 | 4 (low) | Save pressed by keyboard: disabled while it held the focus and the roving tab stop | `09c49fd` | The tab stop is kept on an enabled button; a focused toolbar button that becomes disabled gives the focus back to the document (as after Ctrl+S). Unit test; e2e `savebutton` (F6, Home, Enter) failed before (focus on the body, the stop on the disabled Save). |
 | 5 (low) | The runner read a non-B9a UTF-8-looking output as lossy UTF-8 | `c61cb3c` | Read with the reference B9 detection (B9a, else the system code page), as §6 v1.4 says. Runner gate unchanged: 435/435, must 0/896, should 0/182, properties ok. |
 
-**Open — the HIGH finding (needs a contract change, awaiting the user):** a plain save that keeps the
+**The HIGH finding (fixed after the user's decision, §9.3):** a plain save that keeps the
 bytes of unchanged lines can leave a file whose counts no longer meet B9a. Example: a file of two lines, line 1 `A — b — c —` in UTF-8 (three `E2 80 94`) and line 2 the bytes
 `42 61 64 20 96 96 20 78` ("Bad", a space, two stray bytes `96`, a space, "x"), both ending in `0A`
 (V = 3, I = 2). Line 1 rewritten as `café x` (one `C3 A9`) and line 2 kept byte for byte gives
@@ -328,3 +328,33 @@ pixel grid; 32 px and larger stay scaled from the logo.
   20 px (it was not in the .ico).
 - **Exe:** a fresh e2e build of `f689f3e` carries all eight entries of the new `icon.ico` byte for byte, the 16, 20 and 24 px ones equal to `icons/src/16.png`, `20.png`, `24.png`; its path check: nothing of this computer found (5 kinds searched), no build time in the PE header (reproducible link).
 - `npm test`: 16 files, 157 tests pass. The release exe was not rebuilt (the coordinator's).
+
+### 9.3 The HIGH finding fixed (requirements v0.7 F-3, contract v1.5 B9a exception)
+
+The user decided: fix it silently. Requirements v0.7 and contract v1.5 (`302db12`, clarified in
+`42a1ec3`): a plain save of a UTF-8-with-stray-bytes document, encoding unchanged, whose kept-bytes
+result would not be detected again by B9 as UTF-8 without BOM or as UTF-8 with stray bytes, writes the
+whole text as UTF-8 without BOM, as after Convert to UTF-8; no question; the file is plain UTF-8
+afterwards. The "Open — the HIGH finding" paragraph above is therefore closed.
+
+- **Core** (`text/encode.rs`, end of `encode_keeping_stray`): after the read-back check, the bytes
+  the save would write are run through B9 detection (`detect`, with the stray code page, which is
+  single-byte, so the result is UTF-8 exactly when B9 gives UTF-8 or B9a). Anything other than UTF-8
+  without BOM — I > V, V = 0, a BOM at the start (an edit that puts U+FEFF first), UTF-16, the system
+  code page — writes the whole text as UTF-8. V and I are counted on those bytes (a stray character
+  on an edited line, now UTF-8, counts in V). After the save the written bytes are the file's
+  original bytes (B1), and the session's stray count follows them (0 here).
+- **App:** after a save whose file has no stray bytes left, the info bar is hidden (Convert, Save As,
+  or this case).
+- **Tests (failing first):** core `b9a_v15_a_kept_bytes_save_that_would_not_reopen_as_utf8_writes_the_whole_text`:
+  the review's example (LF and CRLF), the I = V boundary (kept), V = 0, U+FEFF at the start, the last
+  line without a line ending; it failed before (the stray bytes were kept). The independent v1.5
+  cases T-ENC-056…064: 6 of them failed on the old core, all pass now. e2e `stray` (run11): a small
+  file `A — b` / a stray `96` line; the `—` edited away (V = 0), Ctrl+S: no question, the whole file
+  valid UTF-8 (`96` written as `E2 80 93`), the bar gone; reopened: UTF-8, no bar, every character as
+  shown. Both checks failed on the build before the fix (the file reopened as windows-1252).
+- **Runner:** unchanged except its own tests' case counts (444 / 939 / 183 with the holdout, 357 /
+  732 / 159 without).
+- **icon.svg** was removed in `302db12` by the user's decision; nothing in `mdedit/` refers to it.
+
+Commit `469d5fc`. Gates: runner (suite + holdout + properties) **444/444**, must failures 0/939, should failures 0/183, properties P-01…P-14 and P-17 ok; `cargo test --workspace` all pass; `npm test` 157 tests pass; fuzz seeds 1–3: 1 / 0 / 2 as before; e2e run11 62/62 on a fresh e2e build (its path check: nothing of this computer found, 5 kinds; no build time in the PE header). The release exe was not rebuilt.
