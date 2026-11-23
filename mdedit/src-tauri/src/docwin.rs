@@ -302,22 +302,24 @@ pub fn focus(app: &AppHandle, label: &str) {
     }
 }
 
-/// Which window comes to the front when several are asked for close together (BUG-004): the one
-/// asked for last. A new window is asked for when it is created, but comes to the front only when its
-/// page is ready, a second or so later; a window asked for after it (another file handed over, or a
-/// window that already has its file focused again) must stay in front of it.
+/// Which window comes to the front when several open close together (BUG-004): each window comes
+/// to the front when its page is ready, unless a window asked for after it is already shown in
+/// front, which then stays there. A new window is asked for when it is created and comes to the
+/// front only a second or so later; a window that has its file and is focused again is asked for
+/// and shown at once. A newer window that closes, fails or never gets ready before the older one
+/// is ready does not hold the older one back (review of M12).
 pub mod front {
     use std::sync::Mutex;
 
     struct Turns {
         last: u64,
-        /// The turn each window got when it was asked for.
+        /// The turn each window got when it was asked for, until it is shown.
         asked: Vec<(String, u64)>,
-        /// The window asked for last that has come to the front, with its turn.
-        newest: Option<(String, u64)>,
+        /// The window shown last by its turn (the newest asked for that is shown), with its turn.
+        shown: Option<(String, u64)>,
     }
 
-    static TURNS: Mutex<Turns> = Mutex::new(Turns { last: 0, asked: Vec::new(), newest: None });
+    static TURNS: Mutex<Turns> = Mutex::new(Turns { last: 0, asked: Vec::new(), shown: None });
 
     /// Window `label` is asked for now (created, or focused because it has the file).
     pub fn asked(label: &str) {
@@ -329,27 +331,27 @@ pub mod front {
         }
     }
 
-    /// What window `label`, shown now, does: `Ok(())` it comes to the front (no window was asked
-    /// for after it); `Err(Some(newer))` it does not, and `newer`, asked for after it and already
-    /// in front, is put back in front of it; `Err(None)` it does not, and the newer window, not
-    /// shown yet, comes to the front by itself.
-    pub fn shown(label: &str) -> Result<(), Option<String>> {
+    /// Window `label` is shown now: `Ok(())` it comes to the front; `Err(newer)` a window asked for
+    /// after it is already shown, and `newer` is put back in front of it.
+    pub fn shown(label: &str) -> Result<(), String> {
         let Ok(mut t) = TURNS.lock() else { return Ok(()) };
-        let turn = t.asked.iter().position(|(l, _)| l == label).map(|at| t.asked.remove(at).1);
-        let Some(turn) = turn else { return Ok(()) };
-        if turn == t.last {
-            t.newest = Some((label.to_string(), turn));
-            return Ok(());
+        let Some(at) = t.asked.iter().position(|(l, _)| l == label) else { return Ok(()) };
+        let turn = t.asked.remove(at).1;
+        match &t.shown {
+            Some((newer, n)) if *n > turn && newer != label => Err(newer.clone()),
+            _ => {
+                t.shown = Some((label.to_string(), turn));
+                Ok(())
+            }
         }
-        Err(t.newest.as_ref().filter(|(l, n)| l != label && *n > turn).map(|(l, _)| l.clone()))
     }
 
-    /// Window `label` closed.
+    /// Window `label` closed (shown or not).
     pub fn forget(label: &str) {
         if let Ok(mut t) = TURNS.lock() {
             t.asked.retain(|(l, _)| l != label);
-            if t.newest.as_ref().is_some_and(|(l, _)| l == label) {
-                t.newest = None;
+            if t.shown.as_ref().is_some_and(|(l, _)| l == label) {
+                t.shown = None;
             }
         }
     }
@@ -358,38 +360,67 @@ pub mod front {
     mod tests {
         use super::*;
 
+        /// The turns are one for the process: the tests take them one at a time.
+        static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+
         #[test]
-        fn the_window_asked_for_last_stays_in_front() {
+        fn a_window_ready_later_does_not_cover_a_newer_one() {
+            let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+            let _ = TURNS.lock().map(|mut t| t.shown = None);
             // a is created, b is handed over while a starts; b is ready first, then a.
             asked("t-a");
             asked("t-b");
             assert_eq!(shown("t-b"), Ok(()));
-            assert_eq!(shown("t-a"), Err(Some("t-b".to_string())));
-            // a is ready first: it waits for b, which comes to the front by itself.
+            assert_eq!(shown("t-a"), Err("t-b".to_string()));
+            // c is ready before the newer d: c comes forward, then d.
             asked("t-c");
             asked("t-d");
-            assert_eq!(shown("t-c"), Err(None));
+            assert_eq!(shown("t-c"), Ok(()));
             assert_eq!(shown("t-d"), Ok(()));
-            // One window alone, and a window that has its file focused again later.
-            asked("t-e");
-            assert_eq!(shown("t-e"), Ok(()));
-            forget("t-d");
-            forget("t-e");
             // A window shown that was never asked for (a page reloaded) changes nothing.
             assert_eq!(shown("t-z"), Ok(()));
+            for l in ["t-a", "t-b", "t-c", "t-d"] {
+                forget(l);
+            }
+        }
+
+        /// Review of M12: a newer window that goes away, or never gets ready, does not hold an older
+        /// one back.
+        #[test]
+        fn a_newer_window_that_goes_away_does_not_hold_an_older_one_back() {
+            let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+            let _ = TURNS.lock().map(|mut t| t.shown = None);
+            // f closes before it is shown; e comes forward when ready.
+            asked("u-e");
+            asked("u-f");
+            forget("u-f");
+            assert_eq!(shown("u-e"), Ok(()));
+            // h never gets ready: g still comes forward.
+            asked("u-g");
+            asked("u-h");
+            assert_eq!(shown("u-g"), Ok(()));
+            // k is shown in front of j, then closes: j, ready after that, comes forward.
+            asked("u-j");
+            asked("u-k");
+            assert_eq!(shown("u-k"), Ok(()));
+            forget("u-k");
+            assert_eq!(shown("u-j"), Ok(()));
+            for l in ["u-e", "u-g", "u-h", "u-j"] {
+                forget(l);
+            }
         }
     }
 }
 
 /// A new window's page is ready and the window shown (`window_ready`): it comes to the front, unless
-/// another window was asked for after it (`front`).
+/// a window asked for after it is already in front (`front`), which is put back in front of it.
 #[cfg(windows)]
 pub fn bring_new_to_front(app: &AppHandle, w: &WebviewWindow) {
     match front::shown(w.label()) {
         Ok(()) => bring_to_front(w),
         Err(newer) => {
             crate::timing::mark("front-later", w.label());
-            if let Some(n) = newer.and_then(|n| app.get_webview_window(&n)) {
+            if let Some(n) = app.get_webview_window(&newer) {
                 bring_to_front(&n);
             }
         }
