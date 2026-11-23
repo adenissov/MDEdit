@@ -39,6 +39,7 @@ In order. The next batch is taken from the top.
 
 | Item | Kind | Severity | Lane | Title | Open point |
 |---|---|---|---|---|---|
+| [BUG-006](BUG-006.md) | bug | minor | Small | The stray-bytes info bar keeps an old count after a save that changes it | Found by the M11 re-review; to reproduce |
 | [BUG-004](BUG-004.md) | bug | major | Small | Double-click on a .md file while another file is open: sometimes it does not open | Reopened by the user 2026-11-22; to reproduce |
 
 ## Triaged, waiting for the user's decision
