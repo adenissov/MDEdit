@@ -70,7 +70,7 @@ pub async fn session_init(window: WebviewWindow) -> CmdResult<Value> {
         let raw = s.raw_reason.is_some();
         let info = json!({
             "file": file_meta(s), "mode": if raw { "raw" } else { "formatted" },
-            "rawReason": match s.raw_reason { Some(RawReason::Large) => json!("large"), Some(RawReason::Cli) => json!("cli"), None => Value::Null },
+            "rawReason": match s.raw_reason { Some(RawReason::Large) => json!("large"), Some(RawReason::Cli) => json!("cli"), Some(RawReason::Extension) => json!("extension"), None => Value::Null },
             "error": s.open_error, "restore": s.restore.is_some(), "restoredConflict": s.restored_conflict,
             // Deleted or renamed outside (review DI-5): a reloaded page is told again.
             "fileGone": s.reported.gone_payload(),

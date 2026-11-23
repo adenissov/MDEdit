@@ -31,7 +31,7 @@ export type RecoveryOffer = { id: string; path: string | null; updatedAt: number
 export type SessionInfo = {
   file: FileMeta;
   mode: "formatted" | "raw";
-  rawReason: "large" | "cli" | null;
+  rawReason: "large" | "cli" | "extension" | null;
   error: { code: string; params?: Record<string, unknown> } | null;
   /** The page applies a recovered text as an unsaved edit (`doc_restore`). */
   restore: boolean;
@@ -125,8 +125,9 @@ export class TauriCore implements Core {
     return invoke<boolean>("doc_convert_utf8");
   }
 
-  reopen(encoding: string): Promise<void> {
-    return invoke("doc_reopen", { request: { encoding } });
+  /** Reopen with Encoding (§8.1), in `view`, the view the document is in now (contract v1.6 B19). */
+  reopen(encoding: string, view: "raw" | "formatted"): Promise<void> {
+    return invoke("doc_reopen", { request: { encoding, view } });
   }
 
   /** Binds the document to the name the watcher reported; `changed`: the bytes there are not the ones MDEdit knows. */

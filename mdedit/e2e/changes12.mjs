@@ -179,3 +179,101 @@ export async function handover(work, log) {
   } catch {}
   return results;
 }
+
+// ---- CR-004: the starting view depends on the file's extension (contract v1.6 B19) ------------------
+
+const activeView = (app) => app.eval(`window.mdedit.controller.active === "cm" ? "raw" : "formatted"`);
+const statusMode = (app) => app.eval(`document.querySelector(".status .mode")?.textContent ?? ""`);
+
+/** Reopen with Encoding from the page (the File menu's command), then waits for the reloaded page. */
+async function reopenWith(app, encoding) {
+  await app.eval(`(window.mdedit.files.reopenWithEncoding(${JSON.stringify(encoding)}), true)`).catch(() => null);
+  await sleep(1500);
+  await app.ready();
+  await sleep(300);
+}
+
+export async function viewByExtension(work, log) {
+  live = log;
+  const results = [];
+  const text = "# Notes\r\n\r\nSome *made-up* text.\r\n";
+  // More than 2 MiB (2,097,152 bytes) of made-up paragraphs.
+  const para = "A paragraph of made-up text that fills the large file, with *some* emphasis.\r\n\r\n";
+  const large = Buffer.from(para.repeat(Math.ceil((2097152 + 1000) / para.length)), "utf8");
+  const files = [
+    ["notes.md", text, "formatted"],
+    ["guide.markdown", text, "formatted"],
+    ["UPPER.MD", text, "formatted"],
+    ["notes.txt", text, "raw"],
+    ["README", text, "raw"],
+    ["large.md", large, "raw"],
+  ];
+  for (const [name, content, want] of files) {
+    const path = join(work, name);
+    writeFileSync(path, content);
+    const app = await App.launch(path, { env: freshEnv(work, `view-${name.replace(/\W/g, "-")}`) });
+    try {
+      await app.ready();
+      await sleep(300);
+      const view = await activeView(app);
+      const mode = await statusMode(app);
+      const largeBar = await app.eval(`!!document.querySelector('[data-bar="large"]')`);
+      check(results, `CR-004: ${name} (${content.length} bytes) opens in the ${want} view${name === "large.md" ? " with the large-file bar" : ""}`, view === want && mode.toLowerCase().startsWith(want === "raw" ? "raw" : "formatted") && largeBar === (name === "large.md"), JSON.stringify({ view, mode, largeBar }));
+      // Ctrl+/ still switches, both ways; the text is the file's.
+      await app.toggle();
+      const other = await activeView(app);
+      await app.toggle();
+      const back = await activeView(app);
+      const shown = await app.eval(`window.mdedit.controller.active === "pm" ? window.mdedit.pmView.state.doc.textContent : window.mdedit.cmView.state.doc.toString()`);
+      check(results, `CR-004: ${name}: Ctrl+/ switches to the other view and back; nothing changed`, other !== want && back === want && shown.includes("made-up") && !(await app.eval("window.mdedit.controller.dirty")), JSON.stringify({ other, back }));
+      check(results, `CR-004: ${name}: no page errors`, (await app.errors()).length === 0, JSON.stringify(await app.errors()));
+    } finally {
+      await app.close();
+    }
+  }
+  // An untitled document starts formatted.
+  {
+    const app = await App.launch(null, { env: freshEnv(work, "view-untitled") });
+    try {
+      await app.ready();
+      check(results, "CR-004: a new, untitled document starts in the formatted view", (await activeView(app)) === "formatted", await activeView(app));
+    } finally {
+      await app.close();
+    }
+  }
+  // Only the start depends on the extension: Reopen with Encoding, Reload and Save As keep the view.
+  const path = join(work, "keep.txt");
+  writeFileSync(path, "Buy milk.\r\n");
+  const app = await App.launch(path, { env: freshEnv(work, "view-keep") });
+  try {
+    await app.ready();
+    const start = await activeView(app);
+    await app.toggle();
+    const switched = await activeView(app);
+    await reopenWith(app, "windows-1252");
+    const afterReopen = await activeView(app);
+    check(results, "CR-004: keep.txt opens raw; switched to formatted, Reopen with Encoding keeps the formatted view", start === "raw" && switched === "formatted" && afterReopen === "formatted", JSON.stringify({ start, switched, afterReopen }));
+    await app.toggle();
+    await reopenWith(app, "utf-8");
+    check(results, "CR-004: switched back to raw, Reopen with Encoding keeps the raw view", (await activeView(app)) === "raw", await activeView(app));
+    // Changed on disk, reloaded from the page: still raw, with the new text.
+    writeFileSync(path, "Buy bread.\r\n");
+    await app.eval(`(window.mdedit.files.reload(), true)`);
+    await sleep(800);
+    await app.idle();
+    const reloaded = await app.eval(`window.mdedit.cmView.state.doc.toString()`);
+    check(results, "CR-004: Reload from disk keeps the raw view", (await activeView(app)) === "raw" && reloaded.includes("Buy bread."), JSON.stringify({ view: await activeView(app), reloaded }));
+    // Save As under a .md name: the view stays raw.
+    const other = join(work, "keep-copy.md");
+    await app.invoke("e2e_dialog_answer", { answer: { path: other } });
+    await app.key("s", { ctrl: true, shift: true });
+    await sleep(500);
+    await app.idle();
+    const saved = await waitFor(async () => (readFileSync(other, { flag: "r" }).length > 0 ? true : null), 5000);
+    check(results, "CR-004: Save As to a .md name keeps the raw view", saved && (await activeView(app)) === "raw" && (await app.title()) === "keep-copy.md - MDEdit", JSON.stringify({ saved, view: await activeView(app), title: await app.title() }));
+    check(results, "CR-004: no page errors (keep)", (await app.errors()).length === 0, JSON.stringify(await app.errors()));
+  } finally {
+    await app.close();
+  }
+  return results;
+}

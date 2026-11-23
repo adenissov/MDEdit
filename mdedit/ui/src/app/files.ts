@@ -333,7 +333,7 @@ export class FileOps {
     }
   }
 
-  /** "Reopen with encoding…": a fresh document read with `encoding`; asks first if there are unsaved changes. */
+  /** "Reopen with encoding…": a fresh document read with `encoding`, in the current view; asks first if there are unsaved changes. */
   async reopenWithEncoding(encoding: string): Promise<void> {
     if (this.editor.controller.dirty) {
       const a = await ask({
@@ -345,7 +345,8 @@ export class FileOps {
       if (a !== "reopen") return;
     }
     try {
-      await this.core.reopen(encoding);
+      // The current view is kept (contract v1.6 B19): a .txt switched to formatted stays formatted.
+      await this.core.reopen(encoding, this.editor.controller.active === "cm" ? "raw" : "formatted");
       location.reload();
     } catch (e) {
       this.bars.show("open", errorText(e), [], "warning");

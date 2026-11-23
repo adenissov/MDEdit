@@ -329,18 +329,29 @@ pub async fn doc_convert_utf8(window: WebviewWindow) -> CmdResult<bool> {
 }
 
 /// "Reopen with encoding" (§8.1): the file is read again with `encoding`, as a fresh document with an
-/// empty history (the webview reloads its page). The webview has asked first if there were unsaved
-/// changes.
+/// empty history (the webview reloads its page), in the view the page is in now (`view`: "raw" or
+/// "formatted"; contract v1.6 B19 — without it, the starting view of B19). The webview has asked
+/// first if there were unsaved changes.
 #[tauri::command]
 pub async fn doc_reopen(window: WebviewWindow, request: Value) -> CmdResult<()> {
     let label = request.get("encoding").and_then(Value::as_str).unwrap_or_default().to_string();
     let forced = EncodingSpec::for_save_as(&label).ok_or_else(|| CmdError::new("unknown-encoding", json!({"encoding": label})))?;
+    let view = match request.get("view").and_then(Value::as_str) {
+        None => None,
+        Some("raw") => Some(true),
+        Some("formatted") => Some(false),
+        Some(other) => return Err(CmdError::new("bad-request", json!({"view": other}))),
+    };
     let (app, win) = (window.app_handle().clone(), window.label().to_string());
     let slot = window.state::<Sessions>().get(&win)?;
     tauri::async_runtime::spawn_blocking(move || -> CmdResult<()> {
-        let (path, raw, ansi) = slot.with(|s| (s.path.clone(), s.raw_reason == Some(crate::session::RawReason::Cli), s.ansi))?;
+        let (path, cli, ansi) = slot.with(|s| (s.path.clone(), s.raw_reason == Some(crate::session::RawReason::Cli), s.ansi))?;
         let path = path.ok_or_else(|| CmdError::new("no-file", json!({})))?;
-        let mut fresh = DocSession::open(&path, raw, ansi, Some(forced));
+        let start = match view {
+            Some(raw) => crate::session::StartView::Keep { raw, cli },
+            None => crate::session::StartView::Rule { cli },
+        };
+        let mut fresh = DocSession::open_in(&path, start, ansi, Some(forced));
         if let Some(e) = fresh.open_error.take() {
             return Err(e);
         }

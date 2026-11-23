@@ -1,12 +1,12 @@
 // Runs the end-to-end checks of the change batch M12 (e2e/changes12.mjs): one section per tracker item.
-//   node e2e/run12.mjs [--evidence <dir>] [--only handover]
+//   node e2e/run12.mjs [--evidence <dir>] [--only handover,view]
 // Exit code 0 when every check passes.
 
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { removeDir } from "./app.mjs";
-import { handover } from "./changes12.mjs";
+import { handover, viewByExtension } from "./changes12.mjs";
 
 const argv = process.argv.slice(2);
 const evidence = argv.includes("--evidence") ? argv[argv.indexOf("--evidence") + 1] : null;
@@ -17,6 +17,7 @@ const work = mkdtempSync(join(tmpdir(), "mdedit-e2e12-"));
 
 const sections = [
   ["handover", "BUG-004: a file opened by a double-click while MDEdit runs opens in a new window in front", (w) => handover(w, log)],
+  ["view", "CR-004: the starting view depends on the file's extension (contract v1.6 B19)", (w) => viewByExtension(w, log)],
 ];
 
 const all = {};

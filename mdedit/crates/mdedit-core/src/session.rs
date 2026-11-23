@@ -129,9 +129,31 @@ fn sid_types(node: &DocNode, out: &mut Vec<(Sid, String, Option<u64>)>) {
     node.content.iter().for_each(|c| sid_types(c, out));
 }
 
+/// B19 (contract v1.6): whether an existing file named `file_name` (the last part of its path),
+/// `len` bytes long, starts in the raw view. Larger than 2 MiB: raw. Otherwise formatted exactly
+/// when the extension — the text after the last dot of the name — is `md` or `markdown`, ignoring
+/// case: `notes.md.txt` is `.txt`, a name that is only `.md` counts as `.md`, a name without a dot
+/// has no extension. The extension decides only the starting view; every file is parsed as Markdown.
+pub fn starts_in_raw_view(file_name: &str, len: usize) -> bool {
+    if len > RAW_VIEW_THRESHOLD {
+        return true;
+    }
+    match file_name.rsplit_once('.') {
+        Some((_, ext)) => !(ext.eq_ignore_ascii_case("md") || ext.eq_ignore_ascii_case("markdown")),
+        None => true,
+    }
+}
+
 impl Session {
-    /// Opens a file's bytes: decode, parse, and decide the view (B19).
+    /// Opens a file's bytes: decode, parse, and decide the view by the size alone (B19's 2 MiB rule;
+    /// with the file's name, `open_in` with `starts_in_raw_view`).
     pub fn open(bytes: &[u8], ansi: &'static Encoding, forced: Option<EncodingSpec>) -> (Session, Opened) {
+        Session::open_in(bytes, ansi, forced, bytes.len() > RAW_VIEW_THRESHOLD)
+    }
+
+    /// Opens a file's bytes in the view given: decode, and parse for the formatted view; the raw view
+    /// gets the text (B19).
+    pub fn open_in(bytes: &[u8], ansi: &'static Encoding, forced: Option<EncodingSpec>, raw_view: bool) -> (Session, Opened) {
         let decoded = crate::decode(bytes, ansi, forced);
         let stats = EolStats::of(&decoded.text);
         let mut session = Session {
@@ -147,7 +169,6 @@ impl Session {
             mixed_eol: stats.mixed(),
             last_emit: None,
         };
-        let raw_view = bytes.len() > RAW_VIEW_THRESHOLD;
         let opened = if raw_view {
             Opened { raw_view, doc: None, text: Some(eol::disassemble(&decoded.text, session.dominant)) }
         } else {
@@ -356,5 +377,27 @@ impl Session {
             }
             other => Err(other),
         }
+    }
+}
+
+#[cfg(test)]
+mod starting_view {
+    use super::*;
+
+    /// B19 (contract v1.6): the starting view by extension and size.
+    #[test]
+    fn the_starting_view_by_extension_and_size() {
+        for name in ["readme.md", "guide.markdown", "NOTES.MD", "Guide.Markdown", ".md", "a.b.md"] {
+            assert!(!starts_in_raw_view(name, 10), "{name} opens formatted");
+        }
+        for name in ["notes.txt", "README", "page.mdx", "notes.text", "notes.md.txt", "notes.", "md", "x.mdown"] {
+            assert!(starts_in_raw_view(name, 10), "{name} opens raw");
+        }
+        assert!(!starts_in_raw_view("big.md", RAW_VIEW_THRESHOLD));
+        assert!(starts_in_raw_view("big.md", RAW_VIEW_THRESHOLD + 1), "over 2 MiB: raw whatever the extension");
+        let (_, opened) = Session::open_in(b"# T\n", encoding_rs::WINDOWS_1252, None, true);
+        assert!(opened.raw_view && opened.doc.is_none() && opened.text.as_ref().is_some_and(|(t, _)| t == "# T\n"));
+        let (_, opened) = Session::open_in(b"# T\n", encoding_rs::WINDOWS_1252, None, false);
+        assert!(!opened.raw_view && opened.doc.is_some() && opened.text.is_none());
     }
 }

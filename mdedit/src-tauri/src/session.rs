@@ -18,12 +18,24 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 
 /// Why a document opened in raw view (§7.3 `session_init`).
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RawReason {
     /// Larger than 2 MiB (B19).
     Large,
     /// `--raw` on the command line (W-3).
     Cli,
+    /// An extension other than `.md` and `.markdown` (B19 v1.6, F-1 v0.8), or the raw view kept by a
+    /// reopen with another encoding.
+    Extension,
+}
+
+/// The view a file opens in (B19 v1.6).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StartView {
+    /// By the rule: raw over 2 MiB or for an extension other than `.md` / `.markdown`; `cli`: `--raw`.
+    Rule { cli: bool },
+    /// The view the document is in now (Reopen with Encoding keeps it); `cli`: it was opened with `--raw`.
+    Keep { raw: bool, cli: bool },
 }
 
 pub struct DocSession {
@@ -121,14 +133,33 @@ impl DocSession {
         DocSession::with(core, opened, None, ansi)
     }
 
-    /// Opens `path` (with `forced` encoding, or detected). A file that does not exist yet keeps its
-    /// name and is created by the first save, as in Notepad and VS Code (review F12).
+    /// Opens `path` (with `forced` encoding, or detected) in the view of B19 (`raw`: `--raw`). A
+    /// file that does not exist yet keeps its name and is created by the first save, as in Notepad
+    /// and VS Code (review F12).
     pub fn open(path: &Path, raw: bool, ansi: &'static encoding_rs::Encoding, forced: Option<EncodingSpec>) -> DocSession {
+        DocSession::open_in(path, StartView::Rule { cli: raw }, ansi, forced)
+    }
+
+    /// `open`, in the view `start` says (B19 v1.6: by the rule, or the view the document is in now).
+    pub fn open_in(path: &Path, start: StartView, ansi: &'static encoding_rs::Encoding, forced: Option<EncodingSpec>) -> DocSession {
         let path = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+        let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        // The view, and why it is raw.
+        let decide = |len: usize| -> Option<RawReason> {
+            let large = len > mdedit_core::session::RAW_VIEW_THRESHOLD;
+            match start {
+                StartView::Keep { raw: false, .. } => None,
+                StartView::Keep { raw: true, cli } | StartView::Rule { cli } if large || cli => Some(if large { RawReason::Large } else { RawReason::Cli }),
+                StartView::Keep { raw: true, .. } => Some(RawReason::Extension),
+                StartView::Rule { .. } => mdedit_core::session::starts_in_raw_view(&name, len).then_some(RawReason::Extension),
+            }
+        };
         let mut s = match DiskStamp::read(&path) {
             Ok((bytes, stamp)) => {
-                let (core, opened) = Session::open(&bytes, ansi, forced.clone());
+                let reason = decide(bytes.len());
+                let (core, opened) = Session::open_in(&bytes, ansi, forced.clone(), reason.is_some());
                 let mut s = DocSession::with(core, opened, Some(path.clone()), ansi);
+                s.raw_reason = reason;
                 s.stamp = Some(stamp);
                 s.forced = forced;
                 s
@@ -143,14 +174,17 @@ impl DocSession {
                 return s;
             }
         };
-        if raw && s.raw_reason.is_none() {
-            // `--raw`: the raw view shows the text as loaded; the parse stays in the arena.
-            if let Some(o) = s.opened.as_mut() {
-                o.text = Some(mdedit_core::text::eol::disassemble(&s.core.original_text, s.core.dominant));
-                o.doc = None;
-                o.raw_view = true;
+        // A name that has no file yet (review F12) opens by its name too: empty, in the raw view for
+        // `--raw` or an extension other than .md and .markdown.
+        if s.stamp.is_none() && s.open_error.is_none() && s.raw_reason.is_none() {
+            if let Some(reason) = decide(0) {
+                if let Some(o) = s.opened.as_mut() {
+                    o.text = Some(mdedit_core::text::eol::disassemble(&s.core.original_text, s.core.dominant));
+                    o.doc = None;
+                    o.raw_view = true;
+                }
+                s.raw_reason = Some(reason);
             }
-            s.raw_reason = Some(RawReason::Cli);
         }
         s
     }
@@ -412,6 +446,36 @@ mod tests {
         let mut r = DocSession::open(&file, true, encoding_rs::WINDOWS_1252, None);
         r.payload();
         assert_eq!(r.payload().text.map(|t| t.0), Some("# T\n\ntext\n".to_string()));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// B19 (contract v1.6): the starting view by extension; a reopen keeps the view it is given.
+    #[test]
+    fn the_starting_view_by_extension_and_a_reopen_keeps_the_view() {
+        let dir = temp("b19");
+        let ansi = encoding_rs::WINDOWS_1252;
+        let view = |s: &DocSession| (s.opened.as_ref().unwrap().raw_view, s.raw_reason);
+        for name in ["a.md", "b.markdown", "C.MD"] {
+            std::fs::write(dir.join(name), "# T\n").unwrap();
+            assert_eq!(view(&DocSession::open(&dir.join(name), false, ansi, None)), (false, None), "{name}");
+        }
+        for name in ["notes.txt", "README", "x.md.txt"] {
+            std::fs::write(dir.join(name), "# T\n").unwrap();
+            let s = DocSession::open(&dir.join(name), false, ansi, None);
+            assert_eq!(view(&s), (true, Some(RawReason::Extension)), "{name}");
+            assert_eq!(s.opened.as_ref().unwrap().text.as_ref().map(|t| t.0.as_str()), Some("# T\n"));
+        }
+        assert_eq!(view(&DocSession::open(&dir.join("a.md"), true, ansi, None)), (true, Some(RawReason::Cli)), "--raw");
+        let utf8 = || EncodingSpec::for_save_as("utf-8");
+        let txt = dir.join("notes.txt");
+        assert_eq!(view(&DocSession::open_in(&txt, StartView::Keep { raw: false, cli: false }, ansi, utf8())), (false, None), "a .txt switched to formatted stays formatted");
+        assert_eq!(view(&DocSession::open_in(&dir.join("a.md"), StartView::Keep { raw: true, cli: false }, ansi, utf8())), (true, Some(RawReason::Extension)), "a .md switched to raw stays raw");
+        assert_eq!(view(&DocSession::open_in(&dir.join("a.md"), StartView::Keep { raw: true, cli: true }, ansi, utf8())), (true, Some(RawReason::Cli)), "--raw is remembered");
+        // A name that has no file yet opens by its name as well.
+        let new_txt = DocSession::open(&dir.join("new.txt"), false, ansi, None);
+        assert_eq!(view(&new_txt), (true, Some(RawReason::Extension)));
+        assert!(new_txt.stamp.is_none() && new_txt.opened.as_ref().unwrap().text.is_some());
+        assert_eq!(view(&DocSession::open(&dir.join("new.md"), false, ansi, None)), (false, None));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
