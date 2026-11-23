@@ -29,14 +29,17 @@ The batch in work. One at a time.
 
 In order. The next batch is taken from the top.
 
-*(nothing)*
+**M12:**
+
+| # | Item | Kind | Severity | Lane | Title |
+|---|---|---|---|---|---|
+| 1 | [CR-004](CR-004.md) | change request | wish | Feature | The starting view depends on the file type (.md and .markdown formatted, other files raw); the two test changes approved |
 
 ## New, not yet triaged
 
 | Item | Kind | Severity | Lane | Title | Open point |
 |---|---|---|---|---|---|
 | [BUG-004](BUG-004.md) | bug | major | Small | Double-click on a .md file while another file is open: sometimes it does not open | Reopened by the user 2026-11-22; to reproduce |
-| [CR-004](CR-004.md) | change request | wish | Feature | The starting view depends on the file type (.md formatted, other files raw) | `.markdown` too? Two test changes; M12 or M11 |
 
 ## Triaged, waiting for the user's decision
 

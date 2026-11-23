@@ -1,6 +1,8 @@
-# MDEdit — Test contract for the document core (v1.4)
+# MDEdit — Test contract for the document core (v1.5)
 
 Date: 2026-11-22
+
+**Changes in v1.5** (2026-11-23; the user's decision on a review finding of M11, requirements v0.7 F-3): B9a, a save that keeps unchanged lines writes the whole text as UTF-8 when the kept bytes would no longer be detected as UTF-8 or as UTF-8 with stray bytes.
 
 **Changes in v1.4** (the user's decision of 2026-11-22 on BUG-002, requirements v0.6 F-3): B9 gets a step for files that are UTF-8 except for a few stray bytes, with its rules in the new B9a; a new step `convert_to_utf8`; `detected` gets the field `stray`; §6 says how outputs are decoded for `contains`, `not_contains` and `matches`.
 
@@ -49,7 +51,7 @@ The requirements leave some details open. These have been decided, and test writ
 - **B9a. UTF-8 with stray bytes** *(v1.4)*. Applies to a file with no BOM that is not UTF-16 by B9 and not valid UTF-8. Count, scanning from the start: *V*, the well-formed multi-byte UTF-8 sequences (Unicode Table 3-7), and *I*, the bytes that are not part of a well-formed sequence (each such byte counts once; the scan goes on at the next byte). When *V* ≥ 1 and *I* ≤ *V*, the file is **UTF-8 with stray bytes**:
   - It is decoded as UTF-8, and each stray byte on its own as one character of the **stray code page**: the system ANSI code page when that is a single-byte code page, else windows-1252 (65001, unmapped, and the multi-byte code pages 932, 936, 949 and 950). WHATWG mapping: in windows-1252, `96` is `–`, `B7` is `·`, `81` is U+0081.
   - Open result: `encoding` `utf-8`, `bom` false, `lossy` false, and `stray` = *I*. Every other file has `stray` = 0.
-  - Save, encoding unchanged: an unedited document (or one whose content is back to the original) writes the original bytes (B1). Otherwise every line whose text is unchanged keeps its exact original bytes, stray bytes included; changed and new lines are written as UTF-8. Lines are cut after each LF. The save never returns `needs-encoding-choice` or `needs-lossy-confirm`.
+  - Save, encoding unchanged: an unedited document (or one whose content is back to the original) writes the original bytes (B1). Otherwise every line whose text is unchanged keeps its exact original bytes, stray bytes included; changed and new lines are written as UTF-8. Lines are cut after each LF. **Exception (v1.5):** when the bytes made this way would not be detected again by B9 as UTF-8 or as UTF-8 with stray bytes (for example, edits removed correct multi-byte characters so that *I* > *V*), the save instead writes the whole text as UTF-8 without BOM, as after `convert_to_utf8`; after it the file is plain UTF-8. The save never returns `needs-encoding-choice` or `needs-lossy-confirm`.
   - `convert_to_utf8` (the info bar's "Convert to UTF-8"): it writes nothing to disk by itself; the document counts as changed even when its text is not; the next save writes the whole text as UTF-8 without BOM, so every line, stray characters included, is valid UTF-8. It changes the encoding only: no block is re-serialized, so B5 and the other emit rules do not apply (a stray `A0` is written as U+00A0, `C2 A0`). After that save the file is plain UTF-8.
   - Save As, and "Save with encoding", in any encoding: the whole text as shown, in that encoding (B9's rules for that encoding apply). No save writes a character other than the one shown.
   - `reopen_with_encoding` decodes with the encoding named, as for any file; B9a applies to detection only.
