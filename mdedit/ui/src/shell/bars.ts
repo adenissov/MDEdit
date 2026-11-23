@@ -57,7 +57,13 @@ export class Bars {
     this.host.querySelector(`[data-bar="${CSS.escape(id)}"]`)?.remove();
   }
 
-  has(id: string): boolean {
+  /** Changes the text of bar `id` in place, if it is shown: its place, buttons and focus stay. */
+  setText(id: string, text: string): void {
+    const span = this.host.querySelector(`[data-bar="${CSS.escape(id)}"] > span`);
+    if (span && span.textContent !== text) span.textContent = text;
+  }
+
+    has(id: string): boolean {
     return !!this.host.querySelector(`[data-bar="${CSS.escape(id)}"]`);
   }
 }

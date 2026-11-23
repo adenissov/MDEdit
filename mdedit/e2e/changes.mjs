@@ -494,13 +494,16 @@ export async function strayBytes(work, log, shots) {
     const barNow = () => app.eval(`document.querySelector('[data-bar="stray"] span')?.textContent ?? null`);
     const before = await waitFor(barNow, 4000);
     check(results, "BUG-006: open: the bar says 2 characters on lines 5, 7", before === "This file is UTF-8, but 2 characters (lines 5, 7) are in another encoding (windows-1252).", before);
+    // The bar is marked, to see that the save changes its text in place (review of M12).
+    await app.eval(`(document.querySelector('[data-bar="stray"]').dataset.probe = "before", true)`);
     await typeAtEnd(app, " Edited");
     await keys(app, chord("Ctrl+S"), 300);
     const saved = await waitSaved(app);
     const bytes = readFileSync(path);
     const want = Buffer.concat([two.subarray(0, two.length - 7), Buffer.from("Z · w Edited\r\n", "utf8")]);
     const after = await waitFor(async () => ((await barNow()) !== before ? barNow() : null), 3000);
-    check(results, "BUG-006: an edit of line 7, Ctrl+S: line 7 written as UTF-8, line 5 kept; the bar now says 1 character on line 5", saved && bytes.equals(want) && after === "This file is UTF-8, but 1 characters (line 5) are in another encoding (windows-1252).", `${saved} ${after} ${bytes.toString("hex")}`);
+    const inPlace = await app.eval(`document.querySelector('[data-bar="stray"]')?.dataset.probe === "before"`);
+    check(results, "BUG-006: an edit of line 7, Ctrl+S: line 7 written as UTF-8, line 5 kept; the same bar now says 1 character on line 5", saved && bytes.equals(want) && after === "This file is UTF-8, but 1 character (line 5) is in another encoding (windows-1252)." && inPlace, `${saved} ${after} ${inPlace} ${bytes.toString("hex")}`);
     // A bar the user closed stays closed after the next save.
     await app.eval(`(document.querySelector('[data-bar="stray"] button.close').click(), true)`);
     await typeAtEnd(app, "!");

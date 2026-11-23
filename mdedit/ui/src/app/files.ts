@@ -10,6 +10,7 @@ import { ask } from "../shell/dialog.ts";
 import { closeMenus, openMenu } from "../shell/menu.ts";
 import type { MenuItem } from "../shell/menu.ts";
 import { errorText, plain, t } from "../strings/index.ts";
+import { strayBarText } from "./stray.ts";
 import type { AppEditor } from "./editor.ts";
 
 /** Encodings offered by "Save with encoding" and "Reopen with encoding" (§8.1), after the Unicode ones and ANSI. */
@@ -187,9 +188,10 @@ export class FileOps {
           // contract v1.5): the stray-bytes bar has nothing left to say.
           if (r.file && !r.file.stray) this.bars.hide("stray");
           // BUG-006: a bar still open follows the bytes just written (an edit can rewrite a line
-          // that held stray bytes as UTF-8, and the count and lines change). A bar the user closed
-          // (Keep as is, ×) stays closed.
-          else if (r.file && this.bars.has("stray")) this.offerStrayConversion(r.file);
+          // that held stray bytes as UTF-8, and the count and lines change): its text changes in
+          // place (review of M12: it keeps its place and the focus, and is not announced again). A
+          // bar the user closed (Keep as is, ×) stays closed.
+          else if (r.file && this.bars.has("stray")) this.bars.setText("stray", strayBarText(r.file));
           if (r.warnings.length > 0) this.bars.show("fidelity", t("bar.savedFidelity", { count: r.warnings.length }));
           // Save As to another folder (review CF3): images show as they resolve from there.
           if (r.folderChanged) this.editor.redrawLocalImages();
@@ -317,9 +319,7 @@ export class FileOps {
       this.bars.hide("stray");
       return;
     }
-    const lines = file.strayLines ?? [];
-    const shown = lines.join(", ") + (lines.length >= 10 ? ", …" : "");
-    this.bars.show("stray", t(lines.length === 1 ? "bar.stray.one" : "bar.stray", { count: file.stray, lines: shown, encoding: file.strayEncoding ?? "windows-1252" }), [
+    this.bars.show("stray", strayBarText(file), [
       { key: "button.convertUtf8", run: () => void this.convertToUtf8() },
       { key: "button.keepAsIs", run: () => undefined },
     ]);

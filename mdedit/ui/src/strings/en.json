@@ -240,6 +240,7 @@
   "bar.reopened": "Reopened as {encoding}.",
   "bar.stray": "This file is UTF-8, but {count} characters (lines {lines}) are in another encoding ({encoding}).",
   "bar.stray.one": "This file is UTF-8, but {count} characters (line {lines}) are in another encoding ({encoding}).",
+  "bar.stray.oneChar": "This file is UTF-8, but 1 character (line {lines}) is in another encoding ({encoding}).",
   "button.convertUtf8": "&Convert to UTF-8",
   "button.keepAsIs": "&Keep as is",
   "bar.recoveryKept": "Already open with changes: {names}. Their recovery copies are kept and offered at the next start.",
