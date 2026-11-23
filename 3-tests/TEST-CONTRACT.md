@@ -1,6 +1,8 @@
-# MDEdit — Test contract for the document core (v1.5)
+# MDEdit — Test contract for the document core (v1.6)
 
 Date: 2026-11-22
+
+**Changes in v1.6** (2026-11-23; requirements v0.8 F-1, CR-004): B19, the starting view depends on the file's extension. Two cases change their expected view with the user's approval (T-OPEN-006; one holdout case).
 
 **Changes in v1.5** (2026-11-23; the user's decision on a review finding of M11, requirements v0.7 F-3): B9a, a save that keeps unchanged lines writes the whole text as UTF-8 when the kept bytes would no longer be detected as UTF-8 or as UTF-8 with stray bytes.
 
@@ -88,7 +90,7 @@ The requirements leave some details open. These have been decided, and test writ
 - **B18. Source blocks** — code blocks, math blocks, diagrams, HTML blocks, front matter and groups of link definitions — are edited as source text. Unchanged lines keep their exact bytes; changed or new lines get the block's indentation and prefix. If new content would close a fence early, the fence is lengthened. If new content would break the block in another way, an indented code block is written as a fenced code block (B10 fence style), which can hold it (for example a leading blank line); in every other case — a `---` or `...` line in front matter, a blank line in an HTML block, a `$$` line in a `$$` math block — MDEdit writes the closest text it can and reports a fidelity warning (B6).
 
 **Views and undo**
-- **B19.** Documents open in formatted view, except files larger than 2 MiB (more than 2,097,152 bytes on disk), which open in raw view. Switching views never loses an edit.
+- **B19.** *(v1.6)* A file whose name ends in `.md` or `.markdown` (ignoring case) opens in formatted view; a file with any other extension or none, including `.txt`, opens in raw view. Files larger than 2 MiB (more than 2,097,152 bytes on disk) open in raw view whatever their extension. A new, untitled document starts in formatted view. Only the start depends on the extension: `switch_view` works as before, and reopening with another encoding, reloading or saving under another name keeps the current view. Switching views never loses an edit.
 - **B20.** Each view has its own undo history. In one view, all the edits made during the last visit to the other view are undone as **one** step. Within a view, each step of a case is one undo entry (§5.4).
 
 **Large or plain-text files**

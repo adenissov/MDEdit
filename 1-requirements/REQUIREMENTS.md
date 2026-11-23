@@ -1,8 +1,10 @@
-# MDEdit — Requirements Specification (Draft v0.7)
+# MDEdit — Requirements Specification (Draft v0.8)
 
 Date: 2026-11-22
 Status: Draft, for review
 Sources: initial request, three question rounds, `Interview1.txt`, `Interview2.txt`, `Interview3.txt`
+
+**Changes in v0.8** (2026-11-23; the user's decisions for batch M12): F-1, the view an existing file opens in depends on its extension (CR-004); UI-9, Help > About names the author (CR-005). Contract v1.6 (B19).
 
 **Changes in v0.7** (2026-11-23; the user's decision on a review finding of M11): F-3, a file that is UTF-8 with a few stray bytes: when a save that keeps unchanged lines would leave a file that no longer opens as UTF-8, the save writes the whole file as UTF-8, without asking. Contract v1.5.
 
@@ -177,7 +179,7 @@ Where GitHub's comment editor has a shortcut, MDEdit uses it; view and heading s
 ### 7.1 Open / Save
 | ID | Requirement |
 |----|-------------|
-| F-1 | Open and save `.md`, `.markdown` and `.txt`. A `.txt` file is **treated as Markdown** (parsed and rendered). |
+| F-1 | Open and save `.md`, `.markdown` and `.txt`. A `.txt` file is **treated as Markdown** (parsed and rendered). An existing file opens in the formatted view if its extension is `.md` or `.markdown`, and in the raw view otherwise; files over 2 MiB and `--raw` always open raw; a new, untitled document starts formatted. Ctrl+/ switches views as before. *(v0.8, CR-004)* |
 | F-2 | Single-document window, like WordPad. Opening a second file starts a new window. |
 | F-3 | **Encoding detection and preservation:** UTF-8, UTF-8 with BOM, UTF-16 LE/BE, and the system ANSI code page. A file is saved in its original encoding by default; Save As offers an encoding choice; the status bar shows the encoding. New files are UTF-8 without BOM. If the text contains characters the original encoding can't represent, saving asks to switch to UTF-8 instead of losing them; the switch writes UTF-8 without BOM. Save As UTF-16 LE or BE writes a BOM. **A file that is UTF-8 except for a few bytes in another encoding** (it holds at least one correctly encoded UTF-8 character, and no more stray bytes than such characters) opens as UTF-8: each stray byte is read as a character of the system ANSI code page (windows-1252 if that is not a single-byte code page), so the text shows as it was most likely meant. An info bar says how many characters, on which lines, are in another encoding, and offers **Convert to UTF-8** and **Keep as is**. Keep as is: a save keeps the exact bytes of every unchanged line, stray bytes included, and writes changed lines as UTF-8, unless the file would then no longer open as UTF-8 (too few correct UTF-8 characters left beside the stray bytes); such a save writes the whole file as UTF-8, without asking. *(v0.7)* Convert to UTF-8: the document counts as changed, and the next save writes the whole file as UTF-8 without BOM. No save writes a character other than the one shown. *(v0.6, BUG-002)* |
 | F-4 | **Line endings:** an existing file keeps its line endings (CRLF or LF), and lines added to it follow the file's style. **New files use Windows line endings (CRLF)** and end with a line ending; a file that has no line ending at all also gets CRLF for the lines added to it. An existing file without a final line ending keeps none. The status bar shows the style, and a command converts the whole file to the other style. In a file that already has mixed endings, untouched lines keep theirs and new lines use the dominant style; a line whose text is unchanged counts as untouched, also inside an edited block. *(Confirmed in Interview 2; this is how VS Code, Notepad and Notepad++ behave.)* |
@@ -209,7 +211,7 @@ Where GitHub's comment editor has a shortcut, MDEdit uses it; view and heading s
 | UI-6 | The window remembers its size and position, and supports high-DPI and per-monitor scaling. |
 | UI-7 | Every command is reachable by keyboard: menus have standard Alt access keys, and menu items show their shortcuts. |
 | UI-8 | UI language: English (TC-7). |
-| UI-9 | Help > About shows the version and the short ID of the commit the build was made from; a build from uncommitted changes adds `+` to the ID and is never a release build. Every release build has a version higher than the previous release build; test builds keep the version. Nothing else from the build environment (paths, account or machine names, build time) is built into the exe. *(v0.6, CR-001)* |
+| UI-9 | Help > About shows the version and the short ID of the commit the build was made from; a build from uncommitted changes adds `+` to the ID and is never a release build. Every release build has a version higher than the previous release build; test builds keep the version. Nothing else from the build environment (paths, account or machine names, build time) is built into the exe. Help > About names the author, Alexander Denissov, under the product description. *(v0.8, CR-005)* *(v0.6, CR-001)* |
 
 ## 9. Windows integration
 

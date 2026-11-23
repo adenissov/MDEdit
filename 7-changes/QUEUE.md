@@ -1,13 +1,24 @@
 # Queue
 
 The working order of the items in this folder. The coordinator proposes it; the user decides it.
-How it works: `README.md`. Last changed 2026-11-22.
+How it works: `README.md`. Last changed 2026-11-23.
 
 ## Now
 
 The batch in work. One at a time.
 
-**M11** (started 2026-11-22; brief `6-milestones/M11-BRIEF.md`). **Built 2026-11-23 as 0.1.0-rc.3**; every item is `fixed` and waits for the user's check (manual checklist section S):
+**M12** (started 2026-11-23; brief `6-milestones/M12-BRIEF.md`), in this order:
+
+| # | Item | Kind | Severity | Lane | Title |
+|---|---|---|---|---|---|
+| 1 | [BUG-004](BUG-004.md) | bug | major | Small | Double-click on a .md file while another file is open: sometimes it does not open (reproduce first) |
+| 2 | [BUG-006](BUG-006.md) | bug | minor | Small | The stray-bytes info bar keeps an old count after a save that changes it |
+| 3 | [CR-005](CR-005.md) | change request | wish | Small | Help > About names the author |
+| 4 | [CR-004](CR-004.md) | change request | wish | Feature | The starting view depends on the file type (.md and .markdown formatted, other files raw); contract v1.6 B19 |
+
+## Fixed, waiting for the user's check
+
+**M11**, built 2026-11-23 as 0.1.0-rc.3 (`6-milestones/M11-REPORT.md`); manual checklist section S:
 
 | # | Item | Kind | Severity | Lane | Title |
 |---|---|---|---|---|---|
@@ -29,18 +40,12 @@ The batch in work. One at a time.
 
 In order. The next batch is taken from the top.
 
-**M12:**
-
-| # | Item | Kind | Severity | Lane | Title |
-|---|---|---|---|---|---|
-| 1 | [CR-004](CR-004.md) | change request | wish | Feature | The starting view depends on the file type (.md and .markdown formatted, other files raw); the two test changes approved |
+*(nothing)*
 
 ## New, not yet triaged
 
 | Item | Kind | Severity | Lane | Title | Open point |
 |---|---|---|---|---|---|
-| [BUG-006](BUG-006.md) | bug | minor | Small | The stray-bytes info bar keeps an old count after a save that changes it | Found by the M11 re-review; to reproduce |
-| [BUG-004](BUG-004.md) | bug | major | Small | Double-click on a .md file while another file is open: sometimes it does not open | Reopened by the user 2026-11-22; to reproduce |
 
 ## Triaged, waiting for the user's decision
 
