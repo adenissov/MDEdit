@@ -90,40 +90,54 @@ pub fn focus_webview(controller: &ICoreWebView2Controller) -> Result<(), String>
     unsafe { controller.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC) }.map_err(|e| e.to_string())
 }
 
-/// Brings the top-level window `hwnd` to the front and gives it the keyboard (F-2, BUG-004). Call it
-/// on the window's own thread, once the window is visible. Returns how it got there: `"already"`,
-/// `"direct"` (SetForegroundWindow was allowed: this process was handed the right, by the second
-/// launch of a double-click or by being the foreground process), `"attached"` (the right had gone,
-/// for example after input in another program while the page started; the window's thread shares
-/// the input state of the foreground window's thread for the call, which Windows then allows), or
-/// `"failed"` (the window stays where Windows put it; its taskbar button flashes). No input is
-/// synthesized (tao's `set_focus` presses Alt for this, which opens the menu bar of the program in
-/// front, such as Explorer's).
+/// What `bring_to_front` does (F-2, BUG-004), from what Windows answers. Windows' foreground lock
+/// decides; MDEdit never works around it (review of M12): it asks once with `SetForegroundWindow`,
+/// which Windows allows while the right handed over by the second launch of a double-click (or being
+/// the foreground process) still holds. When Windows refuses — the user has meanwhile typed or
+/// clicked in another program — the window stays where it is and its taskbar button flashes, so
+/// keys typed elsewhere never go to MDEdit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FrontStep {
+    /// The window is the foreground window already.
+    Already,
+    /// `SetForegroundWindow` was allowed.
+    Direct,
+    /// Refused: the taskbar button flashes until the window is activated.
+    Flash,
+}
+
+/// The decision of `bring_to_front`: `already` the window is in front; `allowed` Windows granted
+/// `SetForegroundWindow`.
+pub fn front_step(already: bool, allowed: bool) -> FrontStep {
+    if already {
+        FrontStep::Already
+    } else if allowed {
+        FrontStep::Direct
+    } else {
+        FrontStep::Flash
+    }
+}
+
+/// Brings the top-level window `hwnd` to the front and gives it the keyboard if Windows allows it,
+/// else flashes its taskbar button (`front_step`). Call it on the window's own thread, once the
+/// window is visible. Returns `"already"`, `"direct"` or `"flashed"`. No input is synthesized
+/// (tao's `set_focus` presses Alt) and no other thread's input state is borrowed.
 pub fn bring_to_front(hwnd: isize) -> &'static str {
     use ::windows::Win32::Foundation::HWND;
-    use ::windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
-    use ::windows::Win32::UI::WindowsAndMessaging::{BringWindowToTop, GetForegroundWindow, GetWindowThreadProcessId, SetForegroundWindow};
+    use ::windows::Win32::UI::WindowsAndMessaging::{FlashWindowEx, GetForegroundWindow, SetForegroundWindow, FLASHWINFO, FLASHW_TIMERNOFG, FLASHW_TRAY};
     let h = HWND(hwnd as *mut core::ffi::c_void);
     unsafe {
-        let front = GetForegroundWindow();
-        if front == h {
-            return "already";
-        }
-        if SetForegroundWindow(h).as_bool() && GetForegroundWindow() == h {
-            return "direct";
-        }
-        let front = GetForegroundWindow();
-        let theirs = if front.is_invalid() { 0 } else { GetWindowThreadProcessId(front, None) };
-        let ours = GetCurrentThreadId();
-        if theirs != 0 && theirs != ours && AttachThreadInput(ours, theirs, true).as_bool() {
-            let _ = BringWindowToTop(h);
-            let _ = SetForegroundWindow(h);
-            let _ = AttachThreadInput(ours, theirs, false);
-            if GetForegroundWindow() == h {
-                return "attached";
+        let already = GetForegroundWindow() == h;
+        let allowed = !already && SetForegroundWindow(h).as_bool() && GetForegroundWindow() == h;
+        match front_step(already, allowed) {
+            FrontStep::Already => "already",
+            FrontStep::Direct => "direct",
+            FrontStep::Flash => {
+                let info = FLASHWINFO { cbSize: std::mem::size_of::<FLASHWINFO>() as u32, hwnd: h, dwFlags: FLASHW_TRAY | FLASHW_TIMERNOFG, uCount: 0, dwTimeout: 0 };
+                let _ = FlashWindowEx(&info);
+                "flashed"
             }
         }
-        "failed"
     }
 }
 
@@ -179,4 +193,46 @@ pub fn is_remote_drive_letter(letter: u8) -> bool {
 pub fn local_timestamp() -> String {
     let t = unsafe { ::windows::Win32::System::SystemInformation::GetLocalTime() };
     format!("{:04}{:02}{:02}-{:02}{:02}{:02}", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond)
+}
+
+#[cfg(test)]
+mod front_tests {
+    use super::*;
+
+    /// BUG-004, review of M12: the window comes to the front only when Windows allows it; otherwise
+    /// it flashes. There is no third way.
+    #[test]
+    fn the_window_comes_to_the_front_only_when_windows_allows_it() {
+        assert_eq!(front_step(true, false), FrontStep::Already);
+        assert_eq!(front_step(false, true), FrontStep::Direct);
+        assert_eq!(front_step(false, false), FrontStep::Flash);
+    }
+
+    /// Review of M12: nothing in the platform layer or the app borrows another thread's input
+    /// state to get around the foreground lock (keys typed elsewhere would go to MDEdit).
+    #[test]
+    fn nothing_works_around_the_foreground_lock() {
+        let banned = ["Attach", "ThreadInput"].concat();
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut files = Vec::new();
+        for dir in [root.join("src"), root.join("../../src-tauri/src")] {
+            let mut todo = vec![dir];
+            while let Some(d) = todo.pop() {
+                for e in std::fs::read_dir(&d).expect("a source folder") {
+                    let p = e.unwrap().path();
+                    if p.is_dir() {
+                        todo.push(p);
+                    } else if p.extension().is_some_and(|x| x == "rs") {
+                        files.push(p);
+                    }
+                }
+            }
+        }
+        assert!(files.len() > 10, "the sources were found");
+        for f in files {
+            let text = std::fs::read_to_string(&f).unwrap();
+            let hits = text.lines().filter(|l| l.contains(&banned) && !l.contains("[\"Attach\", \"ThreadInput\"]")).count();
+            assert_eq!(hits, 0, "{} uses {banned}", f.display());
+        }
+    }
 }
