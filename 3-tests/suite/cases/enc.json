@@ -2075,5 +2075,605 @@
       "base64": "77u/Y2Fmw6kgliBvawo=",
       "file_name": "doc.md"
     }
+  },
+  {
+    "id": "T-ENC-056",
+    "title": "The review example: line 1 loses every em dash, so the save writes the whole file as UTF-8",
+    "provenance": [
+      "v1.5"
+    ],
+    "requirements": [
+      "F-3",
+      "F-5",
+      "V-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a"
+    ],
+    "rationale": "Three em dashes (V = 3) and two stray 96 bytes (I = 2). Line 1 is replaced with ASCII, so keeping line 2 byte-exact would leave V = 0, I = 2: B9 would read the file as windows-1252 next time. v1.5: the save writes the whole text as UTF-8, the stray – as E2 80 93, without asking. Catches a save that keeps the stray bytes (the v1.4 rule) and one that asks.",
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "A — b — c —",
+        "with": "A - b - c -"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": false,
+        "lossy": false,
+        "stray": 2,
+        "strength": "must"
+      },
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "QSAtIGIgLSBjIC0KQmFkIOKAk+KAkyB4Cg==",
+        "strength": "must"
+      },
+      {
+        "check": "output_encoding",
+        "encoding": "utf-8",
+        "bom": false,
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "Bad –– x",
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "QSDigJQgYiDigJQgYyDigJQKQmFkIJaWIHgK",
+      "file_name": "doc.md"
+    }
+  },
+  {
+    "id": "T-ENC-057",
+    "title": "Boundary I = V after the edit: the stray line keeps its bytes",
+    "provenance": [
+      "v1.5"
+    ],
+    "requirements": [
+      "F-3",
+      "F-5",
+      "V-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a"
+    ],
+    "rationale": "V = 3 (é è ê), I = 2. The edit removes ê, so the kept bytes have V = 2, I = 2: still UTF-8 with stray bytes (I ≤ V), so the v1.4 rule holds and line 2 keeps 96 96. Catches an exception test written as I < V, or one that fires whenever a multi-byte character is removed.",
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "fête",
+        "with": "fete"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": false,
+        "lossy": false,
+        "stray": 2,
+        "strength": "must"
+      },
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          1
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "Q2Fmw6ksIGNyw6htZSwgZmV0ZQpCYWQgliBhbmQgliB4Cg==",
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "Q2Fmw6ksIGNyw6htZSwgZsOqdGUKQmFkIJYgYW5kIJYgeAo=",
+      "file_name": "doc.md"
+    }
+  },
+  {
+    "id": "T-ENC-058",
+    "title": "Boundary I = V + 1 after the edit: the whole file is written as UTF-8",
+    "provenance": [
+      "v1.5"
+    ],
+    "requirements": [
+      "F-3",
+      "F-5",
+      "V-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a"
+    ],
+    "rationale": "The same file as T-ENC-057; the edit removes è and ê, so the kept bytes would have V = 1 (é), I = 2 and open as windows-1252, showing é as Ã©. The save writes the whole text as UTF-8. Catches an off-by-one in the exception test (I ≤ V + 1) and a save that keeps the stray bytes.",
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "crème, fête",
+        "with": "creme, fete"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": false,
+        "lossy": false,
+        "stray": 2,
+        "strength": "must"
+      },
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "Q2Fmw6ksIGNyZW1lLCBmZXRlCkJhZCDigJMgYW5kIOKAkyB4Cg==",
+        "strength": "must"
+      },
+      {
+        "check": "output_encoding",
+        "encoding": "utf-8",
+        "bom": false,
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "Café, creme, fete",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "Ã",
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "Q2Fmw6ksIGNyw6htZSwgZsOqdGUKQmFkIJYgYW5kIJYgeAo=",
+      "file_name": "doc.md"
+    }
+  },
+  {
+    "id": "T-ENC-059",
+    "title": "Deleting the only multi-byte line leaves V = 0: the stray bytes are written as UTF-8",
+    "provenance": [
+      "v1.5"
+    ],
+    "requirements": [
+      "F-3",
+      "F-5",
+      "V-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a"
+    ],
+    "rationale": "V = 2 (two em dashes), I = 2 (96, B7). The first line and the blank line are deleted, so the kept bytes would have no multi-byte character at all (V = 0, I = 2), which B9a never accepts. The save writes – and · as E2 80 93 and C2 B7. Catches an exception test that only compares I with V and forgets V ≥ 1, and one that looks only at changed lines (here no line is changed, lines are deleted).",
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "Intro — start — go\n\n",
+        "with": ""
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": false,
+        "lossy": false,
+        "stray": 2,
+        "strength": "must"
+      },
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "QmFkIOKAkyB4IMK3IHkK",
+        "strength": "must"
+      },
+      {
+        "check": "output_encoding",
+        "encoding": "utf-8",
+        "bom": false,
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "SW50cm8g4oCUIHN0YXJ0IOKAlCBnbwoKQmFkIJYgeCC3IHkK",
+      "file_name": "doc.md"
+    }
+  },
+  {
+    "id": "T-ENC-060",
+    "title": "CRLF file: the whole-file UTF-8 save keeps every CRLF",
+    "provenance": [
+      "v1.5"
+    ],
+    "requirements": [
+      "F-3",
+      "F-4",
+      "F-5",
+      "V-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a",
+      "B7"
+    ],
+    "rationale": "V = 2, I = 2; the edit on line 3 removes one em dash, so the kept bytes would have V = 1, I = 2. The whole text is written as UTF-8 and every line keeps its CRLF. Catches a whole-file rewrite that writes LF, and a line cut that misses the stray line because the line ends in CR LF.",
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "End — ok",
+        "with": "End - ok"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": false,
+        "lossy": false,
+        "eol": "CRLF",
+        "stray": 2,
+        "strength": "must"
+      },
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "Tm90ZXMg4oCUIGRyYWZ0DQpCYWQg4oCTIGFuZCDCtyBoZXJlDQpFbmQgLSBvaw0K",
+        "strength": "must"
+      },
+      {
+        "check": "output_encoding",
+        "encoding": "utf-8",
+        "bom": false,
+        "strength": "must"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "CRLF",
+          "CRLF",
+          "CRLF"
+        ],
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "Tm90ZXMg4oCUIGRyYWZ0DQpCYWQgliBhbmQgtyBoZXJlDQpFbmQg4oCUIG9rDQo=",
+      "file_name": "doc.md"
+    }
+  },
+  {
+    "id": "T-ENC-061",
+    "title": "Stray bytes on a last line without a line ending: whole-file UTF-8, still no final line ending",
+    "provenance": [
+      "v1.5"
+    ],
+    "requirements": [
+      "F-3",
+      "F-4",
+      "F-5",
+      "V-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a",
+      "B8"
+    ],
+    "rationale": "V = 2, I = 2, the strays on the last line, which has no line ending. The edit removes one em dash: kept bytes would have V = 1, I = 2. The save writes the whole text as UTF-8 and adds no final line ending (B8). Catches a line cut that drops or keeps raw the last line when it has no LF.",
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "— two",
+        "with": "- two"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": false,
+        "lossy": false,
+        "stray": 2,
+        "strength": "must"
+      },
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "SGVhZCDigJQgb25lIC0gdHdvCkJhZCDigJPigJMgZW5k",
+        "strength": "must"
+      },
+      {
+        "check": "output_encoding",
+        "encoding": "utf-8",
+        "bom": false,
+        "strength": "must"
+      },
+      {
+        "check": "line_endings",
+        "sequence": [
+          "LF",
+          "none"
+        ],
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "SGVhZCDigJQgb25lIOKAlCB0d28KQmFkIJaWIGVuZA==",
+      "file_name": "doc.md"
+    }
+  },
+  {
+    "id": "T-ENC-062",
+    "title": "Regression guard: an edit that leaves I ≤ V keeps the stray bytes exactly as in v1.4",
+    "provenance": [
+      "v1.5"
+    ],
+    "requirements": [
+      "F-3",
+      "F-5",
+      "V-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a"
+    ],
+    "rationale": "V = 3 (the four-byte 😀, é, —), I = 2. The edit removes the em dash; the kept bytes have V = 2, I = 2, so line 2 keeps 96 and B7. The 4-byte sequence F0 9F 98 80 counts once. Catches an exception that fires too eagerly, for example a scanner that does not count 4-byte sequences (it would see V = 1).",
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "— now",
+        "with": "- now"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": false,
+        "lossy": false,
+        "stray": 2,
+        "strength": "must"
+      },
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          1
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "R28g8J+YgCDDqSAtIG5vdwpCYWQgliC3IGVuZAo=",
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "R28g8J+YgCDDqSDigJQgbm93CkJhZCCWILcgZW5kCg==",
+      "file_name": "doc.md"
+    }
+  },
+  {
+    "id": "T-ENC-063",
+    "title": "Formatted-view edit that leaves I > V: the stray paragraph is written as UTF-8 too",
+    "provenance": [
+      "v1.5"
+    ],
+    "requirements": [
+      "F-3",
+      "F-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a",
+      "B4"
+    ],
+    "rationale": "V = 2 (é, ï), I = 2. Replacing naïve with naive in the formatted view would leave V = 1, I = 2. The rule is the same in both views: the whole text is written as UTF-8, so the stray paragraph changes from 96 96 to E2 80 93 E2 80 93 and é stays é on reopen. Catches a formatted-view save path that keeps untouched blocks byte-exact without the v1.5 test.",
+    "steps": [
+      {
+        "op": "replace",
+        "select": "naïve",
+        "with": "naive"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": false,
+        "lossy": false,
+        "stray": 2,
+        "strength": "must"
+      },
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "output_encoding",
+        "encoding": "utf-8",
+        "bom": false,
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "Café and naive",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "Beta –– two",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "Ã",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "IyBOb3RlcwoKQ2Fmw6kgYW5kIG5haXZlCgpCZXRhIOKAk+KAkyB0d28K",
+        "strength": "should"
+      }
+    ],
+    "input": {
+      "base64": "IyBOb3RlcwoKQ2Fmw6kgYW5kIG5hw692ZQoKQmV0YSCWliB0d28K",
+      "file_name": "doc.md"
+    }
+  },
+  {
+    "id": "T-ENC-064",
+    "title": "A stray converted on an edited line counts as a correct character: I = V, the other stray is kept",
+    "provenance": [
+      "v1.5"
+    ],
+    "requirements": [
+      "F-3",
+      "F-5",
+      "V-5"
+    ],
+    "behaviours": [
+      "B9",
+      "B9a"
+    ],
+    "rationale": "V = 2 (é, è), I = 2 (96, B7). Line 1 loses both accents, and line 2 is edited, so its stray – is written as E2 80 93. The test is on the bytes the save would write: V = 1 (that –), I = 1 (B7), so I ≤ V and line 3 keeps B7. Catches an exception test that counts only the original correct characters, or the original stray count.",
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "raw_replace",
+        "find": "é è",
+        "with": "e e"
+      },
+      {
+        "op": "raw_replace",
+        "find": "a – b",
+        "with": "a – bb"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "encoding": "utf-8",
+        "bom": false,
+        "lossy": false,
+        "stray": 2,
+        "strength": "must"
+      },
+      {
+        "check": "status",
+        "value": "saved",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          1,
+          2
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "base64": "ZSBlCmEg4oCTIGJiCmMgtyBkCg==",
+        "strength": "must"
+      }
+    ],
+    "input": {
+      "base64": "w6kgw6gKYSCWIGIKYyC3IGQK",
+      "file_name": "doc.md"
+    }
   }
 ]

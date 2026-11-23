@@ -8,6 +8,8 @@ Merged by the judge on 2026-11-12 from the conformance set (`../conformance/`, 2
 
 > **Contract v1.4 (2026-11-22).** 21 cases added, T-ENC-030 … T-ENC-050 (B9a, UTF-8 with stray bytes: detection and its threshold, the byte count, the stray code page, saves that keep or convert the stray bytes, Save As, reopen, and a BOM file that stays lossy), plus 5 in the holdout. This folder now holds 348 cases (689 must, 158 should); with the holdout, 435 cases (896 must, 182 should). The tables below still describe the 408 cases of v1.2.
 
+> **Contract v1.5 (2026-11-23).** 9 cases added, T-ENC-056 … T-ENC-064 (B9a exception: a save whose kept bytes would no longer be detected as UTF-8 or as UTF-8 with stray bytes writes the whole text as UTF-8; the I = V and I = V + 1 boundary, V = 0, CRLF, a last line without a line ending, the formatted view, and guards where the stray bytes are still kept). This folder now holds 357 cases (732 must, 159 should); with the holdout, 444 cases (939 must, 183 should). The tables below still describe the 408 cases of v1.2.
+
 ## Contents
 
 | Path | Content |
