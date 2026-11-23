@@ -87,18 +87,20 @@
   },
   {
     "id": "T-OPEN-006",
-    "title": "A .txt file is parsed as Markdown",
+    "title": "A .txt file is parsed as Markdown and opens in raw view",
     "provenance": [
       "A-OPEN-018",
-      "C-OPEN-004"
+      "C-OPEN-004",
+      "v1.6"
     ],
     "requirements": [
       "F-1"
     ],
     "behaviours": [
-      "B21"
+      "B21",
+      "B19"
     ],
-    "rationale": "Plain-text habits (\"1986. A great year.\", \"* * *\", \"+1\") parse as Markdown in a .txt file exactly as in a .md file: a list that starts at 1986, a thematic break and a paragraph.",
+    "rationale": "Plain-text habits (\"1986. A great year.\", \"* * *\", \"+1\") parse as Markdown in a .txt file exactly as in a .md file: a list that starts at 1986, a thematic break and a paragraph. Since v1.6 (B19, F-1 v0.8) a .txt file opens in raw view; it is still parsed as Markdown.",
     "input": {
       "text": "# Title\n\n1986. A great year.\n\n* * *\n\n+1 from me\n",
       "file_name": "notes.txt"
@@ -117,7 +119,7 @@
       },
       {
         "check": "detected",
-        "view": "formatted",
+        "view": "raw",
         "strength": "must"
       }
     ]
@@ -739,6 +741,499 @@
           "quote",
           "paragraph"
         ],
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-031",
+    "title": "A .md file opens in formatted view",
+    "provenance": [
+      "v1.6"
+    ],
+    "requirements": [
+      "F-1",
+      "V-1"
+    ],
+    "behaviours": [
+      "B19"
+    ],
+    "rationale": "B19 (v1.6): .md opens formatted. Catches a view rule that sends every named file, or every file but the default doc.md, to raw view.",
+    "input": {
+      "text": "# Notes\n\nSome *text*.\n",
+      "file_name": "readme.md"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "detected",
+        "view": "formatted",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-032",
+    "title": "A .markdown file opens in formatted view",
+    "provenance": [
+      "v1.6"
+    ],
+    "requirements": [
+      "F-1",
+      "V-1"
+    ],
+    "behaviours": [
+      "B19"
+    ],
+    "rationale": "B19 (v1.6): .markdown is the second extension that opens formatted. Catches a rule that only knows .md.",
+    "input": {
+      "text": "# Notes\n\nSome *text*.\n",
+      "file_name": "guide.markdown"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "detected",
+        "view": "formatted",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-033",
+    "title": "An upper-case .MD extension opens in formatted view",
+    "provenance": [
+      "v1.6"
+    ],
+    "requirements": [
+      "F-1",
+      "V-1"
+    ],
+    "behaviours": [
+      "B19"
+    ],
+    "rationale": "B19 (v1.6): the extension is matched ignoring case. Catches a case-sensitive comparison, common on files copied from other systems.",
+    "input": {
+      "text": "# Notes\n\nSome *text*.\n",
+      "file_name": "NOTES.MD"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "detected",
+        "view": "formatted",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-034",
+    "title": "A mixed-case .Markdown extension opens in formatted view",
+    "provenance": [
+      "v1.6"
+    ],
+    "requirements": [
+      "F-1",
+      "V-1"
+    ],
+    "behaviours": [
+      "B19"
+    ],
+    "rationale": "B19 (v1.6): case is ignored for .markdown too. Catches a comparison that lower-cases only .md, or only the first letter.",
+    "input": {
+      "text": "# Notes\n\nSome *text*.\n",
+      "file_name": "Guide.Markdown"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "detected",
+        "view": "formatted",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-035",
+    "title": "A file with no extension opens in raw view",
+    "provenance": [
+      "v1.6"
+    ],
+    "requirements": [
+      "F-1"
+    ],
+    "behaviours": [
+      "B19"
+    ],
+    "rationale": "B19 (v1.6): a file with no extension opens raw. Catches a rule that treats a missing extension as Markdown, or that fails on a name without a dot.",
+    "input": {
+      "text": "# Notes\n\nSome *text*.\n",
+      "file_name": "README"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "detected",
+        "view": "raw",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-036",
+    "title": "A .mdx file opens in raw view",
+    "provenance": [
+      "v1.6"
+    ],
+    "requirements": [
+      "F-1"
+    ],
+    "behaviours": [
+      "B19"
+    ],
+    "rationale": "B19 (v1.6): only .md and .markdown open formatted. Catches a prefix test (\"starts with .md\") that also accepts .mdx.",
+    "input": {
+      "text": "# Notes\n\nSome *text*.\n",
+      "file_name": "page.mdx"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "detected",
+        "view": "raw",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-037",
+    "title": "A .text file opens in raw view",
+    "provenance": [
+      "v1.6"
+    ],
+    "requirements": [
+      "F-1"
+    ],
+    "behaviours": [
+      "B19"
+    ],
+    "rationale": "B19 (v1.6): any extension other than .md and .markdown opens raw, not only .txt. Catches a rule that lists .txt as the only raw extension.",
+    "input": {
+      "text": "# Notes\n\nSome *text*.\n",
+      "file_name": "notes.text"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "detected",
+        "view": "raw",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-038",
+    "title": "A name ending in .md.txt opens in raw view: only the last extension counts",
+    "provenance": [
+      "v1.6"
+    ],
+    "requirements": [
+      "F-1"
+    ],
+    "behaviours": [
+      "B19"
+    ],
+    "rationale": "B19 (v1.6): the name must end in .md or .markdown. Catches a test that looks for \".md\" anywhere in the name.",
+    "input": {
+      "text": "# Notes\n\nSome *text*.\n",
+      "file_name": "notes.md.txt"
+    },
+    "steps": [],
+    "expect": [
+      {
+        "check": "detected",
+        "view": "raw",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-039",
+    "title": "A .md file over 2 MiB opens in raw view; switching to formatted and saving unedited is byte-identical",
+    "provenance": [
+      "v1.6"
+    ],
+    "requirements": [
+      "F-1",
+      "F-10",
+      "F-5",
+      "V-3"
+    ],
+    "behaviours": [
+      "B19",
+      "B1"
+    ],
+    "rationale": "B19 (v1.6): the size rule wins over the extension, so a 2,097,153-byte .md file opens raw. switch_view still works as before, and a save with no edit writes the original bytes.",
+    "input": {
+      "file": "fixtures/large-2mib-plus1.md"
+    },
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "view": "raw",
+        "strength": "must"
+      },
+      {
+        "check": "bytes_equal_input",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-040",
+    "title": "A .txt file: an edit in raw view, then a switch to formatted view and an edit there, both saved",
+    "provenance": [
+      "v1.6"
+    ],
+    "requirements": [
+      "F-1",
+      "F-5",
+      "V-3",
+      "V-5"
+    ],
+    "behaviours": [
+      "B19",
+      "B21",
+      "B13",
+      "B2"
+    ],
+    "rationale": "B19 (v1.6): a .txt opens raw and switch_view works as before; switching never loses an edit. The formatted edit types literal stars, which are escaped (B13), so the second edit is known to have been made in formatted view.",
+    "input": {
+      "text": "To do\n\nCall Ann.\n",
+      "file_name": "notes.txt"
+    },
+    "steps": [
+      {
+        "op": "raw_replace",
+        "find": "Call Ann.",
+        "with": "Call Ann today."
+      },
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "type",
+        "at": {
+          "after": "today"
+        },
+        "text": " *first*"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "view": "raw",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "To do\n\nCall Ann today \\*first\\*.\n",
+        "strength": "must"
+      },
+      {
+        "check": "contains",
+        "text": "Call Ann today ",
+        "strength": "must"
+      },
+      {
+        "check": "unchanged_except",
+        "lines": [
+          2,
+          3
+        ],
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "To do\n\nCall Ann today \\*first\\*.\n",
+        "strength": "should"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-041",
+    "title": "A .txt file reopened with another encoding stays in raw view",
+    "provenance": [
+      "v1.6"
+    ],
+    "requirements": [
+      "F-1",
+      "F-3",
+      "CMD-9"
+    ],
+    "behaviours": [
+      "B19",
+      "B9"
+    ],
+    "rationale": "B19 (v1.6): reopening with another encoding keeps the current view (raw). find_replace runs in the current view (§5.4): in raw view the stars are typed into the source and make emphasis; in formatted view they are literal text and are escaped (B13).",
+    "input": {
+      "text": "Buy milk.\n",
+      "file_name": "notes.txt"
+    },
+    "steps": [
+      {
+        "op": "reopen_with_encoding",
+        "encoding": "utf-8"
+      },
+      {
+        "op": "find_replace",
+        "find": "milk",
+        "with": "*milk*"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "view": "raw",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "Buy *milk*.\n",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Buy *milk*.\n",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-042",
+    "title": "A .txt file switched to formatted view stays formatted after a reopen with another encoding",
+    "provenance": [
+      "v1.6"
+    ],
+    "requirements": [
+      "F-1",
+      "F-3",
+      "V-3",
+      "CMD-9"
+    ],
+    "behaviours": [
+      "B19",
+      "B9",
+      "B13"
+    ],
+    "rationale": "B19 (v1.6): only the start depends on the extension; a reopen keeps the current view, here formatted, and does not go back to raw because the name ends in .txt. find_replace runs in the current view (§5.4): in raw view the stars are typed into the source and make emphasis; in formatted view they are literal text and are escaped (B13).",
+    "input": {
+      "text": "Buy milk.\n",
+      "file_name": "notes.txt"
+    },
+    "steps": [
+      {
+        "op": "switch_view"
+      },
+      {
+        "op": "reopen_with_encoding",
+        "encoding": "utf-8"
+      },
+      {
+        "op": "find_replace",
+        "find": "milk",
+        "with": "*milk*"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "view": "raw",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Buy \\*milk\\*.\n",
+        "strength": "must"
+      },
+      {
+        "check": "not_contains",
+        "text": "Buy *milk*",
+        "strength": "must"
+      }
+    ]
+  },
+  {
+    "id": "T-OPEN-043",
+    "title": "A .txt file stays in raw view after Save As",
+    "provenance": [
+      "v1.6"
+    ],
+    "requirements": [
+      "F-1",
+      "F-3",
+      "CMD-9"
+    ],
+    "behaviours": [
+      "B19",
+      "B9"
+    ],
+    "rationale": "B19 (v1.6): saving under another name keeps the current view (raw); Save As is the step that expresses it (§5.4). find_replace runs in the current view (§5.4): in raw view the stars are typed into the source and make emphasis; in formatted view they are literal text and are escaped (B13).",
+    "input": {
+      "text": "Buy milk.\n",
+      "file_name": "notes.txt"
+    },
+    "steps": [
+      {
+        "op": "save_as",
+        "encoding": "utf-8"
+      },
+      {
+        "op": "find_replace",
+        "find": "milk",
+        "with": "*milk*"
+      },
+      {
+        "op": "save"
+      }
+    ],
+    "expect": [
+      {
+        "check": "detected",
+        "view": "raw",
+        "strength": "must"
+      },
+      {
+        "check": "bytes",
+        "text": "Buy *milk*.\n",
+        "strength": "must"
+      },
+      {
+        "check": "equivalent_to",
+        "markdown": "Buy *milk*.\n",
+        "strength": "must"
+      },
+      {
+        "check": "output_encoding",
+        "encoding": "utf-8",
+        "bom": false,
         "strength": "must"
       }
     ]

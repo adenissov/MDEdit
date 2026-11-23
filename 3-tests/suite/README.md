@@ -10,6 +10,8 @@ Merged by the judge on 2026-11-12 from the conformance set (`../conformance/`, 2
 
 > **Contract v1.5 (2026-11-23).** 9 cases added, T-ENC-056 … T-ENC-064 (B9a exception: a save whose kept bytes would no longer be detected as UTF-8 or as UTF-8 with stray bytes writes the whole text as UTF-8; the I = V and I = V + 1 boundary, V = 0, CRLF, a last line without a line ending, the formatted view, and guards where the stray bytes are still kept). This folder now holds 357 cases (732 must, 159 should); with the holdout, 444 cases (939 must, 183 should). The tables below still describe the 408 cases of v1.2.
 
+> **Contract v1.6 (2026-11-23).** B19: the starting view depends on the file's extension. T-OPEN-006 now expects a `.txt` file to open in raw view, and one holdout case gets a `switch_view` step first (both approved by the user). 13 cases added, T-OPEN-031 … T-OPEN-043 (`.md`, `.markdown` and their case variants open formatted; no extension, `.mdx`, `.text` and `.md.txt` open raw; a `.md` file over 2 MiB opens raw; a raw edit then a switch to formatted in a `.txt`; a reopen with another encoding and a Save As keep the current view), plus 3 in the holdout. This folder now holds 370 cases (756 must, 160 should); with the holdout, 460 cases (970 must, 184 should). The tables below still describe the 408 cases of v1.2.
+
 ## Contents
 
 | Path | Content |

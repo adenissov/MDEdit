@@ -48,7 +48,7 @@ MDEdit (working name; may change) is a desktop application for Windows, for priv
 
 | ID | Requirement |
 |----|-------------|
-| V-1 | **Formatted (WYSIWYG) view** is the default whenever a document opens. Text is shown fully rendered (headings, emphasis, lists, tables, images, math, diagrams…) and you edit it in place. |
+| V-1 | **Formatted (WYSIWYG) view** is the default for a new document and for an existing `.md` or `.markdown` file; other files open in raw view (F-1, v0.8). Text is shown fully rendered (headings, emphasis, lists, tables, images, math, diagrams…) and you edit it in place. |
 | V-2 | **Raw view** shows the exact Markdown source with syntax highlighting, optional line numbers, and a monospace font. |
 | V-3 | **Ctrl+/** toggles between the two views. The toggle is also in the View menu, on the toolbar and on the status bar. This is Typora's shortcut for the same function. |
 | V-4 | Toggling keeps the caret/selection and the scroll position at the same logical spot in the document. |
