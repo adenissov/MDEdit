@@ -301,3 +301,30 @@ code of `09c49fd`, before these two commits, which change only the check script 
 `nothing of this computer found (5 kinds searched)`; `no build time in the PE header (linked
 reproducibly; hashes: COFF 0xe60ccd07, debug 2, 12, 13, 16 the same)`; exit 0. Not rebuilt (the
 coordinator makes the release build).
+
+### 9.2 The small icon sizes drawn on the pixel grid (the user's decision)
+
+The user decided on question 1 of §8: "Draw a bolder 16 version". Scaled from the logo, 20 and 24 px
+(the sizes Windows uses at 125 % and 150 %) were as soft as 16 px, so all three are now drawn on the
+pixel grid; 32 px and larger stay scaled from the logo.
+
+- **Drawing:** the logo's page proportions (16 px: a 12-px-wide page; 20: 14; 24: 18), the folded
+  top-right corner as a 3, 4 and 5 px triangle in the logo's fold colour, the three other corners half
+  covered; every row in the logo's blue, taken from the darker half of its gradient (rows 500 to 1023 of
+  the 1024-px picture) so that white reads on it; an upright white `#` on whole pixels, 1-px strokes
+  at 16 px, 2-px strokes at 20 and 24 px, centred under the fold like the logo's.
+- **Contrast** of the white `#` against the page: about 2.1:1 at the top of the page to 2.95:1 at
+  the bottom (the logo's own blue; the `#` sits in the darker part). It reads at 100 % on the light and
+  the dark background of the picture below because the strokes are whole white pixels. A darker blue
+  than the logo's would raise it, but that is a change of the logo's colour (for the user).
+- **Files:** sources `mdedit/src-tauri/icons/src/16.png`, `20.png`, `24.png` (image data only) and
+  `icons/src/README.md`; `icon.ico` holds 16, 20, 24 (these files byte for byte), 32, 48, 64, 128,
+  256. The 20 px entry is new (before, Windows scaled the 24 px one at 125 %).
+- **Test:** `ui/src/icons.test.ts`: the sizes; the small entries equal their sources; the sources hold
+  only the logo's blues, white and transparency, with the `#` as whole-pixel columns and rows; 32 px
+  and up still match the logo. It failed before (no 20 px entry, no sources).
+- **Picture:** `evidence/M11/cr002-icon-small-before-after.png` — before and after, 16, 20 and 24 px,
+  at 100 %, 200 % and 800 %, on a light and a dark background. The "before" 20 px is the logo scaled to
+  20 px (it was not in the .ico).
+- **Exe:** a fresh e2e build of `f689f3e` carries all eight entries of the new `icon.ico` byte for byte, the 16, 20 and 24 px ones equal to `icons/src/16.png`, `20.png`, `24.png`; its path check: nothing of this computer found (5 kinds searched), no build time in the PE header (reproducible link).
+- `npm test`: 16 files, 157 tests pass. The release exe was not rebuilt (the coordinator's).
