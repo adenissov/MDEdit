@@ -190,6 +190,7 @@ pub fn open_window(app: &AppHandle, what: Opening) -> tauri::Result<String> {
 /// `open_window`, with the session already loaded when `ready` has it.
 fn open_window_with(app: &AppHandle, what: &Opening, ready: Option<DocSession>) -> tauri::Result<String> {
     let label = format!("doc-{}", NEXT_LABEL.fetch_add(1, Ordering::Relaxed));
+    front::asked(&label);
     let slot = Slot::loading();
     app.state::<Sessions>().insert(&label, slot.clone());
     {
@@ -292,8 +293,120 @@ pub fn focus(app: &AppHandle, label: &str) {
     if let Some(w) = app.get_webview_window(label) {
         let _ = w.unminimize();
         let _ = w.show();
+        front::asked(label);
+        let _ = front::shown(label);
+        #[cfg(windows)]
+        bring_to_front(&w);
+        #[cfg(not(windows))]
         let _ = w.set_focus();
     }
+}
+
+/// Which window comes to the front when several are asked for close together (BUG-004): the one
+/// asked for last. A new window is asked for when it is created, but comes to the front only when its
+/// page is ready, a second or so later; a window asked for after it (another file handed over, or a
+/// window that already has its file focused again) must stay in front of it.
+pub mod front {
+    use std::sync::Mutex;
+
+    struct Turns {
+        last: u64,
+        /// The turn each window got when it was asked for.
+        asked: Vec<(String, u64)>,
+        /// The window asked for last that has come to the front, with its turn.
+        newest: Option<(String, u64)>,
+    }
+
+    static TURNS: Mutex<Turns> = Mutex::new(Turns { last: 0, asked: Vec::new(), newest: None });
+
+    /// Window `label` is asked for now (created, or focused because it has the file).
+    pub fn asked(label: &str) {
+        if let Ok(mut t) = TURNS.lock() {
+            t.last += 1;
+            let turn = t.last;
+            t.asked.retain(|(l, _)| l != label);
+            t.asked.push((label.to_string(), turn));
+        }
+    }
+
+    /// What window `label`, shown now, does: `Ok(())` it comes to the front (no window was asked
+    /// for after it); `Err(Some(newer))` it does not, and `newer`, asked for after it and already
+    /// in front, is put back in front of it; `Err(None)` it does not, and the newer window, not
+    /// shown yet, comes to the front by itself.
+    pub fn shown(label: &str) -> Result<(), Option<String>> {
+        let Ok(mut t) = TURNS.lock() else { return Ok(()) };
+        let turn = t.asked.iter().position(|(l, _)| l == label).map(|at| t.asked.remove(at).1);
+        let Some(turn) = turn else { return Ok(()) };
+        if turn == t.last {
+            t.newest = Some((label.to_string(), turn));
+            return Ok(());
+        }
+        Err(t.newest.as_ref().filter(|(l, n)| l != label && *n > turn).map(|(l, _)| l.clone()))
+    }
+
+    /// Window `label` closed.
+    pub fn forget(label: &str) {
+        if let Ok(mut t) = TURNS.lock() {
+            t.asked.retain(|(l, _)| l != label);
+            if t.newest.as_ref().is_some_and(|(l, _)| l == label) {
+                t.newest = None;
+            }
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn the_window_asked_for_last_stays_in_front() {
+            // a is created, b is handed over while a starts; b is ready first, then a.
+            asked("t-a");
+            asked("t-b");
+            assert_eq!(shown("t-b"), Ok(()));
+            assert_eq!(shown("t-a"), Err(Some("t-b".to_string())));
+            // a is ready first: it waits for b, which comes to the front by itself.
+            asked("t-c");
+            asked("t-d");
+            assert_eq!(shown("t-c"), Err(None));
+            assert_eq!(shown("t-d"), Ok(()));
+            // One window alone, and a window that has its file focused again later.
+            asked("t-e");
+            assert_eq!(shown("t-e"), Ok(()));
+            forget("t-d");
+            forget("t-e");
+            // A window shown that was never asked for (a page reloaded) changes nothing.
+            assert_eq!(shown("t-z"), Ok(()));
+        }
+    }
+}
+
+/// A new window's page is ready and the window shown (`window_ready`): it comes to the front, unless
+/// another window was asked for after it (`front`).
+#[cfg(windows)]
+pub fn bring_new_to_front(app: &AppHandle, w: &WebviewWindow) {
+    match front::shown(w.label()) {
+        Ok(()) => bring_to_front(w),
+        Err(newer) => {
+            crate::timing::mark("front-later", w.label());
+            if let Some(n) = newer.and_then(|n| app.get_webview_window(&n)) {
+                bring_to_front(&n);
+            }
+        }
+    }
+}
+
+/// Puts window `w` in front with the keyboard focus, on the main thread (after the show and restore
+/// queued before it); `mdedit_platform::windows::bring_to_front` says how (BUG-004). The result goes
+/// to the start-up timing of an `e2e` build.
+#[cfg(windows)]
+pub fn bring_to_front(w: &WebviewWindow) {
+    let Ok(hwnd) = w.hwnd() else { return };
+    let (hwnd, label) = (hwnd.0 as isize, w.label().to_string());
+    let _ = w.run_on_main_thread(move || {
+        let how = mdedit_platform::windows::bring_to_front(hwnd);
+        crate::timing::mark(&format!("front-{how}"), &label);
+    });
 }
 
 /// Where an opened file went (§7.3 `doc_open`).

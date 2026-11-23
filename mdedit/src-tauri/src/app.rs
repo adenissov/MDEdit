@@ -125,6 +125,7 @@ fn on_window_event(window: &Window, event: &WindowEvent) {
         // The session goes with its window. A copy left by a forced close stays for the next start.
         WindowEvent::Destroyed => {
             let app = window.app_handle();
+            docwin::front::forget(window.label());
             #[cfg(windows)]
             {
                 let label = window.label().to_string();

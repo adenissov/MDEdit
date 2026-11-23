@@ -90,6 +90,43 @@ pub fn focus_webview(controller: &ICoreWebView2Controller) -> Result<(), String>
     unsafe { controller.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC) }.map_err(|e| e.to_string())
 }
 
+/// Brings the top-level window `hwnd` to the front and gives it the keyboard (F-2, BUG-004). Call it
+/// on the window's own thread, once the window is visible. Returns how it got there: `"already"`,
+/// `"direct"` (SetForegroundWindow was allowed: this process was handed the right, by the second
+/// launch of a double-click or by being the foreground process), `"attached"` (the right had gone,
+/// for example after input in another program while the page started; the window's thread shares
+/// the input state of the foreground window's thread for the call, which Windows then allows), or
+/// `"failed"` (the window stays where Windows put it; its taskbar button flashes). No input is
+/// synthesized (tao's `set_focus` presses Alt for this, which opens the menu bar of the program in
+/// front, such as Explorer's).
+pub fn bring_to_front(hwnd: isize) -> &'static str {
+    use ::windows::Win32::Foundation::HWND;
+    use ::windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
+    use ::windows::Win32::UI::WindowsAndMessaging::{BringWindowToTop, GetForegroundWindow, GetWindowThreadProcessId, SetForegroundWindow};
+    let h = HWND(hwnd as *mut core::ffi::c_void);
+    unsafe {
+        let front = GetForegroundWindow();
+        if front == h {
+            return "already";
+        }
+        if SetForegroundWindow(h).as_bool() && GetForegroundWindow() == h {
+            return "direct";
+        }
+        let front = GetForegroundWindow();
+        let theirs = if front.is_invalid() { 0 } else { GetWindowThreadProcessId(front, None) };
+        let ours = GetCurrentThreadId();
+        if theirs != 0 && theirs != ours && AttachThreadInput(ours, theirs, true).as_bool() {
+            let _ = BringWindowToTop(h);
+            let _ = SetForegroundWindow(h);
+            let _ = AttachThreadInput(ours, theirs, false);
+            if GetForegroundWindow() == h {
+                return "attached";
+            }
+        }
+        "failed"
+    }
+}
+
 /// The system ANSI code page as an encoding (B9, §8.1 step 4): `GetACP()` through `codepage`;
 /// windows-1252 when it is 65001 (UTF-8) or has no single-byte mapping.
 pub fn system_ansi_encoding() -> &'static encoding_rs::Encoding {

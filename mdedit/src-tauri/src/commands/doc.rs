@@ -209,6 +209,14 @@ pub async fn window_ready(window: WebviewWindow, listening: Option<bool>, offers
     window.show()?;
     crate::timing::mark("shown", window.label());
     let reloaded = with_session(&window, |s| Ok(s.page_loads > 1)).await?;
+    // A new window comes to the front (F-2, BUG-004). Showing it is not enough: a file handed over
+    // by a double-click arrives while Explorer is in front, and the page is ready only a second or
+    // so later; by then the right to come to the front that the second launch handed over is often
+    // gone, and Windows leaves the new window behind the one in front.
+    #[cfg(windows)]
+    if !reloaded {
+        crate::docwin::bring_new_to_front(window.app_handle(), &window);
+    }
     #[cfg(windows)]
     if reloaded {
         window.with_webview(|wv| {

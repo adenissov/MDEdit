@@ -1,6 +1,6 @@
 // The full end-to-end suite (milestone 10): every suite, one at a time, with a cleanup between them,
 // and one summary.
-//   node e2e/all.mjs [--evidence <dir>] [--only run,run5,run6,run7,run8,run9,run10,run11] [--skip …]
+//   node e2e/all.mjs [--evidence <dir>] [--only run,run5,run6,run7,run8,run9,run10,run11,run12] [--skip …]
 // One suite at a time, because this PC has limited RAM: before each suite every process a suite may have left
 // (the e2e executable, its WebView2 processes, tauri-driver, Edge WebDriver) is ended, and the next
 // one starts only when at least MDEDIT_E2E_MIN_FREE_MB (default 1200) MB are free; after two minutes
@@ -32,6 +32,7 @@ const SUITES = [
   ["run9", "milestone 9: Windows integration"],
   ["run10", "milestone 10: performance, accessibility, keyboard, contrast themes"],
   ["run11", "M11 change batch: find scrolls (BUG-001), save keeps the scroll (BUG-003), Save button and menu icons (CR-003), UTF-8 with stray bytes (BUG-002)"],
+  ["run12", "M12 change batch: files handed over to a running MDEdit open in front (BUG-004)"],
 ];
 
 /** Ends what a suite may have left running: the e2e executable's processes and the WebDriver programs. */
