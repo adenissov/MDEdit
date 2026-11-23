@@ -7,7 +7,11 @@ How it works: `README.md`. Last changed 2026-11-23.
 
 The batch in work. One at a time.
 
-**M12** (started 2026-11-23; brief `6-milestones/M12-BRIEF.md`), in this order:
+*(nothing)*
+
+## Fixed, waiting for the user's check
+
+**M12**, built 2026-11-23 as 0.1.0-rc.4 (`6-milestones/M12-REPORT.md`); manual checklist section T:
 
 | # | Item | Kind | Severity | Lane | Title |
 |---|---|---|---|---|---|
@@ -15,8 +19,6 @@ The batch in work. One at a time.
 | 2 | [BUG-006](BUG-006.md) | bug | minor | Small | The stray-bytes info bar keeps an old count after a save that changes it |
 | 3 | [CR-005](CR-005.md) | change request | wish | Small | Help > About names the author |
 | 4 | [CR-004](CR-004.md) | change request | wish | Feature | The starting view depends on the file type (.md and .markdown formatted, other files raw); contract v1.6 B19 |
-
-## Fixed, waiting for the user's check
 
 **M11**, built 2026-11-23 as 0.1.0-rc.3 (`6-milestones/M11-REPORT.md`); manual checklist section S:
 

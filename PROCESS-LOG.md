@@ -550,6 +550,16 @@ See §4. The publishing decisions:
   444/444 (0 must failures), cargo and npm (157) green, e2e run11 62/62. Checklist R1 has the new
   hash; new section S checks each M11 item on that build. The seven items are `fixed`, waiting for
   the user's check.
+- **11-23.** M12 started with BUG-004, BUG-006, CR-004 and a new CR-005 (the user's: Help > About
+  names the author, the one exception to the anonymity rule). Requirements v0.8, contract v1.6
+  (B19: the starting view by extension); an independent author wrote T-OPEN-031…046. One coder; the
+  reviewer's four points were fixed (no foreground work-around, a closing newer window does not hold
+  an older one back, a reloaded page keeps its view, the bar's text in place) and passed the re-check.
+  Release build **0.1.0-rc.4** from `beb2a6a`: 21,172,736 bytes, SHA-256 `B70A3406…C5430B`; the path check found
+  nothing and a reproducible PE header. Gates: runner 460/460 (0 must failures), cargo 235, npm 161,
+  e2e all green except the cmark-gfm check (not installed on this PC); run12 32/32. Checklist R1 has
+  the new hash; new section T checks each M12 item. The four items are `fixed`, waiting for the
+  user's check.
 
 ---
 

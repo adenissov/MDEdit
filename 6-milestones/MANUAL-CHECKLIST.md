@@ -1312,7 +1312,7 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
   - Do: on the other PC, put `mdedit.exe` in a folder of its own (for example `C:\Apps\MDEdit\`). In
     PowerShell: `Get-FileHash C:\Apps\MDEdit\mdedit.exe` (or in cmd:
     `certutil -hashfile C:\Apps\MDEdit\mdedit.exe SHA256`). Double-click `mdedit.exe`.
-  - Expected: the hash is `D1377758B5F32BD09D07FAB6EB81C4AC5914048430D801BFF5DFE99F6E324D1E` (0.1.0-rc.3, batch M11, commit `99aa335`, 2026-11-23; 21,128,704 bytes). The exe shows the blue page with a white `#` in Explorer and the taskbar; Help > About says `0.1.0-rc.3 (99aa335)`.
+  - Expected: the hash is `B70A3406BD5B552A8A9F334816807DAC7C6F52981838050260C339EEA9C5430B` (0.1.0-rc.4, batch M12, commit `beb2a6a`, 2026-11-23; 21,172,736 bytes). The exe shows the blue page with a white `#` in Explorer and the taskbar; Help > About says `0.1.0-rc.4 (beb2a6a)`.
     Windows SmartScreen may say "Windows protected your PC" (the file is not signed): *More info >
     Run anyway*. The window opens with an empty document within about 2–3 s the first time, faster
     afterwards. No message about a missing DLL or Visual C++. If a box says the WebView2 Runtime is
@@ -1365,7 +1365,7 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
 
 ## S. Changes in 0.1.0-rc.3 (batch M11, added 2026-11-23)
 
-Each step checks one item of `7-changes/` on the rc.3 build. An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.3; check them on the current build (rc.4), where S1 reads `0.1.0-rc.4 (beb2a6a)`. An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **S1. Help > About (CR-001)**
@@ -1421,6 +1421,44 @@ checked it here. Use made-up files in a test folder.
     and reopen.
   - Expected: no question on the save; on reopen the file is plain UTF-8 with no bar, and `–` and `·`
     show correctly.
+  - Notes / result:
+
+## T. Changes in 0.1.0-rc.4 (batch M12, added 2026-11-23)
+
+Each step checks one item of `7-changes/` on the rc.4 build. An item is closed only when you have
+checked it here. Use made-up files in a test folder.
+
+- [ ] **T1. A double-clicked file opens in front (BUG-004)**
+  - Do: with MDEdit open on one file, double-click other `.md` files in Explorer, one after another
+    (at least ten); also with unsaved changes in the first window, with it minimised, and right after
+    starting MDEdit.
+  - Expected: each file opens in its own new window, in front of Explorer, with its content. If Windows
+    does not allow it to come to the front, its taskbar button flashes instead; it never opens behind
+    without a sign. No menu bar of Explorer opens by itself.
+  - Notes / result:
+
+- [ ] **T2. The stray-bytes bar follows each save (BUG-006)**
+  - Do: make the test file of S6 again, but with two stray lines: in PowerShell,
+    `[IO.File]::WriteAllBytes("$env:TEMPmdedit-stray2.md", [byte[]](0x23,0x20,0x41,0x20,0xE2,0x80,0x94,0x20,0x6F,0x6B,0x20,0xE2,0x80,0x94,0x0A,0x58,0x20,0x96,0x20,0x79,0x0A,0x5A,0x20,0xB7,0x20,0x77,0x0A))`.
+    Open it; do not close the bar. Edit the line `X – y` (retype the `–`), Ctrl+S.
+  - Expected: on open, the bar says 2 characters (lines 2, 3); after the save it says 1 character
+    (line 3). Saving again without that bar's stray byte (delete the `·` and retype it, Ctrl+S) hides
+    the bar.
+  - Notes / result:
+
+- [ ] **T3. Help > About names the author (CR-005)**
+  - Do: Help > About.
+  - Expected: `MDEdit 0.1.0-rc.4 (beb2a6a)`, then "A Markdown editor for Windows.", then
+    "Author: Alexander Denissov", then the WebView2 line. Nothing else personal.
+  - Notes / result:
+
+- [ ] **T4. The starting view by file type (CR-004)**
+  - Do: open made-up files `a.md`, `b.markdown`, `C.MD`, `d.txt` and `e` (no extension), each
+    with a heading and a list. In `d.txt` press Ctrl+/ twice; then File > Reload and Save As `f.md`.
+    Also open a `.md` file over 2 MiB, and File > New.
+  - Expected: `a.md`, `b.markdown` and `C.MD` open formatted; `d.txt` and `e` open raw (plain
+    text); Ctrl+/ switches as before; Reload and Save As keep the view you are in; the large file
+    opens raw; a new document starts formatted.
   - Notes / result:
 
 ## P. Cleanup
