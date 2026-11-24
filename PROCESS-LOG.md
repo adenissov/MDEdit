@@ -562,8 +562,10 @@ See §4. The publishing decisions:
   user's check.
 - **11-23.** CR-006 (the user's): the app icon made from a second logo, a page with an `M` and a down
   arrow (requirements v0.9, W-6). Its checkerboard was painted in; a script in `icons/src/` removes
-  it and makes every size, with 16, 20 and 24 px drawn on the pixel grid as before. In the source,
-  not yet in a build.
+  it and makes every size, with 16, 20 and 24 px drawn on the pixel grid as before. Release build
+  **0.1.0-rc.5** from `70b40cc`: 21,268,992 bytes, SHA-256 `13C17D50…1074D7`; the path check found nothing and a
+  reproducible PE header; all 8 new icon entries in the exe, none of the old. npm 161/161. Checklist
+  R1 has the new hash; S2 checks the new icon.
 
 ---
 

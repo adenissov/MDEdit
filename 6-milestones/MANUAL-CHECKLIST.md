@@ -1312,7 +1312,7 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
   - Do: on the other PC, put `mdedit.exe` in a folder of its own (for example `C:\Apps\MDEdit\`). In
     PowerShell: `Get-FileHash C:\Apps\MDEdit\mdedit.exe` (or in cmd:
     `certutil -hashfile C:\Apps\MDEdit\mdedit.exe SHA256`). Double-click `mdedit.exe`.
-  - Expected: the hash is `B70A3406BD5B552A8A9F334816807DAC7C6F52981838050260C339EEA9C5430B` (0.1.0-rc.4, batch M12, commit `beb2a6a`, 2026-11-23; 21,172,736 bytes). The exe shows the blue page with a white `#` in Explorer and the taskbar; Help > About says `0.1.0-rc.4 (beb2a6a)`.
+  - Expected: the hash is `13C17D50BF683979553CA322D329576A559F8647D16B329DD968E2B1571074D7` (0.1.0-rc.5, batch M12 and the new icon CR-006, commit `70b40cc`, 2026-11-23; 21,268,992 bytes). The exe shows the blue page with a white `M` and a down arrow in Explorer and the taskbar; Help > About says `0.1.0-rc.5 (70b40cc)`.
     Windows SmartScreen may say "Windows protected your PC" (the file is not signed): *More info >
     Run anyway*. The window opens with an empty document within about 2–3 s the first time, faster
     afterwards. No message about a missing DLL or Visual C++. If a box says the WebView2 Runtime is
@@ -1365,7 +1365,7 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
 
 ## S. Changes in 0.1.0-rc.3 (batch M11, added 2026-11-23)
 
-Each step checks one item of `7-changes/`. They were built into rc.3; check them on the current build (rc.4), where S1 reads `0.1.0-rc.4 (beb2a6a)`. An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.3; check them on the current build (rc.5), where S1 reads `0.1.0-rc.5 (70b40cc)`. An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **S1. Help > About (CR-001)**
@@ -1373,11 +1373,13 @@ checked it here. Use made-up files in a test folder.
   - Expected: `MDEdit 0.1.0-rc.3 (99aa335)`, without `+`. Nothing else about the build computer.
   - Notes / result:
 
-- [ ] **S2. The app icon (CR-002)**
+- [ ] **S2. The app icon (CR-002, CR-006)**
   - Do: look at the exe in Explorer (small, medium and large icons), the window's title bar, the
     taskbar and Alt+Tab; if you use display scaling 125 % or 150 %, look there too.
-  - Expected: the blue page with a white `#` in every place; at the smallest sizes the `#` is crisp
-    and readable (16, 20 and 24 px are drawn on the pixel grid).
+  - Expected: the new logo, the blue page with a folded corner and a white `M` with a down arrow, in
+    every place, with no grey square or checkerboard around it; at the smallest sizes the `M` and the
+    arrow are crisp and readable (16, 20 and 24 px are drawn on the pixel grid). The old `#` icon
+    appears nowhere (if Explorer still shows it, that is its icon cache).
   - Notes / result:
 
 - [ ] **S3. Find scrolls to the match (BUG-001)**
@@ -1425,7 +1427,7 @@ checked it here. Use made-up files in a test folder.
 
 ## T. Changes in 0.1.0-rc.4 (batch M12, added 2026-11-23)
 
-Each step checks one item of `7-changes/` on the rc.4 build. An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.4; check them on the current build (rc.5). An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **T1. A double-clicked file opens in front (BUG-004)**
@@ -1448,7 +1450,7 @@ checked it here. Use made-up files in a test folder.
 
 - [ ] **T3. Help > About names the author (CR-005)**
   - Do: Help > About.
-  - Expected: `MDEdit 0.1.0-rc.4 (beb2a6a)`, then "A Markdown editor for Windows.", then
+  - Expected: `MDEdit 0.1.0-rc.5 (70b40cc)`, then "A Markdown editor for Windows.", then
     "Author: Alexander Denissov", then the WebView2 line. Nothing else personal.
   - Notes / result:
 
