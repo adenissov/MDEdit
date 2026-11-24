@@ -7,13 +7,14 @@
 import type { Node as PMNode } from "prosemirror-model";
 import { NodeSelection } from "prosemirror-state";
 import type { Command } from "prosemirror-state";
-import type { EditorView, NodeView, NodeViewConstructor } from "prosemirror-view";
+import type { Decoration, EditorView, NodeView, NodeViewConstructor } from "prosemirror-view";
 import { isNetworkImage } from "../../app/images.ts";
 import * as cmd from "../../commands.ts";
 import { COMMON_LANGUAGES } from "../../render/highlight.ts";
 import { renderTex } from "../../render/katex.ts";
 import { renderDiagram } from "../../render/mermaid.ts";
 import { sanitize } from "../../render/sanitize.ts";
+import { detailsTags, TOGGLE_DETAILS } from "../details.ts";
 import { plain, t } from "../../strings/index.ts";
 import { SourceEditor } from "./source.ts";
 import type { SourceKind } from "./source.ts";
@@ -28,6 +29,8 @@ export interface ViewsHost {
   imageProperties(pos: number): void;
   /** The formatted view takes the focus back (a source editor closed with Esc). */
   focus(): void;
+  /** Opens or folds the `<details>` section whose opening block is at `pos` (BUG-008; not an edit). */
+  toggleSection(pos: number): void;
 }
 
 /** The node views that can open their source editor, by their DOM (Enter on a selected block). */
@@ -39,6 +42,18 @@ const diagrams = new Set<{ redraw(): void }>();
 /** The theme changed: every diagram is drawn again in it (from the cache when it was drawn before). */
 export function redrawDiagrams(): void {
   for (const d of diagrams) d.redraw();
+}
+
+/** The fold state a section's decorations give its opening block (undefined: not an opening block), and whether it closes one. */
+function sectionRole(decorations: readonly Decoration[]): { fold: boolean | undefined; end: boolean } {
+  let fold: boolean | undefined;
+  let end = false;
+  for (const d of decorations) {
+    const spec = d.spec as { mdFold?: boolean; mdEnd?: boolean };
+    if (spec.mdFold !== undefined) fold = spec.mdFold;
+    if (spec.mdEnd) end = true;
+  }
+  return { fold, end };
 }
 
 /** Opens the source editor of the block or formula whose DOM is `dom`; false when it has none. */
@@ -67,13 +82,23 @@ class SourceBlockView implements NodeView {
   private editor?: SourceEditor;
   private expanded = false;
   private rendered = "";
+  /** A `<details>` section's opening block: whether it is open (BUG-008); undefined for other blocks. */
+  private fold: boolean | undefined;
+  /** The closing block of a section: shown as a faint line, not as a chip. */
+  private isEnd = false;
+  /** The open state of `<details>` elements wholly inside this block, by their place in it. */
+  private localOpen = new Map<number, boolean>();
+  /** The text of the open source editor (its live preview). */
+  private editorText: string | null = null;
 
   constructor(
     private node: PMNode,
     private readonly view: EditorView,
     private readonly getPos: () => number | undefined,
     private readonly host: ViewsHost,
+    decorations: readonly Decoration[] = [],
   ) {
+    ({ fold: this.fold, end: this.isEnd } = sectionRole(decorations));
     this.dom = el("div", `md-block md-${node.type.name.replace(/_/g, "-")}`);
     this.dom.contentEditable = "false";
     this.dom.spellcheck = false;
@@ -83,6 +108,10 @@ class SourceBlockView implements NodeView {
     this.dom.append(this.preview, this.note);
     this.dom.addEventListener("mousedown", (e) => this.onMouseDown(e));
     editable.set(this.dom, { open: (all) => this.open(all) });
+    // Enter or Space on the selected block (`pm/details.ts`): its <details> opens or folds (BUG-008).
+    this.dom.addEventListener(TOGGLE_DETAILS, (e) => {
+      if (this.toggleDetails(null)) e.preventDefault();
+    });
     if (node.type.name === "diagram") diagrams.add(this);
     this.render(cmd.sourceOf(node));
   }
@@ -100,6 +129,12 @@ class SourceBlockView implements NodeView {
     if (this.editor?.dom.contains(e.target as Node)) return;
     const toggle = (e.target as HTMLElement).closest(".md-fm-toggle");
     e.preventDefault();
+    // A click on a summary opens or folds its <details> (BUG-008); it neither selects nor edits the block.
+    const details = e.button === 0 ? this.detailsClicked(e.target as Element) : null;
+    if (details) {
+      this.toggleDetails(details);
+      return;
+    }
     if (toggle) {
       this.expanded = !this.expanded;
       this.render(this.source);
@@ -133,6 +168,7 @@ class SourceBlockView implements NodeView {
       },
       onClose: (toEditor) => {
         this.editor = undefined;
+        this.editorText = null;
         this.dom.classList.remove("md-editing");
         this.render(this.source);
         if (toEditor) {
@@ -149,12 +185,13 @@ class SourceBlockView implements NodeView {
 
   /** While editing: formulas, diagrams and HTML show what is being typed. */
   private livePreview(text: string): void {
+    this.editorText = text;
     if (["math_block", "diagram", "html_block"].includes(this.node.type.name)) this.render(text);
   }
 
   private render(src: string): void {
     const type = this.node.type.name;
-    const key = `${src}\u0000${this.expanded}\u0000${!!this.editor}\u0000${this.host.dark()}`;
+    const key = `${src}\u0000${this.expanded}\u0000${!!this.editor}\u0000${this.host.dark()}\u0000${this.fold}\u0000${this.isEnd}\u0000${[...this.localOpen].join(";")}`;
     if (key === this.rendered) return;
     this.rendered = key;
     this.note.hidden = true;
@@ -182,7 +219,16 @@ class SourceBlockView implements NodeView {
     } else if (type === "html_block") {
       const box = el("div", "md-html-rendered");
       box.innerHTML = sanitize(src);
-      if (!box.textContent?.trim() && !box.querySelector("img, hr, br, table")) box.replaceChildren(el("code", "md-html-chip", src.trim().slice(0, 80) || "HTML"));
+      this.showDetails(box, src);
+      if (!box.textContent?.trim() && !box.querySelector("img, hr, br, table")) {
+        // The closing block of a section renders to nothing: a faint line marks the section's end and
+        // can still be clicked to edit it (BUG-008). A truly empty block keeps its chip (milestone 7).
+        if (this.isEnd) {
+          const line = el("div", "md-details-end-line");
+          line.title = plain("source.detailsEnd");
+          box.replaceChildren(line);
+        } else box.replaceChildren(el("code", "md-html-chip", src.trim().slice(0, 80) || "HTML"));
+      }
       // Links in the document never navigate the window (§9.3).
       for (const a of box.querySelectorAll("a")) a.addEventListener("click", (e) => e.preventDefault());
       this.imagesIn(box);
@@ -203,6 +249,74 @@ class SourceBlockView implements NodeView {
     }
   }
 
+  /** The `<details>` elements of the rendered block, in order. */
+  private detailsIn(box: Element | null): HTMLDetailsElement[] {
+    return box ? [...box.querySelectorAll("details")] : [];
+  }
+
+  /**
+   * The `<details>` of a section's opening block (the one its tag leaves open) shows the section's
+   * state; those wholly inside the block show their own (folded unless `open`). Only the `open`
+   * property of the sanitized elements is set; no attribute of the file becomes live.
+   */
+  private showDetails(box: HTMLElement, src: string): void {
+    const all = this.detailsIn(box);
+    if (all.length === 0) return;
+    const own = this.sectionDetails(all, src);
+    all.forEach((d, i) => {
+      if (d === own) d.open = !!this.fold;
+      else if (this.localOpen.has(i)) d.open = this.localOpen.get(i)!;
+      // The summary is no Tab stop inside the editor: the block is reached with the arrow keys.
+      const summary = d.querySelector(":scope > summary");
+      if (summary instanceof HTMLElement) summary.tabIndex = -1;
+    });
+    // A click on a summary does not toggle it by itself: the state is the view's (above).
+    box.addEventListener("click", (e) => {
+      const t = e.target as Element;
+      if (t.closest?.("summary") || t instanceof HTMLDetailsElement) e.preventDefault();
+    });
+  }
+
+  /** The `<details>` element of a section's opening block, by its tag's place in the block. */
+  private sectionDetails(all: HTMLDetailsElement[], src: string): HTMLDetailsElement | null {
+    if (this.fold === undefined) return null;
+    const tags = detailsTags(src);
+    const i = tags.opens[0]?.ordinal;
+    if (i === undefined) return null;
+    return tags.total === all.length ? all[i] : (all[all.length - 1] ?? null);
+  }
+
+  /** The `<details>` whose summary (or default summary) the click is on. */
+  private detailsClicked(target: Element): HTMLDetailsElement | null {
+    if (this.node.type.name !== "html_block" || !this.preview.contains(target)) return null;
+    const summary = target.closest("summary");
+    if (summary && this.preview.contains(summary) && summary.parentElement instanceof HTMLDetailsElement) return summary.parentElement;
+    // No <summary>: the browser draws its "Details" label as part of the details element itself.
+    if (target instanceof HTMLDetailsElement && !target.querySelector(":scope > summary") && !target.open) return target;
+    return null;
+  }
+
+  /** Opens or folds `details` (null: the section's, else the block's first); false when there is none. */
+  private toggleDetails(details: HTMLDetailsElement | null): boolean {
+    if (this.node.type.name !== "html_block") return false;
+    const all = this.detailsIn(this.preview.querySelector(".md-html-rendered"));
+    const own = this.sectionDetails(all, this.editorText ?? this.source);
+    const target = details ?? own ?? all[0] ?? null;
+    if (!target) return false;
+    if (target === own) {
+      const pos = this.getPos();
+      if (pos !== undefined) this.host.toggleSection(pos);
+      return true;
+    }
+    // A <details> wholly inside the block: its state is this view's own.
+    const i = all.indexOf(target);
+    this.localOpen.set(i, !target.open);
+    target.open = !target.open;
+    this.rendered = "";
+    this.render(this.editorText ?? this.source);
+    return true;
+  }
+
   private showNote(text: string | null): void {
     this.note.hidden = !text;
     this.note.textContent = text ?? "";
@@ -216,10 +330,12 @@ class SourceBlockView implements NodeView {
     }
   }
 
-  update(node: PMNode): boolean {
+  update(node: PMNode, decorations: readonly Decoration[] = []): boolean {
     if (node.type !== this.node.type) return false;
     this.node = node;
-    if (!this.editor) this.render(this.source);
+    ({ fold: this.fold, end: this.isEnd } = sectionRole(decorations));
+    // While its source is edited, the preview shows what is typed, in the section's state.
+    this.render(this.editorText ?? this.source);
     return true;
   }
 
@@ -482,7 +598,7 @@ class CodeBlockView implements NodeView {
 
 /** The node views of the formatted view. */
 export function nodeViews(host: ViewsHost): Record<string, NodeViewConstructor> {
-  const source: NodeViewConstructor = (node, view, getPos) => new SourceBlockView(node, view, getPos, host);
+  const source: NodeViewConstructor = (node, view, getPos, decorations) => new SourceBlockView(node, view, getPos, host, decorations);
   return {
     math_block: source,
     diagram: source,

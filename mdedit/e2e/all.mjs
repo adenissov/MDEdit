@@ -1,6 +1,6 @@
 // The full end-to-end suite (milestone 10): every suite, one at a time, with a cleanup between them,
 // and one summary.
-//   node e2e/all.mjs [--evidence <dir>] [--only run,run5,run6,run7,run8,run9,run10,run11,run12,run13,run14] [--skip …]
+//   node e2e/all.mjs [--evidence <dir>] [--only run,run5,run6,run7,run8,run9,run10,run11,run12,run13,run14,run15] [--skip …]
 // One suite at a time, because this PC has limited RAM: before each suite every process a suite may have left
 // (the e2e executable, its WebView2 processes, tauri-driver, Edge WebDriver) is ended, and the next
 // one starts only when at least MDEDIT_E2E_MIN_FREE_MB (default 1200) MB are free; after two minutes
@@ -35,6 +35,7 @@ const SUITES = [
   ["run12", "M12 change batch: files handed over to a running MDEdit open in front (BUG-004), the starting view by extension (CR-004)"],
   ["run13", "M13 change batch: find starts at the caret and wraps (CR-007), the selection ends at each line's real end (CR-008)"],
   ["run14", "M14 change batch: the raw view colours a file by its language (CR-009), Find Previous from inside a match (BUG-007)"],
+  ["run15", "M15 change batch: a <details> section folds in the formatted view as on GitHub (BUG-008)"],
 ];
 
 /** Ends what a suite may have left running: the e2e executable's processes and the WebDriver programs. */

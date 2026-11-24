@@ -808,6 +808,12 @@ export function pickMatch<T extends [number, number]>(found: T[], from?: number)
   return [found.find(([a]) => a >= from) ?? found[0]];
 }
 
+/**
+ * A transaction meta: a range of the new document to show. The window opens a folded `<details>`
+ * section around it (BUG-008); nothing else reads it.
+ */
+export const REVEAL_META = "mdedit-reveal";
+
 /** Edit > Replace in formatted view: over the visible text; each match is replaced as typing would. */
 export function findReplace(o: FindOptions): Command {
   return (state, dispatch) => {
@@ -816,6 +822,8 @@ export function findReplace(o: FindOptions): Command {
     if (targets.length === 0) return false;
     const tr = state.tr;
     for (const [from, to] of targets.reverse()) tr.insertText(o.with, from, to);
+    // A single replacement is shown, also inside a folded section (Replace All is not).
+    if (o.all === false) tr.setMeta(REVEAL_META, { from: targets[0][0], to: targets[0][0] + o.with.length });
     dispatch?.(tr);
     return true;
   };

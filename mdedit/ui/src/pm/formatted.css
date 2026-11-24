@@ -44,6 +44,15 @@
 .markdown-body.ProseMirror:focus .md-block.md-in-selection:not(:has(.md-fm-source))::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--md-selection); opacity: 0.4; pointer-events: none; forced-color-adjust: none; }
 .markdown-body .md-diagram-svg svg { max-width: 100%; height: auto; }
 .markdown-body .md-html-chip, .markdown-body .md-chip { display: inline-block; font-size: 85%; padding: 2px 8px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 12px; opacity: 0.85; }
+/* A <details> section (BUG-008): folded blocks are not drawn; the closing block of an open section is a faint line. */
+.markdown-body.ProseMirror .md-fold-hidden { display: none !important; }
+.markdown-body .md-details-head summary { cursor: pointer; }
+/* The editor keeps white space (pre-wrap); in a <details> the line breaks around the tags would show as empty lines. */
+.markdown-body .md-html-rendered details { white-space: normal; }
+/* A section's content follows its summary at the spacing of other blocks, as inside a <details> on GitHub. */
+.markdown-body .md-details-head .md-html-rendered > details:last-child { margin-bottom: 0; }
+.markdown-body .md-details-end-line { height: 0; margin: 4px 0; border-top: 1px dashed var(--borderColor-default, #d1d9e0); opacity: 0.6; }
+.markdown-body .md-details-end .md-html-rendered { padding: 2px 0; }
 .markdown-body .md-fm-toggle { font: inherit; font-size: 85%; background: none; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 6px; padding: 2px 8px; color: inherit; cursor: pointer; }
 .markdown-body .md-front-matter { border-left: 3px solid var(--borderColor-default, #d1d9e0); padding-left: 8px; }
 .markdown-body .md-raw-source { opacity: 0.7; }

@@ -22,6 +22,7 @@ import { plainRecheckNeeded, plainTextFor } from "../cm/plain.ts";
 import * as cmd from "../commands.ts";
 import { DocController } from "../controller/index.ts";
 import type { TauriCore } from "../ipc-tauri.ts";
+import { detailsPlugin, toggleSection } from "../pm/details.ts";
 import { findHighlight } from "../pm/find.ts";
 import { selectedBlocksPlugin } from "../pm/selectedblocks.ts";
 import { enterRuleMemory, enterRules, typingRules, undoEnterRule, undoInputRule } from "../pm/inputrules.ts";
@@ -279,6 +280,11 @@ export class AppEditor {
     dark: () => document.documentElement.dataset.theme === "dark",
     imageProperties: (pos) => void this.shell?.imageProperties(pos),
     focus: () => this.pmView?.focus(),
+    // A fold is no edit (BUG-008): the view's own transaction, without steps or history.
+    toggleSection: (pos) => {
+      const v = this.pmView;
+      if (v && !this.busy) toggleSection(pos)(v.state, v.dispatch);
+    },
   };
 
   private createPmView(): void {
@@ -314,6 +320,9 @@ export class AppEditor {
     ];
     const shell = () => this.shell!;
     const own = [
+      // First: Enter and Space open or fold a selected <details> section, and the arrow keys and
+      // Backspace go over a folded one (BUG-008).
+      detailsPlugin,
       ...keys,
       clipboardPlugin({
         parseFragment: (t, d) => shell().clipHost().parseFragment(t, d),

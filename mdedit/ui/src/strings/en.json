@@ -298,6 +298,7 @@
   "source.emptyMath": "Empty formula",
   "source.diagramError": "The diagram has an error: {detail}",
   "source.metadata": "Metadata",
+  "source.detailsEnd": "End of the section above (</details>). Click to select it, click again to edit it.",
   "source.linkDefs": "Link definitions ({count})",
   "image.missing": "Image",
   "image.networkBlocked": "Network images from other computers are blocked.",

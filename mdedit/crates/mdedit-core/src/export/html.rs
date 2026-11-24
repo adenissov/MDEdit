@@ -9,6 +9,7 @@
 //! definitions are not exported; footnotes are collected at the end, numbered in the order of their
 //! first reference, as on GitHub.
 
+use super::details;
 use super::sanitize::{self, export_href, Rewrite};
 use crate::model::doc::{DocNode, Mark};
 use std::collections::HashMap;
@@ -196,9 +197,40 @@ impl<'a> Writer<'a> {
     }
 
     fn blocks(&mut self, blocks: &'a [DocNode], tight: bool) {
-        for b in blocks {
-            self.block(b, tight);
+        // `<details>` sections across blocks (BUG-008): each HTML block's plan in its container.
+        let image = self.opts.image;
+        let plans = details::plan(blocks.iter().map(|b| (b.ty == "html_block").then(|| b.str("src"))), |src, at| sanitize::sanitize_export(&src[at..], image).trim_end().ends_with("</details>"));
+        for (b, plan) in blocks.iter().zip(plans) {
+            if b.ty == "html_block" && plan != details::Plan::default() {
+                self.details_block(b.str("src"), plan);
+            } else {
+                self.block(b, tight);
+            }
         }
+    }
+
+    /// An HTML block that closes sections opened before it or opens one closed after it (BUG-008):
+    /// each part of it sanitized on its own, with the export's own `</details>` where its tags are.
+    fn details_block(&mut self, src: &str, plan: details::Plan) {
+        let image = self.opts.image;
+        let tags = details::details_tags(src);
+        let mut prev = 0;
+        for &(start, end) in tags.closes.iter().take(plan.closes) {
+            self.out.push_str(&sanitize::sanitize_export(&src[prev..start], image));
+            self.out.push_str("</details>\n");
+            prev = end;
+        }
+        match tags.open_start.filter(|_| plan.opens) {
+            Some(at) => {
+                self.out.push_str(&sanitize::sanitize_export(&src[prev..at], image));
+                let open = sanitize::sanitize_export(&src[at..], image);
+                // `plan` only opens a section when this holds.
+                let open = open.trim_end().strip_suffix("</details>").unwrap_or(&open);
+                self.out.push_str(open);
+            }
+            None => self.out.push_str(&sanitize::sanitize_export(&src[prev..], image)),
+        }
+        self.out.push('\n');
     }
 
     fn block(&mut self, n: &'a DocNode, tight: bool) {
@@ -558,6 +590,41 @@ mod tests {
 
     fn keep(src: &str) -> Option<String> {
         Some(format!("img/{src}"))
+    }
+
+    #[test]
+    fn details_sections_as_github() {
+        // BUG-008: the example; the content is inside the <details>, the paragraph after it is not.
+        let doc = parse("Intro.\n\n<details>\n<summary>Why this</summary>\n\n- A list item with *emphasis*.\n\nA paragraph of two\nlines.\n</details>\n\nAfter the section.\n");
+        let o = opts(&keep);
+        let h = body(&doc, &o).html;
+        let open = h.find("<details>").expect("details");
+        let close = h.find("</details>").expect("close");
+        assert_eq!(h.matches("</details>").count(), 1, "{h}");
+        let inside = &h[open..close];
+        assert!(inside.contains("<summary>Why this</summary>") && inside.contains("<em>emphasis</em>") && inside.contains("A paragraph of two"), "{h}");
+        assert!(h[close..].contains("After the section.") && h[..open].contains("Intro."), "{h}");
+        // Nested, two in a row, `open`; the handlers stay dead.
+        let doc = parse("<details open ontoggle=\"alert(1)\">\n<summary onclick=\"alert(2)\">A</summary>\n\nOne.\n\n<details>\n<summary>B</summary>\n\nTwo.\n\n</details>\n\n</details>\n<details>\n<summary>C</summary>\n\nThree.\n\n</details>\n\n<details>\n<summary>D</summary>\n\nFour.\n\n</details>\n\nEnd.\n");
+        let h = body(&doc, &o).html;
+        assert!(!h.contains("ontoggle") && !h.contains("onclick") && !h.contains("alert"), "{h}");
+        assert!(h.starts_with("<details open=\"\">"), "{h}");
+        assert_eq!(h.matches("<details").count(), 4, "{h}");
+        assert_eq!(h.matches("</details>").count(), 4, "{h}");
+        // B closes before A, and A before C opens.
+        let c = h.find("<summary>C</summary>").unwrap();
+        let two = h.find("Two.").unwrap();
+        assert_eq!(h[two..c].matches("</details>").count(), 2, "{h}");
+        assert!(h.find("End.").unwrap() > h.rfind("</details>").unwrap(), "{h}");
+        // A pair, then a stray close: written as before (nothing).
+        let doc = parse("<details>\n<summary>S</summary>\n\nBody.\n\n</details>\n\nStray:\n\n</details>\n");
+        let h = body(&doc, &o).html;
+        assert_eq!(h.matches("</details>").count(), 1, "{h}");
+        assert!(h.find("Stray:").unwrap() > h.find("</details>").unwrap(), "{h}");
+        // Never closed: as before, the summary alone, the body after it.
+        let doc = parse("<details>\n<summary>Never closed</summary>\n\nBody.\n");
+        let h = body(&doc, &o).html;
+        assert!(h.find("</details>").unwrap() < h.find("Body.").unwrap(), "{h}");
     }
 
     #[test]
