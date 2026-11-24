@@ -1,8 +1,10 @@
-# MDEdit — Requirements Specification (Draft v0.11)
+# MDEdit — Requirements Specification (Draft v0.12)
 
 Date: 2026-11-24
 Status: Draft, for review
 Sources: initial request, three question rounds, `Interview1.txt`, `Interview2.txt`, `Interview3.txt`
+
+**Changes in v0.12** (2026-11-24; the user's decision): V-2, the raw view colours a file by its language; V-10 is new, the language is taken from the file's extension or a clear first line (CR-009).
 
 **Changes in v0.11** (2026-11-24; the user's decision): V-9 is new, the selection is painted over the selected text only, up to each line's real end (CR-008).
 
@@ -55,7 +57,7 @@ MDEdit (working name; may change) is a desktop application for Windows, for priv
 | ID | Requirement |
 |----|-------------|
 | V-1 | **Formatted (WYSIWYG) view** is the default for a new document and for an existing `.md` or `.markdown` file; other files open in raw view (F-1, v0.8). Text is shown fully rendered (headings, emphasis, lists, tables, images, math, diagrams…) and you edit it in place. |
-| V-2 | **Raw view** shows the exact Markdown source with syntax highlighting, optional line numbers, and a monospace font. |
+| V-2 | **Raw view** shows the exact source of the file with syntax colours, optional line numbers, and a monospace font. The colours follow the file's language (V-10). *(v0.12, CR-009)* |
 | V-3 | **Ctrl+/** toggles between the two views. The toggle is also in the View menu, on the toolbar and on the status bar. This is Typora's shortcut for the same function. |
 | V-4 | Toggling keeps the caret/selection and the scroll position at the same logical spot in the document. |
 | V-5 | No edits are lost on a toggle, and undo/redo works in both views across toggles. |
@@ -63,6 +65,7 @@ MDEdit (working name; may change) is a desktop application for Windows, for priv
 | V-7 | **Light and dark themes** (GitHub light/dark), defaulting to the Windows system setting, with a manual override. Exports and printing always use the light style. |
 | V-8 | Zoom from 50% to 400% with Ctrl+wheel and Ctrl+Plus/Minus. Zoom is reset to 100% from the View menu or by clicking the zoom figure in the status bar. Ctrl+0 is **not** zoom reset (§5.5). |
 | V-9 | The selection is painted over the selected text only. On each line it ends where that line's text ends, trailing spaces and tabs included; it does not fill the rest of the line to the right edge. A selected line break shows as a narrow mark, one space wide, so a selected empty line is still visible. In table cells and code blocks the same holds per line; an image, a rule or another block without text is painted whole when selected. This holds in both views. It changes only how the selection looks, not what it selects. *(v0.11, CR-008)* |
+| V-10 | The raw view's language is taken from the file's extension, case-insensitive: Markdown `.md`, `.markdown`; JSON `.json`; YAML `.yaml`, `.yml`; SQL `.sql`; JavaScript `.js`, `.mjs`, `.cjs`; XML `.xml`, `.xsd`, `.xsl`, `.xslt`, `.svg`; Python `.py`, `.pyw`; Rust `.rs`. A file with no extension or another extension is coloured only when its first line names the language clearly: a `#!` line naming `python` or `node`, or an `<?xml` declaration; any other file is coloured as Markdown. MDEdit does not guess from the rest of the content. Inside Markdown, a code block is coloured by its info string (CM-6). The status bar names the language. In a file that is not Markdown, spell check covers only comments and strings. A large file whose language makes typing slower than F-10 allows falls back to plain text, as Markdown does. The formatted view is unchanged: a file is always parsed as Markdown (contract B19). There is no menu to choose the language. *(v0.12, CR-009)* |
 
 ## 4. Markdown feature coverage
 

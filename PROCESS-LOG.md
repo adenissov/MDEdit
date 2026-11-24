@@ -587,6 +587,8 @@ See §4. The publishing decisions:
   21,268,992 bytes, SHA-256 `D3EF075E…37E2A7`; path check clean, reproducible PE header. Gates: runner 460/460
   (0 must failures), cargo 235, npm 182, e2e all green except the cmark-gfm check (not installed);
   run13 47/47. Checklist R1 has the new hash; new section U checks CR-007 and CR-008.
+- **11-24.** M14 started with CR-009: requirements v0.12 (V-2, V-10); one coder
+  (`6-milestones/M14-BRIEF.md`).
 
 ---
 
