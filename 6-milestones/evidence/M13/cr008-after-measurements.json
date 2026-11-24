@@ -1,0 +1,2404 @@
+{
+ "formatted-ctrl-a": {
+  "dpr": 1,
+  "empties": [
+   {
+    "kind": "empty code line",
+    "painted": 98,
+    "space": 7.5,
+    "width": 7.5
+   }
+  ],
+  "images": [],
+  "lines": [
+   {
+    "blockRight": 951,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "h1",
+    "over": 9.7,
+    "selRight": 366,
+    "space": 8.8,
+    "text": "Selection test heading",
+    "textRight": 356.3
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "paragraph",
+    "over": 4.6,
+    "selRight": 110,
+    "space": 4.4,
+    "text": "Short line.",
+    "textRight": 105.4
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "paragraph",
+    "over": 5.1,
+    "selRight": 544,
+    "space": 4.4,
+    "text": "A longer line of made-up text,",
+    "textRight": 538.9
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "paragraph",
+    "over": 4.4,
+    "selRight": 187,
+    "space": 4.4,
+    "text": "Three trailing spaces.",
+    "textRight": 182.6
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "paragraph",
+    "over": 4.8,
+    "selRight": 159,
+    "space": 4.4,
+    "text": "Two trailing tabs.",
+    "textRight": 154.2
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "li",
+    "over": 4.9,
+    "selRight": 161,
+    "space": 4.4,
+    "text": "First list item",
+    "textRight": 156.1
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "li",
+    "over": 5,
+    "selRight": 402,
+    "space": 4.4,
+    "text": "Second, longer list item with ",
+    "textRight": 397
+   },
+   {
+    "blockRight": 935,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "quote",
+    "over": 4.7,
+    "selRight": 219,
+    "space": 4.4,
+    "text": "A quote line, made up.",
+    "textRight": 214.3
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(49, 102, 208)",
+    "kind": "code",
+    "over": 8.3,
+    "selRight": 156,
+    "space": 7.5,
+    "text": "code line one\n\ncode with trail",
+    "textRight": 147.7
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(49, 102, 208)",
+    "kind": "code",
+    "over": 7.5,
+    "selRight": 58,
+    "space": 7.5,
+    "text": "code line one\n\ncode with trail",
+    "textRight": 50.5
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(49, 102, 208)",
+    "kind": "code",
+    "over": 8.1,
+    "selRight": 268,
+    "space": 7.5,
+    "text": "code line one\n\ncode with trail",
+    "textRight": 259.9
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(49, 102, 208)",
+    "kind": "code",
+    "over": 8.4,
+    "selRight": 358,
+    "space": 7.5,
+    "text": "code line one\n\ncode with trail",
+    "textRight": 349.6
+   },
+   {
+    "blockRight": 147,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "th",
+    "over": 4.4,
+    "selRight": 117,
+    "space": 4.4,
+    "text": "Name",
+    "textRight": 112.6
+   },
+   {
+    "blockRight": 213,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "th",
+    "over": 5.2,
+    "selRight": 205,
+    "space": 4.4,
+    "text": "Value",
+    "textRight": 199.8
+   },
+   {
+    "blockRight": 147,
+    "colour": "rgb(49, 102, 208)",
+    "kind": "td",
+    "over": 4.9,
+    "selRight": 92,
+    "space": 4.4,
+    "text": "alpha",
+    "textRight": 87.1
+   },
+   {
+    "blockRight": 213,
+    "colour": "rgb(49, 102, 208)",
+    "kind": "td",
+    "over": 5,
+    "selRight": 174,
+    "space": 4.4,
+    "text": "1",
+    "textRight": 169
+   }
+  ],
+  "scroll": 0,
+  "scrolled": false
+ },
+ "formatted-shift-down": {
+  "dpr": 1,
+  "empties": [
+   {
+    "kind": "empty code line",
+    "painted": 0,
+    "space": 7.5,
+    "width": 0
+   }
+  ],
+  "images": [],
+  "lines": [
+   {
+    "blockRight": 951,
+    "colour": null,
+    "kind": "h1",
+    "over": null,
+    "selRight": null,
+    "space": 8.8,
+    "text": "Selection test heading",
+    "textRight": 356.3
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "paragraph",
+    "over": 4.6,
+    "selRight": 110,
+    "space": 4.4,
+    "text": "Short line.",
+    "textRight": 105.4
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "paragraph",
+    "over": 5.1,
+    "selRight": 544,
+    "space": 4.4,
+    "text": "A longer line of made-up text,",
+    "textRight": 538.9
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "paragraph",
+    "over": 4.4,
+    "selRight": 187,
+    "space": 4.4,
+    "text": "Three trailing spaces.",
+    "textRight": 182.6
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "paragraph",
+    "over": 0.8,
+    "selRight": 155,
+    "space": 4.4,
+    "text": "Two trailing tabs.",
+    "textRight": 154.2
+   },
+   {
+    "blockRight": 951,
+    "colour": null,
+    "kind": "li",
+    "over": null,
+    "selRight": null,
+    "space": 4.4,
+    "text": "First list item",
+    "textRight": 156.1
+   },
+   {
+    "blockRight": 951,
+    "colour": null,
+    "kind": "li",
+    "over": null,
+    "selRight": null,
+    "space": 4.4,
+    "text": "Second, longer list item with ",
+    "textRight": 397
+   },
+   {
+    "blockRight": 935,
+    "colour": null,
+    "kind": "quote",
+    "over": null,
+    "selRight": null,
+    "space": 4.4,
+    "text": "A quote line, made up.",
+    "textRight": 214.3
+   },
+   {
+    "blockRight": 951,
+    "colour": null,
+    "kind": "code",
+    "over": null,
+    "selRight": null,
+    "space": 7.5,
+    "text": "code line one\n\ncode with trail",
+    "textRight": 147.7
+   },
+   {
+    "blockRight": 951,
+    "colour": null,
+    "kind": "code",
+    "over": null,
+    "selRight": null,
+    "space": 7.5,
+    "text": "code line one\n\ncode with trail",
+    "textRight": 50.5
+   },
+   {
+    "blockRight": 951,
+    "colour": null,
+    "kind": "code",
+    "over": null,
+    "selRight": null,
+    "space": 7.5,
+    "text": "code line one\n\ncode with trail",
+    "textRight": 259.9
+   },
+   {
+    "blockRight": 951,
+    "colour": null,
+    "kind": "code",
+    "over": null,
+    "selRight": null,
+    "space": 7.5,
+    "text": "code line one\n\ncode with trail",
+    "textRight": 349.6
+   },
+   {
+    "blockRight": 147,
+    "colour": null,
+    "kind": "th",
+    "over": null,
+    "selRight": null,
+    "space": 4.4,
+    "text": "Name",
+    "textRight": 112.6
+   },
+   {
+    "blockRight": 213,
+    "colour": null,
+    "kind": "th",
+    "over": null,
+    "selRight": null,
+    "space": 4.4,
+    "text": "Value",
+    "textRight": 199.8
+   },
+   {
+    "blockRight": 147,
+    "colour": null,
+    "kind": "td",
+    "over": null,
+    "selRight": null,
+    "space": 4.4,
+    "text": "alpha",
+    "textRight": 87.1
+   },
+   {
+    "blockRight": 213,
+    "colour": null,
+    "kind": "td",
+    "over": null,
+    "selRight": null,
+    "space": 4.4,
+    "text": "1",
+    "textRight": 169
+   }
+  ],
+  "scroll": 0,
+  "scrolled": false
+ },
+ "formatted-ctrl-a-end": {
+  "dpr": 1,
+  "empties": [
+   {
+    "kind": "empty code line",
+    "painted": 98,
+    "space": 7.5,
+    "width": 7.5
+   }
+  ],
+  "images": [
+   {
+    "imgLeft": 40,
+    "imgRight": 160,
+    "kind": "image",
+    "painted": 4712,
+    "selLeft": 40,
+    "selRight": 169
+   }
+  ],
+  "lines": [
+   {
+    "blockRight": 951,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "li",
+    "over": 4.9,
+    "selRight": 161,
+    "space": 4.4,
+    "text": "First list item",
+    "textRight": 156.1
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "li",
+    "over": 5,
+    "selRight": 402,
+    "space": 4.4,
+    "text": "Second, longer list item with ",
+    "textRight": 397
+   },
+   {
+    "blockRight": 935,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "quote",
+    "over": 4.7,
+    "selRight": 219,
+    "space": 4.4,
+    "text": "A quote line, made up.",
+    "textRight": 214.3
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(49, 102, 208)",
+    "kind": "code",
+    "over": 8.3,
+    "selRight": 156,
+    "space": 7.5,
+    "text": "code line one\n\ncode with trail",
+    "textRight": 147.7
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(49, 102, 208)",
+    "kind": "code",
+    "over": 7.5,
+    "selRight": 58,
+    "space": 7.5,
+    "text": "code line one\n\ncode with trail",
+    "textRight": 50.5
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(49, 102, 208)",
+    "kind": "code",
+    "over": 8.1,
+    "selRight": 268,
+    "space": 7.5,
+    "text": "code line one\n\ncode with trail",
+    "textRight": 259.9
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(49, 102, 208)",
+    "kind": "code",
+    "over": 8.4,
+    "selRight": 358,
+    "space": 7.5,
+    "text": "code line one\n\ncode with trail",
+    "textRight": 349.6
+   },
+   {
+    "blockRight": 147,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "th",
+    "over": 4.4,
+    "selRight": 117,
+    "space": 4.4,
+    "text": "Name",
+    "textRight": 112.6
+   },
+   {
+    "blockRight": 213,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "th",
+    "over": 5.2,
+    "selRight": 205,
+    "space": 4.4,
+    "text": "Value",
+    "textRight": 199.8
+   },
+   {
+    "blockRight": 147,
+    "colour": "rgb(49, 102, 208)",
+    "kind": "td",
+    "over": 4.9,
+    "selRight": 92,
+    "space": 4.4,
+    "text": "alpha",
+    "textRight": 87.1
+   },
+   {
+    "blockRight": 213,
+    "colour": "rgb(49, 102, 208)",
+    "kind": "td",
+    "over": 5,
+    "selRight": 174,
+    "space": 4.4,
+    "text": "1",
+    "textRight": 169
+   },
+   {
+    "blockRight": 147,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "td",
+    "over": 4.7,
+    "selRight": 138,
+    "space": 4.4,
+    "text": "beta, longer",
+    "textRight": 133.3
+   },
+   {
+    "blockRight": 213,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "td",
+    "over": 4.4,
+    "selRight": 182,
+    "space": 4.4,
+    "text": "22",
+    "textRight": 177.6
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "paragraph",
+    "over": 4.5,
+    "selRight": 928,
+    "space": 4.4,
+    "text": "A long line that wraps: made-u",
+    "textRight": 923.5
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "paragraph",
+    "over": 5.2,
+    "selRight": 917,
+    "space": 4.4,
+    "text": "A long line that wraps: made-u",
+    "textRight": 911.8
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "paragraph",
+    "over": 5.1,
+    "selRight": 486,
+    "space": 4.4,
+    "text": "A long line that wraps: made-u",
+    "textRight": 480.9
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(51, 103, 209)",
+    "kind": "paragraph",
+    "over": 0.6,
+    "selRight": 96,
+    "space": 4.4,
+    "text": "Last line.",
+    "textRight": 95.4
+   }
+  ],
+  "scroll": 250,
+  "scrolled": false
+ },
+ "raw-ctrl-a": {
+  "dpr": 1,
+  "empties": [
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   }
+  ],
+  "images": [],
+  "lines": [
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.1,
+    "selRight": 269,
+    "space": 9.4,
+    "text": "# Selection test heading",
+    "textRight": 260.9
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.3,
+    "selRight": 133,
+    "space": 8.2,
+    "text": "Short line.",
+    "textRight": 124.7
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 7.9,
+    "selRight": 633,
+    "space": 8.2,
+    "text": "A longer line of made-up text,",
+    "textRight": 625.1
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.4,
+    "selRight": 248,
+    "space": 8.2,
+    "text": "Three trailing spaces.   ",
+    "textRight": 239.6
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.6,
+    "selRight": 240,
+    "space": 8.2,
+    "text": "Two trailing tabs.\t\t",
+    "textRight": 231.4
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8,
+    "selRight": 182,
+    "space": 8.2,
+    "text": "- First list item",
+    "textRight": 174
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 7.8,
+    "selRight": 436,
+    "space": 8.2,
+    "text": "- Second, longer list item wit",
+    "textRight": 428.3
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.6,
+    "selRight": 240,
+    "space": 8.2,
+    "text": "> A quote line, made up.",
+    "textRight": 231.4
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.1,
+    "selRight": 100,
+    "space": 8.2,
+    "text": "```text",
+    "textRight": 91.9
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 7.9,
+    "selRight": 149,
+    "space": 8.2,
+    "text": "code line one",
+    "textRight": 141.1
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 7.8,
+    "selRight": 272,
+    "space": 8.2,
+    "text": "code with trailing spaces   ",
+    "textRight": 264.2
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.2,
+    "selRight": 338,
+    "space": 8.2,
+    "text": "\tcode with a tab at both ends\t",
+    "textRight": 329.8
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 7.9,
+    "selRight": 67,
+    "space": 8.2,
+    "text": "```",
+    "textRight": 59.1
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.3,
+    "selRight": 174,
+    "space": 8.2,
+    "text": "| Name | Value |",
+    "textRight": 165.8
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.3,
+    "selRight": 174,
+    "space": 8.2,
+    "text": "| ---- | ----- |",
+    "textRight": 165.8
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 7.9,
+    "selRight": 149,
+    "space": 8.2,
+    "text": "| alpha | 1 |",
+    "textRight": 141.1
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.2,
+    "selRight": 215,
+    "space": 8.2,
+    "text": "| beta, longer | 22 |",
+    "textRight": 206.8
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.4,
+    "selRight": 248,
+    "space": 8.2,
+    "text": "![made-up image](dot.png)",
+    "textRight": 239.6
+   }
+  ],
+  "scroll": 0,
+  "scrolled": false
+ },
+ "raw-shift-down": {
+  "dpr": 1,
+  "empties": [
+   {
+    "kind": "empty raw line",
+    "painted": 0,
+    "space": 8.2,
+    "width": 0
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 0,
+    "space": 8.2,
+    "width": 0
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 0,
+    "space": 8.2,
+    "width": 0
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 0,
+    "space": 8.2,
+    "width": 0
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 0,
+    "space": 8.2,
+    "width": 0
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 0,
+    "space": 8.2,
+    "width": 0
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 0,
+    "space": 8.2,
+    "width": 0
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 0,
+    "space": 8.2,
+    "width": 0
+   }
+  ],
+  "images": [],
+  "lines": [
+   {
+    "blockRight": 983,
+    "colour": null,
+    "kind": "raw line",
+    "over": null,
+    "selRight": null,
+    "space": 9.4,
+    "text": "# Selection test heading",
+    "textRight": 260.9
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.3,
+    "selRight": 133,
+    "space": 8.2,
+    "text": "Short line.",
+    "textRight": 124.7
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 7.9,
+    "selRight": 633,
+    "space": 8.2,
+    "text": "A longer line of made-up text,",
+    "textRight": 625.1
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(0, 0, 0)",
+    "kind": "raw line",
+    "over": -204.6,
+    "selRight": 35,
+    "space": 8.2,
+    "text": "Three trailing spaces.   ",
+    "textRight": 239.6
+   },
+   {
+    "blockRight": 983,
+    "colour": null,
+    "kind": "raw line",
+    "over": null,
+    "selRight": null,
+    "space": 8.2,
+    "text": "Two trailing tabs.\t\t",
+    "textRight": 231.4
+   },
+   {
+    "blockRight": 983,
+    "colour": null,
+    "kind": "raw line",
+    "over": null,
+    "selRight": null,
+    "space": 8.2,
+    "text": "- First list item",
+    "textRight": 174
+   },
+   {
+    "blockRight": 983,
+    "colour": null,
+    "kind": "raw line",
+    "over": null,
+    "selRight": null,
+    "space": 8.2,
+    "text": "- Second, longer list item wit",
+    "textRight": 428.3
+   },
+   {
+    "blockRight": 983,
+    "colour": null,
+    "kind": "raw line",
+    "over": null,
+    "selRight": null,
+    "space": 8.2,
+    "text": "> A quote line, made up.",
+    "textRight": 231.4
+   },
+   {
+    "blockRight": 983,
+    "colour": null,
+    "kind": "raw line",
+    "over": null,
+    "selRight": null,
+    "space": 8.2,
+    "text": "```text",
+    "textRight": 91.9
+   },
+   {
+    "blockRight": 983,
+    "colour": null,
+    "kind": "raw line",
+    "over": null,
+    "selRight": null,
+    "space": 8.2,
+    "text": "code line one",
+    "textRight": 141.1
+   },
+   {
+    "blockRight": 983,
+    "colour": null,
+    "kind": "raw line",
+    "over": null,
+    "selRight": null,
+    "space": 8.2,
+    "text": "code with trailing spaces   ",
+    "textRight": 264.2
+   },
+   {
+    "blockRight": 983,
+    "colour": null,
+    "kind": "raw line",
+    "over": null,
+    "selRight": null,
+    "space": 8.2,
+    "text": "\tcode with a tab at both ends\t",
+    "textRight": 329.8
+   },
+   {
+    "blockRight": 983,
+    "colour": null,
+    "kind": "raw line",
+    "over": null,
+    "selRight": null,
+    "space": 8.2,
+    "text": "```",
+    "textRight": 59.1
+   },
+   {
+    "blockRight": 983,
+    "colour": null,
+    "kind": "raw line",
+    "over": null,
+    "selRight": null,
+    "space": 8.2,
+    "text": "| Name | Value |",
+    "textRight": 165.8
+   },
+   {
+    "blockRight": 983,
+    "colour": null,
+    "kind": "raw line",
+    "over": null,
+    "selRight": null,
+    "space": 8.2,
+    "text": "| ---- | ----- |",
+    "textRight": 165.8
+   },
+   {
+    "blockRight": 983,
+    "colour": null,
+    "kind": "raw line",
+    "over": null,
+    "selRight": null,
+    "space": 8.2,
+    "text": "| alpha | 1 |",
+    "textRight": 141.1
+   },
+   {
+    "blockRight": 983,
+    "colour": null,
+    "kind": "raw line",
+    "over": null,
+    "selRight": null,
+    "space": 8.2,
+    "text": "| beta, longer | 22 |",
+    "textRight": 206.8
+   },
+   {
+    "blockRight": 983,
+    "colour": null,
+    "kind": "raw line",
+    "over": null,
+    "selRight": null,
+    "space": 8.2,
+    "text": "![made-up image](dot.png)",
+    "textRight": 239.6
+   }
+  ],
+  "scroll": 0,
+  "scrolled": false
+ },
+ "raw-ctrl-a-end": {
+  "dpr": 1,
+  "empties": [
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   }
+  ],
+  "images": [],
+  "lines": [
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.6,
+    "selRight": 240,
+    "space": 8.2,
+    "text": "Two trailing tabs.\t\t",
+    "textRight": 231.4
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8,
+    "selRight": 182,
+    "space": 8.2,
+    "text": "- First list item",
+    "textRight": 174
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 7.8,
+    "selRight": 436,
+    "space": 8.2,
+    "text": "- Second, longer list item wit",
+    "textRight": 428.3
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.6,
+    "selRight": 240,
+    "space": 8.2,
+    "text": "> A quote line, made up.",
+    "textRight": 231.4
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.1,
+    "selRight": 100,
+    "space": 8.2,
+    "text": "```text",
+    "textRight": 91.9
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 7.9,
+    "selRight": 149,
+    "space": 8.2,
+    "text": "code line one",
+    "textRight": 141.1
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 7.8,
+    "selRight": 272,
+    "space": 8.2,
+    "text": "code with trailing spaces   ",
+    "textRight": 264.2
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.2,
+    "selRight": 338,
+    "space": 8.2,
+    "text": "\tcode with a tab at both ends\t",
+    "textRight": 329.8
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 7.9,
+    "selRight": 67,
+    "space": 8.2,
+    "text": "```",
+    "textRight": 59.1
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.3,
+    "selRight": 174,
+    "space": 8.2,
+    "text": "| Name | Value |",
+    "textRight": 165.8
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.3,
+    "selRight": 174,
+    "space": 8.2,
+    "text": "| ---- | ----- |",
+    "textRight": 165.8
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 7.9,
+    "selRight": 149,
+    "space": 8.2,
+    "text": "| alpha | 1 |",
+    "textRight": 141.1
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.2,
+    "selRight": 215,
+    "space": 8.2,
+    "text": "| beta, longer | 22 |",
+    "textRight": 206.8
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.4,
+    "selRight": 248,
+    "space": 8.2,
+    "text": "![made-up image](dot.png)",
+    "textRight": 239.6
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": -0.4,
+    "selRight": 920,
+    "space": 8.2,
+    "text": "A long line that wraps: made-u",
+    "textRight": 920.4
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": -0.4,
+    "selRight": 920,
+    "space": 8.2,
+    "text": "A long line that wraps: made-u",
+    "textRight": 920.4
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.1,
+    "selRight": 625,
+    "space": 8.2,
+    "text": "A long line that wraps: made-u",
+    "textRight": 616.9
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.5,
+    "selRight": 125,
+    "space": 8.2,
+    "text": "Last line.",
+    "textRight": 116.5
+   }
+  ],
+  "scroll": 155,
+  "scrolled": false
+ },
+ "raw-nowrap-ctrl-a": {
+  "dpr": 1,
+  "empties": [
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   }
+  ],
+  "images": [],
+  "lines": [
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.1,
+    "selRight": 269,
+    "space": 9.4,
+    "text": "# Selection test heading",
+    "textRight": 260.9
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.3,
+    "selRight": 133,
+    "space": 8.2,
+    "text": "Short line.",
+    "textRight": 124.7
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 7.9,
+    "selRight": 633,
+    "space": 8.2,
+    "text": "A longer line of made-up text,",
+    "textRight": 625.1
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.4,
+    "selRight": 248,
+    "space": 8.2,
+    "text": "Three trailing spaces.   ",
+    "textRight": 239.6
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.6,
+    "selRight": 240,
+    "space": 8.2,
+    "text": "Two trailing tabs.\t\t",
+    "textRight": 231.4
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8,
+    "selRight": 182,
+    "space": 8.2,
+    "text": "- First list item",
+    "textRight": 174
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 7.8,
+    "selRight": 436,
+    "space": 8.2,
+    "text": "- Second, longer list item wit",
+    "textRight": 428.3
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.6,
+    "selRight": 240,
+    "space": 8.2,
+    "text": "> A quote line, made up.",
+    "textRight": 231.4
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.1,
+    "selRight": 100,
+    "space": 8.2,
+    "text": "```text",
+    "textRight": 91.9
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 7.9,
+    "selRight": 149,
+    "space": 8.2,
+    "text": "code line one",
+    "textRight": 141.1
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 7.8,
+    "selRight": 272,
+    "space": 8.2,
+    "text": "code with trailing spaces   ",
+    "textRight": 264.2
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.2,
+    "selRight": 338,
+    "space": 8.2,
+    "text": "\tcode with a tab at both ends\t",
+    "textRight": 329.8
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 7.9,
+    "selRight": 67,
+    "space": 8.2,
+    "text": "```",
+    "textRight": 59.1
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.3,
+    "selRight": 174,
+    "space": 8.2,
+    "text": "| Name | Value |",
+    "textRight": 165.8
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.3,
+    "selRight": 174,
+    "space": 8.2,
+    "text": "| ---- | ----- |",
+    "textRight": 165.8
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 7.9,
+    "selRight": 149,
+    "space": 8.2,
+    "text": "| alpha | 1 |",
+    "textRight": 141.1
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.2,
+    "selRight": 215,
+    "space": 8.2,
+    "text": "| beta, longer | 22 |",
+    "textRight": 206.8
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(182, 215, 255)",
+    "kind": "raw line",
+    "over": 8.4,
+    "selRight": 248,
+    "space": 8.2,
+    "text": "![made-up image](dot.png)",
+    "textRight": 239.6
+   }
+  ],
+  "scroll": 0,
+  "scrolled": false
+ },
+ "raw-dark-ctrl-a": {
+  "dpr": 1,
+  "empties": [
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   }
+  ],
+  "images": [],
+  "lines": [
+   {
+    "blockRight": 983,
+    "colour": "rgb(38, 79, 120)",
+    "kind": "raw line",
+    "over": 8.1,
+    "selRight": 269,
+    "space": 9.4,
+    "text": "# Selection test heading",
+    "textRight": 260.9
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(38, 79, 120)",
+    "kind": "raw line",
+    "over": 8.3,
+    "selRight": 133,
+    "space": 8.2,
+    "text": "Short line.",
+    "textRight": 124.7
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(38, 79, 120)",
+    "kind": "raw line",
+    "over": 7.9,
+    "selRight": 633,
+    "space": 8.2,
+    "text": "A longer line of made-up text,",
+    "textRight": 625.1
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(38, 79, 120)",
+    "kind": "raw line",
+    "over": 8.4,
+    "selRight": 248,
+    "space": 8.2,
+    "text": "Three trailing spaces.   ",
+    "textRight": 239.6
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(38, 79, 120)",
+    "kind": "raw line",
+    "over": 8.6,
+    "selRight": 240,
+    "space": 8.2,
+    "text": "Two trailing tabs.\t\t",
+    "textRight": 231.4
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(38, 79, 120)",
+    "kind": "raw line",
+    "over": 8,
+    "selRight": 182,
+    "space": 8.2,
+    "text": "- First list item",
+    "textRight": 174
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(38, 79, 120)",
+    "kind": "raw line",
+    "over": 7.8,
+    "selRight": 436,
+    "space": 8.2,
+    "text": "- Second, longer list item wit",
+    "textRight": 428.3
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(38, 79, 120)",
+    "kind": "raw line",
+    "over": 8.6,
+    "selRight": 240,
+    "space": 8.2,
+    "text": "> A quote line, made up.",
+    "textRight": 231.4
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(38, 79, 120)",
+    "kind": "raw line",
+    "over": 8.1,
+    "selRight": 100,
+    "space": 8.2,
+    "text": "```text",
+    "textRight": 91.9
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(38, 79, 120)",
+    "kind": "raw line",
+    "over": 7.9,
+    "selRight": 149,
+    "space": 8.2,
+    "text": "code line one",
+    "textRight": 141.1
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(38, 79, 120)",
+    "kind": "raw line",
+    "over": 7.8,
+    "selRight": 272,
+    "space": 8.2,
+    "text": "code with trailing spaces   ",
+    "textRight": 264.2
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(38, 79, 120)",
+    "kind": "raw line",
+    "over": 8.2,
+    "selRight": 338,
+    "space": 8.2,
+    "text": "\tcode with a tab at both ends\t",
+    "textRight": 329.8
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(38, 79, 120)",
+    "kind": "raw line",
+    "over": 7.9,
+    "selRight": 67,
+    "space": 8.2,
+    "text": "```",
+    "textRight": 59.1
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(38, 79, 120)",
+    "kind": "raw line",
+    "over": 8.3,
+    "selRight": 174,
+    "space": 8.2,
+    "text": "| Name | Value |",
+    "textRight": 165.8
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(38, 79, 120)",
+    "kind": "raw line",
+    "over": 8.3,
+    "selRight": 174,
+    "space": 8.2,
+    "text": "| ---- | ----- |",
+    "textRight": 165.8
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(38, 79, 120)",
+    "kind": "raw line",
+    "over": 7.9,
+    "selRight": 149,
+    "space": 8.2,
+    "text": "| alpha | 1 |",
+    "textRight": 141.1
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(38, 79, 120)",
+    "kind": "raw line",
+    "over": 8.2,
+    "selRight": 215,
+    "space": 8.2,
+    "text": "| beta, longer | 22 |",
+    "textRight": 206.8
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(38, 79, 120)",
+    "kind": "raw line",
+    "over": 8.4,
+    "selRight": 248,
+    "space": 8.2,
+    "text": "![made-up image](dot.png)",
+    "textRight": 239.6
+   }
+  ],
+  "scroll": 0,
+  "scrolled": false
+ },
+ "formatted-dark-ctrl-a": {
+  "dpr": 1,
+  "empties": [
+   {
+    "kind": "empty code line",
+    "painted": 98,
+    "space": 7.5,
+    "width": 7.5
+   }
+  ],
+  "images": [],
+  "lines": [
+   {
+    "blockRight": 951,
+    "colour": "rgb(3, 55, 163)",
+    "kind": "h1",
+    "over": 9.7,
+    "selRight": 366,
+    "space": 8.8,
+    "text": "Selection test heading",
+    "textRight": 356.3
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(3, 55, 163)",
+    "kind": "paragraph",
+    "over": 4.6,
+    "selRight": 110,
+    "space": 4.4,
+    "text": "Short line.",
+    "textRight": 105.4
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(3, 55, 163)",
+    "kind": "paragraph",
+    "over": 5.1,
+    "selRight": 544,
+    "space": 4.4,
+    "text": "A longer line of made-up text,",
+    "textRight": 538.9
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(3, 55, 163)",
+    "kind": "paragraph",
+    "over": 4.4,
+    "selRight": 187,
+    "space": 4.4,
+    "text": "Three trailing spaces.",
+    "textRight": 182.6
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(3, 55, 163)",
+    "kind": "paragraph",
+    "over": 4.8,
+    "selRight": 159,
+    "space": 4.4,
+    "text": "Two trailing tabs.",
+    "textRight": 154.2
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(3, 55, 163)",
+    "kind": "li",
+    "over": 4.9,
+    "selRight": 161,
+    "space": 4.4,
+    "text": "First list item",
+    "textRight": 156.1
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(3, 55, 163)",
+    "kind": "li",
+    "over": 5,
+    "selRight": 402,
+    "space": 4.4,
+    "text": "Second, longer list item with ",
+    "textRight": 397
+   },
+   {
+    "blockRight": 935,
+    "colour": "rgb(3, 55, 163)",
+    "kind": "quote",
+    "over": 4.7,
+    "selRight": 219,
+    "space": 4.4,
+    "text": "A quote line, made up.",
+    "textRight": 214.3
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(4, 57, 165)",
+    "kind": "code",
+    "over": 8.3,
+    "selRight": 156,
+    "space": 7.5,
+    "text": "code line one\n\ncode with trail",
+    "textRight": 147.7
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(4, 57, 165)",
+    "kind": "code",
+    "over": 7.5,
+    "selRight": 58,
+    "space": 7.5,
+    "text": "code line one\n\ncode with trail",
+    "textRight": 50.5
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(4, 57, 165)",
+    "kind": "code",
+    "over": 8.1,
+    "selRight": 268,
+    "space": 7.5,
+    "text": "code line one\n\ncode with trail",
+    "textRight": 259.9
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(4, 57, 165)",
+    "kind": "code",
+    "over": 8.4,
+    "selRight": 358,
+    "space": 7.5,
+    "text": "code line one\n\ncode with trail",
+    "textRight": 349.6
+   },
+   {
+    "blockRight": 147,
+    "colour": "rgb(3, 55, 163)",
+    "kind": "th",
+    "over": 4.4,
+    "selRight": 117,
+    "space": 4.4,
+    "text": "Name",
+    "textRight": 112.6
+   },
+   {
+    "blockRight": 213,
+    "colour": "rgb(3, 55, 163)",
+    "kind": "th",
+    "over": 5.2,
+    "selRight": 205,
+    "space": 4.4,
+    "text": "Value",
+    "textRight": 199.8
+   },
+   {
+    "blockRight": 147,
+    "colour": "rgb(4, 57, 165)",
+    "kind": "td",
+    "over": 4.9,
+    "selRight": 92,
+    "space": 4.4,
+    "text": "alpha",
+    "textRight": 87.1
+   },
+   {
+    "blockRight": 213,
+    "colour": "rgb(4, 57, 165)",
+    "kind": "td",
+    "over": 5,
+    "selRight": 174,
+    "space": 4.4,
+    "text": "1",
+    "textRight": 169
+   }
+  ],
+  "scroll": 0,
+  "scrolled": false
+ },
+ "formatted-forced-ctrl-a": {
+  "dpr": 1,
+  "empties": [
+   {
+    "kind": "empty code line",
+    "painted": 98,
+    "space": 7.5,
+    "width": 8.5
+   }
+  ],
+  "images": [],
+  "lines": [
+   {
+    "blockRight": 951,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "h1",
+    "over": 9.7,
+    "selRight": 366,
+    "space": 8.8,
+    "text": "Selection test heading",
+    "textRight": 356.3
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "paragraph",
+    "over": 4.6,
+    "selRight": 110,
+    "space": 4.4,
+    "text": "Short line.",
+    "textRight": 105.4
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "paragraph",
+    "over": 5.1,
+    "selRight": 544,
+    "space": 4.4,
+    "text": "A longer line of made-up text,",
+    "textRight": 538.9
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "paragraph",
+    "over": 4.4,
+    "selRight": 187,
+    "space": 4.4,
+    "text": "Three trailing spaces.",
+    "textRight": 182.6
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "paragraph",
+    "over": 4.8,
+    "selRight": 159,
+    "space": 4.4,
+    "text": "Two trailing tabs.",
+    "textRight": 154.2
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "li",
+    "over": 4.9,
+    "selRight": 161,
+    "space": 4.4,
+    "text": "First list item",
+    "textRight": 156.1
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "li",
+    "over": 5,
+    "selRight": 402,
+    "space": 4.4,
+    "text": "Second, longer list item with ",
+    "textRight": 397
+   },
+   {
+    "blockRight": 935,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "quote",
+    "over": 4.7,
+    "selRight": 219,
+    "space": 4.4,
+    "text": "A quote line, made up.",
+    "textRight": 214.3
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "code",
+    "over": 8.3,
+    "selRight": 157,
+    "space": 7.5,
+    "text": "code line one\n\ncode with trail",
+    "textRight": 148.7
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "code",
+    "over": 7.5,
+    "selRight": 59,
+    "space": 7.5,
+    "text": "code line one\n\ncode with trail",
+    "textRight": 51.5
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "code",
+    "over": 8.1,
+    "selRight": 269,
+    "space": 7.5,
+    "text": "code line one\n\ncode with trail",
+    "textRight": 260.9
+   },
+   {
+    "blockRight": 951,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "code",
+    "over": 8.4,
+    "selRight": 359,
+    "space": 7.5,
+    "text": "code line one\n\ncode with trail",
+    "textRight": 350.6
+   },
+   {
+    "blockRight": 147,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "th",
+    "over": 4.4,
+    "selRight": 117,
+    "space": 4.4,
+    "text": "Name",
+    "textRight": 112.6
+   },
+   {
+    "blockRight": 213,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "th",
+    "over": 5.2,
+    "selRight": 205,
+    "space": 4.4,
+    "text": "Value",
+    "textRight": 199.8
+   },
+   {
+    "blockRight": 147,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "td",
+    "over": 4.9,
+    "selRight": 92,
+    "space": 4.4,
+    "text": "alpha",
+    "textRight": 87.1
+   },
+   {
+    "blockRight": 213,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "td",
+    "over": 5,
+    "selRight": 174,
+    "space": 4.4,
+    "text": "1",
+    "textRight": 169
+   }
+  ],
+  "scroll": 0,
+  "scrolled": false
+ },
+ "raw-forced-ctrl-a": {
+  "dpr": 1,
+  "empties": [
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   },
+   {
+    "kind": "empty raw line",
+    "painted": 136,
+    "space": 8.2,
+    "width": 8.5
+   }
+  ],
+  "images": [],
+  "lines": [
+   {
+    "blockRight": 983,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "raw line",
+    "over": 9.1,
+    "selRight": 270,
+    "space": 9.4,
+    "text": "# Selection test heading",
+    "textRight": 260.9
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "raw line",
+    "over": 8.3,
+    "selRight": 133,
+    "space": 8.2,
+    "text": "Short line.",
+    "textRight": 124.7
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "raw line",
+    "over": 7.9,
+    "selRight": 633,
+    "space": 8.2,
+    "text": "A longer line of made-up text,",
+    "textRight": 625.1
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "raw line",
+    "over": 8.4,
+    "selRight": 248,
+    "space": 8.2,
+    "text": "Three trailing spaces.   ",
+    "textRight": 239.6
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "raw line",
+    "over": 8.6,
+    "selRight": 240,
+    "space": 8.2,
+    "text": "Two trailing tabs.\t\t",
+    "textRight": 231.4
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "raw line",
+    "over": 8,
+    "selRight": 182,
+    "space": 8.2,
+    "text": "- First list item",
+    "textRight": 174
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "raw line",
+    "over": 7.8,
+    "selRight": 436,
+    "space": 8.2,
+    "text": "- Second, longer list item wit",
+    "textRight": 428.3
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "raw line",
+    "over": 8.6,
+    "selRight": 240,
+    "space": 8.2,
+    "text": "> A quote line, made up.",
+    "textRight": 231.4
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "raw line",
+    "over": 8.1,
+    "selRight": 100,
+    "space": 8.2,
+    "text": "```text",
+    "textRight": 91.9
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "raw line",
+    "over": 7.9,
+    "selRight": 149,
+    "space": 8.2,
+    "text": "code line one",
+    "textRight": 141.1
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "raw line",
+    "over": 7.8,
+    "selRight": 272,
+    "space": 8.2,
+    "text": "code with trailing spaces   ",
+    "textRight": 264.2
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "raw line",
+    "over": 8.2,
+    "selRight": 338,
+    "space": 8.2,
+    "text": "\tcode with a tab at both ends\t",
+    "textRight": 329.8
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "raw line",
+    "over": 7.9,
+    "selRight": 67,
+    "space": 8.2,
+    "text": "```",
+    "textRight": 59.1
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "raw line",
+    "over": 8.3,
+    "selRight": 174,
+    "space": 8.2,
+    "text": "| Name | Value |",
+    "textRight": 165.8
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "raw line",
+    "over": 8.3,
+    "selRight": 174,
+    "space": 8.2,
+    "text": "| ---- | ----- |",
+    "textRight": 165.8
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "raw line",
+    "over": 7.9,
+    "selRight": 149,
+    "space": 8.2,
+    "text": "| alpha | 1 |",
+    "textRight": 141.1
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "raw line",
+    "over": 8.2,
+    "selRight": 215,
+    "space": 8.2,
+    "text": "| beta, longer | 22 |",
+    "textRight": 206.8
+   },
+   {
+    "blockRight": 983,
+    "colour": "rgb(26, 235, 255)",
+    "kind": "raw line",
+    "over": 8.4,
+    "selRight": 248,
+    "space": 8.2,
+    "text": "![made-up image](dot.png)",
+    "textRight": 239.6
+   }
+  ],
+  "scroll": 0,
+  "scrolled": false
+ },
+ "colours": {
+  "raw light": "rgb(182, 215, 255)",
+  "raw dark": "rgb(38, 79, 120)",
+  "formatted light": "rgb(51, 103, 209)",
+  "formatted dark": "rgb(3, 55, 163)",
+  "formatted forced": "rgb(26, 235, 255)",
+  "raw forced": "rgb(26, 235, 255)"
+ },
+ "highlight": "rgb(26, 235, 255)"
+}

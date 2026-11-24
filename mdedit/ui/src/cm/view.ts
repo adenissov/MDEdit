@@ -14,6 +14,7 @@ import type { DecorationSet, ViewUpdate } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
 import { plain } from "../strings/index.ts";
 import { plainTextFor } from "./plain.ts";
+import { lineEndSelection } from "./selection.ts";
 
 const style = HighlightStyle.define([
   { tag: t.heading, fontWeight: "600", color: "var(--cm-heading)" },
@@ -91,6 +92,9 @@ const theme = EditorView.theme({
   ".find-match": { backgroundColor: "var(--find-bg)" },
   ".find-match.current": { backgroundColor: "var(--find-current-bg)", outline: "1px solid var(--find-current-border)" },
   "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": { backgroundColor: "var(--cm-selection) !important" },
+  // V-9 (CR-008): the selection is painted by `lineEndSelection` (up to each line's end); CodeMirror's
+  // own layer, which fills lines to the right edge, is not shown.
+  ".cm-selectionLayer": { display: "none" },
 });
 
 /** The Markdown language, or nothing (plain text). */
@@ -137,6 +141,7 @@ export function rawViewExtensions(keys: Extension, doc: Text): Extension {
     syntaxHighlighting(style),
     highlightSpecialChars(),
     drawSelection(),
+    lineEndSelection,
     gutter.of(gutterExt(rawLook.lineNumbers)),
     wrapping.of(wrapExt(rawLook.wordWrap)),
     findField,

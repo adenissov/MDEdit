@@ -1,0 +1,177 @@
+{
+  "find": {
+    "results": [
+      {
+        "name": "formatted view: typing with the caret in the middle highlights the first match after the caret (3 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view: the first Enter selects that match, the first after the caret (p4, 3 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view: the next Enter selects the next match (p5, 4 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view: a click near the top while the bar is open, then Enter: the first match after the click (p1, 1 of 5); the count follows the click",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view: then Enter goes on to the next match (p2, 2 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view: after the last match (p6, 5 of 5) Enter goes on from the top (p1, 1 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view: a click after the last match, F3: the search goes on from the top (p1, 1 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view: Shift+F3 goes to the last match before the caret (p1), and before the first match to the last one (p6, 5 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view: typing with the caret in the middle highlights the first match after the caret (3 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view: the first Enter selects that match, the first after the caret (p4, 3 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view: the next Enter selects the next match (p5, 4 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view: a click near the top while the bar is open, then Enter: the first match after the click (p1, 1 of 5); the count follows the click",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view: then Enter goes on to the next match (p2, 2 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view: after the last match (p6, 5 of 5) Enter goes on from the top (p1, 1 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view: a click after the last match, F3: the search goes on from the top (p1, 1 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view: Shift+F3 goes to the last match before the caret (p1), and before the first match to the last one (p6, 5 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the document is unchanged (no Enter reached it)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "no page errors",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 19946
+  },
+  "selection": {
+    "results": [
+      {
+        "name": "formatted view, Ctrl+A: no line's selection reaches past its text's end by more than one space (16 of 16 visible lines painted)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view, Ctrl+A: every selected empty line shows a mark, at most one space wide (1)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view, Shift+Down from a line start: no line's selection reaches past its text's end by more than one space (4 of 16 visible lines painted)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view, Ctrl+A, the end of the document (li, quote, code, th, td, paragraph): no line past its text's end by more than one space; empty lines marked",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view, Ctrl+A: the selected image is painted over itself, not past it ([{\"imgLeft\":40,\"imgRight\":160,\"kind\":\"image\",\"painted\":4712,\"selLeft\":40,\"selRight\":169}])",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view, Ctrl+A: no line's selection reaches past its text's end by more than one space (18 of 18 visible lines painted)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view, Ctrl+A: every selected empty line shows a mark, at most one space wide (10)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view, Shift+Down from a line start: no line's selection reaches past its text's end by more than one space (3 of 18 visible lines painted)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view, Ctrl+A, the end of the document (raw line): no line past its text's end by more than one space; empty lines marked",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view, word wrap off, Ctrl+A: no line past its end by more than one space; empty lines marked",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view, forced colours (emulated): the selection is painted in the system's Highlight (rgb(26, 235, 255)) and ends at the lines' ends",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view, forced colours (emulated): the selection is painted in the system's Highlight (rgb(26, 235, 255)) and ends at the lines' ends",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the emulation ends with the check: forced colors off again",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the document is unchanged",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "no page errors",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 24971
+  }
+}

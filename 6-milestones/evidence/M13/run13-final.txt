@@ -1,0 +1,37 @@
+CR-007: find starts at the caret, a click while the bar is open moves the start, and it wraps (CMD-9 v0.10)
+  ok   formatted view: typing with the caret in the middle highlights the first match after the caret (3 of 5)
+  ok   formatted view: the first Enter selects that match, the first after the caret (p4, 3 of 5)
+  ok   formatted view: the next Enter selects the next match (p5, 4 of 5)
+  ok   formatted view: a click near the top while the bar is open, then Enter: the first match after the click (p1, 1 of 5); the count follows the click
+  ok   formatted view: then Enter goes on to the next match (p2, 2 of 5)
+  ok   formatted view: after the last match (p6, 5 of 5) Enter goes on from the top (p1, 1 of 5)
+  ok   formatted view: a click after the last match, F3: the search goes on from the top (p1, 1 of 5)
+  ok   formatted view: Shift+F3 goes to the last match before the caret (p1), and before the first match to the last one (p6, 5 of 5)
+  ok   raw view: typing with the caret in the middle highlights the first match after the caret (3 of 5)
+  ok   raw view: the first Enter selects that match, the first after the caret (p4, 3 of 5)
+  ok   raw view: the next Enter selects the next match (p5, 4 of 5)
+  ok   raw view: a click near the top while the bar is open, then Enter: the first match after the click (p1, 1 of 5); the count follows the click
+  ok   raw view: then Enter goes on to the next match (p2, 2 of 5)
+  ok   raw view: after the last match (p6, 5 of 5) Enter goes on from the top (p1, 1 of 5)
+  ok   raw view: a click after the last match, F3: the search goes on from the top (p1, 1 of 5)
+  ok   raw view: Shift+F3 goes to the last match before the caret (p1), and before the first match to the last one (p6, 5 of 5)
+  ok   the document is unchanged (no Enter reached it)
+  ok   no page errors
+CR-008: the selection is painted up to each line's real end, a selected line break one space wide (V-9 v0.11)
+  ok   formatted view, Ctrl+A: no line's selection reaches past its text's end by more than one space (16 of 16 visible lines painted)
+  ok   formatted view, Ctrl+A: every selected empty line shows a mark, at most one space wide (1)
+  ok   formatted view, Shift+Down from a line start: no line's selection reaches past its text's end by more than one space (4 of 16 visible lines painted)
+  ok   formatted view, Ctrl+A, the end of the document (li, quote, code, th, td, paragraph): no line past its text's end by more than one space; empty lines marked
+  ok   formatted view, Ctrl+A: the selected image is painted over itself, not past it ([{"imgLeft":40,"imgRight":160,"kind":"image","painted":4712,"selLeft":40,"selRight":169}])
+  ok   raw view, Ctrl+A: no line's selection reaches past its text's end by more than one space (18 of 18 visible lines painted)
+  ok   raw view, Ctrl+A: every selected empty line shows a mark, at most one space wide (10)
+  ok   raw view, Shift+Down from a line start: no line's selection reaches past its text's end by more than one space (3 of 18 visible lines painted)
+  ok   raw view, Ctrl+A, the end of the document (raw line): no line past its text's end by more than one space; empty lines marked
+  ok   raw view, word wrap off, Ctrl+A: no line past its end by more than one space; empty lines marked
+  ok   formatted view, forced colours (emulated): the selection is painted in the system's Highlight (rgb(26, 235, 255)) and ends at the lines' ends
+  ok   raw view, forced colours (emulated): the selection is painted in the system's Highlight (rgb(26, 235, 255)) and ends at the lines' ends
+  colours: {"raw light":"rgb(182, 215, 255)","raw dark":"rgb(38, 79, 120)","formatted light":"rgb(51, 103, 209)","formatted dark":"rgb(3, 55, 163)","formatted forced":"rgb(26, 235, 255)","raw forced":"rgb(26, 235, 255)"}
+  ok   the emulation ends with the check: forced colors off again
+  ok   the document is unchanged
+  ok   no page errors
+all 33 end-to-end checks passed

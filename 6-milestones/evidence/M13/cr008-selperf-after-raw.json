@@ -1,0 +1,82 @@
+[
+ {
+  "doc": "prose-500k.md",
+  "view": "raw",
+  "ctrlA": [
+   31,
+   26,
+   24
+  ],
+  "selectedAll": true,
+  "scrollSelected": {
+   "max": 42.7,
+   "mean": 33.3,
+   "median": 33.3
+  },
+  "scrollNone": {
+   "max": 33.7,
+   "mean": 33.3,
+   "median": 33.3
+  }
+ },
+ {
+  "doc": "tables-lists-500k.md",
+  "view": "raw",
+  "ctrlA": [
+   41,
+   27,
+   27
+  ],
+  "selectedAll": true,
+  "scrollSelected": {
+   "max": 52.2,
+   "mean": 35.7,
+   "median": 37.4
+  },
+  "scrollNone": {
+   "max": 33.9,
+   "mean": 33.3,
+   "median": 33.3
+  }
+ },
+ {
+  "doc": "one-paragraph-500k.md",
+  "view": "raw",
+  "ctrlA": [
+   27,
+   24,
+   23
+  ],
+  "selectedAll": true,
+  "scrollSelected": {
+   "max": 45.2,
+   "mean": 33.4,
+   "median": 35.2
+  },
+  "scrollNone": {
+   "max": 48.9,
+   "mean": 33.3,
+   "median": 33.5
+  }
+ },
+ {
+  "doc": "prose-2m.md",
+  "view": "raw",
+  "ctrlA": [
+   35,
+   26,
+   25
+  ],
+  "selectedAll": true,
+  "scrollSelected": {
+   "max": 34.9,
+   "mean": 33.3,
+   "median": 33.3
+  },
+  "scrollNone": {
+   "max": 33.6,
+   "mean": 33.3,
+   "median": 33.3
+  }
+ }
+]
