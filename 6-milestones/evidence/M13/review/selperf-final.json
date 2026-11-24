@@ -1,0 +1,162 @@
+[
+ {
+  "doc": "prose-500k.md",
+  "view": "formatted",
+  "ctrlA": [
+   523,
+   452,
+   435
+  ],
+  "selectedAll": true,
+  "scrollSelected": {
+   "max": 136.8,
+   "mean": 100.7,
+   "median": 98.9
+  },
+  "scrollNone": {
+   "max": 52,
+   "mean": 41.4,
+   "median": 40.9
+  }
+ },
+ {
+  "doc": "prose-500k.md",
+  "view": "raw",
+  "ctrlA": [
+   31,
+   28,
+   28
+  ],
+  "selectedAll": true,
+  "scrollSelected": {
+   "max": 55.5,
+   "mean": 33.9,
+   "median": 33.7
+  },
+  "scrollNone": {
+   "max": 33.5,
+   "mean": 33.3,
+   "median": 33.3
+  }
+ },
+ {
+  "doc": "tables-lists-500k.md",
+  "view": "formatted",
+  "ctrlA": [
+   1545,
+   683,
+   521
+  ],
+  "selectedAll": true,
+  "scrollSelected": {
+   "max": 197.2,
+   "mean": 159.4,
+   "median": 158.5
+  },
+  "scrollNone": {
+   "max": 74.9,
+   "mean": 36.1,
+   "median": 33.3
+  }
+ },
+ {
+  "doc": "tables-lists-500k.md",
+  "view": "raw",
+  "ctrlA": [
+   37,
+   26,
+   29
+  ],
+  "selectedAll": true,
+  "scrollSelected": {
+   "max": 53.8,
+   "mean": 34.6,
+   "median": 34.6
+  },
+  "scrollNone": {
+   "max": 33.5,
+   "mean": 33.3,
+   "median": 33.3
+  }
+ },
+ {
+  "doc": "one-paragraph-500k.md",
+  "view": "formatted",
+  "ctrlA": [
+   146,
+   97,
+   110
+  ],
+  "selectedAll": true,
+  "scrollSelected": {
+   "max": 56.3,
+   "mean": 45.2,
+   "median": 46.3
+  },
+  "scrollNone": {
+   "max": 33.5,
+   "mean": 33.3,
+   "median": 33.3
+  }
+ },
+ {
+  "doc": "one-paragraph-500k.md",
+  "view": "raw",
+  "ctrlA": [
+   20,
+   20,
+   21
+  ],
+  "selectedAll": true,
+  "scrollSelected": {
+   "max": 37.1,
+   "mean": 33.3,
+   "median": 33.3
+  },
+  "scrollNone": {
+   "max": 46.5,
+   "mean": 33.3,
+   "median": 33.5
+  }
+ },
+ {
+  "doc": "prose-2m.md",
+  "view": "formatted",
+  "ctrlA": [
+   2563,
+   2222,
+   2365
+  ],
+  "selectedAll": true,
+  "scrollSelected": {
+   "max": 658,
+   "mean": 536.4,
+   "median": 532.7
+  },
+  "scrollNone": {
+   "max": 266.1,
+   "mean": 196.1,
+   "median": 197.5
+  }
+ },
+ {
+  "doc": "prose-2m.md",
+  "view": "raw",
+  "ctrlA": [
+   39,
+   29,
+   25
+  ],
+  "selectedAll": true,
+  "scrollSelected": {
+   "max": 36,
+   "mean": 33.3,
+   "median": 33.3
+  },
+  "scrollNone": {
+   "max": 33.5,
+   "mean": 33.3,
+   "median": 33.3
+  }
+ }
+]

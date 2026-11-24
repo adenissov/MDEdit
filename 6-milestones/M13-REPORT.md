@@ -328,7 +328,7 @@ None in structure. These additions are not yet in `ARCHITECTURE.md`; I leave the
 
 ## 7. Known gaps
 
-- **Replace with a replacement that contains the search text** (existing behaviour, not changed by
+- *(Closed by §9, fix 3.)* **Replace with a replacement that contains the search text** (existing behaviour, not changed by
   CR-007). After Replace, the next match is looked for from one character after the replaced match's
   start. It can therefore be found inside the replacement text.
   - Example: replacing `foo` with `foofoo` in `foo a foo` selects 3..6, inside `foofoo`.
@@ -340,7 +340,7 @@ None in structure. These additions are not yet in `ARCHITECTURE.md`; I leave the
 - **Raw view, wrapped lines with mixed font sizes.** A wrapped line's visual lines are taken to have
   equal heights. A heading line that wraps over several lines may show the bands slightly off.
 - **Raw view, a wrapped line longer than 4,000 characters** is painted only around the visible part.
-  The bands assume the default line height there.
+  The bands assume the default line height there. *(Since §9, fix 1, a scroll inside such a line draws it again.)*
 - **Zoom:** the e2e checks run at 100 %. I checked 200 % and 50 % in the raw view with a throwaway
   script. The zoom is WebView2's (the device pixel ratio changes, CodeMirror's scale stays 1), and the
   rectangles sat on their lines (same top and height as the line elements, a wrapped line in two
@@ -350,3 +350,167 @@ None in structure. These additions are not yet in `ARCHITECTURE.md`; I leave the
 ## 8. Blocking issues
 
 None. Neither item needed a change of the requirements, the test contract, the runner or the driver.
+
+## 9. Review fixes
+
+The independent review of M13 ended with "accept with fixes". Each fix below is on `main`, with its
+test first where possible. The version stays 0.1.0-rc.7, so the version commit `0af3f63` is no
+longer the last code commit. The release build should be made from the last commit below.
+
+Commits, in order:
+
+| Commit | What |
+|---|---|
+| `dd9064a` | Fix 3 (M3): Replace goes on after the end of the replacement |
+| `30f1c84` | L1 and L4: the run13 tests that the fixes below must pass |
+| `c7d9d44` | Fixes 1 and 2 (M1, M2): raw view, long wrapped lines when scrolled; right-to-left lines |
+| `af62752` | Fix 4 (M4): formatted view, a rule and a diagram are painted whole when selected |
+
+### The fixes
+
+| # | Finding | Commit | Fix and tests |
+|---|---|---|---|
+| 1 (M1, medium) | Raw view: a selected wrapped line over 4,000 characters disappeared when scrolled inside. Such a line is measured only around the visible part, and a scroll inside it changes no viewport, so the layer did not draw it again. | `c7d9d44` | See "Fix 1" below. |
+| 2 (M2, medium, regression) | Raw view: a right-to-left line (Hebrew only) was not painted at all, and its line-break mark was lost too, with word wrap on and off. | `c7d9d44` | See "Fix 2" below. |
+| 3 (M3) | Replace `foo` with `foofoo` selected 3..6, inside the inserted text, and each further Replace made that text grow. | `dd9064a` | See "Fix 3" below. |
+| 4 (M4) | Formatted view, V-9 ("a rule or another block without text is painted whole"): under Ctrl+A a `***` rule showed no change and a Mermaid diagram only a sliver (3 %). | `af62752` | See "Fix 4" below. |
+| 5 (L1) | The tests only checked that the paint did not go past the line end. | `30f1c84` | See "Tests L1" below. |
+| 6 (L4) | Missing e2e checks for text selected before Ctrl+F and for a regular expression in the raw view. | `30f1c84` | See "Tests L4" below. |
+
+#### Fix 1 (M1): long wrapped lines drawn again on scroll
+
+- **The change.** When a drawing has cut such a line, a scroll draws the selection again, at most once
+  per frame.
+  - The redraw is a state effect only: no document change, no history. It is dispatched like the find
+    highlights.
+  - The scroll listener is removed when the view goes.
+- **Test:** the new e2e section `run13 longline`.
+  - A 12,061-character line, all selected at the top, then scrolled to 0, 600 and 1500 px and to the
+    end. Each time it is compared with a screenshot without the selection.
+  - Every visual line in view must be painted up to its end.
+  - **Before:** at 600 px 3 of 29 visual lines were painted, at 1500 px 0 of 29.
+  - **After:** all of them.
+
+#### Fix 2 (M2): right-to-left lines
+
+- **The change.** A line that holds right-to-left letters is no longer drawn from the position of its
+  first selected character to that of its last. Those positions are not its ends.
+  - It is drawn over the span of its selected fragments.
+  - Its line-break mark goes at the line's right end, which is its visual end in the left-to-right
+    editor.
+  - Lines without right-to-left letters keep the fast path (`hasRtl`).
+- **Tests:**
+  - **Unit:** `selection.test.ts`, `hasRtl`: Hebrew, Arabic, mixed, and not Latin, Cyrillic, CJK or
+    emoji.
+  - **e2e:** the selection document gained a Hebrew-only line and a mixed line ("Mixed line: abc …
+    def.").
+    - **Before:** the Hebrew line was unpainted, with word wrap on and off.
+    - **After:** painted to its end, with the mark.
+    - The mixed line was already painted correctly.
+
+#### Fix 3 (M3): Replace continues after the replacement
+
+- **The change.** After Replace, the search goes on from the end of the replacement, where the caret
+  is (CMD-9 v0.10), and wraps as Next does.
+  - `FindTarget.length()` is new.
+  - One replacement changes the document's length by its own size. That gives the end of the
+    replacement, also for a regular expression with `$1`.
+- **Unit tests** (`findbar.test.ts`), which failed before:
+  - `foo` → `foofoo` in `foo a foo`: the next match is at 9..12, then the search wraps to 0..3.
+  - In the raw view, with the real `rawMatches` and `findReplace`: `(\d+)` → `<$1$1>` three times,
+    each time going on after the replacement.
+- **e2e** (`run13 find`): in both views, Replace `marker` → `markermarker` at p1 selects p2's match
+  ("3 of 6"), and Ctrl+Z undoes it.
+
+#### Fix 4 (M4): blocks without text painted whole
+
+- **The change.** A view plugin (`pm/selectedblocks.ts`) marks each block of these kinds that lies
+  wholly inside a non-empty selection: rule, diagram, front matter, link definitions.
+- **How it is painted** (`formatted.css`):
+  - the rule line is painted;
+  - the other blocks get a translucent overlay;
+  - the colour is WebView2's own selection colour, measured at light `#3367d1` and dark `#0337a3`, and
+    the system's Highlight in forced colours;
+  - only while the document has the focus, like the browser's own selection.
+- **Speed.** Text blocks are not looked into, so select-all stays fast (numbers below).
+- **Tests:**
+  - **Unit:** `selectedblocks.test.ts`: select all, a text selection that covers the rule but ends
+    inside the quote that holds the diagram, and an empty selection.
+  - **e2e:**
+    - **Before:** rule share 0, diagram 0.03.
+    - **After:** both 1.0. The rule is painted in the text's selection colour `rgb(51, 103, 209)`, and
+      in forced colours in Highlight.
+
+#### Tests L1: the paint must reach each line's end
+
+- **`judge()`.** With everything selected, every line's paint must also reach its text's end (2 px
+  allowed), and blocks without text must be at least 60 % painted.
+- **`selectionDoc()`** gained front matter, the right-to-left and mixed lines, a `***` rule, an HTML
+  block (`<div align="center">…`) and a Mermaid diagram.
+- **Measured page by page:**
+  - two to three pages per view;
+  - the source-block previews are measured now; only the code block's language box is masked;
+  - in forced colours too.
+- **A fix to the test itself:** the caret before the first screenshot is now a text caret
+  (`Selection.findFrom(…, true)`). The front matter is an atom, so `atStart` had selected the front
+  matter itself.
+
+#### Tests L4: find
+
+- **Text selected before Ctrl+F**, in both views: p2's match is selected; Ctrl+F puts `marker` in the
+  box and the count says "2 of 5"; the first Enter goes to p4 ("3 of 5").
+- **Raw view, regular expression** `m\w+r\b` with the caret at p3: "3 of 5" while typing, Enter selects
+  p4's match, Shift+F3 selects p2's.
+
+### Not changed, as decided
+
+- **L3, a decision for the user:** Shift+Enter (Find Previous) with the caret inside a match, not
+  exactly on it, selects that match. It is the last match that starts before the caret. This stays as
+  built.
+- **L2:** the equal-height bands of wrapped lines stay a known gap (§7).
+
+### Gates after the fixes
+
+| Gate | Result |
+|---|---|
+| Runner, suite + holdout + properties | 460/460, must 0/970, should 0/184; 15 properties ok, P-15 and P-16 not implemented |
+| `cargo test --workspace` | 235 passed, 0 failed, 2 ignored |
+| `npm test` | 20 files, 182 tests; `npm run check` 0 errors |
+| Fuzz seeds 1–3 | 1 / 0 / 2, as before |
+| e2e build of `af62752` | clean ID; path check "nothing of this computer found (5 kinds searched)", "no build time in the PE header" |
+| e2e run13 | **46/46**: find 23, selection 18, longline 5 (`evidence/M13/review/run13-final.txt`) |
+| e2e run6 `find`, `keyboard`, `theme` | 146/146 |
+| e2e run11 `find` | 25/25 |
+| e2e run10 `contrast` | 23/23 |
+| e2e run10 `perf` | 9/9. Raw-view typing Event Timing p95: prose 500 KB 32 ms, tables and lists 32 ms, one paragraph 48 ms, prose 2 MB 32 ms. Formatted: 40, 32, 136, 120 ms, as before (`review/run10-perf.txt`). |
+
+**run13 `selperf`, after the fixes** (both views; `review/selperf-final.txt`). Values are the median
+time per scroll step, with everything selected.
+
+| Document | Raw: Ctrl+A (ms) | Raw: scroll | Formatted: Ctrl+A (ms) | Formatted: scroll |
+|---|---|---|---|---|
+| prose-500k | 31 / 28 / 28 | 33.7 | 523 / 452 / 435 | 98.9 |
+| tables-lists-500k | 37 / 26 / 29 | 34.6 | 1545 / 683 / 521 | 158.5 |
+| one-paragraph-500k | 20 / 20 / 21 | 33.3 | 146 / 97 / 110 | 46.3 |
+| prose-2m | 39 / 29 / 25 | 33.3 | 2563 / 2222 / 2365 | 532.7 |
+
+How these compare with §1:
+- **Raw view:** as in §1 or better. With nothing selected the raw scroll stays at 33.3 ms.
+- **Formatted Ctrl+A:** no slower than before M13 (prose-2m 2.2 to 2.6 s against 2.5 to 2.7 s).
+- **Formatted scroll, all selected, prose-2m:** 533 ms against 439 ms before M13. Scrolling the same
+  document with nothing selected also rose from 175 to 198 ms, so I take most of this as run-to-run
+  noise. The plugin's decorations do not change while scrolling.
+
+### Evidence
+
+All in `evidence/M13/review/`:
+- `run13-selection-longline-before-fixes.txt`: the build of `dd9064a`, before fixes 1, 2 and 4;
+- `run13-final.txt`, `run13-results.json`, `cr008-measurements.json`;
+- screenshots: the formatted page with the rule, the HTML block and the diagram, before and after;
+  the raw view with the right-to-left lines; the long line at 1500 px, before and after;
+- `selperf-final.*`, `run10-perf.txt`.
+
+### Not fixed
+
+Nothing; every requested fix is in. No change to the requirements, the test contract, the runner or
+the driver was needed.

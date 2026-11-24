@@ -1,0 +1,247 @@
+{
+  "find": {
+    "results": [
+      {
+        "name": "formatted view: typing with the caret in the middle highlights the first match after the caret (3 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view: the first Enter selects that match, the first after the caret (p4, 3 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view: the next Enter selects the next match (p5, 4 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view: a click near the top while the bar is open, then Enter: the first match after the click (p1, 1 of 5); the count follows the click",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view: then Enter goes on to the next match (p2, 2 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view: after the last match (p6, 5 of 5) Enter goes on from the top (p1, 1 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view: a click after the last match, F3: the search goes on from the top (p1, 1 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view: Shift+F3 goes to the last match before the caret (p1), and before the first match to the last one (p6, 5 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view: text selected before Ctrl+F (p2's match): the box takes it, the count names it (2 of 5), the first Enter goes on to p4 (3 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view: Replace marker with markermarker at p1: the next match selected is p2's, not one inside the replacement (3 of 6); Ctrl+Z undoes it",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view: typing with the caret in the middle highlights the first match after the caret (3 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view: the first Enter selects that match, the first after the caret (p4, 3 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view: the next Enter selects the next match (p5, 4 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view: a click near the top while the bar is open, then Enter: the first match after the click (p1, 1 of 5); the count follows the click",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view: then Enter goes on to the next match (p2, 2 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view: after the last match (p6, 5 of 5) Enter goes on from the top (p1, 1 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view: a click after the last match, F3: the search goes on from the top (p1, 1 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view: Shift+F3 goes to the last match before the caret (p1), and before the first match to the last one (p6, 5 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view: text selected before Ctrl+F (p2's match): the box takes it, the count names it (2 of 5), the first Enter goes on to p4 (3 of 5)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view: Replace marker with markermarker at p1: the next match selected is p2's, not one inside the replacement (3 of 6); Ctrl+Z undoes it",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view, regular expression m\\w+r\\b with the caret at p3: 3 of 5 while typing, Enter selects p4's match, Shift+F3 then p2's",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the document is unchanged (no Enter reached it)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "no page errors",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 28776
+  },
+  "selection": {
+    "results": [
+      {
+        "name": "formatted view, Ctrl+A: no line's selection reaches past its text's end by more than one space, and every line's reaches it (13 of 13 visible lines painted)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view, Ctrl+A: every selected empty line shows a mark, at most one space wide (1)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view, Shift+Down from a line start: no line's selection reaches past its text's end by more than one space (4 of 13 visible lines painted)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view, Ctrl+A, the rest of the document in 2 pages (quote, code, th, td, md-html-block, paragraph): every line painted up to its end and not past it; empty lines marked; blocks without text painted whole",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view, Ctrl+A: the image, the rule, the diagram and the front matter are painted whole ([[\"image\",1.01],[\"rule\",1],[\"diagram\",1],[\"image\",1.01],[\"rule\",1],[\"diagram\",1]])",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view, Ctrl+A: the rule is painted in the selection colour of the text (rgb(51, 103, 209))",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view, Ctrl+A: the selected image is painted over itself, not past it ([{\"imgLeft\":40,\"imgRight\":160,\"kind\":\"image\",\"painted\":4712,\"selLeft\":40,\"selRight\":169},{\"imgLeft\":40,\"imgRight\":160,\"kind\":\"image\",\"painted\":4712,\"selLeft\":40,\"selRight\":169}])",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view, Ctrl+A: no line's selection reaches past its text's end by more than one space, and every line's reaches it (17 of 17 visible lines painted)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view, Ctrl+A: every selected empty line shows a mark, at most one space wide (11)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view, Shift+Down from a line start: no line's selection reaches past its text's end by more than one space (3 of 17 visible lines painted)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view, Ctrl+A, the rest of the document in 2 pages (raw line): every line painted up to its end and not past it; empty lines marked",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view, word wrap off, Ctrl+A: every line painted up to its end and not past it; empty lines marked",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view, forced colours (emulated): the selection is painted in the system's Highlight (rgb(26, 235, 255)), up to the lines' ends and not past them",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "formatted view, forced colours: the rule and the diagram are painted whole, the rule in Highlight ([[\"image\",1.01,\"rgb(9, 216, 217)\"],[\"rule\",1,\"rgb(26, 235, 255)\"],[\"diagram\",1,\"rgb(10, 94, 102)\"],[\"image\",1.01,\"rgb(9, 216, 217)\"],[\"rule\",1,\"rgb(26, 235, 255)\"],[\"diagram\",1,\"rgb(10, 94, 102)\"]])",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view, forced colours (emulated): the selection is painted in the system's Highlight (rgb(26, 235, 255)), up to the lines' ends and not past them",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the emulation ends with the check: forced colors off again",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the document is unchanged",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "no page errors",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 31563
+  },
+  "longline": {
+    "results": [
+      {
+        "name": "raw view, a selected wrapped line of 12061 characters scrolled to 0 px: every visual line in view is painted up to its end (28 of 28)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view, a selected wrapped line of 12061 characters scrolled to 600 px: every visual line in view is painted up to its end (29 of 29)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view, a selected wrapped line of 12061 characters scrolled to 1500 px: every visual line in view is painted up to its end (29 of 29)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "raw view, a selected wrapped line of 12061 characters scrolled to 1832 px: every visual line in view is painted up to its end (26 of 26)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "no page errors",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 14252
+  }
+}

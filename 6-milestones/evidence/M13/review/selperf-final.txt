@@ -1,0 +1,10 @@
+CR-008: selecting all of a large document (the M10 performance documents) in both views
+  prose-500k.md formatted: Ctrl+A 523 / 452 / 435 ms; scroll with all selected 98.9 (max 136.8) ms per step, nothing selected 40.9 (max 52)
+  prose-500k.md raw: Ctrl+A 31 / 28 / 28 ms; scroll with all selected 33.7 (max 55.5) ms per step, nothing selected 33.3 (max 33.5)
+  tables-lists-500k.md formatted: Ctrl+A 1545 / 683 / 521 ms; scroll with all selected 158.5 (max 197.2) ms per step, nothing selected 33.3 (max 74.9)
+  tables-lists-500k.md raw: Ctrl+A 37 / 26 / 29 ms; scroll with all selected 34.6 (max 53.8) ms per step, nothing selected 33.3 (max 33.5)
+  one-paragraph-500k.md formatted: Ctrl+A 146 / 97 / 110 ms; scroll with all selected 46.3 (max 56.3) ms per step, nothing selected 33.3 (max 33.5)
+  one-paragraph-500k.md raw: Ctrl+A 20 / 20 / 21 ms; scroll with all selected 33.3 (max 37.1) ms per step, nothing selected 33.5 (max 46.5)
+  prose-2m.md formatted: Ctrl+A 2563 / 2222 / 2365 ms; scroll with all selected 532.7 (max 658) ms per step, nothing selected 197.5 (max 266.1)
+  prose-2m.md raw: Ctrl+A 39 / 29 / 25 ms; scroll with all selected 33.3 (max 36) ms per step, nothing selected 33.3 (max 33.5)
+all 8 end-to-end checks passed
