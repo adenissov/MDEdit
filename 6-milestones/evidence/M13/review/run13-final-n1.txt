@@ -1,0 +1,52 @@
+CR-007: find starts at the caret, a click while the bar is open moves the start, and it wraps (CMD-9 v0.10)
+  ok   formatted view: typing with the caret in the middle highlights the first match after the caret (3 of 5)
+  ok   formatted view: the first Enter selects that match, the first after the caret (p4, 3 of 5)
+  ok   formatted view: the next Enter selects the next match (p5, 4 of 5)
+  ok   formatted view: a click near the top while the bar is open, then Enter: the first match after the click (p1, 1 of 5); the count follows the click
+  ok   formatted view: then Enter goes on to the next match (p2, 2 of 5)
+  ok   formatted view: after the last match (p6, 5 of 5) Enter goes on from the top (p1, 1 of 5)
+  ok   formatted view: a click after the last match, F3: the search goes on from the top (p1, 1 of 5)
+  ok   formatted view: Shift+F3 goes to the last match before the caret (p1), and before the first match to the last one (p6, 5 of 5)
+  ok   formatted view: text selected before Ctrl+F (p2's match): the box takes it, the count names it (2 of 5), the first Enter goes on to p4 (3 of 5)
+  ok   formatted view: Replace marker with markermarker at p1: the next match selected is p2's, not one inside the replacement (3 of 6); Ctrl+Z undoes it
+  ok   raw view: typing with the caret in the middle highlights the first match after the caret (3 of 5)
+  ok   raw view: the first Enter selects that match, the first after the caret (p4, 3 of 5)
+  ok   raw view: the next Enter selects the next match (p5, 4 of 5)
+  ok   raw view: a click near the top while the bar is open, then Enter: the first match after the click (p1, 1 of 5); the count follows the click
+  ok   raw view: then Enter goes on to the next match (p2, 2 of 5)
+  ok   raw view: after the last match (p6, 5 of 5) Enter goes on from the top (p1, 1 of 5)
+  ok   raw view: a click after the last match, F3: the search goes on from the top (p1, 1 of 5)
+  ok   raw view: Shift+F3 goes to the last match before the caret (p1), and before the first match to the last one (p6, 5 of 5)
+  ok   raw view: text selected before Ctrl+F (p2's match): the box takes it, the count names it (2 of 5), the first Enter goes on to p4 (3 of 5)
+  ok   raw view: Replace marker with markermarker at p1: the next match selected is p2's, not one inside the replacement (3 of 6); Ctrl+Z undoes it
+  ok   raw view, regular expression m\w+r\b with the caret at p3: 3 of 5 while typing, Enter selects p4's match, Shift+F3 then p2's
+  ok   the document is unchanged (no Enter reached it)
+  ok   no page errors
+CR-008: the selection is painted up to each line's real end, a selected line break one space wide (V-9 v0.11)
+  ok   formatted view, Ctrl+A: no line's selection reaches past its text's end by more than one space, and every line's reaches it (13 of 13 visible lines painted)
+  ok   formatted view, Ctrl+A: every selected empty line shows a mark, at most one space wide (1)
+  ok   formatted view, Shift+Down from a line start: no line's selection reaches past its text's end by more than one space (4 of 13 visible lines painted)
+  ok   formatted view, Ctrl+A, the rest of the document in 2 pages (quote, code, th, td, md-html-block, paragraph): every line painted up to its end and not past it; empty lines marked; blocks without text painted whole
+  ok   formatted view, Ctrl+A: the image, the rule, the diagram and the front matter are painted whole ([["image",1.01],["rule",1],["diagram",1],["image",1.01],["rule",1],["diagram",1]])
+  ok   formatted view, Ctrl+A: the rule is painted in the selection colour of the text (rgb(51, 103, 209))
+  ok   formatted view, Ctrl+A: the selected image is painted over itself, not past it ([{"imgLeft":40,"imgRight":160,"kind":"image","painted":4712,"selLeft":40,"selRight":169},{"imgLeft":40,"imgRight":160,"kind":"image","painted":4712,"selLeft":40,"selRight":169}])
+  ok   formatted view, Ctrl+A with the front matter opened: its 1 YAML lines end at their text, not painted whole
+  ok   raw view, Ctrl+A: no line's selection reaches past its text's end by more than one space, and every line's reaches it (17 of 17 visible lines painted)
+  ok   raw view, Ctrl+A: every selected empty line shows a mark, at most one space wide (11)
+  ok   raw view, Shift+Down from a line start: no line's selection reaches past its text's end by more than one space (3 of 17 visible lines painted)
+  ok   raw view, Ctrl+A, the rest of the document in 2 pages (raw line): every line painted up to its end and not past it; empty lines marked
+  ok   raw view, word wrap off, Ctrl+A: every line painted up to its end and not past it; empty lines marked
+  ok   formatted view, forced colours (emulated): the selection is painted in the system's Highlight (rgb(26, 235, 255)), up to the lines' ends and not past them
+  ok   formatted view, forced colours: the rule and the diagram are painted whole, the rule in Highlight ([["image",1.01,"rgb(9, 216, 217)"],["rule",1,"rgb(26, 235, 255)"],["diagram",1,"rgb(10, 94, 102)"],["image",1.01,"rgb(9, 216, 217)"],["rule",1,"rgb(26, 235, 255)"],["diagram",1,"rgb(10, 94, 102)"]])
+  ok   raw view, forced colours (emulated): the selection is painted in the system's Highlight (rgb(26, 235, 255)), up to the lines' ends and not past them
+  colours: {"raw light":"rgb(182, 215, 255)","raw dark":"rgb(38, 79, 120)","formatted light":"rgb(51, 103, 209)","formatted dark":"rgb(3, 55, 163)","formatted forced":"rgb(26, 235, 255)","raw forced":"rgb(26, 235, 255)"}
+  ok   the emulation ends with the check: forced colors off again
+  ok   the document is unchanged
+  ok   no page errors
+Review of M13, M1: a selected wrapped line longer than 4,000 characters stays painted when scrolled inside
+  ok   raw view, a selected wrapped line of 12061 characters scrolled to 0 px: every visual line in view is painted up to its end (28 of 28)
+  ok   raw view, a selected wrapped line of 12061 characters scrolled to 600 px: every visual line in view is painted up to its end (29 of 29)
+  ok   raw view, a selected wrapped line of 12061 characters scrolled to 1500 px: every visual line in view is painted up to its end (29 of 29)
+  ok   raw view, a selected wrapped line of 12061 characters scrolled to 1832 px: every visual line in view is painted up to its end (26 of 26)
+  ok   no page errors
+all 47 end-to-end checks passed

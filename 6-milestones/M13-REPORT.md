@@ -462,6 +462,8 @@ Commits, in order:
 - **Raw view, regular expression** `m\w+r\b` with the caret at p3: "3 of 5" while typing, Enter selects
   p4's match, Shift+F3 selects p2's.
 
+**Re-review, N1 (low), `b209fb7`:** an opened front matter (its YAML lines shown) was painted whole by the M4 overlay. The overlay now applies only while the block is closed, so each opened line ends at its text again. Test: run13 `selection` opens the front matter and selects all. It failed before the fix (+688 px past the text); after it, run13 passed 47/47 and `npm test` 182/182 (`review/run13-final-n1.txt`).
+
 ### Not changed, as decided
 
 - **L3, a decision for the user:** Shift+Enter (Find Previous) with the caret inside a match, not
