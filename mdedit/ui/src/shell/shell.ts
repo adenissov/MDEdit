@@ -202,7 +202,7 @@ export class Shell implements ShellApi {
   async toggleView(to?: "pm" | "cm"): Promise<void> {
     if (to && to === this.view) return;
     await this.editor.toggle();
-    this.findbar.update(true);
+    this.findbar.update();
     this.applyRawLook();
     this.refresh();
   }
@@ -560,7 +560,7 @@ export class Shell implements ShellApi {
       if (doc !== this.lastDoc) {
         this.lastDoc = doc;
         this.findbar.update();
-      }
+      } else this.findbar.follow();
     });
   }
 
@@ -819,7 +819,7 @@ export class Shell implements ShellApi {
       return {
         regex: false,
         matches: (q) => cmd.findRanges(ed.controller.pm!.doc, q).map(([from, to]) => ({ from, to })),
-        caret: () => ed.controller.pm!.selection.from,
+        selection: () => ({ from: ed.controller.pm!.selection.from, to: ed.controller.pm!.selection.to }),
         show: (ranges, current) => ed.pmView?.dispatch(showMatches(ed.pmView.state, { ranges, current })),
         // ProseMirror's scrollIntoView does not scroll while the focus is in the bar: the editor scrolls its own pane (BUG-001).
         select: (r) => {
@@ -832,7 +832,7 @@ export class Shell implements ShellApi {
     return {
       regex: true,
       matches: (q) => rawMatches(ed.controller.cm!.doc.toString(), q)?.map(([from, to]) => ({ from, to })) ?? null,
-      caret: () => ed.controller.cm!.selection.main.from,
+      selection: () => ({ from: ed.controller.cm!.selection.main.from, to: ed.controller.cm!.selection.main.to }),
       show: (ranges, current) => ed.showRawMatches(ranges, current),
       select: (r) => ed.cmView?.dispatch({ selection: { anchor: r.from, head: r.to }, scrollIntoView: true }),
       replace: (q: Query, at: Range | null) => this.runCm(rawFindReplace({ ...q, all: at === null, from: at?.from })),

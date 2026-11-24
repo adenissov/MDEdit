@@ -1,0 +1,20 @@
+CR-007: find starts at the caret, a click while the bar is open moves the start, and it wraps (CMD-9 v0.10)
+  ok   formatted view: typing with the caret in the middle highlights the first match after the caret (3 of 5)
+  FAIL formatted view: the first Enter selects that match, the first after the caret (p4, 3 of 5): {"count":"4 of 5","focusInBar":true,"line":"p5: five marker here.","text":"marker"}
+  FAIL formatted view: the next Enter selects the next match (p5, 4 of 5): {"count":"5 of 5","focusInBar":true,"line":"p6: six marker here.","text":"marker"}
+  FAIL formatted view: a click near the top while the bar is open, then Enter: the first match after the click (p1, 1 of 5); the count follows the click: {"moved":{"count":"5 of 5","focusInBar":false,"line":"p1: one marker here.","text":""},"afterClick":{"count":"1 of 5","focusInBar":true,"line":"p1: one marker here.","text":"marker"}}
+  ok   formatted view: then Enter goes on to the next match (p2, 2 of 5)
+  ok   formatted view: after the last match (p6, 5 of 5) Enter goes on from the top (p1, 1 of 5)
+  FAIL formatted view: a click after the last match, F3: the search goes on from the top (p1, 1 of 5): {"count":"2 of 5","focusInBar":false,"line":"p2: two marker here.","text":"marker"}
+  ok   formatted view: Shift+F3 goes to the last match before the caret (p1), and before the first match to the last one (p6, 5 of 5)
+  ok   raw view: typing with the caret in the middle highlights the first match after the caret (3 of 5)
+  FAIL raw view: the first Enter selects that match, the first after the caret (p4, 3 of 5): {"count":"4 of 5","focusInBar":true,"line":"p5: five marker here.","text":"marker"}
+  FAIL raw view: the next Enter selects the next match (p5, 4 of 5): {"count":"5 of 5","focusInBar":true,"line":"p6: six marker here.","text":"marker"}
+  FAIL raw view: a click near the top while the bar is open, then Enter: the first match after the click (p1, 1 of 5); the count follows the click: {"moved":{"count":"5 of 5","focusInBar":false,"line":"p1: one marker here.","text":""},"afterClick":{"count":"1 of 5","focusInBar":true,"line":"p1: one marker here.","text":"marker"}}
+  ok   raw view: then Enter goes on to the next match (p2, 2 of 5)
+  ok   raw view: after the last match (p6, 5 of 5) Enter goes on from the top (p1, 1 of 5)
+  FAIL raw view: a click after the last match, F3: the search goes on from the top (p1, 1 of 5): {"count":"2 of 5","focusInBar":false,"line":"p2: two marker here.","text":"marker"}
+  ok   raw view: Shift+F3 goes to the last match before the caret (p1), and before the first match to the last one (p6, 5 of 5)
+  ok   the document is unchanged (no Enter reached it)
+  ok   no page errors
+8 of 18 end-to-end check(s) failed

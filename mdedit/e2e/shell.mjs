@@ -758,10 +758,13 @@ export async function find(work, log, shots) {
     await app.type("item");
     await sleep(200);
     check(results, "Ctrl+F: the find bar takes the focus; typing counts the matches (1 of 2)", focus && (await count()) === "1 of 2", await count());
+    // CMD-9 v0.10 (CR-007): the first Enter selects the match the count names, the first after the caret.
+    await keys(app, ["Enter"], 200);
+    const first = await count();
     await keys(app, ["Enter"], 200);
     const second = await count();
     await keys(app, chord("Shift+Enter"), 200);
-    check(results, "Enter / Shift+Enter: next and previous match, selected in the document", second === "2 of 2" && (await count()) === "1 of 2" && (await selected()) === "item", `${second} ${await count()} ${await selected()}`);
+    check(results, "Enter / Shift+Enter: next and previous match, selected in the document", first === "1 of 2" && second === "2 of 2" && (await count()) === "1 of 2" && (await selected()) === "item", `${first} ${second} ${await count()} ${await selected()}`);
     if (shots) writeFileSync(join(shots, "find.png"), await app.screenshot());
     await keys(app, ["+Alt", "c", "-Alt"], 150);
     await app.eval("(() => { const i = document.querySelector('.findbar input'); i.value = 'ITEM'; i.dispatchEvent(new Event('input')); })()");

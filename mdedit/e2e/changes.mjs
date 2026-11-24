@@ -117,14 +117,16 @@ export async function findScroll(work, log, shots) {
       const count = () => app.eval("document.querySelector('.find-count').textContent");
       const button = (action) => app.eval(`(() => { document.querySelector('.findbar button[data-action="${action}"]').click(); return true; })()`);
       const steps = [
-        ["Enter", "2 of 3", () => keys(app, ["Enter"], 400)],
-        ["Enter again", "3 of 3", () => keys(app, ["Enter"], 400)],
-        ["Shift+Enter", "2 of 3", () => keys(app, chord("Shift+Enter"), 400)],
-        ["F3", "3 of 3", () => keys(app, ["F3"], 400)],
-        ["Shift+F3", "2 of 3", () => keys(app, chord("Shift+F3"), 400)],
-        ["Next button", "3 of 3", async () => (await button("find.next"), sleep(400))],
-        ["Previous button", "2 of 3", async () => (await button("find.previous"), sleep(400))],
-        ["Next again", "3 of 3", async () => (await button("find.next"), sleep(400))],
+        // From the caret at the top, the first Enter selects the first match (CMD-9 v0.10, CR-007).
+        ["Enter", "1 of 3", () => keys(app, ["Enter"], 400)],
+        ["Enter again", "2 of 3", () => keys(app, ["Enter"], 400)],
+        ["Shift+Enter", "1 of 3", () => keys(app, chord("Shift+Enter"), 400)],
+        ["F3", "2 of 3", () => keys(app, ["F3"], 400)],
+        ["Shift+F3", "1 of 3", () => keys(app, chord("Shift+F3"), 400)],
+        ["Next button", "2 of 3", async () => (await button("find.next"), sleep(400))],
+        ["Previous button", "1 of 3", async () => (await button("find.previous"), sleep(400))],
+        ["Next again", "2 of 3", async () => (await button("find.next"), sleep(400))],
+        ["Enter to the last", "3 of 3", () => keys(app, ["Enter"], 400)],
         ["Next wraps to the first", "1 of 3", () => keys(app, ["Enter"], 400)],
       ];
       for (const [how, want, run] of steps) {

@@ -16,8 +16,8 @@ export type Range = { from: number; to: number };
 export interface FindTarget {
   /** The matches in document order; `null` when the regular expression is not valid. */
   matches(q: Query): Range[] | null;
-  /** The caret (where the search starts). */
-  caret(): number;
+  /** The selection (its start is the caret, where the search starts; CMD-9 v0.10). */
+  selection(): Range;
   /** Highlights the matches, the current one apart. */
   show(ranges: Range[], current: number): void;
   /** Selects a match and scrolls it into view (the focus stays in the bar). */
@@ -76,7 +76,7 @@ export class FindBar {
     this.button(this.replRow, "find.replaceAll", () => this.replaceAll());
     this.find.addEventListener("input", () => {
       this.query.find = this.find.value;
-      this.update(true);
+      this.update();
     });
     this.repl.addEventListener("input", () => (this.query.with = this.repl.value));
     host.addEventListener("keydown", (e) => this.onKey(e));
@@ -108,7 +108,7 @@ export class FindBar {
       const name = (Object.keys(this.toggles) as (keyof typeof this.toggles)[]).find((k) => this.toggles[k] === b)!;
       this.query[name] = !this.query[name];
       b.setAttribute("aria-pressed", String(this.query[name]));
-      this.update(true);
+      this.update();
     };
     row.append(b);
     return b;
@@ -153,7 +153,7 @@ export class FindBar {
     }
     this.find.focus();
     this.find.select();
-    this.update(true);
+    this.update();
   }
 
   close(): void {
@@ -167,8 +167,8 @@ export class FindBar {
     this.onClose();
   }
 
-  /** The document or the view changed: the matches again (`fresh`: start from the caret). */
-  update(fresh = false): void {
+  /** The document, the query or the view changed: the matches again. */
+  update(): void {
     if (!this.isOpen) return;
     const tg = this.target();
     this.toggles.regex.disabled = !tg.regex;
@@ -176,13 +176,38 @@ export class FindBar {
     const found = tg.matches(q);
     this.find.classList.toggle("invalid", found === null);
     this.ranges = found ?? [];
-    if (fresh || this.current >= this.ranges.length) {
-      const caret = tg.caret();
-      const at = this.ranges.findIndex((r) => r.from >= caret);
-      this.current = this.ranges.length === 0 ? -1 : at < 0 ? 0 : at;
-    }
+    this.current = this.place(tg.selection());
     tg.show(this.ranges, this.current);
     this.showCount(found === null);
+  }
+
+  /** The caret moved (a click, an arrow key) while the bar is open: the current match follows it. */
+  follow(): void {
+    if (!this.isOpen || this.ranges.length === 0) return;
+    const tg = this.target();
+    const at = this.place(tg.selection());
+    if (at === this.current) return;
+    this.current = at;
+    tg.show(this.ranges, this.current);
+    this.showCount(false);
+  }
+
+  /** The match the selection is exactly, or -1. */
+  private selected(sel: Range): number {
+    return this.ranges.findIndex((r) => r.from === sel.from && r.to === sel.to);
+  }
+
+  /**
+   * The current match for a selection (CMD-9 v0.10): the match it is, else the first match at or
+   * after the caret, else (past the last one) the first. Unless it is already selected, the next
+   * Enter selects this match.
+   */
+  private place(sel: Range): number {
+    if (this.ranges.length === 0) return -1;
+    const exact = this.selected(sel);
+    if (exact >= 0) return exact;
+    const at = this.ranges.findIndex((r) => r.from >= sel.from);
+    return at < 0 ? 0 : at;
   }
 
   private showCount(invalid: boolean): void {
@@ -192,13 +217,27 @@ export class FindBar {
     else this.count.textContent = t("find.count", { n: this.current + 1, total: this.ranges.length });
   }
 
-  /** Next (1) or previous (-1) match: selected in the editor. */
+  /**
+   * Next (1) or previous (-1) match, selected in the editor (CMD-9 v0.10). Next: the first match at
+   * or after the caret; previous: the last one before it. A selection that is exactly a match counts
+   * as passed: next goes to the one after it, previous to the one before. Both ends wrap.
+   */
   step(dir: 1 | -1): void {
     if (!this.isOpen) return;
     this.update();
-    if (this.ranges.length === 0) return;
-    this.current = (this.current + dir + this.ranges.length) % this.ranges.length;
+    const n = this.ranges.length;
+    if (n === 0) return;
     const tg = this.target();
+    const sel = tg.selection();
+    const exact = this.selected(sel);
+    let i: number;
+    if (dir > 0) i = exact >= 0 ? exact + 1 : this.ranges.findIndex((r) => r.from >= sel.from);
+    else if (exact >= 0) i = exact - 1;
+    else {
+      i = n - 1;
+      while (i >= 0 && this.ranges[i].from >= sel.from) i--;
+    }
+    this.current = i < 0 || i >= n ? (dir > 0 ? 0 : n - 1) : i;
     tg.select(this.ranges[this.current]);
     tg.show(this.ranges, this.current);
     this.showCount(false);
@@ -223,7 +262,7 @@ export class FindBar {
   replaceAll(): void {
     const tg = this.target();
     tg.replace({ ...this.query, regex: this.query.regex && tg.regex }, null);
-    this.update(true);
+    this.update();
   }
 
   // F3 / Shift+F3 are the window's (shell.ts), in the bar too: handled here as well, one press moved
