@@ -6,7 +6,7 @@
   --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --border: #d1d9e0; --bar-bg: #fff8c5; --bar-border: #d4a72c;
   --cm-bg: #ffffff; --cm-fg: #1f2328; --cm-heading: #0550ae; --cm-link: #0969da; --cm-code: #953800; --cm-quote: #59636e;
   --cm-syntax: #6e7781; --cm-keyword: #cf222e; --cm-string: #0a3069; --cm-number: #0550ae; --cm-comment: #6e7781;
-  --cm-entity: #8250df; --cm-tag: #116329; --cm-selection: #b6d7ff;
+  --cm-entity: #8250df; --cm-tag: #116329; --cm-selection: #b6d7ff; --cm-property: #0550ae;
   --panel: #f6f8fa; --hover: #eaeef2; --accent: #0969da; --accent-fg: #ffffff; --warn-bg: #fff1e5; --warn-border: #fb8f44; --shadow: rgba(31, 35, 40, 0.15);
   --pressed: #ddf4ff; --pressed-fg: #0969da; --find-bg: #fff8c5; --find-current-bg: #f2cc60; --find-current-border: #bf8700;
   color-scheme: light dark;
@@ -16,7 +16,7 @@
     --bg: #0d1117; --fg: #f0f6fc; --muted: #9198a1; --border: #3d444d; --bar-bg: #2e2a1f; --bar-border: #9e6a03;
     --cm-bg: #0d1117; --cm-fg: #f0f6fc; --cm-heading: #79c0ff; --cm-link: #4493f8; --cm-code: #ffa657; --cm-quote: #9198a1;
     --cm-syntax: #8b949e; --cm-keyword: #ff7b72; --cm-string: #a5d6ff; --cm-number: #79c0ff; --cm-comment: #8b949e;
-    --cm-entity: #d2a8ff; --cm-tag: #7ee787; --cm-selection: #264f78;
+    --cm-entity: #d2a8ff; --cm-tag: #7ee787; --cm-selection: #264f78; --cm-property: #79c0ff;
     --panel: #151b23; --hover: #262c36; --accent: #1f6feb; --accent-fg: #ffffff; --warn-bg: #2b1d12; --warn-border: #bd561d; --shadow: rgba(1, 4, 9, 0.6);
     --pressed: #121d2f; --pressed-fg: #4493f8; --find-bg: #4d3f0b; --find-current-bg: #9e6a03; --find-current-border: #d29922;
   }
@@ -126,10 +126,10 @@ body { background: var(--bg); color: var(--fg); font-family: "Segoe UI", system-
 .status { display: flex; align-items: center; border-top: 1px solid var(--border); background: var(--panel); font-size: 12px; color: var(--muted); }
 .status[hidden] { display: none; }
 .status .notice { flex: 1; padding: 3px 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.status .position { padding: 3px 12px; }
+.status .position, .status .language { padding: 3px 12px; }
 .status button { border: none; background: none; color: inherit; font: inherit; padding: 3px 12px; cursor: pointer; }
 .status button:hover, .status button:focus-visible { background: var(--hover); outline: none; }
-.status button:empty, .status .position:empty { display: none; }
+.status button:empty, .status .position:empty, .status .language:empty { display: none; }
 
 /* The find bar's option faces (Aa, ab, .*): pictures, not names (milestone 10). */
 .find-toggle::before { content: attr(data-face) / ""; }

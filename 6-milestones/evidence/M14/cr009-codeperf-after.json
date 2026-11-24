@@ -1,0 +1,1292 @@
+[
+  {
+    "id": "json-500k",
+    "lang": "json",
+    "size": "500k",
+    "bytes": 500094,
+    "lines": 30635,
+    "status": {
+      "dataLanguage": "json",
+      "label": "JSON source",
+      "language": "JSON",
+      "languageShown": true,
+      "mode": "Raw",
+      "spell": "false"
+    },
+    "coloured": true,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 16,
+      "etP95": 32,
+      "etMax": 48,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 48
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 32
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 32
+        }
+      ],
+      "verdict": "pass"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "json-1m",
+    "lang": "json",
+    "size": "1m",
+    "bytes": 1000034,
+    "lines": 61190,
+    "status": {
+      "dataLanguage": "json",
+      "label": "JSON source",
+      "language": "JSON",
+      "languageShown": true,
+      "mode": "Raw",
+      "spell": "false"
+    },
+    "coloured": true,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 16,
+      "etP95": 40,
+      "etMax": 56,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 56
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 32
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 32
+        }
+      ],
+      "verdict": "marginal"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "json-2m",
+    "lang": "json",
+    "size": "2m",
+    "bytes": 2000096,
+    "lines": 121859,
+    "status": {
+      "dataLanguage": null,
+      "label": "JSON source",
+      "language": "JSON",
+      "languageShown": true,
+      "mode": "Raw (plain text)",
+      "spell": "false"
+    },
+    "coloured": false,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 16,
+      "etP95": 32,
+      "etMax": 40,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 40
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 32
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 32
+        }
+      ],
+      "verdict": "pass"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "yaml-500k",
+    "lang": "yaml",
+    "size": "500k",
+    "bytes": 500056,
+    "lines": 34793,
+    "status": {
+      "dataLanguage": null,
+      "label": "YAML source",
+      "language": "YAML",
+      "languageShown": true,
+      "mode": "Raw (plain text)",
+      "spell": "false"
+    },
+    "coloured": false,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 16,
+      "etP95": 32,
+      "etMax": 40,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 40
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 24
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 24
+        }
+      ],
+      "verdict": "pass"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "yaml-1m",
+    "lang": "yaml",
+    "size": "1m",
+    "bytes": 1000061,
+    "lines": 69505,
+    "status": {
+      "dataLanguage": null,
+      "label": "YAML source",
+      "language": "YAML",
+      "languageShown": true,
+      "mode": "Raw (plain text)",
+      "spell": "false"
+    },
+    "coloured": false,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 16,
+      "etP95": 32,
+      "etMax": 40,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 40
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 32
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 32
+        }
+      ],
+      "verdict": "pass"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "yaml-2m",
+    "lang": "yaml",
+    "size": "2m",
+    "bytes": 2000104,
+    "lines": 138425,
+    "status": {
+      "dataLanguage": null,
+      "label": "YAML source",
+      "language": "YAML",
+      "languageShown": true,
+      "mode": "Raw (plain text)",
+      "spell": "false"
+    },
+    "coloured": false,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 16,
+      "etP95": 24,
+      "etMax": 40,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 40
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 32
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 24
+        }
+      ],
+      "verdict": "pass"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "sql-500k",
+    "lang": "sql",
+    "size": "500k",
+    "bytes": 500004,
+    "lines": 9027,
+    "status": {
+      "dataLanguage": "sql",
+      "label": "SQL source",
+      "language": "SQL",
+      "languageShown": true,
+      "mode": "Raw",
+      "spell": "false"
+    },
+    "coloured": true,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 16,
+      "etP95": 32,
+      "etMax": 56,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 56
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 32
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 32
+        }
+      ],
+      "verdict": "pass"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "sql-1m",
+    "lang": "sql",
+    "size": "1m",
+    "bytes": 1000095,
+    "lines": 18035,
+    "status": {
+      "dataLanguage": "sql",
+      "label": "SQL source",
+      "language": "SQL",
+      "languageShown": true,
+      "mode": "Raw",
+      "spell": "false"
+    },
+    "coloured": true,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 32,
+      "etP95": 56,
+      "etMax": 80,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 80
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 32
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 56
+        }
+      ],
+      "verdict": "miss"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "sql-2m",
+    "lang": "sql",
+    "size": "2m",
+    "bytes": 2000024,
+    "lines": 35903,
+    "status": {
+      "dataLanguage": null,
+      "label": "SQL source",
+      "language": "SQL",
+      "languageShown": true,
+      "mode": "Raw (plain text)",
+      "spell": "false"
+    },
+    "coloured": false,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 16,
+      "etP95": 32,
+      "etMax": 40,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 40
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 24
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 32
+        }
+      ],
+      "verdict": "pass"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "javascript-500k",
+    "lang": "javascript",
+    "size": "500k",
+    "bytes": 500016,
+    "lines": 21281,
+    "status": {
+      "dataLanguage": "javascript",
+      "label": "JavaScript source",
+      "language": "JavaScript",
+      "languageShown": true,
+      "mode": "Raw",
+      "spell": "false"
+    },
+    "coloured": true,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 16,
+      "etP95": 48,
+      "etMax": 56,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 56
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 48
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 32
+        }
+      ],
+      "verdict": "marginal"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "javascript-1m",
+    "lang": "javascript",
+    "size": "1m",
+    "bytes": 1000079,
+    "lines": 42470,
+    "status": {
+      "dataLanguage": null,
+      "label": "JavaScript source",
+      "language": "JavaScript",
+      "languageShown": true,
+      "mode": "Raw (plain text)",
+      "spell": "false"
+    },
+    "coloured": false,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 16,
+      "etP95": 32,
+      "etMax": 40,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 40
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 32
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 32
+        }
+      ],
+      "verdict": "pass"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "javascript-2m",
+    "lang": "javascript",
+    "size": "2m",
+    "bytes": 2000097,
+    "lines": 84666,
+    "status": {
+      "dataLanguage": null,
+      "label": "JavaScript source",
+      "language": "JavaScript",
+      "languageShown": true,
+      "mode": "Raw (plain text)",
+      "spell": "false"
+    },
+    "coloured": false,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 16,
+      "etP95": 32,
+      "etMax": 40,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 40
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 24
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 32
+        }
+      ],
+      "verdict": "pass"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "xml-500k",
+    "lang": "xml",
+    "size": "500k",
+    "bytes": 500058,
+    "lines": 14891,
+    "status": {
+      "dataLanguage": "xml",
+      "label": "XML source",
+      "language": "XML",
+      "languageShown": true,
+      "mode": "Raw",
+      "spell": "false"
+    },
+    "coloured": true,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 32,
+      "etP95": 32,
+      "etMax": 48,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 48
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 32
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 32
+        }
+      ],
+      "verdict": "pass"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "xml-1m",
+    "lang": "xml",
+    "size": "1m",
+    "bytes": 1000116,
+    "lines": 29715,
+    "status": {
+      "dataLanguage": null,
+      "label": "XML source",
+      "language": "XML",
+      "languageShown": true,
+      "mode": "Raw (plain text)",
+      "spell": "false"
+    },
+    "coloured": false,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 16,
+      "etP95": 32,
+      "etMax": 48,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 48
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 24
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 32
+        }
+      ],
+      "verdict": "pass"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "xml-2m",
+    "lang": "xml",
+    "size": "2m",
+    "bytes": 2000064,
+    "lines": 59075,
+    "status": {
+      "dataLanguage": null,
+      "label": "XML source",
+      "language": "XML",
+      "languageShown": true,
+      "mode": "Raw (plain text)",
+      "spell": "false"
+    },
+    "coloured": false,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 16,
+      "etP95": 32,
+      "etMax": 48,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 48
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 24
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 32
+        }
+      ],
+      "verdict": "pass"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "python-500k",
+    "lang": "python",
+    "size": "500k",
+    "bytes": 500163,
+    "lines": 20065,
+    "status": {
+      "dataLanguage": "python",
+      "label": "Python source",
+      "language": "Python",
+      "languageShown": true,
+      "mode": "Raw",
+      "spell": "false"
+    },
+    "coloured": true,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 16,
+      "etP95": 40,
+      "etMax": 56,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 56
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 24
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 40
+        }
+      ],
+      "verdict": "marginal"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "python-1m",
+    "lang": "python",
+    "size": "1m",
+    "bytes": 1000113,
+    "lines": 40033,
+    "status": {
+      "dataLanguage": null,
+      "label": "Python source",
+      "language": "Python",
+      "languageShown": true,
+      "mode": "Raw (plain text)",
+      "spell": "false"
+    },
+    "coloured": false,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 16,
+      "etP95": 32,
+      "etMax": 32,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 32
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 24
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 32
+        }
+      ],
+      "verdict": "pass"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "python-2m",
+    "lang": "python",
+    "size": "2m",
+    "bytes": 2000010,
+    "lines": 79969,
+    "status": {
+      "dataLanguage": null,
+      "label": "Python source",
+      "language": "Python",
+      "languageShown": true,
+      "mode": "Raw (plain text)",
+      "spell": "false"
+    },
+    "coloured": false,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 16,
+      "etP95": 32,
+      "etMax": 32,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 32
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 32
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 32
+        }
+      ],
+      "verdict": "pass"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "rust-500k",
+    "lang": "rust",
+    "size": "500k",
+    "bytes": 500178,
+    "lines": 24283,
+    "status": {
+      "dataLanguage": "rust",
+      "label": "Rust source",
+      "language": "Rust",
+      "languageShown": true,
+      "mode": "Raw",
+      "spell": "false"
+    },
+    "coloured": true,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 32,
+      "etP95": 48,
+      "etMax": 64,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 64
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 56
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 48
+        }
+      ],
+      "verdict": "marginal"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "rust-1m",
+    "lang": "rust",
+    "size": "1m",
+    "bytes": 1000126,
+    "lines": 48448,
+    "status": {
+      "dataLanguage": null,
+      "label": "Rust source",
+      "language": "Rust",
+      "languageShown": true,
+      "mode": "Raw (plain text)",
+      "spell": "false"
+    },
+    "coloured": false,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 16,
+      "etP95": 32,
+      "etMax": 40,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 40
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 32
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 32
+        }
+      ],
+      "verdict": "pass"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "rust-2m",
+    "lang": "rust",
+    "size": "2m",
+    "bytes": 2000022,
+    "lines": 96706,
+    "status": {
+      "dataLanguage": null,
+      "label": "Rust source",
+      "language": "Rust",
+      "languageShown": true,
+      "mode": "Raw (plain text)",
+      "spell": "false"
+    },
+    "coloured": false,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 16,
+      "etP95": 32,
+      "etMax": 32,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 32
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 24
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 32
+        }
+      ],
+      "verdict": "pass"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "yaml-250k",
+    "lang": "yaml",
+    "size": "250k",
+    "bytes": 250005,
+    "lines": 17433,
+    "status": {
+      "dataLanguage": "yaml",
+      "label": "YAML source",
+      "language": "YAML",
+      "languageShown": true,
+      "mode": "Raw",
+      "spell": "false"
+    },
+    "coloured": true,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 16,
+      "etP95": 40,
+      "etMax": 48,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 48
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 24
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 40
+        }
+      ],
+      "verdict": "marginal"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "json-500k-one-line",
+    "lang": "json",
+    "size": "500k-one-line",
+    "bytes": 500069,
+    "lines": 0,
+    "status": {
+      "dataLanguage": null,
+      "label": "JSON source",
+      "language": "JSON",
+      "languageShown": true,
+      "mode": "Raw (plain text)",
+      "spell": "false"
+    },
+    "coloured": false,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 32,
+      "etP95": 48,
+      "etMax": 56,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 56
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 56
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 48
+        }
+      ],
+      "verdict": "marginal"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "javascript-500k-minified",
+    "lang": "javascript",
+    "size": "500k-minified",
+    "bytes": 500055,
+    "lines": 2,
+    "status": {
+      "dataLanguage": null,
+      "label": "JavaScript source",
+      "language": "JavaScript",
+      "languageShown": true,
+      "mode": "Raw (plain text)",
+      "spell": "false"
+    },
+    "coloured": false,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 32,
+      "etP95": 56,
+      "etMax": 72,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 72
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 64
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 56
+        }
+      ],
+      "verdict": "miss"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "json-2m-one-line",
+    "lang": "json",
+    "size": "2m-one-line",
+    "bytes": 2000043,
+    "lines": 0,
+    "status": {
+      "dataLanguage": null,
+      "label": "JSON source",
+      "language": "JSON",
+      "languageShown": true,
+      "mode": "Raw (plain text)",
+      "spell": "false"
+    },
+    "coloured": false,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 32,
+      "etP95": 48,
+      "etMax": 72,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 72
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 56
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 48
+        }
+      ],
+      "verdict": "marginal"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "javascript-2m-minified",
+    "lang": "javascript",
+    "size": "2m-minified",
+    "bytes": 2000023,
+    "lines": 2,
+    "status": {
+      "dataLanguage": null,
+      "label": "JavaScript source",
+      "language": "JavaScript",
+      "languageShown": true,
+      "mode": "Raw (plain text)",
+      "spell": "false"
+    },
+    "coloured": false,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 32,
+      "etP95": 56,
+      "etMax": 64,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 64
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 56
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 40
+        }
+      ],
+      "verdict": "miss"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "json-500k-one-line-as-txt",
+    "lang": "json",
+    "size": "500k-one-line",
+    "bytes": 500069,
+    "lines": 0,
+    "status": {
+      "dataLanguage": null,
+      "label": "Markdown source",
+      "language": "Markdown",
+      "languageShown": true,
+      "mode": "Raw (plain text)",
+      "spell": "true"
+    },
+    "coloured": false,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 32,
+      "etP95": 48,
+      "etMax": 56,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 56
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 48
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 48
+        }
+      ],
+      "verdict": "marginal"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "javascript-500k-minified-as-txt",
+    "lang": "javascript",
+    "size": "500k-minified",
+    "bytes": 500055,
+    "lines": 2,
+    "status": {
+      "dataLanguage": null,
+      "label": "Markdown source",
+      "language": "Markdown",
+      "languageShown": true,
+      "mode": "Raw (plain text)",
+      "spell": "true"
+    },
+    "coloured": false,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 32,
+      "etP95": 64,
+      "etMax": 64,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 64
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 64
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 64
+        }
+      ],
+      "verdict": "miss"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "json-2m-one-line-as-txt",
+    "lang": "json",
+    "size": "2m-one-line",
+    "bytes": 2000043,
+    "lines": 0,
+    "status": {
+      "dataLanguage": null,
+      "label": "Markdown source",
+      "language": "Markdown",
+      "languageShown": true,
+      "mode": "Raw (plain text)",
+      "spell": "true"
+    },
+    "coloured": false,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 32,
+      "etP95": 56,
+      "etMax": 64,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 64
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 56
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 48
+        }
+      ],
+      "verdict": "miss"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "javascript-2m-minified-as-txt",
+    "lang": "javascript",
+    "size": "2m-minified",
+    "bytes": 2000023,
+    "lines": 2,
+    "status": {
+      "dataLanguage": null,
+      "label": "Markdown source",
+      "language": "Markdown",
+      "languageShown": true,
+      "mode": "Raw (plain text)",
+      "spell": "true"
+    },
+    "coloured": false,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 32,
+      "etP95": 56,
+      "etMax": 72,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 72
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 72
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 40
+        }
+      ],
+      "verdict": "miss"
+    },
+    "typedKept": true,
+    "errors": []
+  }
+]

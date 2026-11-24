@@ -1,0 +1,389 @@
+[
+  {
+    "id": "json-1m",
+    "lang": "json",
+    "size": "1m",
+    "bytes": 1000034,
+    "lines": 61190,
+    "status": {
+      "dataLanguage": "json",
+      "label": "JSON source",
+      "language": "JSON",
+      "languageShown": true,
+      "mode": "Raw",
+      "spell": "false"
+    },
+    "coloured": true,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 16,
+      "etP95": 32,
+      "etMax": 48,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 48
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 32
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 32
+        }
+      ],
+      "verdict": "pass"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "yaml-500k",
+    "lang": "yaml",
+    "size": "500k",
+    "bytes": 500056,
+    "lines": 34793,
+    "status": {
+      "dataLanguage": "yaml",
+      "label": "YAML source",
+      "language": "YAML",
+      "languageShown": true,
+      "mode": "Raw",
+      "spell": "false"
+    },
+    "coloured": true,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 32,
+      "etP95": 48,
+      "etMax": 80,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 80
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 56
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 48
+        }
+      ],
+      "verdict": "marginal"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "yaml-1m",
+    "lang": "yaml",
+    "size": "1m",
+    "bytes": 1000061,
+    "lines": 69505,
+    "status": {
+      "dataLanguage": "yaml",
+      "label": "YAML source",
+      "language": "YAML",
+      "languageShown": true,
+      "mode": "Raw",
+      "spell": "false"
+    },
+    "coloured": true,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 32,
+      "etP95": 56,
+      "etMax": 56,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 56
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 56
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 56
+        }
+      ],
+      "verdict": "miss"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "sql-1m",
+    "lang": "sql",
+    "size": "1m",
+    "bytes": 1000095,
+    "lines": 18035,
+    "status": {
+      "dataLanguage": "sql",
+      "label": "SQL source",
+      "language": "SQL",
+      "languageShown": true,
+      "mode": "Raw",
+      "spell": "false"
+    },
+    "coloured": true,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 16,
+      "etP95": 32,
+      "etMax": 64,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 64
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 32
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 48
+        }
+      ],
+      "verdict": "pass"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "javascript-1m",
+    "lang": "javascript",
+    "size": "1m",
+    "bytes": 1000079,
+    "lines": 42470,
+    "status": {
+      "dataLanguage": "javascript",
+      "label": "JavaScript source",
+      "language": "JavaScript",
+      "languageShown": true,
+      "mode": "Raw",
+      "spell": "false"
+    },
+    "coloured": true,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 16,
+      "etP95": 48,
+      "etMax": 64,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 64
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 48
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 48
+        }
+      ],
+      "verdict": "marginal"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "xml-1m",
+    "lang": "xml",
+    "size": "1m",
+    "bytes": 1000116,
+    "lines": 29715,
+    "status": {
+      "dataLanguage": "xml",
+      "label": "XML source",
+      "language": "XML",
+      "languageShown": true,
+      "mode": "Raw",
+      "spell": "false"
+    },
+    "coloured": true,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 32,
+      "etP95": 48,
+      "etMax": 56,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 48
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 48
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 56
+        }
+      ],
+      "verdict": "marginal"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "python-1m",
+    "lang": "python",
+    "size": "1m",
+    "bytes": 1000113,
+    "lines": 40033,
+    "status": {
+      "dataLanguage": "python",
+      "label": "Python source",
+      "language": "Python",
+      "languageShown": true,
+      "mode": "Raw",
+      "spell": "false"
+    },
+    "coloured": true,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 32,
+      "etP95": 48,
+      "etMax": 96,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 96
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 56
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 48
+        }
+      ],
+      "verdict": "marginal"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "rust-1m",
+    "lang": "rust",
+    "size": "1m",
+    "bytes": 1000126,
+    "lines": 48448,
+    "status": {
+      "dataLanguage": "rust",
+      "label": "Rust source",
+      "language": "Rust",
+      "languageShown": true,
+      "mode": "Raw",
+      "spell": "false"
+    },
+    "coloured": true,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 32,
+      "etP95": 56,
+      "etMax": 56,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 48
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 56
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 56
+        }
+      ],
+      "verdict": "miss"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "yaml-250k",
+    "lang": "yaml",
+    "size": "250k",
+    "bytes": 250005,
+    "lines": 17433,
+    "status": {
+      "dataLanguage": "yaml",
+      "label": "YAML source",
+      "language": "YAML",
+      "languageShown": true,
+      "mode": "Raw",
+      "spell": "false"
+    },
+    "coloured": true,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 16,
+      "etP95": 32,
+      "etMax": 72,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 72
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 24
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 40
+        }
+      ],
+      "verdict": "pass"
+    },
+    "typedKept": true,
+    "errors": []
+  }
+]

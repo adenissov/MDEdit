@@ -1,0 +1,20 @@
+CR-009: typing latency in the raw view of large code files, per language (F-10)
+  json-1m: 1000034 bytes, 61190 lines; Raw, JSON, coloured; typing ET p50 16 / p95 32 / max 48 ms over 60 keys [pass] (spots 48 / 32 / 32)
+  ok   json-1m: opens raw, the typed text is in the document, no page errors
+  yaml-500k: 500056 bytes, 34793 lines; Raw, YAML, coloured; typing ET p50 32 / p95 48 / max 80 ms over 60 keys [marginal] (spots 80 / 56 / 48)
+  ok   yaml-500k: opens raw, the typed text is in the document, no page errors
+  yaml-1m: 1000061 bytes, 69505 lines; Raw, YAML, coloured; typing ET p50 32 / p95 56 / max 56 ms over 60 keys [miss] (spots 56 / 56 / 56)
+  ok   yaml-1m: opens raw, the typed text is in the document, no page errors
+  sql-1m: 1000095 bytes, 18035 lines; Raw, SQL, coloured; typing ET p50 16 / p95 32 / max 64 ms over 60 keys [pass] (spots 64 / 32 / 48)
+  ok   sql-1m: opens raw, the typed text is in the document, no page errors
+  javascript-1m: 1000079 bytes, 42470 lines; Raw, JavaScript, coloured; typing ET p50 16 / p95 48 / max 64 ms over 60 keys [marginal] (spots 64 / 48 / 48)
+  ok   javascript-1m: opens raw, the typed text is in the document, no page errors
+  xml-1m: 1000116 bytes, 29715 lines; Raw, XML, coloured; typing ET p50 32 / p95 48 / max 56 ms over 60 keys [marginal] (spots 48 / 48 / 56)
+  ok   xml-1m: opens raw, the typed text is in the document, no page errors
+  python-1m: 1000113 bytes, 40033 lines; Raw, Python, coloured; typing ET p50 32 / p95 48 / max 96 ms over 60 keys [marginal] (spots 96 / 56 / 48)
+  ok   python-1m: opens raw, the typed text is in the document, no page errors
+  rust-1m: 1000126 bytes, 48448 lines; Raw, Rust, coloured; typing ET p50 32 / p95 56 / max 56 ms over 60 keys [miss] (spots 48 / 56 / 56)
+  ok   rust-1m: opens raw, the typed text is in the document, no page errors
+  yaml-250k: 250005 bytes, 17433 lines; Raw, YAML, coloured; typing ET p50 16 / p95 32 / max 72 ms over 60 keys [pass] (spots 72 / 24 / 40)
+  ok   yaml-250k: opens raw, the typed text is in the document, no page errors
+all 9 end-to-end checks passed

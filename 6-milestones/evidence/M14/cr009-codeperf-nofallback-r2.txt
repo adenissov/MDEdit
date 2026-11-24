@@ -1,0 +1,28 @@
+CR-009: typing latency in the raw view of large code files, per language (F-10)
+  json-2m: 2000096 bytes, 121859 lines; Raw, JSON, coloured; typing ET p50 32 / p95 56 / max 64 ms over 60 keys [miss] (spots 56 / 64 / 56)
+  ok   json-2m: opens raw, the typed text is in the document, no page errors
+  yaml-500k: 500056 bytes, 34793 lines; Raw, YAML, coloured; typing ET p50 32 / p95 56 / max 88 ms over 60 keys [miss] (spots 88 / 56 / 48)
+  ok   yaml-500k: opens raw, the typed text is in the document, no page errors
+  yaml-2m: 2000104 bytes, 138425 lines; Raw, YAML, coloured; typing ET p50 32 / p95 56 / max 56 ms over 60 keys [miss] (spots 56 / 56 / 48)
+  ok   yaml-2m: opens raw, the typed text is in the document, no page errors
+  sql-2m: 2000024 bytes, 35903 lines; Raw, SQL, coloured; typing ET p50 32 / p95 56 / max 96 ms over 60 keys [miss] (spots 96 / 64 / 56)
+  ok   sql-2m: opens raw, the typed text is in the document, no page errors
+  javascript-2m: 2000097 bytes, 84666 lines; Raw, JavaScript, coloured; typing ET p50 32 / p95 48 / max 56 ms over 60 keys [marginal] (spots 56 / 56 / 48)
+  ok   javascript-2m: opens raw, the typed text is in the document, no page errors
+  xml-2m: 2000064 bytes, 59075 lines; Raw, XML, coloured; typing ET p50 40 / p95 56 / max 56 ms over 60 keys [miss] (spots 56 / 56 / 56)
+  ok   xml-2m: opens raw, the typed text is in the document, no page errors
+  python-2m: 2000010 bytes, 79969 lines; Raw, Python, coloured; typing ET p50 32 / p95 56 / max 72 ms over 60 keys [miss] (spots 72 / 56 / 48)
+  ok   python-2m: opens raw, the typed text is in the document, no page errors
+  rust-500k: 500178 bytes, 24283 lines; Raw, Rust, coloured; typing ET p50 16 / p95 32 / max 48 ms over 60 keys [pass] (spots 48 / 32 / 32)
+  ok   rust-500k: opens raw, the typed text is in the document, no page errors
+  rust-2m: 2000022 bytes, 96706 lines; Raw, Rust, coloured; typing ET p50 32 / p95 64 / max 112 ms over 60 keys [miss] (spots 56 / 56 / 112)
+  ok   rust-2m: opens raw, the typed text is in the document, no page errors
+  json-2m-one-line: 2000043 bytes, 0 lines; Raw, JSON, coloured; typing ET p50 680 / p95 968 / max 1664 ms over 60 keys [miss] (spots 1664 / 904 / 904)
+  ok   json-2m-one-line: opens raw, the typed text is in the document, no page errors
+  javascript-2m-minified: 2000023 bytes, 2 lines; Raw, JavaScript, coloured; typing ET p50 64 / p95 112 / max 144 ms over 60 keys [miss] (spots 144 / 96 / 72)
+  ok   javascript-2m-minified: opens raw, the typed text is in the document, no page errors
+  json-2m-one-line-as-txt: 2000043 bytes, 0 lines; Raw (plain text), Markdown, not coloured; typing ET p50 32 / p95 48 / max 64 ms over 60 keys [marginal] (spots 64 / 64 / 40)
+  ok   json-2m-one-line-as-txt: opens raw, the typed text is in the document, no page errors
+  javascript-2m-minified-as-txt: 2000023 bytes, 2 lines; Raw (plain text), Markdown, not coloured; typing ET p50 32 / p95 48 / max 56 ms over 60 keys [marginal] (spots 56 / 48 / 48)
+  ok   javascript-2m-minified-as-txt: opens raw, the typed text is in the document, no page errors
+all 13 end-to-end checks passed

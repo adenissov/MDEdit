@@ -1,10 +1,11 @@
 // The status bar (ARCHITECTURE §11.2, UI-3): a notice, line and column (raw view) or the word count
 // (formatted view), the encoding (click: Save / Reopen with Encoding), the line endings (click:
-// convert), the view mode (click: switch views) and the zoom (click: back to 100 %).
+// convert), the raw view's language (V-10), the view mode (click: switch views) and the zoom (click:
+// back to 100 %).
 
 import { plain, t } from "../strings/index.ts";
 
-export type StatusParts = { position: HTMLElement; encoding: HTMLButtonElement; eol: HTMLButtonElement; mode: HTMLButtonElement; zoom: HTMLButtonElement; notice: HTMLElement };
+export type StatusParts = { position: HTMLElement; encoding: HTMLButtonElement; eol: HTMLButtonElement; language: HTMLElement; mode: HTMLButtonElement; zoom: HTMLButtonElement; notice: HTMLElement };
 
 export class StatusBar {
   readonly parts: StatusParts;
@@ -35,10 +36,12 @@ export class StatusBar {
       position: span("position"),
       encoding: button("encoding", "status.encoding.title"),
       eol: button("eol", "status.eol.title"),
+      language: span("language"),
       mode: button("mode", "status.mode.title"),
       zoom: button("zoom", "status.zoom.title"),
     };
     this.parts.notice.setAttribute("role", "status");
+    this.parts.language.title = plain("status.language.title");
     this.parts.encoding.setAttribute("aria-haspopup", "menu");
     this.parts.eol.setAttribute("aria-haspopup", "menu");
   }

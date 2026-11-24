@@ -16,6 +16,8 @@ import { Selection } from "prosemirror-state";
 import type { Plugin } from "prosemirror-state";
 import { keymap } from "prosemirror-keymap";
 import { EditorView } from "prosemirror-view";
+import { FIRST_LINE_LIMIT, languageOfFile } from "../cm/filelang.ts";
+import type { FileLanguage } from "../cm/filelang.ts";
 import { plainTextFor } from "../cm/plain.ts";
 import * as cmd from "../commands.ts";
 import { DocController } from "../controller/index.ts";
@@ -71,18 +73,27 @@ export class AppEditor {
   /** The status bar is to be shown again (file, view, line endings). */
   onStatus?: () => void;
 
-  /** Opens the editor; the raw view's code is loaded first when the document opens in raw view. */
-  static async create(core: TauriCore, opened: ConstructorParameters<typeof DocController>[1], parts: Parts): Promise<AppEditor> {
-    if (opened.text !== undefined) await loadRaw();
-    return new AppEditor(core, opened, parts);
+  /**
+   * Opens the editor; the raw view's code, and the parser of the file's language (V-10), are loaded
+   * first when the document opens in raw view. `path` is the file's (null: untitled).
+   */
+  static async create(core: TauriCore, opened: ConstructorParameters<typeof DocController>[1], parts: Parts, path: string | null = null): Promise<AppEditor> {
+    if (opened.text !== undefined) {
+      const m = await loadRaw();
+      await m.loadFileLanguage(languageOfFile(path, opened.text.slice(0, FIRST_LINE_LIMIT + 1))).catch((e) => console.error("language load failed", e));
+    }
+    return new AppEditor(core, opened, parts, path);
   }
 
   private constructor(
     readonly core: TauriCore,
     opened: ConstructorParameters<typeof DocController>[1],
     private readonly parts: Parts,
+    path: string | null,
   ) {
     this.bars = new Bars(parts.bars);
+    this.path = path;
+    this.rawLang = languageOfFile(path, opened.text?.slice(0, FIRST_LINE_LIMIT + 1) ?? "");
     this.controller = new DocController(core, opened, { rawConfig: (doc) => this.rawConfig(doc) });
     // A source editor that is open writes its text into the document before a save, a view switch
     // or a recovery checkpoint reads it (§6.4).
@@ -147,13 +158,76 @@ export class AppEditor {
 
   private rawConfig(doc: Text): Extension {
     this.plain = plainTextFor(doc);
-    if (rawModule) Object.assign(rawModule.rawLook, this.rawLook);
-    return rawModule?.windowRawConfig(doc) ?? [];
+    if (!rawModule) return [];
+    Object.assign(rawModule.rawLook, this.rawLook);
+    this.rawPlain = rawModule.rawPlainFor(doc, this.rawLang);
+    this.langReady = rawModule.fileLanguageReady(this.rawLang);
+    return rawModule.windowRawConfig(doc, this.rawLang);
   }
 
-  /** The raw view is plain text (a very long paragraph, §6.9). */
+  /** The raw view is plain text (a very long paragraph, §6.9; a large code file, V-10). */
   get isPlain(): boolean {
-    return this.plain;
+    return this.rawPlain || (this.rawLang !== "markdown" && !this.langReady);
+  }
+
+  // ---- the raw view's language (V-10, CR-009) ---------------------------------------------------
+
+  /** The file's path (null: untitled); the language follows it. */
+  private path: string | null;
+  private rawLang: FileLanguage;
+  /** The raw view's language's parser was loaded when the language was last set. */
+  private langReady = true;
+  /** The raw view shows plain text (`isPlain`). */
+  private rawPlain = false;
+  private langSeq = 0;
+
+  /** The raw view's language (the status bar names it). */
+  get rawLanguage(): FileLanguage {
+    return this.rawLang;
+  }
+
+  /** The file's path changed (Save As, a rename outside, a reload): the language follows it. */
+  fileNamed(path: string | null): void {
+    if (path === this.path) return;
+    this.path = path;
+    void this.refreshLanguage(false);
+  }
+
+  /**
+   * Chooses the raw view's language again from the path and the first line (V-10) and loads its
+   * parser. `recheck`: also the plain-text limits (a switch into the raw view, as for Markdown).
+   */
+  async refreshLanguage(recheck: boolean): Promise<void> {
+    const seq = ++this.langSeq;
+    const head = () => this.controller.cm?.doc.sliceString(0, FIRST_LINE_LIMIT + 1) ?? "";
+    let lang = languageOfFile(this.path, head());
+    if (!rawModule) {
+      this.rawLang = lang;
+      this.showStatus();
+      return;
+    }
+    try {
+      await rawModule.loadFileLanguage(lang);
+    } catch (e) {
+      console.error("language load failed", e);
+    }
+    if (seq !== this.langSeq) return;
+    lang = languageOfFile(this.path, head());
+    const ready = rawModule.fileLanguageReady(lang);
+    const cm = this.controller.cm;
+    if (!cm) {
+      this.rawLang = lang;
+      this.showStatus();
+      return;
+    }
+    if (lang === this.rawLang && ready === this.langReady && !recheck) return;
+    const rawPlain = rawModule.rawPlainFor(cm.doc, lang);
+    if (lang === this.rawLang && ready === this.langReady && rawPlain === this.rawPlain) return;
+    this.rawLang = lang;
+    this.langReady = ready;
+    this.rawPlain = rawPlain;
+    this.controller.updateRaw({ effects: rawModule.language.reconfigure(rawModule.languageFor(cm.doc, lang)) });
+    this.showStatus();
   }
 
   private rawLook = { lineNumbers: false, wordWrap: true };
@@ -502,12 +576,10 @@ export class AppEditor {
     try {
       const r = await this.controller.toggleWith(a.end === undefined ? [a.pos] : [a.pos, a.end]);
       if (this.controller.active === "cm") {
-        // The language follows the text: plain text when a paragraph is very long (§6.9).
-        const plain = plainTextFor(this.controller.cm!.doc);
-        if (plain !== this.plain) {
-          this.plain = plain;
-          this.controller.updateRaw({ effects: rawModule!.language.reconfigure(rawModule!.languageFor(this.controller.cm!.doc)) });
-        }
+        // The language follows the text: plain text when a paragraph is very long (§6.9), the file's
+        // language from its name and first line, and that language's size limit (V-10).
+        this.plain = plainTextFor(this.controller.cm!.doc);
+        await this.refreshLanguage(true);
       }
       this.busy = false;
       this.setRawEditable(true);

@@ -1,0 +1,88 @@
+[
+  {
+    "id": "sql-500k",
+    "lang": "sql",
+    "size": "500k",
+    "bytes": 500004,
+    "lines": 9027,
+    "status": {
+      "dataLanguage": "sql",
+      "label": "SQL source",
+      "language": "SQL",
+      "languageShown": true,
+      "mode": "Raw",
+      "spell": "false"
+    },
+    "coloured": true,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 32,
+      "etP95": 40,
+      "etMax": 48,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 48
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 48
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 40
+        }
+      ],
+      "verdict": "marginal"
+    },
+    "typedKept": true,
+    "errors": []
+  },
+  {
+    "id": "sql-1m",
+    "lang": "sql",
+    "size": "1m",
+    "bytes": 1000095,
+    "lines": 18035,
+    "status": {
+      "dataLanguage": null,
+      "label": "SQL source",
+      "language": "SQL",
+      "languageShown": true,
+      "mode": "Raw (plain text)",
+      "spell": "false"
+    },
+    "coloured": false,
+    "front": "front",
+    "typing": {
+      "keys": 60,
+      "etP50": 16,
+      "etP95": 32,
+      "etMax": 40,
+      "perSpot": [
+        {
+          "frac": 0.05,
+          "typed": 20,
+          "etP95": 40
+        },
+        {
+          "frac": 0.5,
+          "typed": 20,
+          "etP95": 32
+        },
+        {
+          "frac": 0.95,
+          "typed": 20,
+          "etP95": 32
+        }
+      ],
+      "verdict": "pass"
+    },
+    "typedKept": true,
+    "errors": []
+  }
+]

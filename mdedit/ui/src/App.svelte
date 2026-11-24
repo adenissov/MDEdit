@@ -26,7 +26,7 @@
       try {
         const info = await c.sessionInit();
         const opened = await c.payload();
-        const editor = await AppEditor.create(c, opened, { pmHost, cmHost, bars });
+        const editor = await AppEditor.create(c, opened, { pmHost, cmHost, bars }, info.file.path);
         const files = (editor.files = new FileOps(editor, c, editor.bars, info));
         listening = true;
         const shell = new Shell(editor, files, c, info, { menubar, toolbar, findbar, status, views });

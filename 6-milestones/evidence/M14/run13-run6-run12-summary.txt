@@ -1,0 +1,3 @@
+final/run13.txt:all 47 end-to-end checks passed
+final/run6.txt:all 28 end-to-end checks passed
+final/run12.txt:all 24 end-to-end checks passed

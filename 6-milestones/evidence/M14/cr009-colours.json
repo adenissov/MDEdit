@@ -1,0 +1,1543 @@
+{
+  "json": {
+    "light": {
+      "probes": [
+        {
+          "text": "\"title\"",
+          "tok": "propertyName",
+          "colour": "rgb(5, 80, 174)",
+          "tokClasses": [
+            "tok-propertyName"
+          ]
+        },
+        {
+          "text": "\"Made-up notes about a garden\"",
+          "tok": "string",
+          "colour": "rgb(10, 48, 105)",
+          "tokClasses": [
+            "tok-string"
+          ]
+        },
+        {
+          "text": "42",
+          "tok": "number",
+          "colour": "rgb(5, 80, 174)",
+          "tokClasses": [
+            "tok-number"
+          ]
+        },
+        {
+          "text": "true",
+          "tok": "bool",
+          "colour": "rgb(5, 80, 174)",
+          "tokClasses": [
+            "tok-bool"
+          ]
+        }
+      ],
+      "contrast": {
+        "rgb(10, 48, 105) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-string"
+          ],
+          "ratio": 12.81
+        },
+        "rgb(31, 35, 40) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-punctuation"
+          ],
+          "ratio": 15.8
+        },
+        "rgb(5, 80, 174) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-propertyName",
+            "tok-number",
+            "tok-bool"
+          ],
+          "ratio": 7.59
+        }
+      }
+    },
+    "dark": {
+      "probes": [
+        {
+          "text": "\"title\"",
+          "tok": "propertyName",
+          "colour": "rgb(121, 192, 255)",
+          "tokClasses": [
+            "tok-propertyName"
+          ]
+        },
+        {
+          "text": "\"Made-up notes about a garden\"",
+          "tok": "string",
+          "colour": "rgb(165, 214, 255)",
+          "tokClasses": [
+            "tok-string"
+          ]
+        },
+        {
+          "text": "42",
+          "tok": "number",
+          "colour": "rgb(121, 192, 255)",
+          "tokClasses": [
+            "tok-number"
+          ]
+        },
+        {
+          "text": "true",
+          "tok": "bool",
+          "colour": "rgb(121, 192, 255)",
+          "tokClasses": [
+            "tok-bool"
+          ]
+        }
+      ],
+      "contrast": {
+        "rgb(121, 192, 255) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-propertyName",
+            "tok-number",
+            "tok-bool"
+          ],
+          "ratio": 9.73
+        },
+        "rgb(165, 214, 255) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-string"
+          ],
+          "ratio": 12.31
+        },
+        "rgb(240, 246, 252) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-punctuation"
+          ],
+          "ratio": 17.39
+        }
+      }
+    },
+    "forced": {
+      "probes": [
+        {
+          "text": "\"title\"",
+          "tok": "propertyName",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-propertyName"
+          ]
+        },
+        {
+          "text": "\"Made-up notes about a garden\"",
+          "tok": "string",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-string"
+          ]
+        },
+        {
+          "text": "42",
+          "tok": "number",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-number"
+          ]
+        },
+        {
+          "text": "true",
+          "tok": "bool",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-bool"
+          ]
+        }
+      ],
+      "contrast": {
+        "rgb(255, 255, 255) on rgb(0, 0, 0)": {
+          "kinds": [
+            "tok-punctuation",
+            "tok-propertyName",
+            "tok-string",
+            "tok-number",
+            "tok-bool"
+          ],
+          "ratio": 21
+        }
+      }
+    }
+  },
+  "yaml": {
+    "light": {
+      "probes": [
+        {
+          "text": "# Made-up settings for a garden diary",
+          "tok": "comment",
+          "colour": "rgb(110, 119, 129)",
+          "tokClasses": [
+            "tok-comment"
+          ]
+        },
+        {
+          "text": "title",
+          "tok": "propertyName",
+          "colour": "rgb(5, 80, 174)",
+          "tokClasses": [
+            "tok-propertyName",
+            "tok-definition"
+          ]
+        },
+        {
+          "text": "\"Water the roses\"",
+          "tok": "string",
+          "colour": "rgb(10, 48, 105)",
+          "tokClasses": [
+            "tok-string"
+          ]
+        },
+        {
+          "text": "Garden diary",
+          "tok": null,
+          "colour": "rgb(31, 35, 40)",
+          "tokClasses": []
+        }
+      ],
+      "contrast": {
+        "rgb(10, 48, 105) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-string"
+          ],
+          "ratio": 12.81
+        },
+        "rgb(110, 119, 129) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-comment"
+          ],
+          "ratio": 4.55
+        },
+        "rgb(31, 35, 40) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-punctuation",
+            "text"
+          ],
+          "ratio": 15.8
+        },
+        "rgb(5, 80, 174) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-propertyName tok-definition"
+          ],
+          "ratio": 7.59
+        }
+      }
+    },
+    "dark": {
+      "probes": [
+        {
+          "text": "# Made-up settings for a garden diary",
+          "tok": "comment",
+          "colour": "rgb(139, 148, 158)",
+          "tokClasses": [
+            "tok-comment"
+          ]
+        },
+        {
+          "text": "title",
+          "tok": "propertyName",
+          "colour": "rgb(121, 192, 255)",
+          "tokClasses": [
+            "tok-propertyName",
+            "tok-definition"
+          ]
+        },
+        {
+          "text": "\"Water the roses\"",
+          "tok": "string",
+          "colour": "rgb(165, 214, 255)",
+          "tokClasses": [
+            "tok-string"
+          ]
+        },
+        {
+          "text": "Garden diary",
+          "tok": null,
+          "colour": "rgb(240, 246, 252)",
+          "tokClasses": []
+        }
+      ],
+      "contrast": {
+        "rgb(121, 192, 255) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-propertyName tok-definition"
+          ],
+          "ratio": 9.73
+        },
+        "rgb(139, 148, 158) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-comment"
+          ],
+          "ratio": 6.15
+        },
+        "rgb(165, 214, 255) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-string"
+          ],
+          "ratio": 12.31
+        },
+        "rgb(240, 246, 252) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-punctuation",
+            "text"
+          ],
+          "ratio": 17.39
+        }
+      }
+    },
+    "forced": {
+      "probes": [
+        {
+          "text": "# Made-up settings for a garden diary",
+          "tok": "comment",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-comment"
+          ]
+        },
+        {
+          "text": "title",
+          "tok": "propertyName",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-propertyName",
+            "tok-definition"
+          ]
+        },
+        {
+          "text": "\"Water the roses\"",
+          "tok": "string",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-string"
+          ]
+        },
+        {
+          "text": "Garden diary",
+          "tok": null,
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": []
+        }
+      ],
+      "contrast": {
+        "rgb(255, 255, 255) on rgb(0, 0, 0)": {
+          "kinds": [
+            "tok-comment",
+            "tok-propertyName tok-definition",
+            "tok-punctuation",
+            "text",
+            "tok-string"
+          ],
+          "ratio": 21
+        }
+      }
+    }
+  },
+  "sql": {
+    "light": {
+      "probes": [
+        {
+          "text": "-- Made-up query for the garden diary",
+          "tok": "comment",
+          "colour": "rgb(110, 119, 129)",
+          "tokClasses": [
+            "tok-comment"
+          ]
+        },
+        {
+          "text": "SELECT",
+          "tok": "keyword",
+          "colour": "rgb(207, 34, 46)",
+          "tokClasses": [
+            "tok-keyword"
+          ]
+        },
+        {
+          "text": "10",
+          "tok": "number",
+          "colour": "rgb(5, 80, 174)",
+          "tokClasses": [
+            "tok-number"
+          ]
+        },
+        {
+          "text": "'tall plant'",
+          "tok": "string",
+          "colour": "rgb(10, 48, 105)",
+          "tokClasses": [
+            "tok-string"
+          ]
+        },
+        {
+          "text": "plants",
+          "tok": null,
+          "colour": "rgb(31, 35, 40)",
+          "tokClasses": []
+        }
+      ],
+      "contrast": {
+        "rgb(10, 48, 105) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-string"
+          ],
+          "ratio": 12.81
+        },
+        "rgb(110, 119, 129) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-comment"
+          ],
+          "ratio": 4.55
+        },
+        "rgb(207, 34, 46) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-keyword"
+          ],
+          "ratio": 5.36
+        },
+        "rgb(31, 35, 40) on rgb(255, 255, 255)": {
+          "kinds": [
+            "text",
+            "tok-punctuation",
+            "tok-operator"
+          ],
+          "ratio": 15.8
+        },
+        "rgb(5, 80, 174) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-number"
+          ],
+          "ratio": 7.59
+        }
+      }
+    },
+    "dark": {
+      "probes": [
+        {
+          "text": "-- Made-up query for the garden diary",
+          "tok": "comment",
+          "colour": "rgb(139, 148, 158)",
+          "tokClasses": [
+            "tok-comment"
+          ]
+        },
+        {
+          "text": "SELECT",
+          "tok": "keyword",
+          "colour": "rgb(255, 123, 114)",
+          "tokClasses": [
+            "tok-keyword"
+          ]
+        },
+        {
+          "text": "10",
+          "tok": "number",
+          "colour": "rgb(121, 192, 255)",
+          "tokClasses": [
+            "tok-number"
+          ]
+        },
+        {
+          "text": "'tall plant'",
+          "tok": "string",
+          "colour": "rgb(165, 214, 255)",
+          "tokClasses": [
+            "tok-string"
+          ]
+        },
+        {
+          "text": "plants",
+          "tok": null,
+          "colour": "rgb(240, 246, 252)",
+          "tokClasses": []
+        }
+      ],
+      "contrast": {
+        "rgb(121, 192, 255) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-number"
+          ],
+          "ratio": 9.73
+        },
+        "rgb(139, 148, 158) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-comment"
+          ],
+          "ratio": 6.15
+        },
+        "rgb(165, 214, 255) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-string"
+          ],
+          "ratio": 12.31
+        },
+        "rgb(240, 246, 252) on rgb(13, 17, 23)": {
+          "kinds": [
+            "text",
+            "tok-punctuation",
+            "tok-operator"
+          ],
+          "ratio": 17.39
+        },
+        "rgb(255, 123, 114) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-keyword"
+          ],
+          "ratio": 7.51
+        }
+      }
+    },
+    "forced": {
+      "probes": [
+        {
+          "text": "-- Made-up query for the garden diary",
+          "tok": "comment",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-comment"
+          ]
+        },
+        {
+          "text": "SELECT",
+          "tok": "keyword",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-keyword"
+          ]
+        },
+        {
+          "text": "10",
+          "tok": "number",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-number"
+          ]
+        },
+        {
+          "text": "'tall plant'",
+          "tok": "string",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-string"
+          ]
+        },
+        {
+          "text": "plants",
+          "tok": null,
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": []
+        }
+      ],
+      "contrast": {
+        "rgb(255, 255, 255) on rgb(0, 0, 0)": {
+          "kinds": [
+            "tok-comment",
+            "tok-keyword",
+            "text",
+            "tok-punctuation",
+            "tok-operator",
+            "tok-number",
+            "tok-string"
+          ],
+          "ratio": 21
+        }
+      }
+    }
+  },
+  "javascript": {
+    "light": {
+      "probes": [
+        {
+          "text": "// Made-up script for the garden diary",
+          "tok": "comment",
+          "colour": "rgb(110, 119, 129)",
+          "tokClasses": [
+            "tok-comment"
+          ]
+        },
+        {
+          "text": "const",
+          "tok": "keyword",
+          "colour": "rgb(207, 34, 46)",
+          "tokClasses": [
+            "tok-keyword"
+          ]
+        },
+        {
+          "text": "42",
+          "tok": "number",
+          "colour": "rgb(5, 80, 174)",
+          "tokClasses": [
+            "tok-number"
+          ]
+        },
+        {
+          "text": "\" needs water\"",
+          "tok": "string",
+          "colour": "rgb(10, 48, 105)",
+          "tokClasses": [
+            "tok-string"
+          ]
+        },
+        {
+          "text": "name",
+          "tok": "propertyName",
+          "colour": "rgb(5, 80, 174)",
+          "tokClasses": [
+            "tok-propertyName"
+          ]
+        },
+        {
+          "text": "water",
+          "tok": "definition",
+          "colour": "rgb(130, 80, 223)",
+          "tokClasses": [
+            "tok-variableName",
+            "tok-definition"
+          ]
+        }
+      ],
+      "contrast": {
+        "rgb(10, 48, 105) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-string"
+          ],
+          "ratio": 12.81
+        },
+        "rgb(110, 119, 129) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-comment"
+          ],
+          "ratio": 4.55
+        },
+        "rgb(130, 80, 223) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-variableName tok-definition"
+          ],
+          "ratio": 5.05
+        },
+        "rgb(207, 34, 46) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-keyword"
+          ],
+          "ratio": 5.36
+        },
+        "rgb(31, 35, 40) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-operator",
+            "tok-punctuation",
+            "tok-variableName"
+          ],
+          "ratio": 15.8
+        },
+        "rgb(5, 80, 174) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-number",
+            "tok-propertyName"
+          ],
+          "ratio": 7.59
+        }
+      }
+    },
+    "dark": {
+      "probes": [
+        {
+          "text": "// Made-up script for the garden diary",
+          "tok": "comment",
+          "colour": "rgb(139, 148, 158)",
+          "tokClasses": [
+            "tok-comment"
+          ]
+        },
+        {
+          "text": "const",
+          "tok": "keyword",
+          "colour": "rgb(255, 123, 114)",
+          "tokClasses": [
+            "tok-keyword"
+          ]
+        },
+        {
+          "text": "42",
+          "tok": "number",
+          "colour": "rgb(121, 192, 255)",
+          "tokClasses": [
+            "tok-number"
+          ]
+        },
+        {
+          "text": "\" needs water\"",
+          "tok": "string",
+          "colour": "rgb(165, 214, 255)",
+          "tokClasses": [
+            "tok-string"
+          ]
+        },
+        {
+          "text": "name",
+          "tok": "propertyName",
+          "colour": "rgb(121, 192, 255)",
+          "tokClasses": [
+            "tok-propertyName"
+          ]
+        },
+        {
+          "text": "water",
+          "tok": "definition",
+          "colour": "rgb(210, 168, 255)",
+          "tokClasses": [
+            "tok-variableName",
+            "tok-definition"
+          ]
+        }
+      ],
+      "contrast": {
+        "rgb(121, 192, 255) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-number",
+            "tok-propertyName"
+          ],
+          "ratio": 9.73
+        },
+        "rgb(139, 148, 158) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-comment"
+          ],
+          "ratio": 6.15
+        },
+        "rgb(165, 214, 255) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-string"
+          ],
+          "ratio": 12.31
+        },
+        "rgb(210, 168, 255) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-variableName tok-definition"
+          ],
+          "ratio": 9.72
+        },
+        "rgb(240, 246, 252) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-operator",
+            "tok-punctuation",
+            "tok-variableName"
+          ],
+          "ratio": 17.39
+        },
+        "rgb(255, 123, 114) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-keyword"
+          ],
+          "ratio": 7.51
+        }
+      }
+    },
+    "forced": {
+      "probes": [
+        {
+          "text": "// Made-up script for the garden diary",
+          "tok": "comment",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-comment"
+          ]
+        },
+        {
+          "text": "const",
+          "tok": "keyword",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-keyword"
+          ]
+        },
+        {
+          "text": "42",
+          "tok": "number",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-number"
+          ]
+        },
+        {
+          "text": "\" needs water\"",
+          "tok": "string",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-string"
+          ]
+        },
+        {
+          "text": "name",
+          "tok": "propertyName",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-propertyName"
+          ]
+        },
+        {
+          "text": "water",
+          "tok": "definition",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-variableName",
+            "tok-definition"
+          ]
+        }
+      ],
+      "contrast": {
+        "rgb(255, 255, 255) on rgb(0, 0, 0)": {
+          "kinds": [
+            "tok-comment",
+            "tok-keyword",
+            "tok-variableName tok-definition",
+            "tok-operator",
+            "tok-number",
+            "tok-punctuation",
+            "tok-variableName",
+            "tok-propertyName",
+            "tok-string"
+          ],
+          "ratio": 21
+        }
+      }
+    }
+  },
+  "xml": {
+    "light": {
+      "probes": [
+        {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+          "tok": "meta",
+          "colour": "rgb(110, 119, 129)",
+          "tokClasses": [
+            "tok-meta"
+          ]
+        },
+        {
+          "text": "<!-- Made-up list of garden plants -->",
+          "tok": "comment",
+          "colour": "rgb(110, 119, 129)",
+          "tokClasses": [
+            "tok-comment"
+          ]
+        },
+        {
+          "text": "garden",
+          "tok": "typeName",
+          "colour": "rgb(17, 99, 41)",
+          "tokClasses": [
+            "tok-typeName"
+          ]
+        },
+        {
+          "text": "season",
+          "tok": "propertyName",
+          "colour": "rgb(17, 99, 41)",
+          "tokClasses": [
+            "tok-propertyName"
+          ]
+        },
+        {
+          "text": "\"spring\"",
+          "tok": "string",
+          "colour": "rgb(10, 48, 105)",
+          "tokClasses": [
+            "tok-string"
+          ]
+        }
+      ],
+      "contrast": {
+        "rgb(10, 48, 105) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-string"
+          ],
+          "ratio": 12.81
+        },
+        "rgb(110, 119, 129) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-meta",
+            "tok-comment"
+          ],
+          "ratio": 4.55
+        },
+        "rgb(17, 99, 41) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-punctuation",
+            "tok-typeName",
+            "tok-propertyName"
+          ],
+          "ratio": 7.39
+        },
+        "rgb(31, 35, 40) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-operator",
+            "text"
+          ],
+          "ratio": 15.8
+        }
+      }
+    },
+    "dark": {
+      "probes": [
+        {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+          "tok": "meta",
+          "colour": "rgb(139, 148, 158)",
+          "tokClasses": [
+            "tok-meta"
+          ]
+        },
+        {
+          "text": "<!-- Made-up list of garden plants -->",
+          "tok": "comment",
+          "colour": "rgb(139, 148, 158)",
+          "tokClasses": [
+            "tok-comment"
+          ]
+        },
+        {
+          "text": "garden",
+          "tok": "typeName",
+          "colour": "rgb(126, 231, 135)",
+          "tokClasses": [
+            "tok-typeName"
+          ]
+        },
+        {
+          "text": "season",
+          "tok": "propertyName",
+          "colour": "rgb(126, 231, 135)",
+          "tokClasses": [
+            "tok-propertyName"
+          ]
+        },
+        {
+          "text": "\"spring\"",
+          "tok": "string",
+          "colour": "rgb(165, 214, 255)",
+          "tokClasses": [
+            "tok-string"
+          ]
+        }
+      ],
+      "contrast": {
+        "rgb(126, 231, 135) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-punctuation",
+            "tok-typeName",
+            "tok-propertyName"
+          ],
+          "ratio": 12.32
+        },
+        "rgb(139, 148, 158) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-meta",
+            "tok-comment"
+          ],
+          "ratio": 6.15
+        },
+        "rgb(165, 214, 255) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-string"
+          ],
+          "ratio": 12.31
+        },
+        "rgb(240, 246, 252) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-operator",
+            "text"
+          ],
+          "ratio": 17.39
+        }
+      }
+    },
+    "forced": {
+      "probes": [
+        {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+          "tok": "meta",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-meta"
+          ]
+        },
+        {
+          "text": "<!-- Made-up list of garden plants -->",
+          "tok": "comment",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-comment"
+          ]
+        },
+        {
+          "text": "garden",
+          "tok": "typeName",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-typeName"
+          ]
+        },
+        {
+          "text": "season",
+          "tok": "propertyName",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-propertyName"
+          ]
+        },
+        {
+          "text": "\"spring\"",
+          "tok": "string",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-string"
+          ]
+        }
+      ],
+      "contrast": {
+        "rgb(255, 255, 255) on rgb(0, 0, 0)": {
+          "kinds": [
+            "tok-meta",
+            "tok-comment",
+            "tok-punctuation",
+            "tok-typeName",
+            "tok-propertyName",
+            "tok-operator",
+            "tok-string",
+            "text"
+          ],
+          "ratio": 21
+        }
+      }
+    }
+  },
+  "python": {
+    "light": {
+      "probes": [
+        {
+          "text": "# Made-up script for the garden diary",
+          "tok": "comment",
+          "colour": "rgb(110, 119, 129)",
+          "tokClasses": [
+            "tok-comment"
+          ]
+        },
+        {
+          "text": "def",
+          "tok": "keyword",
+          "colour": "rgb(207, 34, 46)",
+          "tokClasses": [
+            "tok-keyword"
+          ]
+        },
+        {
+          "text": "2",
+          "tok": "number",
+          "colour": "rgb(5, 80, 174)",
+          "tokClasses": [
+            "tok-number"
+          ]
+        },
+        {
+          "text": "\"\"\"Water the plant with fresh rain.\"\"\"",
+          "tok": "string",
+          "colour": "rgb(10, 48, 105)",
+          "tokClasses": [
+            "tok-string"
+          ]
+        },
+        {
+          "text": "water",
+          "tok": "definition",
+          "colour": "rgb(130, 80, 223)",
+          "tokClasses": [
+            "tok-variableName",
+            "tok-definition"
+          ]
+        },
+        {
+          "text": "Garden",
+          "tok": "className",
+          "colour": "rgb(130, 80, 223)",
+          "tokClasses": [
+            "tok-className"
+          ]
+        }
+      ],
+      "contrast": {
+        "rgb(10, 48, 105) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-string"
+          ],
+          "ratio": 12.81
+        },
+        "rgb(110, 119, 129) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-comment"
+          ],
+          "ratio": 4.55
+        },
+        "rgb(130, 80, 223) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-variableName tok-definition",
+            "tok-className"
+          ],
+          "ratio": 5.05
+        },
+        "rgb(207, 34, 46) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-keyword"
+          ],
+          "ratio": 5.36
+        },
+        "rgb(31, 35, 40) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-punctuation",
+            "tok-variableName",
+            "tok-operator",
+            "text"
+          ],
+          "ratio": 15.8
+        },
+        "rgb(5, 80, 174) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-number"
+          ],
+          "ratio": 7.59
+        }
+      }
+    },
+    "dark": {
+      "probes": [
+        {
+          "text": "# Made-up script for the garden diary",
+          "tok": "comment",
+          "colour": "rgb(139, 148, 158)",
+          "tokClasses": [
+            "tok-comment"
+          ]
+        },
+        {
+          "text": "def",
+          "tok": "keyword",
+          "colour": "rgb(255, 123, 114)",
+          "tokClasses": [
+            "tok-keyword"
+          ]
+        },
+        {
+          "text": "2",
+          "tok": "number",
+          "colour": "rgb(121, 192, 255)",
+          "tokClasses": [
+            "tok-number"
+          ]
+        },
+        {
+          "text": "\"\"\"Water the plant with fresh rain.\"\"\"",
+          "tok": "string",
+          "colour": "rgb(165, 214, 255)",
+          "tokClasses": [
+            "tok-string"
+          ]
+        },
+        {
+          "text": "water",
+          "tok": "definition",
+          "colour": "rgb(210, 168, 255)",
+          "tokClasses": [
+            "tok-variableName",
+            "tok-definition"
+          ]
+        },
+        {
+          "text": "Garden",
+          "tok": "className",
+          "colour": "rgb(210, 168, 255)",
+          "tokClasses": [
+            "tok-className"
+          ]
+        }
+      ],
+      "contrast": {
+        "rgb(121, 192, 255) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-number"
+          ],
+          "ratio": 9.73
+        },
+        "rgb(139, 148, 158) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-comment"
+          ],
+          "ratio": 6.15
+        },
+        "rgb(165, 214, 255) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-string"
+          ],
+          "ratio": 12.31
+        },
+        "rgb(210, 168, 255) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-variableName tok-definition",
+            "tok-className"
+          ],
+          "ratio": 9.72
+        },
+        "rgb(240, 246, 252) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-punctuation",
+            "tok-variableName",
+            "tok-operator",
+            "text"
+          ],
+          "ratio": 17.39
+        },
+        "rgb(255, 123, 114) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-keyword"
+          ],
+          "ratio": 7.51
+        }
+      }
+    },
+    "forced": {
+      "probes": [
+        {
+          "text": "# Made-up script for the garden diary",
+          "tok": "comment",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-comment"
+          ]
+        },
+        {
+          "text": "def",
+          "tok": "keyword",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-keyword"
+          ]
+        },
+        {
+          "text": "2",
+          "tok": "number",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-number"
+          ]
+        },
+        {
+          "text": "\"\"\"Water the plant with fresh rain.\"\"\"",
+          "tok": "string",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-string"
+          ]
+        },
+        {
+          "text": "water",
+          "tok": "definition",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-variableName",
+            "tok-definition"
+          ]
+        },
+        {
+          "text": "Garden",
+          "tok": "className",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-className"
+          ]
+        }
+      ],
+      "contrast": {
+        "rgb(255, 255, 255) on rgb(0, 0, 0)": {
+          "kinds": [
+            "tok-comment",
+            "tok-keyword",
+            "tok-variableName tok-definition",
+            "tok-punctuation",
+            "tok-variableName",
+            "tok-operator",
+            "tok-number",
+            "text",
+            "tok-string",
+            "tok-className"
+          ],
+          "ratio": 21
+        }
+      }
+    }
+  },
+  "rust": {
+    "light": {
+      "probes": [
+        {
+          "text": "// Made-up program for the garden diary",
+          "tok": "comment",
+          "colour": "rgb(110, 119, 129)",
+          "tokClasses": [
+            "tok-comment"
+          ]
+        },
+        {
+          "text": "fn",
+          "tok": "keyword",
+          "colour": "rgb(207, 34, 46)",
+          "tokClasses": [
+            "tok-keyword"
+          ]
+        },
+        {
+          "text": "42",
+          "tok": "number",
+          "colour": "rgb(5, 80, 174)",
+          "tokClasses": [
+            "tok-number"
+          ]
+        },
+        {
+          "text": "\"Water the {} roses\"",
+          "tok": "string",
+          "colour": "rgb(10, 48, 105)",
+          "tokClasses": [
+            "tok-string"
+          ]
+        },
+        {
+          "text": "println",
+          "tok": "macroName",
+          "colour": "rgb(130, 80, 223)",
+          "tokClasses": [
+            "tok-macroName"
+          ]
+        },
+        {
+          "text": "u32",
+          "tok": "typeName",
+          "colour": "rgb(130, 80, 223)",
+          "tokClasses": [
+            "tok-typeName"
+          ]
+        }
+      ],
+      "contrast": {
+        "rgb(10, 48, 105) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-string"
+          ],
+          "ratio": 12.81
+        },
+        "rgb(110, 119, 129) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-comment"
+          ],
+          "ratio": 4.55
+        },
+        "rgb(130, 80, 223) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-variableName tok-definition",
+            "tok-typeName",
+            "tok-macroName"
+          ],
+          "ratio": 5.05
+        },
+        "rgb(207, 34, 46) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-keyword"
+          ],
+          "ratio": 5.36
+        },
+        "rgb(31, 35, 40) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-punctuation",
+            "text",
+            "tok-operator",
+            "tok-variableName"
+          ],
+          "ratio": 15.8
+        },
+        "rgb(5, 80, 174) on rgb(255, 255, 255)": {
+          "kinds": [
+            "tok-number"
+          ],
+          "ratio": 7.59
+        }
+      }
+    },
+    "dark": {
+      "probes": [
+        {
+          "text": "// Made-up program for the garden diary",
+          "tok": "comment",
+          "colour": "rgb(139, 148, 158)",
+          "tokClasses": [
+            "tok-comment"
+          ]
+        },
+        {
+          "text": "fn",
+          "tok": "keyword",
+          "colour": "rgb(255, 123, 114)",
+          "tokClasses": [
+            "tok-keyword"
+          ]
+        },
+        {
+          "text": "42",
+          "tok": "number",
+          "colour": "rgb(121, 192, 255)",
+          "tokClasses": [
+            "tok-number"
+          ]
+        },
+        {
+          "text": "\"Water the {} roses\"",
+          "tok": "string",
+          "colour": "rgb(165, 214, 255)",
+          "tokClasses": [
+            "tok-string"
+          ]
+        },
+        {
+          "text": "println",
+          "tok": "macroName",
+          "colour": "rgb(210, 168, 255)",
+          "tokClasses": [
+            "tok-macroName"
+          ]
+        },
+        {
+          "text": "u32",
+          "tok": "typeName",
+          "colour": "rgb(210, 168, 255)",
+          "tokClasses": [
+            "tok-typeName"
+          ]
+        }
+      ],
+      "contrast": {
+        "rgb(121, 192, 255) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-number"
+          ],
+          "ratio": 9.73
+        },
+        "rgb(139, 148, 158) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-comment"
+          ],
+          "ratio": 6.15
+        },
+        "rgb(165, 214, 255) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-string"
+          ],
+          "ratio": 12.31
+        },
+        "rgb(210, 168, 255) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-variableName tok-definition",
+            "tok-typeName",
+            "tok-macroName"
+          ],
+          "ratio": 9.72
+        },
+        "rgb(240, 246, 252) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-punctuation",
+            "text",
+            "tok-operator",
+            "tok-variableName"
+          ],
+          "ratio": 17.39
+        },
+        "rgb(255, 123, 114) on rgb(13, 17, 23)": {
+          "kinds": [
+            "tok-keyword"
+          ],
+          "ratio": 7.51
+        }
+      }
+    },
+    "forced": {
+      "probes": [
+        {
+          "text": "// Made-up program for the garden diary",
+          "tok": "comment",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-comment"
+          ]
+        },
+        {
+          "text": "fn",
+          "tok": "keyword",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-keyword"
+          ]
+        },
+        {
+          "text": "42",
+          "tok": "number",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-number"
+          ]
+        },
+        {
+          "text": "\"Water the {} roses\"",
+          "tok": "string",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-string"
+          ]
+        },
+        {
+          "text": "println",
+          "tok": "macroName",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-macroName"
+          ]
+        },
+        {
+          "text": "u32",
+          "tok": "typeName",
+          "colour": "rgb(255, 255, 255)",
+          "tokClasses": [
+            "tok-typeName"
+          ]
+        }
+      ],
+      "contrast": {
+        "rgb(255, 255, 255) on rgb(0, 0, 0)": {
+          "kinds": [
+            "tok-comment",
+            "tok-keyword",
+            "tok-variableName tok-definition",
+            "tok-punctuation",
+            "text",
+            "tok-typeName",
+            "tok-operator",
+            "tok-number",
+            "tok-macroName",
+            "tok-string",
+            "tok-variableName"
+          ],
+          "ratio": 21
+        }
+      }
+    }
+  }
+}

@@ -138,6 +138,8 @@ export class FileOps {
 
   setFile(file: FileMeta | undefined): void {
     if (file) this.file = file;
+    // The raw view's language follows the file's name (V-10): Save As, a rename outside, a reload.
+    if (file) this.editor.fileNamed(file.path);
     this.editor.showStatus();
   }
 

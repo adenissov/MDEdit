@@ -1,0 +1,597 @@
+{
+  "languages": {
+    "results": [
+      {
+        "name": "garden.json: opens in the raw view; the status bar names the language (JSON), the editor's label too (JSON source)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "garden.json, light theme: every kind of token carries its class and colour (propertyName, string, number, bool)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "garden.json, light theme: every text of the raw view (13) has contrast >= 4.5:1 (7.59 at least)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "garden.json, dark theme: every kind of token carries its class and colour (propertyName, string, number, bool)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "garden.json, dark theme: every text of the raw view (13) has contrast >= 4.5:1 (9.73 at least)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "garden.json, forced colours (emulated): the tokens keep their classes and are drawn in the system's text colour (rgb(255, 255, 255))",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "garden.json, forced colours: every text of the raw view (13) has contrast >= 4.5:1 (21 at least)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "garden.json: spell check only in comments and strings (propertyName off, string on, number off, bool off); off on the editor itself",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "garden.json: Ctrl+/ shows it rendered as Markdown (no language in the status bar there); back in raw view the colours again",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "garden.json: the document is unchanged and clean; no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "diary.yaml: opens in the raw view; the status bar names the language (YAML), the editor's label too (YAML source)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "diary.yaml, light theme: every kind of token carries its class and colour (comment, propertyName, string, plain)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "diary.yaml, light theme: every text of the raw view (11) has contrast >= 4.5:1 (4.55 at least)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "diary.yaml, dark theme: every kind of token carries its class and colour (comment, propertyName, string, plain)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "diary.yaml, dark theme: every text of the raw view (11) has contrast >= 4.5:1 (6.15 at least)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "diary.yaml, forced colours (emulated): the tokens keep their classes and are drawn in the system's text colour (rgb(255, 255, 255))",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "diary.yaml, forced colours: every text of the raw view (11) has contrast >= 4.5:1 (21 at least)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "diary.yaml: spell check only in comments and strings (comment on, propertyName off, string on, plain off); off on the editor itself",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "diary.yaml: Ctrl+/ shows it rendered as Markdown (no language in the status bar there); back in raw view the colours again",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "diary.yaml: the document is unchanged and clean; no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "plants.sql: opens in the raw view; the status bar names the language (SQL), the editor's label too (SQL source)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "plants.sql, light theme: every kind of token carries its class and colour (comment, keyword, number, string, plain)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "plants.sql, light theme: every text of the raw view (16) has contrast >= 4.5:1 (4.55 at least)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "plants.sql, dark theme: every kind of token carries its class and colour (comment, keyword, number, string, plain)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "plants.sql, dark theme: every text of the raw view (16) has contrast >= 4.5:1 (6.15 at least)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "plants.sql, forced colours (emulated): the tokens keep their classes and are drawn in the system's text colour (rgb(255, 255, 255))",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "plants.sql, forced colours: every text of the raw view (16) has contrast >= 4.5:1 (21 at least)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "plants.sql: spell check only in comments and strings (comment on, keyword off, number off, string on, plain off); off on the editor itself",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "plants.sql: Ctrl+/ shows it rendered as Markdown (no language in the status bar there); back in raw view the colours again",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "plants.sql: the document is unchanged and clean; no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "water.js: opens in the raw view; the status bar names the language (JavaScript), the editor's label too (JavaScript source)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "water.js, light theme: every kind of token carries its class and colour (comment, keyword, number, string, propertyName, definition)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "water.js, light theme: every text of the raw view (20) has contrast >= 4.5:1 (4.55 at least)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "water.js, dark theme: every kind of token carries its class and colour (comment, keyword, number, string, propertyName, definition)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "water.js, dark theme: every text of the raw view (20) has contrast >= 4.5:1 (6.15 at least)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "water.js, forced colours (emulated): the tokens keep their classes and are drawn in the system's text colour (rgb(255, 255, 255))",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "water.js, forced colours: every text of the raw view (20) has contrast >= 4.5:1 (21 at least)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "water.js: spell check only in comments and strings (comment on, keyword off, number off, string on, propertyName off, definition off); off on the editor itself",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "water.js: Ctrl+/ shows it rendered as Markdown (no language in the status bar there); back in raw view the colours again",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "water.js: the document is unchanged and clean; no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "plants.xml: opens in the raw view; the status bar names the language (XML), the editor's label too (XML source)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "plants.xml, light theme: every kind of token carries its class and colour (meta, comment, typeName, propertyName, string)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "plants.xml, light theme: every text of the raw view (18) has contrast >= 4.5:1 (4.55 at least)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "plants.xml, dark theme: every kind of token carries its class and colour (meta, comment, typeName, propertyName, string)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "plants.xml, dark theme: every text of the raw view (18) has contrast >= 4.5:1 (6.15 at least)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "plants.xml, forced colours (emulated): the tokens keep their classes and are drawn in the system's text colour (rgb(255, 255, 255))",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "plants.xml, forced colours: every text of the raw view (18) has contrast >= 4.5:1 (21 at least)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "plants.xml: spell check only in comments and strings (meta off, comment on, typeName off, propertyName off, string on); off on the editor itself",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "plants.xml: Ctrl+/ shows it rendered as Markdown (no language in the status bar there); back in raw view the colours again",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "plants.xml: the document is unchanged and clean; no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "water.py: opens in the raw view; the status bar names the language (Python), the editor's label too (Python source)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "water.py, light theme: every kind of token carries its class and colour (comment, keyword, number, string, definition, className)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "water.py, light theme: every text of the raw view (18) has contrast >= 4.5:1 (4.55 at least)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "water.py, dark theme: every kind of token carries its class and colour (comment, keyword, number, string, definition, className)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "water.py, dark theme: every text of the raw view (18) has contrast >= 4.5:1 (6.15 at least)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "water.py, forced colours (emulated): the tokens keep their classes and are drawn in the system's text colour (rgb(255, 255, 255))",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "water.py, forced colours: every text of the raw view (18) has contrast >= 4.5:1 (21 at least)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "water.py: spell check only in comments and strings (comment on, keyword off, number off, string on, definition off, className off); off on the editor itself",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "water.py: Ctrl+/ shows it rendered as Markdown (no language in the status bar there); back in raw view the colours again",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "water.py: the document is unchanged and clean; no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "main.rs: opens in the raw view; the status bar names the language (Rust), the editor's label too (Rust source)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "main.rs, light theme: every kind of token carries its class and colour (comment, keyword, number, string, macroName, typeName)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "main.rs, light theme: every text of the raw view (22) has contrast >= 4.5:1 (4.55 at least)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "main.rs, dark theme: every kind of token carries its class and colour (comment, keyword, number, string, macroName, typeName)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "main.rs, dark theme: every text of the raw view (22) has contrast >= 4.5:1 (6.15 at least)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "main.rs, forced colours (emulated): the tokens keep their classes and are drawn in the system's text colour (rgb(255, 255, 255))",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "main.rs, forced colours: every text of the raw view (22) has contrast >= 4.5:1 (21 at least)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "main.rs: spell check only in comments and strings (comment on, keyword off, number off, string on, macroName off, typeName off); off on the editor itself",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "main.rs: Ctrl+/ shows it rendered as Markdown (no language in the status bar there); back in raw view the colours again",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "main.rs: the document is unchanged and clean; no page errors",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 57626
+  },
+  "markdown": {
+    "results": [
+      {
+        "name": "garden.md: raw view, Markdown's own colours and its code blocks' colours as before (17 pieces)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "garden.md: no code-file classes; the status bar says Markdown; label \"Markdown source\"; spell check on",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "garden.md, dark theme: the same pieces in the dark colours",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "garden.md: no page errors",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 7288
+  },
+  "saveas": {
+    "results": [
+      {
+        "name": "garden.txt (a Python-like text): opens raw, coloured as Markdown (the ## line is a heading)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Save As garden.py: the colours change to Python (comment, number, string) and the status bar says Python (Python)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Save As garden.py: the bytes on disk are the file's (nothing added by the colours)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Save As garden-copy.md: Markdown again (heading colour, no code classes, status bar Markdown, spell check on)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Save As garden-copy.md: the bytes on disk are the file's",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "garden.py in the formatted view: still rendered as Markdown (the ## line is a heading)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "garden.py back in the raw view: Python",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Save As: no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "an untitled document is Markdown in the raw view, even with a #! python first line",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 15888
+  },
+  "firstline": {
+    "results": [
+      {
+        "name": "tool (first line \"#!/usr/bin/env python3\"): Python",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "serve (first line \"#!/usr/bin/env node\"): JavaScript",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "plants (first line \"<?xml version=\\\"1.0\\\"?>\", after a byte order mark): XML",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "notes.txt (first line \"#!/usr/bin/python3\"): Python",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "run (first line \"#!/bin/sh\"): Markdown",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "script.md (first line \"#!/usr/bin/env python3\"): Markdown",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 34736
+  },
+  "overlay": {
+    "results": [
+      {
+        "name": "overlay.py, Ctrl+A: all selected, painted by the selection layer (7 rectangles) below the text; the tokens keep their colours",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "overlay.py, Find \"water\": 2 matches marked inside the coloured definition and string (tok-variableName tok-definition, tok-string; 1 of 2); Enter selects one",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "overlay.py: the document is unchanged; no page errors",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 8219
+  },
+  "large": {
+    "results": [
+      {
+        "name": "big-one-line.json (500069 bytes, longest line 500069): plain text (Raw (plain text), no colours); the status bar names JSON",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "big-one-line.json: typing works; after Ctrl+/ twice still plain text",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "big-one-line.json: no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "big-minified.js (500055 bytes, longest line 500026): plain text (Raw (plain text), no colours); the status bar names JavaScript",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "big-minified.js: no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "just-over.py (10028 bytes, longest line 10010): plain text (Raw (plain text), no colours); the status bar names Python",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "just-over.py: no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "just-under.py (10008 bytes, longest line 9990): coloured; the status bar names Python",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "just-under.py: no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "big-lines.json (1000034 bytes, longest line 31): coloured; the status bar names JSON",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "big-lines.json: no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "big-lines.sql (1100025 bytes, longest line 97): plain text (Raw (plain text), no colours); the status bar names SQL",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "big-lines.sql: no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "big-lines.py (500163 bytes, longest line 36): coloured; the status bar names Python",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "big-lines.py: no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "big-2m.rs (2000022 bytes, longest line 49): plain text (Raw (plain text), no colours); the status bar names Rust",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "big-2m.rs: no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "mid.yaml (250005 bytes, longest line 25): coloured; the status bar names YAML",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "mid.yaml: no page errors",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "big-lines.yaml (500056 bytes, longest line 25): plain text (Raw (plain text), no colours); the status bar names YAML",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "big-lines.yaml: no page errors",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 62145
+  }
+}

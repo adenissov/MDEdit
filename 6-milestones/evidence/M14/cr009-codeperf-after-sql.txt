@@ -1,0 +1,14 @@
+CR-009: typing latency in the raw view of large code files, per language (F-10)
+  sql-500k: 500004 bytes, 9027 lines; Raw, SQL, coloured; typing ET p50 32 / p95 40 / max 48 ms over 60 keys [marginal] (spots 48 / 48 / 40)
+  ok   sql-500k: opens raw, the typed text is in the document, no page errors
+    at FetchRequest._libRequest (<local>/mdedit/e2e/node_modules/webdriver/build/node.js:2515:13)
+    at async FetchRequest._request (<local>/mdedit/e2e/node_modules/webdriver/build/node.js:2549:20)
+    at async startWebDriverSession (<local>/mdedit/e2e/node_modules/webdriver/build/node.js:1552:16)
+    at async _WebDriver.newSession (<local>/mdedit/e2e/node_modules/webdriver/build/node.js:2021:41)
+    at async remote (<local>/mdedit/e2e/node_modules/webdriverio/build/node.js:17502:20)
+    at async App.launch (<local>/mdedit/e2e/app.mjs:93:19)
+    at async codePerf (<local>/mdedit/e2e/changes14.mjs:681:17)
+    at async <local>/mdedit/e2e/run14.mjs:43:23
+  sql-1m: 1000095 bytes, 18035 lines; Raw (plain text), SQL, not coloured; typing ET p50 16 / p95 32 / max 40 ms over 60 keys [pass] (spots 40 / 32 / 32)
+  ok   sql-1m: opens raw, the typed text is in the document, no page errors
+all 2 end-to-end checks passed

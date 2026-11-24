@@ -100,7 +100,7 @@ export function memory(app) {
 // ---- F-10: open and typing on the C7 documents ---------------------------------------------------------
 
 /** In the page: Event Timing and a next-frame probe for every key from now on. */
-function installLatency() {
+export function installLatency() {
   window.__lat = { keys: [], et: [] };
   window.addEventListener(
     "keydown",
@@ -172,7 +172,7 @@ function caretTarget({ frac, view }) {
 }
 
 /** Per key: the Event Timing duration (the longest entry of its interaction; under 16 ms is not reported and counts 8 ms, as in prototype P1) and the next-frame time. */
-function latencies(lat, from) {
+export function latencies(lat, from) {
   const keys = lat.keys.slice(from);
   const out = [];
   for (const k of keys) {
