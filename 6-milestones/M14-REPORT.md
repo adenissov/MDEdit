@@ -471,3 +471,13 @@ Not run again: the runner, `cargo test` and the fuzz (no Rust or core change sin
 **Behaviour to note:**
 - After a Reload or a recovery, a Markdown file's long-paragraph rule is also checked again (`refreshLanguage(true)`). Before, it was checked only on a switch into the raw view.
 - The edit guard applies to code files only. A Markdown file that gets a long paragraph pasted keeps today's behaviour: plain text from the next switch into the raw view.
+
+## 10. Re-review and release build (coordinator)
+
+The re-review of `26b4e01..9228422` confirmed M1, L1, L2, L3, N1 and N3 fixed and found no security issue. New, not blocking, carried to M15:
+- **L4 (low):** typing back and forth across a language's size limit re-colours or un-colours the whole file at each crossing (one slow keystroke each). Fix: a margin, e.g. colours again only below about 95% of the limit.
+- **N4:** the long-line check looks only at the line where a change ends; a short paste with a line break can lengthen the line where it starts past 10,000 characters unnoticed.
+- **N5:** a large edit re-reads the first line only in a file already coloured as code; record in decision 4 or skip it there.
+- **N6:** a file plain because of one long line stays plain while that line is shortened key by key, until a large edit or a switch of views.
+
+Full e2e on `9228422`: all suites green except run7's cmark-gfm check (not installed here); run14 130/130. Release build 0.1.0-rc.8 from `8511829` (UI and Rust identical to `9228422`): 21,273,088 bytes, SHA-256 `F9579383BB896D2B94CDB5B1683FEFF1D5C77487EDA584D3A73814653A22201B`, path check clean, reproducible PE header.

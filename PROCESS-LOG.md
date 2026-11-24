@@ -596,6 +596,12 @@ See §4. The publishing decisions:
 - **11-24.** BUG-008 filed (a `<details>` block shows its closing tag in the formatted view and does
   not fold; cause: each HTML block is rendered alone, and an empty one shows its source as a chip).
   The user chose to fold it like GitHub, batch M15.
+- **11-24.** M14 done: one coder; the reviewer (no security finding) found 1 medium gap (a long line
+  or large text arriving after open by paste, Reload or recovery stayed coloured, 1–2 s per key),
+  2 low and 2 nits; all fixed, and the re-review found 1 low and 3 nits, carried to M15. Release build
+  **0.1.0-rc.8** from `8511829`: 21,273,088 bytes, SHA-256 `F9579383…22201B`; path check clean, reproducible PE
+  header. Gates: runner 460/460 (0 must failures), cargo 235, npm 205, e2e all green except the
+  cmark-gfm check; run14 130/130. Checklist R1 has the new hash; new section V checks CR-009 and BUG-007.
 
 ---
 

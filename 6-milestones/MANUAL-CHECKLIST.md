@@ -1312,7 +1312,7 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
   - Do: on the other PC, put `mdedit.exe` in a folder of its own (for example `C:\Apps\MDEdit\`). In
     PowerShell: `Get-FileHash C:\Apps\MDEdit\mdedit.exe` (or in cmd:
     `certutil -hashfile C:\Apps\MDEdit\mdedit.exe SHA256`). Double-click `mdedit.exe`.
-  - Expected: the hash is `D3EF075EFDA39E6229D3346E8F5350568238A5741F3C3DE52D7D680EAC37E2A7` (0.1.0-rc.7, batch M13, commit `6e6f777`, 2026-11-24; 21,268,992 bytes). The exe shows the blue page with a white `M` and a down arrow in Explorer and the taskbar; Help > About says `0.1.0-rc.7 (6e6f777)`.
+  - Expected: the hash is `F9579383BB896D2B94CDB5B1683FEFF1D5C77487EDA584D3A73814653A22201B` (0.1.0-rc.8, batch M14, commit `8511829`, 2026-11-24; 21,273,088 bytes). The exe shows the blue page with a white `M` and a down arrow in Explorer and the taskbar; Help > About says `0.1.0-rc.8 (8511829)`.
     Windows SmartScreen may say "Windows protected your PC" (the file is not signed): *More info >
     Run anyway*. The window opens with an empty document within about 2–3 s the first time, faster
     afterwards. No message about a missing DLL or Visual C++. If a box says the WebView2 Runtime is
@@ -1365,7 +1365,7 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
 
 ## S. Changes in 0.1.0-rc.3 (batch M11, added 2026-11-23)
 
-Each step checks one item of `7-changes/`. They were built into rc.3; check them on the current build (rc.7), where S1 reads `0.1.0-rc.7 (6e6f777)`. An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.3; check them on the current build (rc.8), where S1 reads `0.1.0-rc.8 (8511829)`. An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **S1. Help > About (CR-001)**
@@ -1427,7 +1427,7 @@ checked it here. Use made-up files in a test folder.
 
 ## T. Changes in 0.1.0-rc.4 (batch M12, added 2026-11-23)
 
-Each step checks one item of `7-changes/`. They were built into rc.4; check them on the current build (rc.7). An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.4; check them on the current build (rc.8). An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **T1. A double-clicked file opens in front (BUG-004)**
@@ -1450,7 +1450,7 @@ checked it here. Use made-up files in a test folder.
 
 - [ ] **T3. Help > About names the author (CR-005)**
   - Do: Help > About.
-  - Expected: `MDEdit 0.1.0-rc.7 (6e6f777)`, then "A Markdown editor for Windows.", then
+  - Expected: `MDEdit 0.1.0-rc.8 (8511829)`, then "A Markdown editor for Windows.", then
     "Author: Alexander Denissov", then the WebView2 line. Nothing else personal.
   - Notes / result:
 
@@ -1465,7 +1465,7 @@ checked it here. Use made-up files in a test folder.
 
 ## U. Changes in 0.1.0-rc.7 (batch M13, added 2026-11-24)
 
-Each step checks one item of `7-changes/` on the rc.7 build. An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.7; check them on the current build (rc.8). An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **U1. Find starts where you clicked, and wraps (CR-007)**
@@ -1492,6 +1492,39 @@ checked it here. Use made-up files in a test folder.
     included, plus a narrow mark about one character wide; an empty line shows that narrow mark;
     nothing is filled to the right edge. The rule, a diagram and the closed Metadata block are
     highlighted whole; the opened Metadata block line by line. Copy and delete work as before.
+  - Notes / result:
+
+## V. Changes in 0.1.0-rc.8 (batch M14, added 2026-11-24)
+
+Each step checks one item of `7-changes/` on the rc.8 build. An item is closed only when you have
+checked it here. Use made-up files in a test folder.
+
+- [ ] **V1. Syntax colours by file type (CR-009)**
+  - Do: make small made-up files `a.json`, `b.YAML`, `c.sql`, `d.js`, `e.xml`, `f.py`, `g.rs`,
+    each with a comment (where the language has one), a string, a number and a keyword; a file `h`
+    without extension whose first line is `#!/usr/bin/env python3`; and a `.md` file with a code
+    block. Open each and press Ctrl+/ for the raw view where needed. In `f.py` misspell a word in a
+    comment, in a string and in a name. Save `a.json` as `a2.py` (File > Save As). Look in the
+    light and the dark theme.
+  - Expected: each code file is coloured (keywords, strings, numbers, comments, property names, tags
+    and attributes); the status bar names the language ("JSON", "Python" …) in the raw view only;
+    `h` is coloured as Python; the `.md` file looks as before. Red underlines only under the words in
+    the comment and the string, not under the name. After Save As the colours become Python's.
+  - Notes / result:
+
+- [ ] **V2. A very long line falls back to plain text (CR-009)**
+  - Do: make a made-up one-line JSON file of about 600 KB (in PowerShell:
+    `'[' + ((1..60000 | % { '{"k":' + $_ + '}' }) -join ',') + ']' | Set-Content "$env:TEMP\mdedit-long.json"`).
+    Open it, Ctrl+/ if needed, and type a few characters. Then open a small `.json` file and paste
+    that whole line into it.
+  - Expected: the status bar says "Raw (plain text)"; typing keeps up, with no pause per key, also
+    after the paste.
+  - Notes / result:
+
+- [ ] **V3. Find Previous from inside a match (BUG-007)**
+  - Do: in a made-up document with `marker` in five paragraphs, Ctrl+F `marker`, close the bar
+    (Esc), click in the middle of the third `marker`, then Shift+F3. Do the same in the raw view.
+  - Expected: Shift+F3 selects the second `marker` (the count says "2 of 5"), not the third.
   - Notes / result:
 
 ## P. Cleanup
