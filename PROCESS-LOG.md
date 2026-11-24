@@ -593,6 +593,9 @@ See §4. The publishing decisions:
   text before Ctrl+F, a selection that is not a match, the count following the caret; CR-008: the code
   block's language label painted whole). Shift+F3 inside a match must go to the previous match: BUG-007,
   added to M14.
+- **11-24.** BUG-008 filed (a `<details>` block shows its closing tag in the formatted view and does
+  not fold; cause: each HTML block is rendered alone, and an empty one shows its source as a chip).
+  The user chose to fold it like GitHub, batch M15.
 
 ---
 
