@@ -13,7 +13,8 @@
      scaled down the `M` and the arrow are a blur. That follows the user's decision of 2026-11-22
      on the earlier logo (M11 report §9.2). The page has the logo's proportions and a folded
      top-right corner in the logo's light blue. Each row is in the logo's blue, from the darker half
-     of its gradient, so that white reads on it. The `M` has 2-px legs. The arrow's shaft is 1 px
+     of its gradient, so that white reads on it. The `M` has 2-px legs and is 8 px wide at 16 and 20 px (the 16-px one
+     redrawn wider at the user's request, 2026-11-23) and 9 px at 24 px. The arrow's shaft is 1 px
      wide at 16 px and 2 px at 20 and 24 px.
   4. `../icon.ico` holds 16, 20, 24, 32, 48, 64, 128 and 256 px as PNG entries. The small entries
      are these files byte for byte.
