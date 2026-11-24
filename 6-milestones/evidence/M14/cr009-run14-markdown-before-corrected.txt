@@ -1,0 +1,6 @@
+CR-009: a .md file keeps Markdown's colours (V-2)
+  ok   garden.md: raw view, Markdown's own colours and its code blocks' colours as before (17 pieces)
+  FAIL garden.md: no code-file classes; the status bar says Markdown; label "Markdown source"; spell check on: {"tok":0,"st":{"dataLanguage":"markdown","label":"Markdown source","language":null,"languageShown":false,"mode":"Raw","spell":"true"}}
+  ok   garden.md, dark theme: the same pieces in the dark colours
+  ok   garden.md: no page errors
+1 of 4 end-to-end check(s) failed

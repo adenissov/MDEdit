@@ -43,8 +43,10 @@ and is not read. So:
 - Anything else is Markdown. The content selects one name from the fixed list; nothing is fetched,
   evaluated or built as HTML from it.
 - When it is chosen: when the document opens, on each switch into the raw view (the first line is then
-  read from the raw text), and when the file's path changes (Save As, rename, reload). Not while
-  typing (decision 4).
+  read from the raw text), and when the file's path changes (Save As to another name, a followed
+  rename). A save or reload under the same name does not choose it again, and neither does typing
+  (decision 4). The CR-009 commit message says "after Save As, a reload or a followed rename"; a
+  reload counts only when the path changed. I left the message as it is.
 
 **The parser** is the code blocks' own: `render/highlight.ts` (`languageFor`, `loadLanguage`) with the
 info-string names `json`, `yaml`, `sql`, `javascript`, `xml`, `python`, `rust`. So a code file and a
@@ -178,11 +180,16 @@ How to read the table:
 - **Empty cells:** the 1 MB and 250 KB sizes were added after the first runs, to place the limits.
   The "after" values of the coloured 500 KB rows come from the same code as the "no limit" column,
   measured once more.
-- **The limits.** Each language's size limit lies below the size at which it was measured at 48 ms
-  or more in some run.
-  - JSON kept 32 to 40 ms at 1 MB.
+- **The limits.** No coloured size under its language's limit was measured at 56 ms or more in any
+  run. 48 ms does occur under the limits (JavaScript and Rust at 500 KB), under F-10's 50 ms.
+  - JSON kept 32 to 40 ms at 1 MB, so its limit is 1 MiB.
   - SQL gave 32 and 56 ms at 1 MB, so its limit is 512 KiB.
+  - JavaScript, XML and Python measured 48 ms at 1 MB in one run each, and Rust 56 ms. So 512 KiB is
+    a cautious choice for the first three, not a measured miss.
   - YAML is the slowest parser (48 to 56 ms at 500 KB), so its limit is 256 KiB.
+  - The comment in `plain.ts` says "each below the size where it was measured at 48 ms or more",
+    which is not exact for JavaScript and Rust at 500 KB. It should read as this paragraph; I leave
+    the wording to the review round, so as not to make another code commit after the version.
 - **Long lines are the real risk.** Coloured, a one-line file took up to 4 s per key. As plain text it
   is back to the plain-text baseline.
 - **Plain text itself is marginal on one-line files** (48 to 64 ms; the `.txt` rows), before and after
@@ -204,6 +211,9 @@ How to read the table:
   `python` code blocks, quote) are identical before and after, in light and dark
   (`cr009-markdown-snapshot-before.json` and `-after.json`, byte-identical). A `.md` file gets no
   `tok-*` class.
+- **A new untitled document saved as `.py` from the formatted view**, then Ctrl+/: Python colours,
+  the status bar and the label say Python (a one-off probe on the build of `26b4e01`, not kept as a
+  test; `saveas` covers Save As from the raw view).
 - **Find and the M13 selection layer.** run14 `overlay`, in a Python file:
   - Ctrl+A paints the selection layer below the coloured text, and every token keeps its colour.
   - Find marks matches inside a definition and a string, and Enter selects one.
@@ -240,8 +250,10 @@ How to read the table:
   - **It failed first:** on the build of `f4f4045`, 58 of 91 checks failed
     (`evidence/M14/cr009-run14-before.txt`). Every check that needs the new behaviour failed. The
     checks that passed hold on both builds: contrast, the document unchanged, no page errors, the
-    bytes on disk, the formatted view, and the `.md` colours (after I had corrected two expectations
-    of that check from the before build; see the note below).
+    bytes on disk, and the formatted view.
+  - The `markdown` section's colour expectations were corrected after that run (note below). Run
+    again on the before build, its two colour checks pass and its status-bar check fails, as it
+    should (`cr009-run14-markdown-before-corrected.txt`).
   - **After:** 113/113 (`cr009-run14-final.txt`).
 - **Note on the `markdown` check.** I first expected a `# heading` line in the raw view to be in the
   heading colour. The before build showed that a level-one heading has only the larger font (its
@@ -374,9 +386,10 @@ None in structure. These additions are not yet in `ARCHITECTURE.md`; I leave the
      M14, does not.
 3. **The language is shown in the raw view only.** The formatted view always renders the file as
    Markdown, so a name there would mislead. It is shown also for a `.md` file ("Markdown").
-4. **When the language is chosen:** on open, on a switch into the raw view, and on Save As, rename or
-   reload. Not while typing. So typing `#!/usr/bin/env python3` as the first line of a `.txt` file
-   colours it after the next switch of views or save, not at once.
+4. **When the language is chosen:** on open, on a switch into the raw view, and when the path changes
+   (Save As to another name, a followed rename). Not on a save or reload under the same name, and not
+   while typing. So typing `#!/usr/bin/env python3` as the first line of a `.txt` file colours it
+   after the next switch of views (Ctrl+/ twice) or the next opening, not at once.
 5. **Spell check in code files: comments and strings only, by the parser's tags.**
    - YAML plain values (`title: Garden diary`) and XML element text (`<note>Tomato</note>`) are not
      strings to the parsers, so they are not checked. Quoted YAML values and XML attribute values
@@ -401,7 +414,11 @@ None in structure. These additions are not yet in `ARCHITECTURE.md`; I leave the
 - **Typing near the limits is close to F-10.** A coloured 500 KB JavaScript or Rust file measured
   48 ms in some runs (marginal, under 50). Lower limits would make more files plain; I kept the
   measured ones.
-- **The first line is not watched while typing** (decision 4).
+- **The first line is not watched while typing**, nor read again on a save or reload under the same
+  name (decision 4).
+- **Spell check is verified by the `spellcheck` attribute only**, in the unit tests and run14. Whether
+  WebView2's checker underlines words in a code file's comments and strings, and nothing else, needs a
+  check by hand (made-up file, for example a misspelt word in a Python comment and in a name).
 - **A file renamed outside MDEdit** keeps its old name, and so its old language, until the user
   follows the rename from the bar.
 - **The architecture text** (§5).
