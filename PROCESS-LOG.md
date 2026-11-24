@@ -589,6 +589,10 @@ See §4. The publishing decisions:
   run13 47/47. Checklist R1 has the new hash; new section U checks CR-007 and CR-008.
 - **11-24.** M14 started with CR-009: requirements v0.12 (V-2, V-10); one coder
   (`6-milestones/M14-BRIEF.md`).
+- **11-24.** The user's decisions on M13: push to rc.7; four builder choices kept (CR-007: selected
+  text before Ctrl+F, a selection that is not a match, the count following the caret; CR-008: the code
+  block's language label painted whole). Shift+F3 inside a match must go to the previous match: BUG-007,
+  added to M14.
 
 ---
 

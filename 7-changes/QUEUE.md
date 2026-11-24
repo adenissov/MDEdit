@@ -12,6 +12,7 @@ The batch in work. One at a time.
 | # | Item | Kind | Severity | Lane | Title |
 |---|---|---|---|---|---|
 | 1 | [CR-009](CR-009.md) | change request | wish | Small | Syntax colours for Markdown, JSON, YAML, SQL, JavaScript, XML, Python and Rust, chosen by file type or a clear sign of the language |
+| 2 | [BUG-007](BUG-007.md) | bug | minor | Small | Shift+F3 with the caret inside a match selects that match instead of the previous one |
 
 ## Fixed, waiting for the user's check
 
