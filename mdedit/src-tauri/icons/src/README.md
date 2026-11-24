@@ -1,17 +1,23 @@
-# Hand-drawn small icon sizes
+# Icon sources
 
-`16.png`, `20.png` and `24.png` are the sources of the 16, 20 and 24 px entries of `../icon.ico`
-(16 px is the window and taskbar icon at 100 %, 20 px at 125 %, 24 px at 150 %). Scaled down from
-`../MDEdit-logo.png` these sizes were soft (the `#` a blur), so the user decided on 2026-11-22 to draw
-them on the pixel grid (M11 report §9.2):
+- `MDEditor-logo2.png` is the logo as the user gave it (2026-11-23, CR-006): a blue page with a
+  white `M` and a down arrow. It has a grey checkerboard painted in, not transparency.
+- `make-icons.mjs` makes every icon file from it: run `node make-icons.mjs` in this folder. It needs
+  only Node.
+  1. It removes the painted background and the shadow (a flood fill of the grey from the border;
+     edge pixels get a partial alpha) and writes `../MDEdit-logo.png`, square, transparent around
+     the page.
+  2. 32 px and larger (`../icon.png` 512, `../32x32.png`, `../128x128.png`, `../128x128@2x.png`
+     and the 32, 48, 64, 128, 256 entries of `../icon.ico`) are scaled from that logo.
+  3. `16.png`, `20.png` and `24.png` are drawn on the pixel grid in the script (`DRAWN`), because
+     scaled down the `M` and the arrow are a blur. That follows the user's decision of 2026-11-22
+     on the earlier logo (M11 report §9.2). The page has the logo's proportions and a folded
+     top-right corner in the logo's light blue. Each row is in the logo's blue, from the darker half
+     of its gradient, so that white reads on it. The `M` has 2-px legs. The arrow's shaft is 1 px
+     wide at 16 px and 2 px at 20 and 24 px.
+  4. `../icon.ico` holds 16, 20, 24, 32, 48, 64, 128 and 256 px as PNG entries. The small entries
+     are these files byte for byte.
 
-- the logo's page: the same proportions, a folded top-right corner (3, 4, 5 px) in the logo's light
-  fold colour, the three other corners half covered;
-- the logo's blue: each row takes the colour of the logo's gradient from its middle to its bottom
-  (rows 500 to 1023 of 1024), the darker half, so that white reads on it;
-- a white `#` on whole pixels: 1-px strokes at 16 px, 2-px strokes at 20 and 24 px, upright, centred
-  under the fold like the logo's.
-
-The files hold image data only (IHDR, IDAT, IEND). The entries in `icon.ico` are these files byte for
-byte; 32 px and larger are scaled from the logo. `ui/src/icons.test.ts` checks both. To change a small
-size, edit its PNG here pixel by pixel and put it into `icon.ico` in place of the old entry.
+Every file holds image data only (IHDR, IDAT, IEND). `ui/src/icons.test.ts` checks the sizes, the
+missing metadata, the drawn sources, and that the scaled sizes match the logo. To change a small
+size, edit its grid in `make-icons.mjs` and run the script again.

@@ -1,8 +1,10 @@
-# MDEdit — Requirements Specification (Draft v0.8)
+# MDEdit — Requirements Specification (Draft v0.9)
 
-Date: 2026-11-22
+Date: 2026-11-23
 Status: Draft, for review
 Sources: initial request, three question rounds, `Interview1.txt`, `Interview2.txt`, `Interview3.txt`
+
+**Changes in v0.9** (2026-11-23; the user's request): W-6, the app icon is the new logo, a page with an `M` and a down arrow (CR-006).
 
 **Changes in v0.8** (2026-11-23; the user's decisions for batch M12): F-1, the view an existing file opens in depends on its extension (CR-004); UI-9, Help > About names the author (CR-005). Contract v1.6 (B19).
 
@@ -222,7 +224,7 @@ Where GitHub's comment editor has a shortcut, MDEdit uses it; view and heading s
 | W-3 | Command line: `<exe> <file>` opens the file. `--raw` opens it in raw view. |
 | W-4 | Opening a file by double-click, drag-drop onto the window, or "Open with" works. |
 | W-5 | Settings are stored in a JSON file next to the exe when that folder is writable (portable mode), otherwise in `%APPDATA%`. WebView2 keeps its own cache folder under `%LOCALAPPDATA%`; this can't be avoided, so "portable" means no installer, not zero traces. |
-| W-6 | The app icon is the MDEdit logo, a page with a `#` (`mdedit/src-tauri/icons/MDEdit-logo.png`); every icon size is made from that picture. *(v0.6, CR-002)* |
+| W-6 | The app icon is the MDEdit logo, a page with an `M` and a down arrow (`mdedit/src-tauri/icons/MDEdit-logo.png`, made from `icons/src/MDEditor-logo2.png`); every icon size is made from that picture. *(v0.6, CR-002; v0.9, CR-006)* |
 
 ## 10. Non-functional requirements
 

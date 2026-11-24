@@ -11,6 +11,12 @@ The batch in work. One at a time.
 
 ## Fixed, waiting for the user's check
 
+**Not yet in a build** (goes into the next release build):
+
+| # | Item | Kind | Severity | Lane | Title |
+|---|---|---|---|---|---|
+| 1 | [CR-006](CR-006.md) | change request | wish | Small | A new app icon from the user's second logo (a page with M and a down arrow) |
+
 **M12**, built 2026-11-23 as 0.1.0-rc.4 (`6-milestones/M12-REPORT.md`); manual checklist section T:
 
 | # | Item | Kind | Severity | Lane | Title |

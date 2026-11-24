@@ -1,5 +1,6 @@
-// The app icons (requirement W-6, CR-002): every icon file the build uses is made from the logo
-// picture `src-tauri/icons/MDEdit-logo.png`, in every size, with no metadata in the files.
+// The app icons (requirement W-6, CR-002, CR-006): every icon file the build uses is made from the
+// logo picture `src-tauri/icons/MDEdit-logo.png` (by `icons/src/make-icons.mjs`), in every size,
+// with no metadata in the files.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { inflateSync } from "node:zlib";
@@ -66,7 +67,7 @@ function icoEntries(buf: Buffer): Buffer[] {
 }
 
 const ONLY_IMAGE = ["IHDR", "IDAT", "IEND"];
-/** Sizes drawn by hand on the pixel grid (the user's decision on the 16-px icon, M11 §9.2). */
+/** Sizes drawn on the pixel grid (the user's decision on the 16-px icon, M11 §9.2; CR-006). */
 const HAND_DRAWN = [16, 20, 24];
 
 describe("app icons (W-6, CR-002)", () => {
@@ -91,7 +92,7 @@ describe("app icons (W-6, CR-002)", () => {
     }
   });
 
-  it("the hand-drawn sources are the logo's page and blue with a white # on whole pixels, without metadata", () => {
+  it("the drawn sources are the logo's page and blue with a white M and arrow on whole pixels, without metadata", () => {
     for (const n of HAND_DRAWN) {
       const p = png(readFileSync(join(DIR, "src", `${n}.png`)));
       expect(p.chunks.every((c) => ONLY_IMAGE.includes(c)), `${n}: ${p.chunks}`).toBe(true);
@@ -101,16 +102,16 @@ describe("app icons (W-6, CR-002)", () => {
         const [r, g, b, a] = [p.rgba[i], p.rgba[i + 1], p.rgba[i + 2], p.rgba[i + 3]];
         if (a === 0) kinds.add("clear");
         else if (r === 255 && g === 255 && b === 255) kinds.add("white");
-        else if (b > 230 && g > r) kinds.add("blue");
+        else if (b > r + 60 && b > g && g > r) kinds.add("blue");
         else kinds.add(`other ${r},${g},${b},${a}`);
       }
       expect([...kinds].sort(), `${n}`).toEqual(["blue", "clear", "white"]);
-      // The # is one or two whole-pixel white columns crossing whole-pixel white rows.
+      // The M's two legs (2 px each) and the arrow's shaft are whole-pixel white columns.
       const white = (x: number, y: number) => p.rgba[(y * n + x) * 4] === 255 && p.rgba[(y * n + x) * 4 + 1] === 255 && p.rgba[(y * n + x) * 4 + 3] === 255;
-      const cols = [...Array(n).keys()].filter((x) => [...Array(n).keys()].filter((y) => white(x, y)).length >= n / 2);
-      const rows = [...Array(n).keys()].filter((y) => [...Array(n).keys()].filter((x) => white(x, y)).length >= n / 2);
-      expect(cols.length, `${n}: columns`).toBe(n === 16 ? 2 : 4);
-      expect(rows.length, `${n}: rows`).toBe(n === 16 ? 2 : 4);
+      const cols = [...Array(n).keys()].filter((x) => [...Array(n).keys()].filter((y) => white(x, y)).length >= n / 4);
+      expect(cols.length, `${n}: columns`).toBe(n === 16 ? 5 : 6);
+      // The folded corner: the top-right pixel is transparent, the page's top-left is not.
+      expect(p.rgba[(n - 1) * 4 + 3], `${n}: fold`).toBe(0);
     }
   });
 

@@ -560,6 +560,10 @@ See §4. The publishing decisions:
   e2e all green except the cmark-gfm check (not installed on this PC); run12 32/32. Checklist R1 has
   the new hash; new section T checks each M12 item. The four items are `fixed`, waiting for the
   user's check.
+- **11-23.** CR-006 (the user's): the app icon made from a second logo, a page with an `M` and a down
+  arrow (requirements v0.9, W-6). Its checkerboard was painted in; a script in `icons/src/` removes
+  it and makes every size, with 16, 20 and 24 px drawn on the pixel grid as before. In the source,
+  not yet in a build.
 
 ---
 
