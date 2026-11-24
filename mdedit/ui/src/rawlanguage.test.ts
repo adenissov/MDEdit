@@ -146,3 +146,57 @@ describe("review of M14", () => {
     expect(el.hidden).toBe(true);
   });
 });
+
+describe("re-review of M14 (M15): L4, N4, N6", () => {
+  const recheck = async (doc: string, spec: TransactionSpec, plainNow: boolean, lang: "json" | "yaml" = "json") => {
+    const { plainRecheckNeeded } = await import("./cm/plain");
+    const tr = EditorState.create({ doc }).update(spec);
+    return plainRecheckNeeded(tr.startState.doc, tr.changes, tr.state.doc, lang, plainNow);
+  };
+  const sized = (n: number) => Text.of(Array.from({ length: Math.ceil(n / 50) }, () => "x".repeat(49)));
+
+  it("L4: a file plain because of its size is coloured again only below 95 % of the limit; within the margin it keeps what it shows", () => {
+    const limit = PLAIN_CODE_SIZE.yaml;
+    const between = sized(Math.floor(limit * 0.97));
+    expect(between.length).toBeLessThanOrEqual(limit);
+    expect(between.length).toBeGreaterThan(limit * 0.95);
+    // Coloured: stays coloured up to the limit. Plain: stays plain down to the margin.
+    expect(rawPlainFor(between, "yaml", false)).toBe(false);
+    expect(rawPlainFor(between, "yaml", true)).toBe(true);
+    expect(rawPlainFor(sized(Math.floor(limit * 0.94)), "yaml", true)).toBe(false);
+    // The same margin for one long line: coloured again below 9,500 characters.
+    expect(rawPlainFor(Text.of(["x".repeat(9_800)]), "json", true)).toBe(true);
+    expect(rawPlainFor(Text.of(["x".repeat(9_400)]), "json", true)).toBe(false);
+    expect(rawPlainFor(Text.of(["x".repeat(9_800)]), "json", false)).toBe(false);
+  });
+
+  it("L4: typing back and forth across the limit asks again only at the margin's crossing, not at each one", async () => {
+    const limit = PLAIN_CODE_SIZE.yaml;
+    const at = sized(limit).sliceString(0, limit);
+    // Coloured, one key over the limit: ask (it becomes plain).
+    expect(await recheck(at, { changes: { from: 0, insert: "y" } }, false, "yaml")).toBe(true);
+    // Plain, one key back under the limit: no (still within the margin), so no re-colouring.
+    expect(await recheck(at + "y", { changes: { from: 0, to: 1 } }, true, "yaml")).toBe(false);
+    // Plain, a key that takes it under 95 %: ask.
+    const margin = Math.floor(limit * 0.95);
+    expect(await recheck(at.slice(0, margin + 1), { changes: { from: 0, to: 1 } }, true, "yaml")).toBe(true);
+  });
+
+  it("N4: a short paste with a line break that makes the line where it starts too long is noticed", async () => {
+    const doc = `"${"x".repeat(9_990)}"\nshort`;
+    // Twenty characters and a line break pasted at the end of the long first line.
+    expect(await recheck(doc, { changes: { from: 9_992, insert: "y".repeat(20) + "\nnext" } }, false)).toBe(true);
+    // The same paste on a short line: no.
+    expect(await recheck(`"ab"\nshort`, { changes: { from: 4, insert: "y".repeat(20) + "\nnext" } }, false)).toBe(false);
+  });
+
+  it("N6: a file plain because of one long line asks again when that line is shortened under the margin, key by key", async () => {
+    const line = (n: number) => `"${"x".repeat(n - 2)}"\nshort`;
+    // From 9,501 to 9,500 characters (the margin): ask.
+    expect(await recheck(line(9_501), { changes: { from: 5, to: 6 } }, true)).toBe(true);
+    // From 10,001 to 10,000 (still within the margin): no.
+    expect(await recheck(line(10_001), { changes: { from: 5, to: 6 } }, true)).toBe(false);
+    // A key typed on another, short line: no.
+    expect(await recheck(line(10_001), { changes: { from: 10_003, insert: "z" } }, true)).toBe(false);
+  });
+});

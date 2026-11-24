@@ -1,6 +1,6 @@
 // Runs the end-to-end checks of the change batch M14 (e2e/changes14.mjs): CR-009, the raw view colours a
 // file by its language (V-2, V-10 v0.12); BUG-007, Find Previous with the caret inside a match.
-//   node e2e/run14.mjs [--evidence <dir>] [--only languages,markdown,saveas,firstline,overlay,large,later,bug007,codeperf]
+//   node e2e/run14.mjs [--evidence <dir>] [--only languages,markdown,saveas,firstline,overlay,large,later,margins,bug007,codeperf]
 // codeperf (typing latency on large code files, about 25 minutes) runs only when named in --only;
 // MDEDIT_E2E_CODEPERF_ONLY=json-500k,python-2m limits it to some files.
 // Exit code 0 when every check passes.
@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { removeDir, ROOT } from "./app.mjs";
-import { arrivesLater, codePerf, findPrevious, firstLine, languages, largeFallback, markdownUnchanged, overlay, saveAsLanguage } from "./changes14.mjs";
+import { arrivesLater, codePerf, margins, findPrevious, firstLine, languages, largeFallback, markdownUnchanged, overlay, saveAsLanguage } from "./changes14.mjs";
 
 const argv = process.argv.slice(2);
 const evidence = argv.includes("--evidence") ? argv[argv.indexOf("--evidence") + 1] : null;
@@ -27,6 +27,7 @@ const sections = [
   ["overlay", "CR-009 with M13: select all and Find over coloured text", (w) => overlay(w, log, evidence)],
   ["large", "CR-009: a large code file over its language's limit falls back to plain text (V-10, F-10)", (w) => largeFallback(w, log)],
   ["later", "Review of M14, M1 and L3: a long line pasted, and Reload under the same name, choose the plain-text rule and the language again", (w) => arrivesLater(w, log, evidence)],
+  ["margins", "Re-review of M14, L4, N4, N5: a margin at the size limit, the line where a change starts, a pasted first line", (w) => margins(w, log)],
   ["bug007", "BUG-007: Find Previous with the caret inside a match goes to the match before it (CMD-9 v0.10)", (w) => findPrevious(w, log)],
   ["codeperf", "CR-009: typing latency in the raw view of large code files, per language (F-10)", (w) => codePerf(w, log, evidence, { only: process.env.MDEDIT_E2E_CODEPERF_ONLY?.split(",") ?? null }), "opt-in"],
 ];

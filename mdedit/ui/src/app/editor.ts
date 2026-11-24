@@ -18,7 +18,7 @@ import { keymap } from "prosemirror-keymap";
 import { EditorView } from "prosemirror-view";
 import { FIRST_LINE_LIMIT, languageOfFile } from "../cm/filelang.ts";
 import type { FileLanguage } from "../cm/filelang.ts";
-import { plainRecheckNeeded, plainTextFor } from "../cm/plain.ts";
+import { bigChange, plainRecheckNeeded, plainTextFor } from "../cm/plain.ts";
 import * as cmd from "../commands.ts";
 import { DocController } from "../controller/index.ts";
 import type { TauriCore } from "../ipc-tauri.ts";
@@ -187,10 +187,16 @@ export class AppEditor {
 
   /**
    * An edit of a code file that may flip its plain-text rule (a paste, Reload, recovery, a line typed
-   * long; review of M14, M1) chooses again, as a switch into the raw view does.
+   * long or short; review of M14, M1, N4, N6) chooses again, as a switch into the raw view does. A large
+   * edit (over 1,000 characters) reads the first line again in every file, Markdown too (N5): a pasted
+   * or reloaded `#!` line takes effect at once; typing never changes the language.
    */
   private recheckAfter(tr: RawTransaction): void {
-    if (!tr.docChanged || this.rawLang === "markdown") return;
+    if (!tr.docChanged) return;
+    if (this.rawLang === "markdown") {
+      if (bigChange(tr.changes)) void this.refreshLanguage(false);
+      return;
+    }
     if (plainRecheckNeeded(tr.startState.doc, tr.changes, tr.state.doc, this.rawLang, this.rawPlain)) void this.refreshLanguage(true);
   }
 
@@ -238,12 +244,14 @@ export class AppEditor {
       return;
     }
     if (lang === this.rawLang && ready === this.langReady && !recheck) return;
-    const rawPlain = rawModule.rawPlainFor(cm.doc, lang);
+    // Within the margin of a limit the view keeps what it shows (review of M14, L4).
+    const plainNow = lang === this.rawLang && this.rawPlain;
+    const rawPlain = rawModule.rawPlainFor(cm.doc, lang, plainNow);
     if (lang === this.rawLang && ready === this.langReady && rawPlain === this.rawPlain) return;
     this.rawLang = lang;
     this.langReady = ready;
     this.rawPlain = rawPlain;
-    this.controller.updateRaw({ effects: rawModule.language.reconfigure(rawModule.languageFor(cm.doc, lang)) });
+    this.controller.updateRaw({ effects: rawModule.language.reconfigure(rawModule.languageFor(cm.doc, lang, plainNow)) });
     this.showStatus();
   }
 

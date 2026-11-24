@@ -924,3 +924,98 @@ export async function arrivesLater(work, log, evidence) {
   }
   return results;
 }
+
+// ---- re-review of M14 (in M15): L4 the margin at a limit, N4 the line where a change starts, N5 -----------
+
+export async function margins(work, log) {
+  live = log;
+  const results = [];
+  const mode = async (app) => (await status(app)).mode;
+  const keyIn = async (app, at, key) => {
+    await app.call((p) => {
+      const v = window.mdedit.cmView;
+      v.focus();
+      v.dispatch({ selection: { anchor: p } });
+      return true;
+    }, at);
+    await sleep(150);
+    await app.key(key);
+    await sleep(500);
+  };
+  // L4: a YAML file of exactly its size limit (256 KiB), in short lines.
+  {
+    const limit = 262_144;
+    const line = "key: made-up value\n";
+    let text = line.repeat(Math.floor(limit / line.length));
+    text += "x".repeat(limit - text.length);
+    const { app } = await start(work, "limit.yaml", text);
+    try {
+      await waitFor(() => app.eval(`!!document.querySelector(".cm-content .tok-propertyName")`), 5000);
+      const m0 = await mode(app);
+      await keyIn(app, 0, "a");
+      const m1 = await waitFor(async () => ((await mode(app)) === "Raw (plain text)" ? "Raw (plain text)" : null), 4000);
+      check(results, `L4: limit.yaml at its size limit, one key over it: plain text (was ${m0})`, m0 === "Raw" && m1 === "Raw (plain text)", JSON.stringify({ m0, m1 }));
+      // Back and forth across the limit: it stays plain (no re-colouring at each crossing).
+      const seen = [];
+      for (let i = 0; i < 3; i++) {
+        await keyIn(app, 1, "Backspace");
+        seen.push(await mode(app));
+        await keyIn(app, 0, "b");
+        seen.push(await mode(app));
+      }
+      check(results, "L4: typing back and forth across the limit keeps plain text at every step (the margin)", seen.every((m) => m === "Raw (plain text)"), JSON.stringify(seen));
+      // Under 95 % of the limit: coloured again.
+      await app.call((n) => {
+        const v = window.mdedit.cmView;
+        v.dispatch({ changes: { from: 0, to: n } });
+        return true;
+      }, Math.ceil(limit * 0.06));
+      const back = await waitFor(async () => ((await mode(app)) === "Raw" && (await app.eval(`!!document.querySelector(".cm-content .tok-propertyName")`)) ? true : null), 5000);
+      check(results, "L4: under 95 % of the limit, coloured again", !!back, JSON.stringify(await status(app)));
+      check(results, "L4: no page errors", (await app.errors()).length === 0, JSON.stringify(await app.errors()));
+    } finally {
+      await app.close();
+    }
+  }
+  // N4: a short paste with a line break at the end of a long first line of a small JSON file.
+  {
+    const first = `"${"x".repeat(9_988)}",`;
+    const { app } = await start(work, "start.json", `[\n${first}\n  "short"\n]\n`);
+    try {
+      await waitFor(() => app.eval(`!!document.querySelector(".cm-content .tok-string")`), 5000);
+      const m0 = await mode(app);
+      await app.call((at) => {
+        const v = window.mdedit.cmView;
+        v.focus();
+        v.dispatch({ changes: { from: at, insert: ' "made-up", "more"\n  "next",' }, userEvent: "input.paste" });
+        return true;
+      }, 2 + first.length);
+      const m1 = await waitFor(async () => ((await mode(app)) === "Raw (plain text)" ? "Raw (plain text)" : null), 4000);
+      check(results, `N4: a short paste with a line break that makes the line where it starts longer than 10,000 characters: plain text at once (was ${m0})`, m0 === "Raw" && m1 === "Raw (plain text)", JSON.stringify(await status(app)));
+    } finally {
+      await app.close();
+    }
+  }
+  // N5: a large paste whose first line is #!/usr/bin/env python3 into a file without extension.
+  {
+    const { app } = await start(work, "notes", "Made-up notes, no sign.\n");
+    try {
+      const before = await status(app);
+      await app.call((text) => {
+        const v = window.mdedit.cmView;
+        v.focus();
+        v.dispatch({ changes: { from: 0, insert: text }, userEvent: "input.paste" });
+        return true;
+      }, "#!/usr/bin/env python3\n" + "# made-up comment line\n".repeat(60));
+      const st = await waitFor(async () => {
+        const x = await status(app);
+        return x.language === "Python" ? x : null;
+      }, 5000);
+      check(results, `N5: a large paste (over 1,000 characters) that brings a #! python line into "notes" (no extension): Markdown, then Python at once`, before.language === "Markdown" && !!st, JSON.stringify({ before, now: await status(app) }));
+      check(results, "N5: no page errors", (await app.errors()).length === 0, JSON.stringify(await app.errors()));
+    } finally {
+      await app.close();
+    }
+  }
+  return results;
+}

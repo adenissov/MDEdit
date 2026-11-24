@@ -61,31 +61,61 @@ export function longestLine(doc: Text): number {
   return longest;
 }
 
-/** A code file (V-10) shown as plain text: over its language's size, or with a line longer than PLAIN_CODE_LINE. */
-export function plainCodeFor(doc: Text, lang: CodeLanguage): boolean {
-  if (doc.length > PLAIN_CODE_SIZE[lang]) return true;
-  return doc.length > PLAIN_CODE_LINE && longestLine(doc) > PLAIN_CODE_LINE;
+/**
+ * A file shown as plain text is coloured again only below this share of a limit (review of M14, L4):
+ * typing back and forth across a limit then does not colour and un-colour the whole file at each
+ * crossing (one slow key each). Between the two, the raw view keeps what it shows.
+ */
+export const PLAIN_MARGIN = 0.95;
+
+/** The size and line limits that apply now: the limits themselves while coloured, PLAIN_MARGIN of them while plain. */
+export function plainLimits(lang: CodeLanguage, plainNow: boolean): { size: number; line: number } {
+  const m = plainNow ? PLAIN_MARGIN : 1;
+  return { size: Math.floor(PLAIN_CODE_SIZE[lang] * m), line: Math.floor(PLAIN_CODE_LINE * m) };
+}
+
+/**
+ * A code file (V-10) shown as plain text: over its language's size, or with a line longer than
+ * PLAIN_CODE_LINE. `plainNow`: it is plain text now, so the margin applies (L4).
+ */
+export function plainCodeFor(doc: Text, lang: CodeLanguage, plainNow = false): boolean {
+  const limit = plainLimits(lang, plainNow);
+  if (doc.length > limit.size) return true;
+  return doc.length > limit.line && longestLine(doc) > limit.line;
 }
 
 /** A change this large (characters inserted or removed) may flip a code file's plain-text rule. */
 export const PLAIN_RECHECK_CHANGE = 1_000;
 
+/** An insert or removal over PLAIN_RECHECK_CHANGE characters (a paste, Reload, recovery). */
+export function bigChange(changes: ChangeSet): boolean {
+  let big = false;
+  changes.iterChanges((fromA, toA, fromB, toB) => {
+    if (toA - fromA > PLAIN_RECHECK_CHANGE || toB - fromB > PLAIN_RECHECK_CHANGE) big = true;
+  });
+  return big;
+}
+
 /**
  * After an edit of a code file (review of M14, M1): may the plain-text rule's answer have changed?
  * Cheap: a large insert or removal (a paste, Reload, recovery), the document's length crossing the
- * language's size, or, while coloured, a changed line now longer than PLAIN_CODE_LINE (typed long).
- * Only then is `plainCodeFor` run again.
+ * size limit that applies now (`plainLimits`), or a changed line crossing the line limit that applies
+ * now: while coloured, a line where a change starts or ends now longer than PLAIN_CODE_LINE (typed
+ * long, or a short paste with a line break; review of M14, N4); while plain, a line that was over the
+ * margin and now is under it, in a file under the size margin (shortened key by key; N6). Only then is
+ * `plainCodeFor` run again.
  */
 export function plainRecheckNeeded(before: Text, changes: ChangeSet, after: Text, lang: CodeLanguage, plainNow: boolean): boolean {
   if (changes.empty) return false;
-  const limit = PLAIN_CODE_SIZE[lang];
-  if (before.length > limit !== after.length > limit) return true;
-  let big = false;
-  let longLine = false;
+  const limit = plainLimits(lang, plainNow);
+  if (before.length > limit.size !== after.length > limit.size) return true;
+  if (bigChange(changes)) return true;
+  let line = false;
   changes.iterChanges((fromA, toA, fromB, toB) => {
-    if (big || longLine) return;
-    if (toA - fromA > PLAIN_RECHECK_CHANGE || toB - fromB > PLAIN_RECHECK_CHANGE) big = true;
-    else if (!plainNow && after.lineAt(toB).length > PLAIN_CODE_LINE) longLine = true;
+    if (line) return;
+    const longAfter = Math.max(after.lineAt(fromB).length, after.lineAt(toB).length) > limit.line;
+    if (!plainNow) line = longAfter;
+    else if (after.length <= limit.size && !longAfter) line = Math.max(before.lineAt(fromA).length, before.lineAt(toA).length) > limit.line;
   });
-  return big || longLine;
+  return line;
 }

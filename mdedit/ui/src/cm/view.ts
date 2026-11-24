@@ -152,12 +152,12 @@ export async function loadFileLanguage(lang: FileLanguage): Promise<void> {
 export const fileLanguageReady = (lang: FileLanguage): boolean => lang === "markdown" || codeParser(CODE_NAME[lang]) != null;
 
 /** The raw view shows the document as plain text: Markdown with a very long paragraph, or a code file over its language's limit. */
-export const rawPlainFor = (doc: Text, lang: FileLanguage): boolean => (lang === "markdown" ? plainTextFor(doc) : plainCodeFor(doc, lang));
+export const rawPlainFor = (doc: Text, lang: FileLanguage, plainNow = false): boolean => (lang === "markdown" ? plainTextFor(doc) : plainCodeFor(doc, lang, plainNow));
 
 /** The document's language, or nothing (plain text). */
 export const language = new Compartment();
 
-export function languageFor(doc: Text, lang: FileLanguage = "markdown"): Extension {
+export function languageFor(doc: Text, lang: FileLanguage = "markdown", plainNow = false): Extension {
   if (lang === "markdown") {
     const attrs = EditorView.contentAttributes.of({ spellcheck: "true", "aria-label": plain("view.rawLabel") });
     return plainTextFor(doc) ? [attrs, syntaxHighlighting(style)] : [markdown({ base: markdownLanguage, codeLanguages: languages }), spellcheckScope, syntaxHighlighting(style), attrs];
@@ -166,7 +166,7 @@ export function languageFor(doc: Text, lang: FileLanguage = "markdown"): Extensi
   // when it cannot be loaded, or over the language's size limit.
   const attrs = EditorView.contentAttributes.of({ spellcheck: "false", "aria-label": plain("view.rawLabelCode", { language: plain(`language.${lang}`) }) });
   const parser = codeParser(CODE_NAME[lang]);
-  if (!parser || plainCodeFor(doc, lang)) return [attrs];
+  if (!parser || plainCodeFor(doc, lang, plainNow)) return [attrs];
   return [parser.extension, syntaxHighlighting(codeStyle), syntaxHighlighting(classHighlighter), codeSpellcheckScope, attrs];
 }
 
