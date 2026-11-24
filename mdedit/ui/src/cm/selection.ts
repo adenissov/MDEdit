@@ -5,6 +5,7 @@
 // It is drawn in place of CodeMirror's (`drawSelection()` still draws the caret and hides the
 // browser's own selection); the colours stay those of `.cm-selectionBackground`.
 
+import { StateEffect } from "@codemirror/state";
 import type { EditorState } from "@codemirror/state";
 import { layer, RectangleMarker } from "@codemirror/view";
 import type { EditorView, LayerMarker } from "@codemirror/view";
@@ -36,6 +37,18 @@ export function linePieces(state: EditorState, from: number, to: number): LinePi
 }
 
 export type Box = { left: number; right: number; top: number; bottom: number };
+
+/** Right-to-left letters (Hebrew, Arabic, Syriac, Thaana, NKo and their presentation forms). */
+const RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF\u{10800}-\u{10FFF}\u{1E800}-\u{1EFFF}]/u;
+
+/**
+ * Whether a line holds right-to-left text: its selected text is then not drawn from the position of
+ * its first character to that of its last (they need not be its ends), but over the span of its
+ * fragments, and its line break's mark goes at the line's visual end, its right edge (review of M13, M2).
+ */
+export function hasRtl(text: string): boolean {
+  return RTL.test(text);
+}
 
 /**
  * Text fragments (client rectangles) grouped into visual lines: fragments that overlap vertically by
@@ -86,9 +99,18 @@ const CLASS = "cm-selectionBackground";
 /** A line longer than this (characters) is measured only where it is visible. */
 const LONG = 4000;
 
+/**
+ * Views whose last drawing cut a long line to the visible part of the pane: scrolling inside such a
+ * line changes no viewport, so a scroll draws it again (review of M13, M1).
+ */
+const clipped = new WeakSet<EditorView>();
+/** Draws the selection again (a scroll inside a long line that was cut). */
+const redraw = StateEffect.define<null>();
+
 /** The markers of the selection in the visible part of `view` (in the layer's coordinates). */
 export function selectionMarkers(view: EditorView): LayerMarker[] {
   const out: LayerMarker[] = [];
+  clipped.delete(view);
   const scroller = view.scrollDOM.getBoundingClientRect();
   const baseLeft = scroller.left - view.scrollDOM.scrollLeft * view.scaleX;
   const baseTop = scroller.top - view.scrollDOM.scrollTop * view.scaleY;
@@ -109,6 +131,18 @@ export function selectionMarkers(view: EditorView): LayerMarker[] {
       if (!wrapped) {
         // One visual line: the ends of the selected text, and the line break's mark joined to it.
         const end = p.brk && p.to === p.lineTo ? mark : 0;
+        if (hasRtl(view.state.doc.sliceString(p.lineFrom, Math.min(p.lineTo, p.lineFrom + LONG)))) {
+          // Bidirectional text: the span of the selected fragments; the mark at the line's right end.
+          const [g] = visualLines(textRects(view, p.from, p.to));
+          if (g) push(g.left, g.right, { top, height });
+          if (end) {
+            const [line] = visualLines(textRects(view, p.lineFrom, p.lineTo));
+            const c = line ? null : (view.coordsAtPos(p.lineTo, -1) ?? view.coordsAtPos(p.lineTo, 1));
+            const x = line ? line.right : c?.left;
+            if (x !== undefined) push(x, x + end, { top, height });
+          }
+          continue;
+        }
         if (p.to > p.from) {
           const a = view.coordsAtPos(p.from, 1);
           const b = view.coordsAtPos(p.to, -1);
@@ -126,6 +160,7 @@ export function selectionMarkers(view: EditorView): LayerMarker[] {
       const count = long ? Math.max(1, Math.round(block.height / view.defaultLineHeight)) : Math.max(1, textRects(view, p.lineFrom, p.lineTo).length);
       const from = long ? Math.max(p.from, Math.min(p.to, visTop - 200)) : p.from;
       const to = long ? Math.min(p.to, Math.max(from, visBottom + 200)) : p.to;
+      if (from > p.from || to < p.to) clipped.add(view);
       const lines = textRects(view, from, to);
       // The line break: one character wide, after the line's last character, joined to its visual line.
       const brk = p.brk && to === p.lineTo;
@@ -140,9 +175,30 @@ export function selectionMarkers(view: EditorView): LayerMarker[] {
 }
 
 /** The layer (below the text, like CodeMirror's own selection layer). */
+const scrolls = new WeakMap<EditorView, () => void>();
+
 export const lineEndSelection = layer({
   above: false,
   class: "md-selectionLayer",
   markers: selectionMarkers,
-  update: (u) => u.docChanged || u.selectionSet || u.viewportChanged || u.geometryChanged,
+  update: (u) => u.docChanged || u.selectionSet || u.viewportChanged || u.geometryChanged || u.transactions.some((tr) => tr.effects.some((e) => e.is(redraw))),
+  // A scroll while a long line is cut: drawn again once per frame (an effect only: no change, no history).
+  mount: (_layer, view) => {
+    let queued = false;
+    const onScroll = () => {
+      if (queued || !clipped.has(view)) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        if (clipped.has(view) && view.dom.isConnected) view.dispatch({ effects: redraw.of(null) });
+      });
+    };
+    scrolls.set(view, onScroll);
+    view.scrollDOM.addEventListener("scroll", onScroll, { passive: true });
+  },
+  destroy: (_layer, view) => {
+    const onScroll = scrolls.get(view);
+    if (onScroll) view.scrollDOM.removeEventListener("scroll", onScroll);
+    scrolls.delete(view);
+  },
 });

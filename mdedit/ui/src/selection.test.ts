@@ -3,7 +3,17 @@
 // checked in the app (e2e run13, section selection).
 import { EditorSelection, EditorState } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
-import { band, linePieces, visualLines } from "./cm/selection";
+import { band, hasRtl, linePieces, visualLines } from "./cm/selection";
+
+describe("hasRtl: lines drawn over the span of their fragments (review of M13, M2)", () => {
+  it("finds Hebrew and Arabic, alone or mixed with Latin; not Latin, Cyrillic, CJK or emoji", () => {
+    expect(hasRtl("שלום")).toBe(true);
+    expect(hasRtl("Mixed: abc שלום def")).toBe(true);
+    expect(hasRtl("مرحبا")).toBe(true);
+    expect(hasRtl("ﻼ")).toBe(true);
+    expect(hasRtl("Plain line, привет, 你好, \u{1F600}.")).toBe(false);
+  });
+});
 
 const doc = ["# Heading", "", "Short line.", "Trailing spaces.   ", "Tabs.\t\t", "", "Last."].join("\n");
 const at = (line: number, col = 0) => EditorState.create({ doc }).doc.line(line).from + col;
