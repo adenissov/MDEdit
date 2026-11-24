@@ -765,3 +765,82 @@ names = "${"x".repeat(PLAIN_CODE_LINE - 20)}"
   return results;
 }
 
+// ---- BUG-007: Find Previous with the caret inside a match (CMD-9 v0.10) ---------------------------------
+
+/** In the page: viewport coordinates of the middle of the `nth` "marker" (0-based) in the active view, by the DOM text. */
+function insideMatch({ nth }) {
+  const pm = window.mdedit.controller.active === "pm";
+  const root = document.querySelector(pm ? ".ProseMirror" : ".cm-content");
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let seen = 0;
+  for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+    for (let i = t.data.indexOf("marker"); i >= 0; i = t.data.indexOf("marker", i + 1)) {
+      if (seen++ !== nth) continue;
+      const r = document.createRange();
+      r.setStart(t, i + 3);
+      r.setEnd(t, i + 3);
+      const b = r.getBoundingClientRect();
+      return { x: b.left, y: b.top + b.height / 2 };
+    }
+  }
+  return null;
+}
+
+function findState() {
+  const c = window.mdedit.controller;
+  if (c.active === "pm") {
+    const s = window.mdedit.pmView.state.selection;
+    return { text: s.$from.parent.textBetween(s.$from.parentOffset, s.$to.parentOffset), line: s.$from.parent.textContent, count: document.querySelector(".find-count").textContent };
+  }
+  const v = window.mdedit.cmView;
+  const s = v.state.selection.main;
+  return { text: v.state.sliceDoc(s.from, s.to), line: v.state.doc.lineAt(s.from).text, count: document.querySelector(".find-count").textContent };
+}
+
+export async function findPrevious(work, log) {
+  live = log;
+  const results = [];
+  // Five matches of "marker", on p1, p2, p4, p5, p6.
+  const doc = ["# Made-up find test", "", "p1: one marker here.", "", "p2: two marker here.", "", "p3: three plain line.", "", "p4: four marker here.", "", "p5: five marker here.", "", "p6: six marker here.", ""].join("\n");
+  const { app } = await start(work, "previous.md", doc);
+  try {
+    for (const view of ["formatted", "raw"]) {
+      if (view === "raw") {
+        await keys(app, ["Escape"], 200);
+        await app.toggle();
+      }
+      await app.eval(`(window.mdedit.shell.run("edit.find"), true)`);
+      await sleep(300);
+      await keys(app, ["+Control", "a", "-Control"], 100);
+      await app.type("marker");
+      await sleep(400);
+      // A click inside p4's match (the third), then Shift+F3: p2's match, not p4's.
+      let p = await app.call(insideMatch, { nth: 2 });
+      await app.click(p.x, p.y);
+      await sleep(200);
+      await keys(app, ["+Shift", KEY.F3, "-Shift"], 300);
+      const a = await app.call(findState);
+      check(results, `${view} view: caret inside p4's match, Shift+F3 selects the match before it, p2's (${a.count})`, a.text === "marker" && a.line.startsWith("p2:") && a.count === "2 of 5", JSON.stringify(a));
+      // The Previous button from inside p1's match (the first): wraps to the last, p6's.
+      p = await app.call(insideMatch, { nth: 0 });
+      await app.click(p.x, p.y);
+      await sleep(200);
+      await app.eval(`(document.querySelector('.findbar button[data-action="find.previous"]').click(), true)`);
+      await sleep(300);
+      const b = await app.call(findState);
+      check(results, `${view} view: caret inside p1's match, the Previous button wraps to the last match, p6's (${b.count})`, b.text === "marker" && b.line.startsWith("p6:") && b.count === "5 of 5", JSON.stringify(b));
+      // F3 (next) from inside p4's match is unchanged: the next match, p5's.
+      p = await app.call(insideMatch, { nth: 2 });
+      await app.click(p.x, p.y);
+      await sleep(200);
+      await keys(app, [KEY.F3], 300);
+      const c = await app.call(findState);
+      check(results, `${view} view: F3 from inside p4's match goes on to p5's, as before (${c.count})`, c.text === "marker" && c.line.startsWith("p5:") && c.count === "4 of 5", JSON.stringify(c));
+    }
+    const text = await app.eval("window.mdedit.controller.cm.doc.toString()");
+    check(results, "BUG-007: the document is unchanged; no page errors", text.replace(/\r\n/g, "\n") === doc && (await app.errors()).length === 0, JSON.stringify(await app.errors()));
+  } finally {
+    await app.close();
+  }
+  return results;
+}

@@ -1,0 +1,9 @@
+BUG-007: Find Previous with the caret inside a match goes to the match before it (CMD-9 v0.10)
+  FAIL formatted view: caret inside p4's match, Shift+F3 selects the match before it, p2's (3 of 5): {"count":"3 of 5","line":"p4: four marker here.","text":"marker"}
+  FAIL formatted view: caret inside p1's match, the Previous button wraps to the last match, p6's (1 of 5): {"count":"1 of 5","line":"p1: one marker here.","text":"marker"}
+  ok   formatted view: F3 from inside p4's match goes on to p5's, as before (4 of 5)
+  FAIL raw view: caret inside p4's match, Shift+F3 selects the match before it, p2's (3 of 5): {"count":"3 of 5","line":"p4: four marker here.","text":"marker"}
+  FAIL raw view: caret inside p1's match, the Previous button wraps to the last match, p6's (1 of 5): {"count":"1 of 5","line":"p1: one marker here.","text":"marker"}
+  ok   raw view: F3 from inside p4's match goes on to p5's, as before (4 of 5)
+  ok   BUG-007: the document is unchanged; no page errors
+4 of 7 end-to-end check(s) failed

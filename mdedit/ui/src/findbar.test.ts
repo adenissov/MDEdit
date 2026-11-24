@@ -137,6 +137,36 @@ describe("the find bar starts at the caret and wraps (CMD-9 v0.10, CR-007)", () 
     expect(f.count.textContent).toBe("4 of 5");
   });
 
+  it("BUG-007: previous skips a match that holds the caret (Shift+Enter, Shift+F3, the button)", async () => {
+    const f = await setup();
+    f.bar.open(false, "");
+    f.type("foo");
+    // The caret inside the second match (6..9): the one before it, not that match.
+    f.tg.click(7);
+    expect(f.enter(true)).toBe(0);
+    f.tg.click(8);
+    f.bar.step(-1);
+    expect(f.tg.sel).toEqual({ from: 0, to: 3 });
+    f.tg.click(7);
+    f.button("find.previous").click();
+    expect(f.tg.sel.from).toBe(0);
+    expect(f.count.textContent).toBe("1 of 5");
+    // A match that ends at the caret is before it.
+    f.tg.click(9);
+    expect(f.enter(true)).toBe(6);
+    // A selection that is not a match: the last match that ends before its start.
+    f.tg.sel = { from: 7, to: 14 };
+    f.bar.step(-1);
+    expect(f.tg.sel.from).toBe(0);
+    // Inside the first match: wrap to the last.
+    f.tg.click(1);
+    expect(f.enter(true)).toBe(24);
+    expect(f.count.textContent).toBe("5 of 5");
+    // Next is unchanged: from inside a match, the next one after its start.
+    f.tg.click(7);
+    expect(f.enter()).toBe(12);
+  });
+
   it("wraps from the end to the top, and F3 / Shift+F3 and the buttons do the same", async () => {
     const f = await setup();
     f.tg.click(26);

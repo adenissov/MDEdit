@@ -1,0 +1,9 @@
+BUG-007: Find Previous with the caret inside a match goes to the match before it (CMD-9 v0.10)
+  ok   formatted view: caret inside p4's match, Shift+F3 selects the match before it, p2's (2 of 5)
+  ok   formatted view: caret inside p1's match, the Previous button wraps to the last match, p6's (5 of 5)
+  ok   formatted view: F3 from inside p4's match goes on to p5's, as before (4 of 5)
+  ok   raw view: caret inside p4's match, Shift+F3 selects the match before it, p2's (2 of 5)
+  ok   raw view: caret inside p1's match, the Previous button wraps to the last match, p6's (5 of 5)
+  ok   raw view: F3 from inside p4's match goes on to p5's, as before (4 of 5)
+  ok   BUG-007: the document is unchanged; no page errors
+all 7 end-to-end checks passed

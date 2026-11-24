@@ -221,8 +221,10 @@ export class FindBar {
 
   /**
    * Next (1) or previous (-1) match, selected in the editor (CMD-9 v0.10). Next: the first match at
-   * or after the caret; previous: the last one before it. A selection that is exactly a match counts
-   * as passed: next goes to the one after it, previous to the one before. Both ends wrap.
+   * or after the caret; previous: the last one before it, that is the last match that ends at or
+   * before the caret, or before the selection's start (BUG-007: a match that holds the caret is not
+   * before it). A selection that is exactly a match counts as passed: next goes to the one after it,
+   * previous to the one before. Both ends wrap.
    */
   step(dir: 1 | -1): void {
     if (!this.isOpen) return;
@@ -237,7 +239,7 @@ export class FindBar {
     else if (exact >= 0) i = exact - 1;
     else {
       i = n - 1;
-      while (i >= 0 && this.ranges[i].from >= sel.from) i--;
+      while (i >= 0 && this.ranges[i].to > sel.from) i--;
     }
     this.current = i < 0 || i >= n ? (dir > 0 ? 0 : n - 1) : i;
     tg.select(this.ranges[this.current]);

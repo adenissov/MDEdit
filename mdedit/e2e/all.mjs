@@ -34,7 +34,7 @@ const SUITES = [
   ["run11", "M11 change batch: find scrolls (BUG-001), save keeps the scroll (BUG-003), Save button and menu icons (CR-003), UTF-8 with stray bytes (BUG-002)"],
   ["run12", "M12 change batch: files handed over to a running MDEdit open in front (BUG-004), the starting view by extension (CR-004)"],
   ["run13", "M13 change batch: find starts at the caret and wraps (CR-007), the selection ends at each line's real end (CR-008)"],
-  ["run14", "M14 change batch: the raw view colours a file by its language (CR-009)"],
+  ["run14", "M14 change batch: the raw view colours a file by its language (CR-009), Find Previous from inside a match (BUG-007)"],
 ];
 
 /** Ends what a suite may have left running: the e2e executable's processes and the WebDriver programs. */

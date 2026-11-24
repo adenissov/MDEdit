@@ -1,0 +1,32 @@
+
+ RUN  v5.1.0 <local>/mdedit/ui
+
+ ❯ src/findbar.test.ts (11 tests | 1 failed) 391ms
+   ❯ the find bar starts at the caret and wraps (CMD-9 v0.10, CR-007) (11)
+     × BUG-007: previous skips a match that holds the caret (Shift+Enter, Shift+F3, the button) 39ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/findbar.test.ts > the find bar starts at the caret and wraps (CMD-9 v0.10, CR-007) > BUG-007: previous skips a match that holds the caret (Shift+Enter, Shift+F3, the button)
+AssertionError: expected 6 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 6
+
+ ❯ src/findbar.test.ts:146:27
+    144|     // The caret inside the second match (6..9): the one before it, no…
+    145|     f.tg.click(7);
+    146|     expect(f.enter(true)).toBe(0);
+       |                           ^
+    147|     f.tg.click(8);
+    148|     f.bar.step(-1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 passed (11)
+
