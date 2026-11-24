@@ -4,6 +4,8 @@
 // match that was selected. A stand-in target plays the editor.
 import { describe, expect, it } from "vitest";
 import type { FindTarget, Query, Range } from "./shell/findbar";
+import { EditorState } from "@codemirror/state";
+import { createRawState, findReplace as rawFindReplace, rawMatches } from "./cm/raw";
 
 /** A plain-text editor: matches by `indexOf`, a selection, a replace like the real ones. */
 class Stand implements FindTarget {
@@ -17,8 +19,8 @@ class Stand implements FindTarget {
     for (let i = this.text.indexOf(q.find); i >= 0; i = this.text.indexOf(q.find, i + Math.max(1, q.find.length))) out.push({ from: i, to: i + q.find.length });
     return out;
   }
-  caret(): number {
-    return this.sel.from;
+  length(): number {
+    return this.text.length;
   }
   selection(): Range {
     return { ...this.sel };
@@ -186,5 +188,58 @@ describe("the find bar starts at the caret and wraps (CMD-9 v0.10, CR-007)", () 
     f.button("find.replaceAll").click();
     expect(f.tg.text).toBe("X a X b X c X d X");
     expect(f.count.textContent).toBe("No results");
+  });
+
+  it("Replace goes on after the end of the replacement, not inside it (review of M13, M3)", async () => {
+    const f = await setup("foo a foo");
+    f.bar.open(true, "");
+    f.type("foo");
+    f.repl.value = "foofoo";
+    f.repl.dispatchEvent(new Event("input"));
+    f.button("find.replace").click();
+    expect(f.tg.text).toBe("foofoo a foo");
+    // The caret is after the replacement (6): the next match is the one at 9, not 3..6 inside it.
+    expect(f.tg.sel).toEqual({ from: 9, to: 12 });
+    expect(f.count.textContent).toBe("3 of 3");
+    f.button("find.replace").click();
+    expect(f.tg.text).toBe("foofoo a foofoo");
+    // Nothing after 15: it wraps to the first match, as Next does.
+    expect(f.tg.sel).toEqual({ from: 0, to: 3 });
+    expect(f.count.textContent).toBe("1 of 4");
+  });
+
+  it("raw view, a regular expression with a group: Replace goes on after the replacement (M3)", async () => {
+    const { FindBar } = await import("./shell/findbar");
+    let state: EditorState = createRawState("a1 b22 c333", "LF", []);
+    let sel: Range = { from: 0, to: 0 };
+    let current = -1;
+    const tg: FindTarget = {
+      regex: true,
+      matches: (q) => rawMatches(state.doc.toString(), q)?.map(([from, to]) => ({ from, to })) ?? null,
+      selection: () => sel,
+      length: () => state.doc.length,
+      show: (_r, c) => (current = c),
+      select: (r) => (sel = r),
+      replace: (q, at) => rawFindReplace({ ...q, all: at === null, from: at?.from })({ state, dispatch: (tr) => (state = tr.state) }),
+    };
+    const host = document.createElement("div");
+    document.body.append(host);
+    const bar = new FindBar(host, () => tg, () => undefined);
+    bar.open(true, "");
+    bar.query.regex = true;
+    bar.query.find = String.raw`(\d+)`;
+    bar.query.with = "<$1$1>";
+    bar.update();
+    expect(current).toBe(0);
+    bar.replaceOne();
+    expect(state.doc.toString()).toBe("a<11> b22 c333");
+    expect(sel).toEqual({ from: 7, to: 9 });
+    bar.replaceOne();
+    expect(state.doc.toString()).toBe("a<11> b<2222> c333");
+    expect(sel).toEqual({ from: 15, to: 18 });
+    bar.replaceOne();
+    expect(state.doc.toString()).toBe("a<11> b<2222> c<333333>");
+    // Past the last match: back to the first, which is now inside the first replacement.
+    expect(sel).toEqual({ from: 2, to: 4 });
   });
 });

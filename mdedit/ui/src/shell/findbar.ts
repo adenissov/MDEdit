@@ -18,6 +18,8 @@ export interface FindTarget {
   matches(q: Query): Range[] | null;
   /** The selection (its start is the caret, where the search starts; CMD-9 v0.10). */
   selection(): Range;
+  /** The document's length, in the positions of `matches` (Replace finds the end of its text by it). */
+  length(): number;
   /** Highlights the matches, the current one apart. */
   show(ranges: Range[], current: number): void;
   /** Selects a match and scrolls it into view (the focus stays in the bar). */
@@ -248,9 +250,11 @@ export class FindBar {
     const r = this.ranges[this.current];
     if (!r) return;
     const tg = this.target();
-    tg.replace({ ...this.query, regex: this.query.regex && tg.regex }, r);
-    // The next match after the replaced one.
-    const caretAfter = r.from + 1;
+    const before = tg.length();
+    if (!tg.replace({ ...this.query, regex: this.query.regex && tg.regex }, r)) return;
+    // The search goes on from the end of the replacement, where the caret is (CMD-9 v0.10; review of
+    // M13, M3): not inside the text just inserted. One replacement changes the length by its own size.
+    const caretAfter = r.to + tg.length() - before;
     this.update();
     const at = this.ranges.findIndex((x) => x.from >= caretAfter);
     this.current = this.ranges.length === 0 ? -1 : at < 0 ? 0 : at;

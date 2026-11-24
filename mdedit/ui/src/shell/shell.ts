@@ -820,6 +820,7 @@ export class Shell implements ShellApi {
         regex: false,
         matches: (q) => cmd.findRanges(ed.controller.pm!.doc, q).map(([from, to]) => ({ from, to })),
         selection: () => ({ from: ed.controller.pm!.selection.from, to: ed.controller.pm!.selection.to }),
+        length: () => ed.controller.pm!.doc.content.size,
         show: (ranges, current) => ed.pmView?.dispatch(showMatches(ed.pmView.state, { ranges, current })),
         // ProseMirror's scrollIntoView does not scroll while the focus is in the bar: the editor scrolls its own pane (BUG-001).
         select: (r) => {
@@ -833,6 +834,7 @@ export class Shell implements ShellApi {
       regex: true,
       matches: (q) => rawMatches(ed.controller.cm!.doc.toString(), q)?.map(([from, to]) => ({ from, to })) ?? null,
       selection: () => ({ from: ed.controller.cm!.selection.main.from, to: ed.controller.cm!.selection.main.to }),
+      length: () => ed.controller.cm!.doc.length,
       show: (ranges, current) => ed.showRawMatches(ranges, current),
       select: (r) => ed.cmView?.dispatch({ selection: { anchor: r.from, head: r.to }, scrollIntoView: true }),
       replace: (q: Query, at: Range | null) => this.runCm(rawFindReplace({ ...q, all: at === null, from: at?.from })),
