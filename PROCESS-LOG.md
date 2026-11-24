@@ -566,6 +566,10 @@ See §4. The publishing decisions:
   **0.1.0-rc.5** from `70b40cc`: 21,268,992 bytes, SHA-256 `13C17D50…1074D7`; the path check found nothing and a
   reproducible PE header; all 8 new icon entries in the exe, none of the old. npm 161/161. Checklist
   R1 has the new hash; S2 checks the new icon.
+- **11-23.** The user's decisions: BUG-006, a closed stray-bytes bar stays closed (kept); CR-004, a
+  named file that does not exist yet starts by its extension (kept); the release conditions as
+  proposed with two weeks of use (`7-changes/README.md` §5a); the 16 px icon redrawn with a wider `M`
+  (8 px, like 20 px).
 
 ---
 

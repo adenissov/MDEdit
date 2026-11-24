@@ -95,6 +95,21 @@ Rules for every lane:
   checklist step R1, and a line per item in the batch's report.
 - The user then checks each item on that build. Only that closes an item.
 
+## 5a. From release candidate to release
+
+(Decided by the user, 2026-11-23.) A release candidate becomes the release when all of these hold:
+
+1. No open item of severity `security`, `data-loss` or `major`.
+2. The user has checked the candidate: every step of the manual checklist
+   (`6-milestones/MANUAL-CHECKLIST.md`) done, each item of its batches `verified`.
+3. Every open decision on the sign-off page and in `PROCESS-LOG.md` §6 answered.
+4. Two weeks of everyday use of that candidate with no new `security`, `data-loss` or `major`
+   item. A new candidate restarts the two weeks only if it fixes one of those or changes behaviour;
+   a candidate that changes only the icon, texts or documents does not.
+
+Then the same commit is built again with only the version changed (for example `0.1.0`), checked
+as in checklist R1, and tagged.
+
 ## 6. Status
 
 `new` → `triaged` → `queued` → `in work` → `fixed` (names the build) → `verified` (by the user) →
