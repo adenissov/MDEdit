@@ -35,12 +35,13 @@
    the selection colour when the selection covers them (pm/selectedblocks.ts); WebView2 paints a
    selected image itself. Only while the document has the focus, as the browser's own selection. The
    colour is WebView2's own selection colour (measured: light #3367d1, dark #0337a3), the system's
-   Highlight in forced colours. */
+   Highlight in forced colours. Opened front matter shows its YAML lines: text, painted per line by
+   the browser, so not whole (review of M13, N1). */
 .markdown-body { --md-selection: #3367d1; }
 @media (prefers-color-scheme: dark) { .markdown-body { --md-selection: #0337a3; } }
 @media (forced-colors: active) { .markdown-body { --md-selection: Highlight; } }
 .markdown-body.ProseMirror:focus .md-hr.md-in-selection hr { background-color: var(--md-selection); forced-color-adjust: none; }
-.markdown-body.ProseMirror:focus .md-block.md-in-selection::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--md-selection); opacity: 0.4; pointer-events: none; forced-color-adjust: none; }
+.markdown-body.ProseMirror:focus .md-block.md-in-selection:not(:has(.md-fm-source))::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--md-selection); opacity: 0.4; pointer-events: none; forced-color-adjust: none; }
 .markdown-body .md-diagram-svg svg { max-width: 100%; height: auto; }
 .markdown-body .md-html-chip, .markdown-body .md-chip { display: inline-block; font-size: 85%; padding: 2px 8px; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 12px; opacity: 0.85; }
 .markdown-body .md-fm-toggle { font: inherit; font-size: 85%; background: none; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 6px; padding: 2px 8px; color: inherit; cursor: pointer; }

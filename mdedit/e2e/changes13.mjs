@@ -626,6 +626,20 @@ export async function selectionEnds(work, log, shots, { record = null } = {}) {
         const rules = seen.blocks.filter((b) => b.kind === "rule");
         check(results, `formatted view, Ctrl+A: the rule is painted in the selection colour of the text (${textColour})`, rules.length > 0 && rules.every((b) => b.colour === textColour), JSON.stringify({ rules, textColour }));
         check(results, `formatted view, Ctrl+A: the selected image is painted over itself, not past it (${JSON.stringify(seen.images)})`, seen.images.length >= 1 && seen.images.every((x) => x.painted > 0 && x.selRight <= x.imgRight + 12), JSON.stringify(seen.images));
+        // Review of M13, N1: the front matter opened (its YAML lines shown) is text: each line ends at
+        // its text, it is not painted whole. Closed again afterwards.
+        const toggle = async () => {
+          const t = await app.eval("(() => { document.querySelector('.pm-host').scrollTop = 0; const b = document.querySelector('.md-fm-toggle').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()");
+          await app.click(t.x, t.y);
+          await sleep(300);
+        };
+        await toggle();
+        const opened = await app.eval("!!document.querySelector('.md-front-matter .md-fm-source')");
+        const fm = await run("formatted-ctrl-a-frontmatter-open", ctrlA);
+        const jf = judge(fm);
+        const yaml = fm.lines.filter((l) => l.text.startsWith("title:"));
+        check(results, `formatted view, Ctrl+A with the front matter opened: its YAML lines (${yaml.length}) end at their text, not painted whole`, opened && yaml.length >= 1 && jf.past.length === 0 && jf.short.length === 0, JSON.stringify({ opened, yaml: yaml.map((l) => [l.over, l.space]), past: jf.past.slice(0, 4), short: jf.short.slice(0, 4) }));
+        await toggle();
       }
     }
     // Raw view with word wrap off.
