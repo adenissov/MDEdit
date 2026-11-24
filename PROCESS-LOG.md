@@ -576,6 +576,9 @@ See §4. The publishing decisions:
   first match after the caret is skipped) and CR-008 (the selection painted up to each line's real
   end) filed; the user approved both with their requirement texts (v0.10 CMD-9, v0.11 V-9) and put
   them in batch M13. M13 started with one coder (`6-milestones/M13-BRIEF.md`).
+- **11-24.** CR-009 filed with an impact estimate (syntax colours by file type for eight languages;
+  code blocks already coloured, the whole-file case missing; UI only, no contract change, about zero
+  exe size). The user approved it as proposed, for batch M14 after M13.
 
 ---
 

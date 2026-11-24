@@ -53,7 +53,9 @@ The batch in work. One at a time.
 
 In order. The next batch is taken from the top.
 
-*(nothing)*
+| # | Item | Kind | Severity | Lane | Title |
+|---|---|---|---|---|---|
+| 1 | [CR-009](CR-009.md) | change request | wish | Small | Syntax colours for Markdown, JSON, YAML, SQL, JavaScript, XML, Python and Rust, chosen by file type or a clear sign of the language (M14) |
 
 ## New, not yet triaged
 
@@ -64,7 +66,6 @@ In order. The next batch is taken from the top.
 
 | Item | Kind | Severity | Lane | Title | Open point |
 |---|---|---|---|---|---|
-| [CR-009](CR-009.md) | change request | wish | Small | Syntax colours for Markdown, JSON, YAML, SQL, JavaScript, XML, Python and Rust, chosen by file type or a clear sign of the language | the V-2/V-10 text, the formatted view of code files, spell check, the batch |
 
 ## Later
 
