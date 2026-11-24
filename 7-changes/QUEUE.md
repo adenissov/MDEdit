@@ -71,6 +71,7 @@ In order. The next batch is taken from the top.
 
 | Item | Kind | Severity | Lane | Title | Open point |
 |---|---|---|---|---|---|
+| [BUG-008](BUG-008.md) | bug | minor | Small | A <details> block in the formatted view shows its closing </details> tag, and does not fold | A (hide the tag) or B (fold like GitHub); the batch |
 
 ## Later
 
