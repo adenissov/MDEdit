@@ -1,7 +1,7 @@
 # Queue
 
 The working order of the items in this folder. The coordinator proposes it; the user decides it.
-How it works: `README.md`. Last changed 2026-11-23.
+How it works: `README.md`. Last changed 2026-11-24.
 
 ## Now
 
@@ -57,7 +57,9 @@ In order. The next batch is taken from the top.
 
 ## Triaged, waiting for the user's decision
 
-*(nothing)*
+| Item | Kind | Severity | Lane | Title | Open point |
+|---|---|---|---|---|---|
+| [CR-007](CR-007.md) | change request | wish | Small | Find starts at the caret (where you clicked), not at the top; at the end it goes on from the top | the CMD-9 text, a wrap message, the batch |
 
 ## Later
 
