@@ -602,6 +602,9 @@ See §4. The publishing decisions:
   **0.1.0-rc.8** from `8511829`: 21,273,088 bytes, SHA-256 `F9579383…22201B`; path check clean, reproducible PE
   header. Gates: runner 460/460 (0 must failures), cargo 235, npm 205, e2e all green except the
   cmark-gfm check; run14 130/130. Checklist R1 has the new hash; new section V checks CR-009 and BUG-007.
+- **11-24.** rc.7 and rc.8 pushed at the user's word. M15 started: requirements v0.13 (MD-4, the
+  `<details>` section folds like GitHub's, BUG-008), brief `M15-BRIEF.md`, with the M14 re-review
+  items L4, N4–N6.
 
 ---
 

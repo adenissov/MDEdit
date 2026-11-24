@@ -1,8 +1,10 @@
-# MDEdit — Requirements Specification (Draft v0.12)
+# MDEdit — Requirements Specification (Draft v0.13)
 
 Date: 2026-11-24
 Status: Draft, for review
 Sources: initial request, three question rounds, `Interview1.txt`, `Interview2.txt`, `Interview3.txt`
+
+**Changes in v0.13** (2026-11-24; the user's decision): MD-4, a `<details>` section folds in the formatted view as on GitHub (BUG-008).
 
 **Changes in v0.12** (2026-11-24; the user's decision): V-2, the raw view colours a file by its language; V-10 is new, the language is taken from the file's extension or a clear first line (CR-009).
 
@@ -108,7 +110,7 @@ These are not part of the CommonMark or GFM specifications. They are included be
 | MD-3 | **YAML front matter:** shown as a collapsible, distinct metadata block at the top of the document. It is preserved exactly. It starts on the first line of the text (a BOM before it is not text); its delimiter lines are exactly `---` (no trailing spaces) and the closing one may also be `...`; empty front matter counts. |
 | MD-6 | **GitHub math variants:** a ` ```math ` fenced block is rendered as block math, and GitHub's alternative inline form (a dollar sign around a backtick code span) as inline math. New formulas are written as `$…$` and `$$…$$`. |
 | MD-7 | **GitHub alerts:** a blockquote starting with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]` is rendered as a coloured callout, as on GitHub. Insert > Alert creates one, and its type can be changed from its context menu. As on GitHub, the type is case-insensitive, the marker stands alone on its line (text after it makes an ordinary quote), and the space after `>` is optional. |
-| MD-4 | **Raw HTML already in a file** is preserved exactly and rendered after sanitization (no scripts, event handlers or iframes). In WYSIWYG view an HTML block can be edited as source. The editor itself generates only the four tags named in guiding rule 1 (§1). There is no general "insert HTML" command; other HTML can be typed in raw view. |
+| MD-4 | **Raw HTML already in a file** is preserved exactly and rendered after sanitization (no scripts, event handlers or iframes). In WYSIWYG view an HTML block can be edited as source. The editor itself generates only the four tags named in guiding rule 1 (§1). There is no general "insert HTML" command; other HTML can be typed in raw view. In the formatted view, a `<details>` HTML block and the matching `</details>` block, with the Markdown blocks between them, are shown as one section that folds like GitHub's: folded by default, opened and closed by clicking its summary; its content is editable while it is open, and Find opens it to show a match. The file is not changed by folding. |
 
 ### 4.4 Not rendered in v1
 Other extension syntaxes — definition lists, emoji shortcodes (`:smile:`), wiki-links (`[[…]]`), highlight (`==text==`) — are not rendered. They stay in the file as plain text.
