@@ -11,7 +11,7 @@ The batch in work. One at a time.
 
 ## Fixed, waiting for the user's check
 
-**CR-006**, built 2026-11-23 as 0.1.0-rc.5; manual checklist S2:
+**CR-006**, built 2026-11-23 as 0.1.0-rc.6 (first in rc.5); manual checklist S2:
 
 | # | Item | Kind | Severity | Lane | Title |
 |---|---|---|---|---|---|

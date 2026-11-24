@@ -569,7 +569,9 @@ See §4. The publishing decisions:
 - **11-23.** The user's decisions: BUG-006, a closed stray-bytes bar stays closed (kept); CR-004, a
   named file that does not exist yet starts by its extension (kept); the release conditions as
   proposed with two weeks of use (`7-changes/README.md` §5a); the 16 px icon redrawn with a wider `M`
-  (8 px, like 20 px).
+  (8 px, like 20 px). Release build **0.1.0-rc.6** from `64a97e7`: 21,269,504 bytes, SHA-256 `F1B7FED5…ADA8F0`;
+  path check clean, reproducible PE header, all 8 icon entries in the exe. Checklist R1 has the new
+  hash.
 
 ---
 
