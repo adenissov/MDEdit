@@ -1,0 +1,75 @@
+BUG-008: the example folds: no </details>, hidden until the summary is clicked or toggled by keyboard, editable when open; bytes, dirty flag, Ctrl+Z and the raw view untouched
+  ok   the closing </details> shows neither as text nor as a chip
+  ok   the summary shows, folded
+  ok   the content is hidden until the summary is clicked (folded by default)
+  ok   the blocks around the section show
+  ok   a click on the summary opens the section: the list and the paragraph show
+  ok   open, still no </details> text or chip
+  ok   opening is not an edit: the document is not dirty
+  ok   open, the content is editable: a letter typed into the paragraph lands there
+  ok   Ctrl+Z takes the letter back and leaves the section open (a fold is not undone)
+  ok   a second click on the summary folds it again
+  ok   type, open, Ctrl+Z: the letter goes, the section stays open
+  ok   keyboard: Down from the paragraph above selects the section's summary block
+  ok   keyboard: Enter on the selected summary block opens the section (the summary says open)
+  ok   keyboard: Space folds it again; the block is still there and selected
+  ok   the summary is a <summary> of a <details> whose open state follows the fold (exposed as expanded or collapsed)
+  ok   after folding and unfolding (and an undone edit) the bytes are unchanged and the document is not dirty
+  ok   saved after folding and unfolding: the file's bytes equal the opened bytes
+  ok   the raw view shows the file's text, tags included
+  ok   back in the formatted view the section is folded as it was left
+  ok   fold: no page errors
+BUG-008: the arrow keys, Backspace, Delete and Enter at a section's edges; Ctrl+A and copy include the hidden content
+  ok   Down from the folded summary goes over the hidden content to the paragraph after it
+  ok   Up from the paragraph after goes back over the hidden content to the summary block
+  ok   Up again: the paragraph above
+  ok   Right from the summary block goes over the hidden content
+  ok   Left from the paragraph after goes to the summary block
+  ok   Backspace at the start of the paragraph after a folded section selects the summary block; nothing is deleted
+  ok   deleting the opening block: the content shows and the lone </details> is a chip again
+  ok   Ctrl+Z brings the opening block back: one folded section again, no chip
+  ok   open: Enter at the end of the last paragraph adds a paragraph inside the section, before </details>
+  ok   the new paragraph folds with the section
+  ok   Ctrl+A over a folded section leaves it folded
+  ok   copy after Ctrl+A puts the hidden content and both tags on the clipboard (as Markdown)
+  ok   edges: no page errors
+BUG-008: Find and Replace open a folded section, forwards, backwards and across the wrap
+  ok   the count includes the match in the folded section (1 of 2 or 0 of 2 before Enter)
+  ok   Find Next from the top opens the folded section and selects the match in it (1 of 2)
+  ok   the match is scrolled into view
+  ok   Find Previous goes backwards into the folded section and opens it (1 of 2)
+  ok   Find Next across the wrap opens the folded section (1 of 2)
+  ok   Replace on the match in a folded section opens it and replaces the match
+  ok   find: Ctrl+Z undoes the replacement; the tags are still there; no page errors
+BUG-008: nested sections, <details open>, one block holding both tags, two in a row, unclosed and stray tags
+  ok   <details open> starts open, as on GitHub
+  ok   the outer section is folded: its text and the inner summary are hidden
+  ok   opening the outer section shows its text and the inner summary, the inner content stays folded
+  ok   opening the inner section shows its text
+  ok   folding the outer section hides the open inner one too
+  ok   opening the outer again: the inner one is as it was left (open)
+  ok   one HTML block holding both tags is folded
+  ok   a click on its summary opens it
+  ok   and a second click folds it
+  ok   two sections in a row (one block closes the first and opens the second): both folded
+  ok   opening the second leaves the first folded
+  ok   a <details> never closed is no section: its summary shows and the blocks after it show (as before; GitHub would fold them)
+  ok   a stray </details> (it closes nothing) keeps today's chip; matched ones show none
+  ok   nested: not dirty after the folds
+  ok   nested: the saved bytes equal the opened bytes
+  ok   nested: no page errors
+BUG-008: the file's event handlers on <details> and <summary> stay dead when the section is toggled
+  ok   <details open> with handlers: open, as written
+  ok   toggling runs none of the file's handlers, and no on* attribute is in the formatted view
+  ok   the section still folds and opens (three clicks: folded)
+  ok   security: no page errors
+BUG-008: HTML export and PDF (the print overlay) show the section folded
+  ok   HTML export: one <details>, closed, holding its summary, the list and the paragraph, as GitHub renders it
+  ok   PDF (the print overlay): the summary is printed, the folded content is not, as a browser prints a closed <details>
+  ok   export: no page errors
+BUG-008: typing latency inside an open section of a 500 KB document (F-10)
+    typing inside open sections: ET p50 32 / p95 40 / max 72 ms over 60 keys [marginal]
+  ok   typing went into open sections at 5, 50 and 95 % of the document
+  ok   typing inside an open section of a 500 KB document stays under F-10's 50 ms (Event Timing p95 40 ms)
+  ok   typing: no page errors
+all 66 end-to-end checks passed

@@ -1,0 +1,303 @@
+# M15 report: a `<details>` section folds like GitHub's
+
+Brief: `M15-BRIEF.md`, on top of `M13-BRIEF.md` §3, `M11-BRIEF.md` §3 and `BRIEF.md`. Requirements
+v0.13 (MD-4), test contract v1.6 (unchanged). Dates are UTC.
+
+Commits, in order:
+
+| Commit | What |
+|---|---|
+| `d9c1080` | BUG-008: a `<details>` section folds in the formatted view, and is exported as one (MD-4 v0.13) |
+| `dc7a22c` | Re-review of M14, L4, N4, N5, N6: a margin at the plain-text limits, the line where a change starts, one rule for the first line |
+| `780d135` | Version 0.1.0-rc.9 |
+
+This report is committed after them. It touches only `6-milestones/`, so the build of the version
+commit keeps its clean ID. **The release build should be made from `780d135`.**
+
+## 1. Done, per item
+
+### BUG-008: `<details>` … `</details>` folds (MD-4 v0.13)
+
+**How it is built.** Display only; the document keeps its blocks.
+- The opening block, the Markdown blocks between and the closing block stay sibling blocks of the
+  document, exactly as parsed. Nothing in the schema, the core, the driver or the contract changed.
+- A new plugin of the window's formatted view, `ui/src/pm/details.ts`, pairs the blocks and keeps
+  the fold state:
+  - `detailsTags(src)` finds the `<details>` and `</details>` tags of one HTML block that the block
+    itself does not match. It reads tags as CommonMark and the HTML parser do: quoted attribute
+    values may hold `>`, comments and the content of `<textarea>`, `<script>`… are skipped, and a
+    close tag may carry attributes. `<details-box>` is not `<details>`.
+  - `findSections(doc)` pairs them within each container (the document, a quote, an alert, a list
+    item, a footnote), inner pairs first, as HTML does.
+  - The state is the list of sections and the sections the user opened or folded, by the position of
+    their opening block. A new pair starts as its tag says: folded, or open with `<details open>`.
+  - Folding is node decorations: the blocks between, and the closing block when nothing of it
+    renders after its `</details>`, get `md-fold-hidden` (`display: none`). The opening block gets
+    its state; the closing block gets `md-details-end`.
+- **A fold is not an edit.** Opening or folding is a transaction without steps, marked
+  `addToHistory: false`. So the bytes, the dirty flag, the undo history, save, the raw view and the
+  round trip do not change, and Ctrl+Z never folds or opens.
+- **Typing cost.** A transaction that touches no HTML block (all typing) does not pair again: the
+  sections and their decorations are moved through the change. Only an edit that touches an HTML
+  block, or a step that moves nothing (an attribute step), pairs again; a rebase after a save (only
+  source ids change) does not.
+
+**What it looks like** (`ui/src/pm/nodeviews/index.ts`, `formatted.css`):
+- The opening block is rendered as before: its source through the sanitizer, alone. The `<details>`
+  that its tag leaves open (found by its place among the block's `<details>` elements) gets the
+  section's state as its `open` property. So the summary shows GitHub's marker, ▸ folded and ▾ open.
+- The content follows at the spacing of other blocks. The editor's `pre-wrap` no longer shows the
+  line breaks around the tags as empty lines inside a `<details>`.
+- The closing block of a section renders to nothing, so instead of the chip it is a faint dashed
+  line while the section is open (title: "End of the section above (</details>). Click to select
+  it, click again to edit it."). Folded, it is hidden with the content. A truly empty HTML block that
+  closes nothing keeps its chip.
+- One block holding both tags (`<details><summary>…</summary>` text `</details>`) is a `<details>`
+  inside the block. It was already one element; it now opens and closes by click and keyboard too,
+  and its state is the node view's.
+
+**Mouse and keyboard** (UI-4, NF-5):
+- A click on a summary opens or folds the section. It neither selects the block nor opens its source
+  editor; the browser's own toggle is prevented, the view sets the state.
+- A click elsewhere on the opening or closing block selects it; a second click, a double click or
+  F2 edits its source, as for any HTML block (MD-4).
+- With the opening block selected (reached with the arrow keys), Enter and Space open and fold the
+  section. Before, Enter on a selected block added a paragraph after it, which here would land
+  inside the folded section.
+- Screen readers: the summary is a real `<summary>` in a `<details>`, whose `open` follows the
+  fold, so it is announced as expanded or collapsed. The summary is not a Tab stop inside the editor
+  (`tabindex=-1`; Tab indents); the block is reached with the arrow keys.
+
+**Editing at the edges:**
+- The arrow keys go over a folded section: Down or Right from the opening block go to the block
+  after the section; Up or Left from the block after it go to the opening block. The browser's own
+  caret movement already skips blocks with `display: none`; the plugin handles the steps ProseMirror
+  makes itself (from and to a selected block), which would land in hidden content.
+- Backspace at the start of the block after a folded section selects the opening block, as it
+  selects any block before it; nothing hidden is selected or deleted.
+- When a selection is put inside a folded section by anything else (Find, Replace, undo, the raw
+  view's caret on a switch of views), the section opens. Select all (Ctrl+A) and a selection over
+  the whole section from outside leave it folded.
+- Folding with the caret inside the content puts it on the opening block.
+- Open, the content is ordinary formatted-view content: editable, selectable, spell-checked, with the
+  selection layer of M13 and the find highlights. Enter at the end of its last paragraph adds a
+  paragraph inside the section.
+- Deleting the opening block (select, Delete) shows the content and the lone `</details>` as a chip
+  again, as before M15; Ctrl+Z brings the section back, folded. Deleting the closing block does the
+  same the other way round. Editing either tag as source: when the edit breaks the pair, the blocks
+  are ordinary again; when it makes a pair, it folds. An opening block edited as source keeps its
+  section's state.
+- Ctrl+A, copy and cut over a folded section include its hidden content and both tags (the
+  clipboard's Markdown is made from the document).
+
+**Find** (CMD-9): Find Next, Find Previous and the wrap select a match in a folded section, which opens
+it before the view scrolls to it. The count counts matches in folded sections. A single Replace in a
+folded section opens it (a meta, `REVEAL_META`, from `cmd.findReplace`); Replace All does not open
+anything.
+
+**Export and print.** BUG-008 said "not yet checked". They were wrong: the export sanitized each HTML
+block on its own, so the HTML file and the PDF/print had a `<details>` holding only its summary, with
+the content always shown after it and the `</details>` dropped (`evidence/M15/bug008-export-rust-before.txt`,
+and run15 `export` on rc.8). Fixed in `crates/mdedit-core/src/export/details.rs` and `html.rs`:
+- The same pairing per container (a Rust port of `detailsTags`, tested on the same cases).
+- For a pair, the opening block's sanitized HTML is written without the `</details>` the parser
+  added at its end; the blocks between are written inside it; the closing block writes `</details>`
+  where its tag is. What the closing block has before its tag, and after it, is sanitized each on its
+  own. Nothing is joined from the source.
+- A section opens only when the opening block's sanitized HTML ends with that `</details>`; otherwise
+  the block is written as before.
+- The HTML file now has one `<details>` holding the list and the paragraph; the PDF and the print show
+  the summary only, as a browser prints a closed `<details>`. DOCX is unchanged (Word has no folding;
+  the content shows).
+
+**Security** (the user's main concern):
+- Every HTML block is still rendered on its own through the sanitizer (DOMPurify in the view, ammonia
+  in the export, same allow-list). No source string is joined or handed to `innerHTML` unsanitized.
+- The view only sets the `open` property and `tabindex=-1` on the sanitized `<details>`/`<summary>`
+  elements, and listens for clicks itself. No attribute of the file becomes live.
+- The export's only addition is its own `</details>` after content it wrote itself, and it removes
+  only the parser's `</details>` at the end of a sanitized string.
+- A new vector in `sanitize-vectors.json` (shared by the view's and the export's tests):
+  `<details open ontoggle=…><summary onclick=…>` loses both handlers and keeps `open`. run15
+  `security` toggles such a section and checks that no handler ran and no `on*` attribute is in the
+  view.
+
+### Re-review of M14 (CR-009 follow-ups)
+
+- **L4, a margin at the limits** (`cm/plain.ts`, `PLAIN_MARGIN` 0.95, `plainLimits`): a code file shown
+  as plain text is coloured again only below 95 % of its language's size, and below 9,500 characters
+  for its longest line. Between the two, the raw view keeps what it shows. `plainCodeFor`,
+  `rawPlainFor` and `languageFor` take the current state, and `refreshLanguage` passes the same one
+  to the status bar's rule and to the colours, so they cannot disagree. The rule on open and at a
+  first switch into the raw view is unchanged (the limits themselves).
+- **N4:** the long-line check looks at the line where a change starts as well as where it ends.
+- **N6:** while plain, a change that takes a line from over the margin (9,500 characters) to under
+  it, in a file under its size margin, asks again. So a file plain because of one long line is
+  coloured again once that line is shortened key by key under 9,500 characters, not only after a
+  large edit or a switch of views. The recheck runs once at the crossing, not per key.
+- **N5, one rule for the first line:** a large edit in the raw view (an insert or removal over 1,000
+  characters: a paste, Reload, recovery) chooses the language again from the name and the first line
+  in every file, Markdown included. Typing never does. Before, only a file already coloured as code
+  read its first line again. M14 decision 4 now reads: the language is chosen on open, on a switch
+  into the raw view, when the path changes, on Reload and recovery, and after a large raw-view edit;
+  not while typing.
+
+### Version: `780d135`
+
+`0.1.0-rc.9` in the same six places as `26b4e01`: `mdedit/Cargo.lock`, `src-tauri/Cargo.toml`,
+`src-tauri/tauri.conf.json`, `ui/package.json`, `ui/package-lock.json` (two places) and
+`mdedit/README.md`. I did not build the release exe; that is the coordinator's job.
+
+## 2. "Ends with"
+
+Both items are done, each with tests that failed on the rc.8 code first:
+- BUG-008: `details.test.ts` did not load (the module did not exist;
+  `evidence/M15/bug008-unit-before.txt`); the export test failed
+  (`bug008-export-rust-before.txt`: a `<details>` holding only its summary); e2e run15 on the e2e
+  build of `f94675d` failed 26 of its 66 checks (`bug008-run15-before.txt` and `.json`, and the
+  screenshots `bug008-before-folded.png`, `bug008-before-nested.png`: the `</details>` chip, nothing
+  folded). After: 66/66 (`bug008-run15-after.txt`, `bug008-run15-version-build.txt` and `.json`, and
+  the screenshots `bug008-after-folded.png`, `bug008-after-open.png`, `bug008-after-nested.png`).
+  - The 40 checks that passed before are the ones rc.8 already met because nothing folded: the
+    content shows when opened, Find reaches a match, copy includes everything, the bytes stay.
+- L4, N4, N6: the four new unit tests failed on rc.8's `plain.ts` (`review-l4-n4-n6-unit-before.txt`).
+  L4, N4 and N5 in e2e: run14 `margins` failed 3 of 7 on rc.8 (`review-run14-margins-before.txt`):
+  plain, coloured, plain at each crossing of the limit; the long line where the paste starts
+  stayed coloured; a pasted `#!` line stayed Markdown. After: 7/7.
+
+**What GitHub shows in the edge cases, and what MDEdit shows now:**
+
+| Case | GitHub | MDEdit now |
+|---|---|---|
+| `<details>` … `</details>` around Markdown blocks | One section, folded; the summary to the right of the marker; `open` shows it expanded (GitHub Docs, "Organizing information with collapsed sections") | The same |
+| Nested sections | The inner `</details>` closes the inner one first (HTML parser: an end tag pops up to the nearest open `details`) | The same |
+| One block holding both tags | One `<details>` | The same; it now toggles by click and keyboard without opening the source editor |
+| Two sections in a row, `</details>` and the next `<details>` in one block (no blank line) | Two sections | The same |
+| A `</details>` that closes nothing (stray) | Nothing: the HTML parser ignores an end tag with no `details` element in scope (HTML Standard, tree construction, "in body") | The chip with its source, as before (decision 2) |
+| A `<details>` never closed | It stays open on the parser's stack until its container ends (end of the document, or the end of the list item or quote), so everything after it in that container is folded into it | Not a section: the summary shows and the blocks after it show, as before (decision 1) |
+| Tags in different containers (`<details>` before a list, `</details>` inside an item) | The end tag inside the list item still closes the outer `details` (the list item is no scope boundary) | Not paired (known gap) |
+
+GitHub's side is from GitHub's documentation and the HTML Standard's parsing rules, not checked on
+github.com itself: that would need posting the text there.
+
+**Typing latency inside an open section** (F-10, run15 `typing`): a made-up document of 500,410 bytes
+(`sectionsDoc` in `changes15.mjs`): 86 sections of 8 paragraphs each, every other one open, with 8
+paragraphs between them. The caret is placed by a real click inside an open section at 5, 50 and 95 % of
+the document, and 20 letters are typed at each spot. Values are the Event Timing p95 over 60 keys, in
+ms, in 8 ms steps.
+
+| Build | Runs (p95) | Max |
+|---|---|---|
+| rc.8 (`f94675d`, nothing folds) | 32, 32, 32, 40 | 48 to 72 |
+| M15, first version (decorations made anew per key) | 48 | 64 |
+| M15, final (decorations moved through typing) | 32, 32, 32, 40, 40 | 48 to 80 |
+
+So typing in a section is as fast as before: every run under F-10's 50 ms, with the same 32/40 spread
+on both builds. The first version made all section decorations anew at each key, and that showed;
+the final one does that only when an HTML block or a fold changes
+(`bug008-typing-*.json`). Values move by one 8 ms step between runs of the same build, as in M14,
+and a single key now and then takes 64 to 80 ms on both builds.
+
+## 3. Gates
+
+| Gate | Result |
+|---|---|
+| Runner, suite + holdout + properties | **460 / 460 cases**, must failures **0/970**, should failures **0/184**; P-01 … P-14 and P-17 ok (64 runs each); P-15 and P-16 not implemented (as before) (`evidence/M15/runner.txt`) |
+| `cargo test --workspace` | **238 passed, 0 failed**, 2 ignored (was 235: the export's `details` tests and the html test) |
+| `npm test` (ui) | **23 files, 236 tests** pass (was 22 files, 205); `npm run check` 0 errors |
+| Fuzz seeds 1–3 | **1 / 0 / 2** failures (488 saves each; 98.8 / 99.4 / 99.0 % at level 0), as in M14 |
+| e2e run15 (new) | **66/66** on the e2e build of the final code; and **66/66** again on the e2e build of the version commit `780d135` (clean ID; `bug008-run15-version-build.txt`) |
+| e2e run14 | **137/137** (130 as in M14, and the new `margins` 7/7); `margins` and `later` **17/17** again on the build of `780d135` |
+| e2e run13 (find, selection, long line) | **47/47** |
+| e2e run7 (editing features, HTML blocks) | **81/82**: the one failure is "GitHub's renderer is available (cmark-gfm)", not installed here, as in M14 |
+| e2e run8 (export, print) | **99/99** |
+| The app builds | `node e2e/build.mjs` (the same `ui/scripts/tauri.mjs` path as `npm run tauri:build`) for every build: path check "nothing of this computer found (5 kinds searched)", "no build time in the PE header" |
+
+Notes:
+- **Which tree.** The runner, `cargo test` (again after the version commit), the fuzz and `npm test`
+  ran on the final code. run14, run13 and run8 ran on an e2e build of the final code before two CSS
+  lines of the section's spacing (white space and the summary's margin inside a `<details>`); run15
+  and run7 ran again after them.
+- **Not run by me:** `npm run tauri:build` (the release exe; the coordinator's job), run, run5, run6,
+  run9, run10, run11, run12. The coordinator runs `all.mjs`, which now lists run15.
+- No run was killed for low memory; about 1.8 GB was free, and I ran one heavy job at a time.
+- The logs are in `evidence/M15/` (`run7-after.txt`, `run8-after.txt`, `run13-after.txt`,
+  `run14-after.txt`, `run14-margins-later-version-build.txt`, `runner.txt`), with this computer's
+  folders and clock times taken out.
+
+## 4. Tests added
+
+- **UI:** `ui/src/details.test.ts` (26): the tags of a block (open, close, close with attributes,
+  `open` in its forms, comments, `<details-box>`, quoted `>`, raw text), the pairing (pairs, nested,
+  unclosed, stray, one block, two in a row, `<div>`, `open`, per container), the fold state (default,
+  `open`, no step and no undo entry, Ctrl+Z, folding with the caret inside, a selection put inside,
+  Ctrl+A, a selection over the whole section, edits before and inside, deleting and re-adding the
+  closing block, editing the opening block as source, a single Replace and Replace All, the folded
+  ranges of nested sections). `ui/src/rawlanguage.test.ts`: 4 new (L4 twice, N4, N6).
+- **Rust:** `export::details` (2: tags, pairing) and `export::html::details_sections_as_github`.
+- **Sanitizer vector:** `<details open ontoggle>` with `<summary onclick>` (view and export).
+- **e2e:** `e2e/changes15.mjs` and `e2e/run15.mjs`, sections `fold`, `edges`, `find`, `nested`,
+  `security`, `export`, `typing`; `all.mjs` lists run15. run14 has a new section `margins`
+  (in `changes14.mjs`).
+
+## 5. Deviations from the architecture
+
+None in structure. Not yet in `ARCHITECTURE.md` (left to the coordinator):
+- §6.4 (formatted view): the `<details>` section plugin (`pm/details.ts`), its decorations, and the
+  HTML block node view's fold state and end line.
+- §10.1 (export): `<details>` sections across blocks (`export/details.rs`).
+- §6.9 (raw view): the 95 % margin of the plain-text limits; the first line read again after a large
+  edit in every file.
+
+## 6. Decisions made (for the user to confirm)
+
+1. **A `<details>` that is never closed is not a section.** It shows as before: its summary, and the
+   blocks after it unfolded. GitHub folds everything after it in its container. Following GitHub
+   here would hide the rest of a document as soon as a closing tag is deleted or not yet typed; the
+   brief also asks that the other tag "shows again as today".
+2. **A stray `</details>` keeps its chip**, as the brief asks, so it can be seen and deleted. GitHub
+   shows nothing for it.
+3. **The closing block of an open section is a faint dashed line** (title "End of the section above
+   (</details>)…"), so the section's end is visible and its source can be edited (click, click again,
+   or F2). Folded, it is hidden with the content. GitHub shows nothing there.
+4. **Keyboard:** with a section's opening block selected, Enter and Space open and fold it; F2 or a
+   double click edits its source. Before, Enter on a selected block added a paragraph after it; for
+   blocks that show a `<details>` (also a one-block pair or an unclosed one) Enter now toggles it
+   instead. The summary is not a Tab stop (Tab indents in the editor); the arrow keys reach the block.
+5. **The fold state belongs to the window**, not to the file: it is not saved. Switching views, saving
+   and edits elsewhere keep it. A new pair (also after Ctrl+Z brings back a deleted tag) starts as
+   its tag says.
+6. **What opens a folded section by itself:** a selection put inside it (Find, Find Previous, the
+   wrap, undo, the raw view's caret on a switch) and a single Replace. Ctrl+A, a selection over the
+   whole section and Replace All do not.
+7. **Backspace after a folded section selects its opening block, and Delete then removes only that
+   tag** (the content shows, the `</details>` becomes a chip). It does not delete the hidden content.
+   To delete a whole section, select from before it to after it.
+8. **Export, PDF and print now show the section folded**, as a browser shows GitHub's HTML; DOCX shows
+   the summary and the content (Word has no folding).
+9. **Pairing is within one container** (the document, a quote, a list item…). A block that leaves more
+   than one `<details>` open is not paired. A close tag with attributes counts, as in HTML.
+10. **L4's margin is 95 %**, for the size and for the line limit (9,500 characters).
+11. **N5:** a large raw-view edit (over 1,000 characters) chooses the language again in every file,
+    from the name and the first line; typing never does.
+
+## 7. Known gaps
+
+- **Unclosed `<details>` and tags across containers differ from GitHub** (decisions 1, 9).
+- **A one-block `<details>` keeps its open state in its node view only.** When the view draws its
+  blocks anew (remote images allowed, the document moved to another folder by Save As), it is folded
+  again. Its text is HTML source, which Find does not search (as before).
+- **A block put into a folded section without the selection there** would show until the next fold
+  change. No command in the UI does that (the hidden content cannot be clicked or pasted into); I
+  found none, so I did not add a full pairing per keystroke for it.
+- **Screen readers:** checked through the DOM (a real `<summary>` in a `<details>` whose `open`
+  follows the fold), not with Narrator. A check by hand is worth doing.
+- **Spell check inside an open section** is that of ordinary blocks (they are ordinary blocks); not
+  checked separately by hand.
+- **GitHub's rendering of the edge cases** is from its documentation and the HTML Standard, not
+  checked on github.com.
+- **The architecture text** (§5).
+
+## 8. Blocking issues
+
+None. Neither item needed a change of the requirements, the test contract, the runner or the driver.

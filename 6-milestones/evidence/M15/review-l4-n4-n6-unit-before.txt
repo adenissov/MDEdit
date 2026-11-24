@@ -1,0 +1,92 @@
+
+ RUN  v5.1.0 <repo>/mdedit/ui
+
+ ❯ src/rawlanguage.test.ts (12 tests | 4 failed | 8 skipped) 77ms
+   ❯ re-review of M14 (M15): L4, N4, N6 (4)
+     × L4: a file plain because of its size is coloured again only below 95 % of the limit; within the margin it keeps what it shows 42ms
+     × L4: typing back and forth across the limit asks again only at the margin's crossing, not at each one 26ms
+     × N4: a short paste with a line break that makes the line where it starts too long is noticed 2ms
+     × N6: a file plain because of one long line asks again when that line is shortened under the margin, key by key 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/rawlanguage.test.ts > re-review of M14 (M15): L4, N4, N6 > L4: a file plain because of its size is coloured again only below 95 % of the limit; within the margin it keeps what it shows
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/rawlanguage.test.ts:165:48
+    163|     // Coloured: stays coloured up to the limit. Plain: stays plain do…
+    164|     expect(rawPlainFor(between, "yaml", false)).toBe(false);
+    165|     expect(rawPlainFor(between, "yaml", true)).toBe(true);
+       |                                                ^
+    166|     expect(rawPlainFor(sized(Math.floor(limit * 0.94)), "yaml", true))…
+    167|     // The same margin for one long line: coloured again below 9,500 c…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  src/rawlanguage.test.ts > re-review of M14 (M15): L4, N4, N6 > L4: typing back and forth across the limit asks again only at the margin's crossing, not at each one
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/rawlanguage.test.ts:179:84
+    177|     expect(await recheck(at, { changes: { from: 0, insert: "y" } }, fa…
+    178|     // Plain, one key back under the limit: no (still within the margi…
+    179|     expect(await recheck(at + "y", { changes: { from: 0, to: 1 } }, tr…
+       |                                                                                    ^
+    180|     // Plain, a key that takes it under 95 %: ask.
+    181|     const margin = Math.floor(limit * 0.95);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  src/rawlanguage.test.ts > re-review of M14 (M15): L4, N4, N6 > N4: a short paste with a line break that makes the line where it starts too long is noticed
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/rawlanguage.test.ts:188:104
+    186|     const doc = `"${"x".repeat(9_990)}"\nshort`;
+    187|     // Twenty characters and a line break pasted at the end of the lon…
+    188|     expect(await recheck(doc, { changes: { from: 9_992, insert: "y".re…
+       |                                                                                                        ^
+    189|     // The same paste on a short line: no.
+    190|     expect(await recheck(`"ab"\nshort`, { changes: { from: 4, insert: …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  src/rawlanguage.test.ts > re-review of M14 (M15): L4, N4, N6 > N6: a file plain because of one long line asks again when that line is shortened under the margin, key by key
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/rawlanguage.test.ts:196:79
+    194|     const line = (n: number) => `"${"x".repeat(n - 2)}"\nshort`;
+    195|     // From 9,501 to 9,500 characters (the margin): ask.
+    196|     expect(await recheck(line(9_501), { changes: { from: 5, to: 6 } },…
+       |                                                                               ^
+    197|     // From 10,001 to 10,000 (still within the margin): no.
+    198|     expect(await recheck(line(10_001), { changes: { from: 5, to: 6 } }…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 8 skipped (12)
+

@@ -1,0 +1,75 @@
+BUG-008: the example folds: no </details>, hidden until the summary is clicked or toggled by keyboard, editable when open; bytes, dirty flag, Ctrl+Z and the raw view untouched
+  FAIL the closing </details> shows neither as text nor as a chip: {"chips":["</details>"],"summaries":[{"open":false,"text":"▸ Why this"}],"text":"Made-up notes\n\nIntro paragraph.\n\n▸ Why this\n\nA list item with emphasis.\n\nA paragraph of two lines.\n\n</details>\n\nAfter the section."}
+  ok   the summary shows, folded
+  FAIL the content is hidden until the summary is clicked (folded by default): {"chips":["</details>"],"summaries":[{"open":false,"text":"▸ Why this"}],"text":"Made-up notes\n\nIntro paragraph.\n\n▸ Why this\n\nA list item with emphasis.\n\nA paragraph of two lines.\n\n</details>\n\nAfter the section."}
+  ok   the blocks around the section show
+  ok   a click on the summary opens the section: the list and the paragraph show
+  FAIL open, still no </details> text or chip: {"chips":["</details>"],"summaries":[{"open":true,"text":"▸ Why this"}],"text":"Made-up notes\n\nIntro paragraph.\n\n\n\n▸ Why this\n\nA list item with emphasis.\n\nA paragraph of two lines.\n\n</details>\n\nAfter the section."}
+  ok   opening is not an edit: the document is not dirty
+  ok   open, the content is editable: a letter typed into the paragraph lands there
+  ok   Ctrl+Z takes the letter back and leaves the section open (a fold is not undone)
+  FAIL a second click on the summary folds it again
+  ok   type, open, Ctrl+Z: the letter goes, the section stays open
+  ok   keyboard: Down from the paragraph above selects the section's summary block
+  FAIL keyboard: Enter on the selected summary block opens the section (the summary says open): {"s":{"empty":true,"from":35,"node":null,"parent":"","src":null,"to":35},"enterOpen":true,"sumOpen":false}
+  FAIL keyboard: Space folds it again; the block is still there and selected
+  ok   the summary is a <summary> of a <details> whose open state follows the fold (exposed as expanded or collapsed)
+  FAIL after folding and unfolding (and an undone edit) the bytes are unchanged and the document is not dirty: true
+  ok   saved after folding and unfolding: the file's bytes equal the opened bytes
+  ok   the raw view shows the file's text, tags included
+  FAIL back in the formatted view the section is folded as it was left
+  ok   fold: no page errors
+BUG-008: the arrow keys, Backspace, Delete and Enter at a section's edges; Ctrl+A and copy include the hidden content
+  FAIL Down from the folded summary goes over the hidden content to the paragraph after it: {"empty":true,"from":37,"node":null,"parent":"A list item with emphasis.","src":null,"to":37}
+  FAIL Up from the paragraph after goes back over the hidden content to the summary block: {"empty":false,"from":33,"node":"html_block","parent":"Made-up notesIntro paragraph.A list item with emphasis.A paragraph of two lines.After the section.","src":"<details>\n<summary>▸ Why this</summary>","to":34}
+  ok   Up again: the paragraph above
+  FAIL Right from the summary block goes over the hidden content: {"empty":true,"from":37,"node":null,"parent":"A list item with emphasis.","src":null,"to":37}
+  ok   Left from the paragraph after goes to the summary block
+  FAIL Backspace at the start of the paragraph after a folded section selects the summary block; nothing is deleted: {"empty":true,"from":94,"node":null,"parent":"After the section.","src":null,"to":94}
+  FAIL deleting the opening block: the content shows and the lone </details> is a chip again: {"chips":[],"summaries":[{"open":false,"text":"▸ Why this"}],"text":"Made-up notes\n\nIntro paragraph.\n\n▸ Why this\n\nA list item with emphasis.\n\nA paragraph of two lines.\n\nfter the section."}
+  FAIL Ctrl+Z brings the opening block back: one folded section again, no chip: {"chips":[],"summaries":[{"open":false,"text":"▸ Why this"}],"text":"Made-up notes\n\nIntro paragraph.\n\n▸ Why this\n\nA list item with emphasis.\n\nA paragraph of two lines.\n\nAfter the section."}
+  FAIL open: Enter at the end of the last paragraph adds a paragraph inside the section, before </details>: ["heading:Made-up notes","paragraph:Intro paragraph.","html_block:<details>\n<summary>▸ Why this<","bullet_list:A list item with emphasis.","paragraph:A paragraph of two lines.","paragraph:New line inside.","paragraph:After the section."]
+  FAIL the new paragraph folds with the section
+  FAIL Ctrl+A over a folded section leaves it folded
+  ok   copy after Ctrl+A puts the hidden content and both tags on the clipboard (as Markdown)
+  ok   edges: no page errors
+BUG-008: Find and Replace open a folded section, forwards, backwards and across the wrap
+  ok   the count includes the match in the folded section (1 of 2 or 0 of 2 before Enter)
+  ok   Find Next from the top opens the folded section and selects the match in it (1 of 2)
+  ok   the match is scrolled into view
+  ok   Find Previous goes backwards into the folded section and opens it (1 of 2)
+  ok   Find Next across the wrap opens the folded section (1 of 2)
+  ok   Replace on the match in a folded section opens it and replaces the match
+  ok   find: Ctrl+Z undoes the replacement; the tags are still there; no page errors
+BUG-008: nested sections, <details open>, one block holding both tags, two in a row, unclosed and stray tags
+  ok   <details open> starts open, as on GitHub
+  FAIL the outer section is folded: its text and the inner summary are hidden
+  FAIL opening the outer section shows its text and the inner summary, the inner content stays folded
+  ok   opening the inner section shows its text
+  FAIL folding the outer section hides the open inner one too
+  ok   opening the outer again: the inner one is as it was left (open)
+  ok   one HTML block holding both tags is folded
+  ok   a click on its summary opens it
+  ok   and a second click folds it
+  FAIL two sections in a row (one block closes the first and opens the second): both folded
+  FAIL opening the second leaves the first folded
+  ok   a <details> never closed is no section: its summary shows and the blocks after it show (as before; GitHub would fold them)
+  FAIL a stray </details> (it closes nothing) keeps today's chip; matched ones show none: ["</details>","</details>","</details>","</details>","</details>","</details>"]
+  ok   nested: not dirty after the folds
+  ok   nested: the saved bytes equal the opened bytes
+  ok   nested: no page errors
+BUG-008: the file's event handlers on <details> and <summary> stay dead when the section is toggled
+  ok   <details open> with handlers: open, as written
+  ok   toggling runs none of the file's handlers, and no on* attribute is in the formatted view
+  FAIL the section still folds and opens (three clicks: folded)
+  ok   security: no page errors
+BUG-008: HTML export and PDF (the print overlay) show the section folded
+  FAIL HTML export: one <details>, closed, holding its summary, the list and the paragraph, as GitHub renders it: {"r":{"last":{"detail":"","format":"html","ms":{"finish":17,"prepare":17,"render":0},"status":"done"},"ok":true},"facts":{"afterOutside":true,"details":1,"listInside":false,"open":false,"paraInside":false,"summary":"▸ Why this"}}
+  FAIL PDF (the print overlay): the summary is printed, the folded content is not, as a browser prints a closed <details>: {"p":{"last":{"detail":"","format":"pdf","ms":{"finish":5,"overlay":14,"prepare":5,"print":252,"render":0},"status":"done"},"ok":true},"all":"1 / 1\nMade-up notes\nIntro paragraph.\n▸ Why this\nA list item with emphasis.\nA paragraph of two lines.\nAfter the section.\n"}
+  ok   export: no page errors
+BUG-008: typing latency inside an open section of a 500 KB document (F-10)
+    typing inside open sections: ET p50 32 / p95 40 / max 72 ms over 60 keys [marginal]
+  ok   typing went into open sections at 5, 50 and 95 % of the document
+  ok   typing inside an open section of a 500 KB document stays under F-10's 50 ms (Event Timing p95 40 ms)
+  ok   typing: no page errors
+26 of 66 end-to-end check(s) failed

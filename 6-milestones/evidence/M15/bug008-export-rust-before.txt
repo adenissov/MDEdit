@@ -1,0 +1,29 @@
+
+running 1 test
+test export::html::tests::details_sections_as_github ... FAILED
+
+failures:
+
+---- export::html::tests::details_sections_as_github stdout ----
+
+thread 'export::html::tests::details_sections_as_github' (2888) panicked at crates\mdedit-core\src\export\html.rs:605:9:
+<p>Intro.</p>
+<details>
+<summary>Why this</summary></details>
+<ul>
+<li>A list item with <em>emphasis</em>.</li>
+</ul>
+<p>A paragraph of two
+lines.</p>
+
+<p>After the section.</p>
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    export::html::tests::details_sections_as_github
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p mdedit-core --lib`

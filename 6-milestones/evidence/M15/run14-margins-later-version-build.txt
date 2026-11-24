@@ -1,0 +1,22 @@
+Review of M14, M1 and L3: a long line pasted, and Reload under the same name, choose the plain-text rule and the language again
+  ok   paste of a 200 KB one-line JSON into a small .json file: plain text at once (Raw (plain text), no colours, still JSON) (was Raw)
+    typing after the paste: ET p50 32 / p95 48 / max 56 ms over 60 keys [marginal]
+  ok   paste-200.json: typing in the pasted line stays under 50 ms (Event Timing p95 48 ms)
+  ok   paste-200.json: no page errors
+  ok   paste of a 500 KB one-line JSON into a small .json file: plain text at once (Raw (plain text), no colours, still JSON) (was Raw)
+    typing after the paste: ET p50 32 / p95 56 / max 72 ms over 60 keys [miss]
+  ok   paste-500.json: typing in the pasted line stays under 100 ms (Event Timing p95 56 ms)
+  ok   paste-500.json: no page errors
+  ok   Reload of reload.json, now one 300 KB line: plain text
+  ok   Reload of reload.json, small again: coloured again
+  ok   reload.json: no page errors
+  ok   Reload of "tool" (no extension) whose first line is now #!/usr/bin/env python3: Markdown, then Python (L3)
+Re-review of M14, L4, N4, N5: a margin at the size limit, the line where a change starts, a pasted first line
+  ok   L4: limit.yaml at its size limit, one key over it: plain text (was Raw)
+  ok   L4: typing back and forth across the limit keeps plain text at every step (the margin)
+  ok   L4: under 95 % of the limit, coloured again
+  ok   L4: no page errors
+  ok   N4: a short paste with a line break that makes the line where it starts longer than 10,000 characters: plain text at once (was Raw)
+  ok   N5: a large paste (over 1,000 characters) that brings a #! python line into "notes" (no extension): Markdown, then Python at once
+  ok   N5: no page errors
+all 17 end-to-end checks passed

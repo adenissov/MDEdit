@@ -1,0 +1,367 @@
+{
+  "fold": {
+    "results": [
+      {
+        "name": "the closing </details> shows neither as text nor as a chip",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the summary shows, folded",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the content is hidden until the summary is clicked (folded by default)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the blocks around the section show",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a click on the summary opens the section: the list and the paragraph show",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "open, still no </details> text or chip",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "opening is not an edit: the document is not dirty",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "open, the content is editable: a letter typed into the paragraph lands there",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Ctrl+Z takes the letter back and leaves the section open (a fold is not undone)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a second click on the summary folds it again",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "type, open, Ctrl+Z: the letter goes, the section stays open",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "keyboard: Down from the paragraph above selects the section's summary block",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "keyboard: Enter on the selected summary block opens the section (the summary says open)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "keyboard: Space folds it again; the block is still there and selected",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the summary is a <summary> of a <details> whose open state follows the fold (exposed as expanded or collapsed)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "after folding and unfolding (and an undone edit) the bytes are unchanged and the document is not dirty",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "saved after folding and unfolding: the file's bytes equal the opened bytes",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the raw view shows the file's text, tags included",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "back in the formatted view the section is folded as it was left",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "fold: no page errors",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 15595
+  },
+  "edges": {
+    "results": [
+      {
+        "name": "Down from the folded summary goes over the hidden content to the paragraph after it",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Up from the paragraph after goes back over the hidden content to the summary block",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Up again: the paragraph above",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Right from the summary block goes over the hidden content",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Left from the paragraph after goes to the summary block",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Backspace at the start of the paragraph after a folded section selects the summary block; nothing is deleted",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "deleting the opening block: the content shows and the lone </details> is a chip again",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Ctrl+Z brings the opening block back: one folded section again, no chip",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "open: Enter at the end of the last paragraph adds a paragraph inside the section, before </details>",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the new paragraph folds with the section",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Ctrl+A over a folded section leaves it folded",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "copy after Ctrl+A puts the hidden content and both tags on the clipboard (as Markdown)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "edges: no page errors",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 16237
+  },
+  "find": {
+    "results": [
+      {
+        "name": "the count includes the match in the folded section (1 of 2 or 0 of 2 before Enter)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Find Next from the top opens the folded section and selects the match in it (1 of 2)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the match is scrolled into view",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Find Previous goes backwards into the folded section and opens it (1 of 2)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Find Next across the wrap opens the folded section (1 of 2)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Replace on the match in a folded section opens it and replaces the match",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "find: Ctrl+Z undoes the replacement; the tags are still there; no page errors",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 14211
+  },
+  "nested": {
+    "results": [
+      {
+        "name": "<details open> starts open, as on GitHub",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the outer section is folded: its text and the inner summary are hidden",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "opening the outer section shows its text and the inner summary, the inner content stays folded",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "opening the inner section shows its text",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "folding the outer section hides the open inner one too",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "opening the outer again: the inner one is as it was left (open)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "one HTML block holding both tags is folded",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a click on its summary opens it",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "and a second click folds it",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "two sections in a row (one block closes the first and opens the second): both folded",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "opening the second leaves the first folded",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a <details> never closed is no section: its summary shows and the blocks after it show (as before; GitHub would fold them)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "a stray </details> (it closes nothing) keeps today's chip; matched ones show none",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "nested: not dirty after the folds",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "nested: the saved bytes equal the opened bytes",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "nested: no page errors",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 9171
+  },
+  "security": {
+    "results": [
+      {
+        "name": "<details open> with handlers: open, as written",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "toggling runs none of the file's handlers, and no on* attribute is in the formatted view",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "the section still folds and opens (three clicks: folded)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "security: no page errors",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 6678
+  },
+  "export": {
+    "results": [
+      {
+        "name": "HTML export: one <details>, closed, holding its summary, the list and the paragraph, as GitHub renders it",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "PDF (the print overlay): the summary is printed, the folded content is not, as a browser prints a closed <details>",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "export: no page errors",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 5902
+  },
+  "typing": {
+    "results": [
+      {
+        "name": "typing went into open sections at 5, 50 and 95 % of the document",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "typing inside an open section of a 500 KB document stays under F-10's 50 ms (Event Timing p95 40 ms)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "typing: no page errors",
+        "ok": true,
+        "detail": ""
+      }
+    ],
+    "ms": 21249
+  }
+}

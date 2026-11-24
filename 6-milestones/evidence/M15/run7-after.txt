@@ -1,0 +1,91 @@
+§6.4, §9.1, IMG-1, IMG-6: node views, images through the protocol, remote images
+  ok   KaTeX draws the inline formula and the formula block (MD-1)
+  ok   Mermaid draws the diagram (MD-2)
+  ok   the code block is coloured with GitHub's pl-* classes (CM-6)
+  ok   an HTML block is shown sanitized: its markup, no script, no event handler, no javascript: link (MD-4, NF-3)
+  ok   review F3: an image in an HTML block loads through the image protocol
+  ok   review F6: a diagram whose directive asks for HTML labels is drawn without them (no foreignObject, no img)
+  ok   a local image loads through the image protocol (IMG-1)
+  ok   a missing image, a non-image file named .png and a file:/// path to a non-image show a placeholder with the alt text (IMG-1, §9.1)
+  ok   the remote image is blocked: placeholder, the bar, no request (IMG-6)
+  ok   front matter is a collapsed Metadata block (MD-3)
+  ok   table column alignment is shown (GFM-1)
+  ok   "Load remote images" fetches it through Rust and shows it (IMG-6)
+  ok   a click on a task box checks it; Ctrl+Z takes it back (GFM-2)
+  ok   review CF2: a theme switch draws the diagrams again in the new theme, and back
+  ok   no errors in the page
+§9.1, §9.4, NF-3: what the page cannot read through images
+  ok   an image of the document's folder loads through the protocol
+  ok   the protocol serves no file that is not an image (win.ini, hosts)
+  ok   UNC and device paths are refused (no network access from a document)
+  ok   a remote image is refused until allowed; the page cannot load one directly (CSP)
+  ok   the asset protocol and file: URLs give the page nothing
+  ok   scripts cannot read through the image protocol (connect-src)
+  ok   the page has no file-system plugin and cannot name a file to import
+  ok   SP-2: after Load web images, a UNC image of another computer is still refused
+Ends with: a document with every feature, written from scratch, read by GitHub's renderer
+  ok   the document is saved (title without *)
+  ok   the chosen image was copied and the pasted one saved into ./images/ (IMG-2)
+  FAIL GitHub's renderer is available (cmark-gfm; set MDEDIT_CMARK_GFM) — MDEDIT_CMARK_GFM is not set or does not exist
+  ok   the saved file reopens with every block in place
+  ok   no errors in the page
+CMD-10, §6.7: rich content, Markdown text, plain text, links, images
+  ok   a paste is one undo entry
+  ok   rich paste keeps bold, links, code, lists (CMD-10)
+  ok   rich paste: bold and italic from styles
+  ok   rich paste keeps underline, subscript, superscript as tags (CMD-10)
+  ok   rich paste drops colours, fonts and sizes
+  ok   a pasted table is a GFM grid (missing cells added)
+  ok   Word list paragraphs become a list
+  ok   Google Docs: only the bold part is bold
+  ok   plain text is read as Markdown: heading, task list, table
+  ok   Ctrl+Shift+V pastes literally (escaped where needed)
+  ok   a URL over a selection makes it a link
+  ok   in a code block text is literal
+  ok   Edit > Paste from the menu reads Markdown
+  ok   a data: image in pasted HTML is saved into ./images/ and linked
+  ok   no errors in the page
+§6.7: copy and cut as Markdown
+  ok   copy puts Markdown on the clipboard: bold and link as written
+  ok   copy also puts the editor's HTML (with real links) on the clipboard
+  ok   a word copied from a list item is just the word
+  ok   two list items copy as a Markdown list
+  ok   MDEdit's own copy pasted back keeps the formula and the footnote reference
+  ok   cut removes the selection and puts it on the clipboard; Ctrl+Z restores it
+  ok   no errors in the page
+IMG-2 … IMG-5: insert, properties, drop, untitled documents
+  ok   review F7: linking a dropped image in an untitled document asks to save it first; Cancel inserts nothing
+  ok   IMG-3: pasting an image into an untitled document asks to save it first; Cancel inserts nothing
+  ok   IMG-2, IMG-3: after Save As the image is written to ./images/ as PNG and inserted
+  ok   the inserted image is shown
+  ok   IMG-4, IMG-5: a width writes <img src alt width title>
+  ok   IMG-5: clearing the width writes ![alt](src "title") again
+  ok   review CF3: Save As to another folder names the images that no longer show; none copied; the view shows them as they resolve
+  ok   a dropped image file asks Link or Copy; Link writes a path to the file where it is, at the drop point
+  ok   Copy writes it into ./images/ and links it there
+  ok   pasted images go to the images folder of the settings
+  ok   Ctrl+click on a link to a Markdown file opens it in a new window
+§6.4, review F12: the source editors own their keys; one undo entry per session
+  ok   a click on a selected formula opens its source editor (MD-1)
+  ok   the preview follows the typing; Ctrl+B and Ctrl+2 in the editor do not touch the document (review F12)
+  ok   Ctrl+Z in the editor undoes the editor's own typing
+  ok   a save while the editor is open writes its text
+  ok   Esc closes the editor; one Ctrl+Z in the document takes the whole editing session back (B20)
+  ok   the code block's language picker changes its info string
+  ok   undoing both edits writes the original bytes (B1)
+  ok   Ctrl+/ with the editor open: the raw view has its text
+  ok   no errors in the page
+  ok   review F1: typing in an open source editor shows * in the title
+  ok   review F1: closing the window with an edit in an open editor asks to save
+  ok   review F1: Save writes the editor's text before the window closes
+  ok   review CF1: Insert > Front Matter on existing front matter puts the caret in it; typing keeps its text
+commands in combination: insert, undo, toggle, save
+  ok   insert table, type, undo twice, toggle twice, save: the original bytes
+  ok   code block, raw edit, toggle back, undo: the raw visit goes as one step; more undo: the original
+  ok   paste a table as Markdown, toggle twice, save; undo the paste and the Enter: the original
+  ok   insert a formula, edit it, save, toggle, back, undo twice: the original
+  ok   review F2: ArrowDown moves down a row and out of the table from its last row; the text typed then is outside the table
+  ok   §5.3: **text** becomes bold as typed; Backspace right after leaves the typed characters
+  ok   §5.3: with "Convert Markdown as I type" off, typed syntax is text (escaped)
+  ok   no errors in the page
+1 of 82 end-to-end check(s) failed

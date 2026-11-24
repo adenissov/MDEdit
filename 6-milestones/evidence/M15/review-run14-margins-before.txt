@@ -1,0 +1,9 @@
+Re-review of M14, L4, N4, N5: a margin at the size limit, the line where a change starts, a pasted first line
+  ok   L4: limit.yaml at its size limit, one key over it: plain text (was Raw)
+  FAIL L4: typing back and forth across the limit keeps plain text at every step (the margin): ["Raw","Raw (plain text)","Raw","Raw (plain text)","Raw","Raw (plain text)"]
+  ok   L4: under 95 % of the limit, coloured again
+  ok   L4: no page errors
+  FAIL N4: a short paste with a line break that makes the line where it starts longer than 10,000 characters: plain text at once (was Raw): {"dataLanguage":"json","label":"JSON source","language":"JSON","languageName":"Language: JSON","languageShown":true,"mode":"Raw","spell":"false"}
+  FAIL N5: a large paste (over 1,000 characters) that brings a #! python line into "notes" (no extension): Markdown, then Python at once: {"before":{"dataLanguage":"markdown","label":"Markdown source","language":"Markdown","languageName":"Language: Markdown","languageShown":true,"mode":"Raw","spell":"true"},"now":{"dataLanguage":"markdown","label":"Markdown source","language":"Markdown","languageName":"Language: Markdown","languageShown":true,"mode":"Raw","spell":"true"}}
+  ok   N5: no page errors
+3 of 7 end-to-end check(s) failed

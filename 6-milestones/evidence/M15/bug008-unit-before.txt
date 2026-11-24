@@ -1,0 +1,23 @@
+
+ RUN  v5.1.0 <repo>/mdedit/ui
+
+ ❯ src/details.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/details.test.ts [ src/details.test.ts ]
+Error: Cannot find module './pm/details' imported from <repo>/mdedit/ui/src/details.test.ts
+ ❯ src/details.test.ts:10:1
+      8| import { AllSelection, EditorState, NodeSelection, TextSelection } fro…
+      9| import { describe, expect, it } from "vitest";
+     10| import { detailsKey, detailsPlugin, detailsTags, findSections, foldedR…
+       | ^
+     11| import { schema } from "./pm/schema";
+     12|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+

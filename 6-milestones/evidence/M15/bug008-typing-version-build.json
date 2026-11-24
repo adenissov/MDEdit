@@ -1,0 +1,27 @@
+{
+  "file": "sections-500k.md",
+  "bytes": 500410,
+  "sections": 86,
+  "keys": 60,
+  "etP50": 32,
+  "etP95": 40,
+  "etMax": 80,
+  "verdict": "marginal",
+  "perSpot": [
+    {
+      "frac": 0.05,
+      "inside": true,
+      "etP95": 80
+    },
+    {
+      "frac": 0.5,
+      "inside": true,
+      "etP95": 40
+    },
+    {
+      "frac": 0.95,
+      "inside": true,
+      "etP95": 40
+    }
+  ]
+}
