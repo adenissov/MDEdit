@@ -1,5 +1,5 @@
 // Runs the end-to-end checks of the change batch M13 (e2e/changes13.mjs): one section per tracker item.
-//   node e2e/run13.mjs [--evidence <dir>] [--only find,selection,selperf]
+//   node e2e/run13.mjs [--evidence <dir>] [--only find,selection,longline,selperf]
 // selperf (selecting all of the M10 performance documents, about 10 minutes) runs only when named in --only.
 // Exit code 0 when every check passes.
 
@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { removeDir } from "./app.mjs";
-import { findFromCaret, selectionEnds, selectPerf } from "./changes13.mjs";
+import { findFromCaret, selectionEnds, selectionLongLine, selectPerf } from "./changes13.mjs";
 
 const argv = process.argv.slice(2);
 const evidence = argv.includes("--evidence") ? argv[argv.indexOf("--evidence") + 1] : null;
@@ -19,6 +19,7 @@ const work = mkdtempSync(join(tmpdir(), "mdedit-e2e13-"));
 const sections = [
   ["find", "CR-007: find starts at the caret, a click while the bar is open moves the start, and it wraps (CMD-9 v0.10)", (w) => findFromCaret(w, log, evidence)],
   ["selection", "CR-008: the selection is painted up to each line's real end, a selected line break one space wide (V-9 v0.11)", (w) => selectionEnds(w, log, evidence, { record: evidence ? join(evidence, "cr008-measurements.json") : null })],
+  ["longline", "Review of M13, M1: a selected wrapped line longer than 4,000 characters stays painted when scrolled inside", (w) => selectionLongLine(w, log, evidence)],
   ["selperf", "CR-008: selecting all of a large document (the M10 performance documents) in both views", (w) => selectPerf(w, log, evidence), "opt-in"],
 ];
 
