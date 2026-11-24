@@ -406,6 +406,8 @@ export class FileOps {
         const r = await this.core.reload();
         await this.editor.controller.applyIncoming(r.text, r.dominant, r.exceptions, { clean: true });
         this.setFile(r.file);
+        // The new text's first line and size choose the language and its plain-text rule again (review of M14, M1, L3).
+        await this.editor.refreshLanguage(true);
         this.offerStrayConversion(r.file);
       });
       this.bars.hide("disk");
@@ -435,6 +437,8 @@ export class FileOps {
     const r = await this.core.restored();
     if (!r) return;
     await this.editor.exclusive(() => this.editor.controller.applyIncoming(r.text, r.dominant, r.exceptions, { clean: false }));
+    // The recovered text chooses the language and its plain-text rule again (review of M14, M1, L3).
+    await this.editor.refreshLanguage(true);
     this.bars.show("restored", info.restoredConflict && this.file.path ? t("bar.restoredConflict", { name: this.name }) : t("bar.restored"), [], info.restoredConflict ? "warning" : "info");
     // The session holds that copy; it is written again as this session's checkpoint.
     this.checkpoints.adopt();

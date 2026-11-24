@@ -1,0 +1,14 @@
+Review of M14, M1 and L3: a long line pasted, and Reload under the same name, choose the plain-text rule and the language again
+  FAIL paste of a 200 KB one-line JSON into a small .json file: plain text at once (Raw (plain text), no colours, still JSON) (was Raw): {"before":{"dataLanguage":"json","label":"JSON source","language":"JSON","languageName":"JSON","languageShown":true,"mode":"Raw","spell":"false"},"st":{"dataLanguage":"json","label":"JSON source","language":"JSON","languageName":"JSON","languageShown":true,"mode":"Raw","spell":"false"},"tok":4550}
+    typing after the paste: ET p50 760 / p95 1272 / max 1992 ms over 60 keys [miss]
+  FAIL paste-200.json: typing in the pasted line stays under 50 ms (Event Timing p95 1272 ms): {"keys":60,"etP50":760,"etP95":1272,"etMax":1992,"perSpot":[{"frac":0.05,"typed":20,"etP95":1992},{"frac":0.5,"typed":20,"etP95":1104},{"frac":0.95,"typed":20,"etP95":1000}],"verdict":"miss"}
+  ok   paste-200.json: no page errors
+  FAIL paste of a 500 KB one-line JSON into a small .json file: plain text at once (Raw (plain text), no colours, still JSON) (was Raw): {"before":{"dataLanguage":"json","label":"JSON source","language":"JSON","languageName":"JSON","languageShown":true,"mode":"Raw","spell":"false"},"st":{"dataLanguage":"json","label":"JSON source","language":"JSON","languageName":"JSON","languageShown":true,"mode":"Raw","spell":"false"},"tok":4554}
+    typing after the paste: ET p50 1008 / p95 1752 / max 2072 ms over 60 keys [miss]
+  FAIL paste-500.json: typing in the pasted line stays under 100 ms (Event Timing p95 1752 ms): {"keys":60,"etP50":1008,"etP95":1752,"etMax":2072,"perSpot":[{"frac":0.05,"typed":20,"etP95":1712},{"frac":0.5,"typed":20,"etP95":1984},{"frac":0.95,"typed":20,"etP95":2072}],"verdict":"miss"}
+  ok   paste-500.json: no page errors
+  FAIL Reload of reload.json, now one 300 KB line: plain text: {"dataLanguage":"json","label":"JSON source","language":"JSON","languageName":"JSON","languageShown":true,"mode":"Raw","spell":"false"}
+  ok   Reload of reload.json, small again: coloured again
+  ok   reload.json: no page errors
+  FAIL Reload of "tool" (no extension) whose first line is now #!/usr/bin/env python3: Markdown, then Python (L3): {"first":{"dataLanguage":"markdown","label":"Markdown source","language":"Markdown","languageName":"Markdown","languageShown":true,"mode":"Raw","spell":"true"},"now":{"dataLanguage":"markdown","label":"Markdown source","language":"Markdown","languageName":"Markdown","languageShown":true,"mode":"Raw","spell":"true"}}
+6 of 10 end-to-end check(s) failed

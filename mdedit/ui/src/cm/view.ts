@@ -148,8 +148,8 @@ export async function loadFileLanguage(lang: FileLanguage): Promise<void> {
   if (lang !== "markdown") await loadLanguage(CODE_NAME[lang]);
 }
 
-/** The parser is loaded (or the language needs none). */
-export const fileLanguageReady = (lang: FileLanguage): boolean => lang === "markdown" || codeParser(CODE_NAME[lang]) !== undefined;
+/** The parser is loaded (or the language needs none); not while it loads, nor after it failed to load. */
+export const fileLanguageReady = (lang: FileLanguage): boolean => lang === "markdown" || codeParser(CODE_NAME[lang]) != null;
 
 /** The raw view shows the document as plain text: Markdown with a very long paragraph, or a code file over its language's limit. */
 export const rawPlainFor = (doc: Text, lang: FileLanguage): boolean => (lang === "markdown" ? plainTextFor(doc) : plainCodeFor(doc, lang));

@@ -125,6 +125,7 @@
   "status.mode.raw": "Raw",
   "status.mode.rawPlain": "Raw (plain text)",
   "status.mode.title": "Switch view (Ctrl+/)",
+  "status.language.label": "Language:",
   "status.language.title": "Language of the raw view's colours, from the file name or its first line",
   "language.markdown": "Markdown",
   "language.json": "JSON",

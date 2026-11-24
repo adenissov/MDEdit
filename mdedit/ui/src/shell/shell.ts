@@ -576,7 +576,7 @@ export class Shell implements ShellApi {
     s.eol.textContent = e.mixed ? t("status.eol.mixed", { eol: e.eol }) : e.eol;
     this.status.zoom(this.settings.zoom);
     // V-10: the raw view's language; the formatted view always shows Markdown rendered.
-    s.language.textContent = raw ? plain(`language.${this.editor.rawLanguage}`) : "";
+    this.status.language(raw ? plain(`language.${this.editor.rawLanguage}`) : null);
     if (raw && c.cm) {
       const head = c.cm.selection.main.head;
       const line = c.cm.doc.lineAt(head);

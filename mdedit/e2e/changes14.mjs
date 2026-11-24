@@ -59,7 +59,7 @@ async function start(work, name, content, { args = [] } = {}) {
 }
 
 const activeView = (app) => app.eval(`window.mdedit.controller.active === "cm" ? "raw" : "formatted"`);
-const status = (app) => app.eval(`({ language: document.querySelector(".status .language")?.textContent ?? null, languageShown: (() => { const e = document.querySelector(".status .language"); return !!e && getComputedStyle(e).display !== "none"; })(), mode: document.querySelector(".status .mode")?.textContent ?? "", label: document.querySelector(".cm-content")?.getAttribute("aria-label") ?? null, dataLanguage: document.querySelector(".cm-content")?.dataset.language ?? null, spell: document.querySelector(".cm-content")?.getAttribute("spellcheck") ?? null })`);
+const status = (app) => app.eval(`({ language: (() => { const e = document.querySelector(".status .language"); return e && !e.hidden ? (e.querySelector(".name")?.textContent ?? e.textContent) : null; })(), languageName: document.querySelector(".status .language")?.textContent ?? null, languageShown: (() => { const e = document.querySelector(".status .language"); return !!e && getComputedStyle(e).display !== "none"; })(), mode: document.querySelector(".status .mode")?.textContent ?? "", label: document.querySelector(".cm-content")?.getAttribute("aria-label") ?? null, dataLanguage: document.querySelector(".cm-content")?.dataset.language ?? null, spell: document.querySelector(".cm-content")?.getAttribute("spellcheck") ?? null })`);
 
 // ---- the made-up files -------------------------------------------------------------------------------
 
@@ -841,6 +841,86 @@ export async function findPrevious(work, log) {
     check(results, "BUG-007: the document is unchanged; no page errors", text.replace(/\r\n/g, "\n") === doc && (await app.errors()).length === 0, JSON.stringify(await app.errors()));
   } finally {
     await app.close();
+  }
+  return results;
+}
+
+// ---- review of M14, M1 and L3: text that arrives later (a paste, Reload) ---------------------------------
+
+export async function arrivesLater(work, log, evidence) {
+  live = log;
+  const results = [];
+  const small = '{\n  "title": "Made-up notes",\n  "count": 1\n}\n';
+  for (const kb of [200, 500]) {
+    const { app } = await start(work, `paste-${kb}.json`, small);
+    try {
+      await waitFor(() => app.eval(`!!document.querySelector(".cm-content .tok-propertyName")`), 4000);
+      const before = await status(app);
+      // A paste of one long line of made-up JSON after the first line (through the view, as a paste).
+      const line = codeOf("json", kb * 1000, { oneLine: true });
+      await app.call((text) => {
+        const v = window.mdedit.cmView;
+        const at = v.state.doc.line(1).to;
+        v.focus();
+        v.dispatch({ changes: { from: at, insert: "\n" + text }, userEvent: "input.paste" });
+        return true;
+      }, line);
+      const plain = await waitFor(async () => ((await status(app)).mode === "Raw (plain text)" ? true : null), 5000);
+      const tok = await app.eval(`document.querySelectorAll(".cm-content [class*='tok-']").length`);
+      const st = await status(app);
+      check(results, `paste of a ${kb} KB one-line JSON into a small .json file: plain text at once (Raw (plain text), no colours, still JSON) (was ${before.mode})`, before.mode === "Raw" && plain && tok === 0 && st.language === "JSON", JSON.stringify({ before, st, tok }));
+      const lat = await typeIn(app, 20);
+      log(`    typing after the paste: ET p50 ${lat.etP50} / p95 ${lat.etP95} / max ${lat.etMax} ms over ${lat.keys} keys [${lat.verdict}]`);
+      // 50 ms is F-10's limit. Plain text with one 500 KB line is itself about 48 to 64 ms on this PC
+      // (M14 report, the .txt baselines), so that size is held to a looser bound; coloured it was 1 s.
+      const bound = kb <= 200 ? 50 : 100;
+      check(results, `paste-${kb}.json: typing in the pasted line stays under ${bound} ms (Event Timing p95 ${lat.etP95} ms)`, lat.etP95 !== null && lat.etP95 < bound, JSON.stringify(lat));
+      check(results, `paste-${kb}.json: no page errors`, (await app.errors()).length === 0, JSON.stringify(await app.errors()));
+    } finally {
+      await app.close();
+    }
+  }
+  // Reload under the same name: a long line, and a new first line, are taken into account.
+  {
+    const { app, path } = await start(work, "reload.json", small);
+    try {
+      await waitFor(() => app.eval(`!!document.querySelector(".cm-content .tok-propertyName")`), 4000);
+      writeFileSync(path, codeOf("json", 300_000, { oneLine: true }));
+      await app.eval(`(window.mdedit.files.reload(), true)`);
+      await sleep(800);
+      await app.idle();
+      const st = await waitFor(async () => {
+        const x = await status(app);
+        return x.mode === "Raw (plain text)" ? x : null;
+      }, 5000);
+      check(results, "Reload of reload.json, now one 300 KB line: plain text", !!st, JSON.stringify(await status(app)));
+      writeFileSync(path, small);
+      await app.eval(`(window.mdedit.files.reload(), true)`);
+      await sleep(800);
+      await app.idle();
+      const back = await waitFor(async () => ((await status(app)).mode === "Raw" && (await app.eval(`!!document.querySelector(".cm-content .tok-propertyName")`)) ? true : null), 5000);
+      check(results, "Reload of reload.json, small again: coloured again", !!back, JSON.stringify(await status(app)));
+      check(results, "reload.json: no page errors", (await app.errors()).length === 0, JSON.stringify(await app.errors()));
+    } finally {
+      await app.close();
+    }
+  }
+  {
+    const { app, path } = await start(work, "tool", "Made-up notes, no sign.\n");
+    try {
+      const first = await status(app);
+      writeFileSync(path, "#!/usr/bin/env python3\n# Made-up tool\nprint('made-up')\n");
+      await app.eval(`(window.mdedit.files.reload(), true)`);
+      await sleep(800);
+      await app.idle();
+      const st = await waitFor(async () => {
+        const x = await status(app);
+        return x.language === "Python" ? x : null;
+      }, 5000);
+      check(results, `Reload of "tool" (no extension) whose first line is now #!/usr/bin/env python3: Markdown, then Python (L3)`, first.language === "Markdown" && !!st, JSON.stringify({ first, now: await status(app) }));
+    } finally {
+      await app.close();
+    }
   }
   return results;
 }

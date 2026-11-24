@@ -1,0 +1,141 @@
+CR-009: each language's tokens carry its colours in the light, dark and high-contrast themes; status bar; spell check in comments and strings (V-10)
+  ok   garden.json: opens in the raw view; the status bar names the language (JSON), the editor's label too (JSON source)
+  ok   garden.json, light theme: every kind of token carries its class and colour (propertyName, string, number, bool)
+  ok   garden.json, light theme: every text of the raw view (13) has contrast >= 4.5:1 (7.59 at least)
+  ok   garden.json, dark theme: every kind of token carries its class and colour (propertyName, string, number, bool)
+  ok   garden.json, dark theme: every text of the raw view (13) has contrast >= 4.5:1 (9.73 at least)
+  ok   garden.json, forced colours (emulated): the tokens keep their classes and are drawn in the system's text colour (rgb(255, 255, 255))
+  ok   garden.json, forced colours: every text of the raw view (13) has contrast >= 4.5:1 (21 at least)
+  ok   garden.json: spell check only in comments and strings (propertyName off, string on, number off, bool off); off on the editor itself
+  ok   garden.json: Ctrl+/ shows it rendered as Markdown (no language in the status bar there); back in raw view the colours again
+  ok   garden.json: the document is unchanged and clean; no page errors
+  ok   diary.yaml: opens in the raw view; the status bar names the language (YAML), the editor's label too (YAML source)
+  ok   diary.yaml, light theme: every kind of token carries its class and colour (comment, propertyName, string, plain)
+  ok   diary.yaml, light theme: every text of the raw view (11) has contrast >= 4.5:1 (4.55 at least)
+  ok   diary.yaml, dark theme: every kind of token carries its class and colour (comment, propertyName, string, plain)
+  ok   diary.yaml, dark theme: every text of the raw view (11) has contrast >= 4.5:1 (6.15 at least)
+  ok   diary.yaml, forced colours (emulated): the tokens keep their classes and are drawn in the system's text colour (rgb(255, 255, 255))
+  ok   diary.yaml, forced colours: every text of the raw view (11) has contrast >= 4.5:1 (21 at least)
+  ok   diary.yaml: spell check only in comments and strings (comment on, propertyName off, string on, plain off); off on the editor itself
+  ok   diary.yaml: Ctrl+/ shows it rendered as Markdown (no language in the status bar there); back in raw view the colours again
+  ok   diary.yaml: the document is unchanged and clean; no page errors
+  ok   plants.sql: opens in the raw view; the status bar names the language (SQL), the editor's label too (SQL source)
+  ok   plants.sql, light theme: every kind of token carries its class and colour (comment, keyword, number, string, plain)
+  ok   plants.sql, light theme: every text of the raw view (16) has contrast >= 4.5:1 (4.55 at least)
+  ok   plants.sql, dark theme: every kind of token carries its class and colour (comment, keyword, number, string, plain)
+  ok   plants.sql, dark theme: every text of the raw view (16) has contrast >= 4.5:1 (6.15 at least)
+  ok   plants.sql, forced colours (emulated): the tokens keep their classes and are drawn in the system's text colour (rgb(255, 255, 255))
+  ok   plants.sql, forced colours: every text of the raw view (16) has contrast >= 4.5:1 (21 at least)
+  ok   plants.sql: spell check only in comments and strings (comment on, keyword off, number off, string on, plain off); off on the editor itself
+  ok   plants.sql: Ctrl+/ shows it rendered as Markdown (no language in the status bar there); back in raw view the colours again
+  ok   plants.sql: the document is unchanged and clean; no page errors
+  ok   water.js: opens in the raw view; the status bar names the language (JavaScript), the editor's label too (JavaScript source)
+  ok   water.js, light theme: every kind of token carries its class and colour (comment, keyword, number, string, propertyName, definition)
+  ok   water.js, light theme: every text of the raw view (20) has contrast >= 4.5:1 (4.55 at least)
+  ok   water.js, dark theme: every kind of token carries its class and colour (comment, keyword, number, string, propertyName, definition)
+  ok   water.js, dark theme: every text of the raw view (20) has contrast >= 4.5:1 (6.15 at least)
+  ok   water.js, forced colours (emulated): the tokens keep their classes and are drawn in the system's text colour (rgb(255, 255, 255))
+  ok   water.js, forced colours: every text of the raw view (20) has contrast >= 4.5:1 (21 at least)
+  ok   water.js: spell check only in comments and strings (comment on, keyword off, number off, string on, propertyName off, definition off); off on the editor itself
+  ok   water.js: Ctrl+/ shows it rendered as Markdown (no language in the status bar there); back in raw view the colours again
+  ok   water.js: the document is unchanged and clean; no page errors
+  ok   plants.xml: opens in the raw view; the status bar names the language (XML), the editor's label too (XML source)
+  ok   plants.xml, light theme: every kind of token carries its class and colour (meta, comment, typeName, propertyName, string)
+  ok   plants.xml, light theme: every text of the raw view (18) has contrast >= 4.5:1 (4.55 at least)
+  ok   plants.xml, dark theme: every kind of token carries its class and colour (meta, comment, typeName, propertyName, string)
+  ok   plants.xml, dark theme: every text of the raw view (18) has contrast >= 4.5:1 (6.15 at least)
+  ok   plants.xml, forced colours (emulated): the tokens keep their classes and are drawn in the system's text colour (rgb(255, 255, 255))
+  ok   plants.xml, forced colours: every text of the raw view (18) has contrast >= 4.5:1 (21 at least)
+  ok   plants.xml: spell check only in comments and strings (meta off, comment on, typeName off, propertyName off, string on); off on the editor itself
+  ok   plants.xml: Ctrl+/ shows it rendered as Markdown (no language in the status bar there); back in raw view the colours again
+  ok   plants.xml: the document is unchanged and clean; no page errors
+  ok   water.py: opens in the raw view; the status bar names the language (Python), the editor's label too (Python source)
+  ok   water.py, light theme: every kind of token carries its class and colour (comment, keyword, number, string, definition, className)
+  ok   water.py, light theme: every text of the raw view (18) has contrast >= 4.5:1 (4.55 at least)
+  ok   water.py, dark theme: every kind of token carries its class and colour (comment, keyword, number, string, definition, className)
+  ok   water.py, dark theme: every text of the raw view (18) has contrast >= 4.5:1 (6.15 at least)
+  ok   water.py, forced colours (emulated): the tokens keep their classes and are drawn in the system's text colour (rgb(255, 255, 255))
+  ok   water.py, forced colours: every text of the raw view (18) has contrast >= 4.5:1 (21 at least)
+  ok   water.py: spell check only in comments and strings (comment on, keyword off, number off, string on, definition off, className off); off on the editor itself
+  ok   water.py: Ctrl+/ shows it rendered as Markdown (no language in the status bar there); back in raw view the colours again
+  ok   water.py: the document is unchanged and clean; no page errors
+  ok   main.rs: opens in the raw view; the status bar names the language (Rust), the editor's label too (Rust source)
+  ok   main.rs, light theme: every kind of token carries its class and colour (comment, keyword, number, string, macroName, typeName)
+  ok   main.rs, light theme: every text of the raw view (22) has contrast >= 4.5:1 (4.55 at least)
+  ok   main.rs, dark theme: every kind of token carries its class and colour (comment, keyword, number, string, macroName, typeName)
+  ok   main.rs, dark theme: every text of the raw view (22) has contrast >= 4.5:1 (6.15 at least)
+  ok   main.rs, forced colours (emulated): the tokens keep their classes and are drawn in the system's text colour (rgb(255, 255, 255))
+  ok   main.rs, forced colours: every text of the raw view (22) has contrast >= 4.5:1 (21 at least)
+  ok   main.rs: spell check only in comments and strings (comment on, keyword off, number off, string on, macroName off, typeName off); off on the editor itself
+  ok   main.rs: Ctrl+/ shows it rendered as Markdown (no language in the status bar there); back in raw view the colours again
+  ok   main.rs: the document is unchanged and clean; no page errors
+CR-009: a .md file keeps Markdown's colours (V-2)
+  ok   garden.md: raw view, Markdown's own colours and its code blocks' colours as before (17 pieces)
+  ok   garden.md: no code-file classes; the status bar says Markdown; label "Markdown source"; spell check on
+  ok   garden.md, dark theme: the same pieces in the dark colours
+  ok   garden.md: no page errors
+CR-009: the language follows the file name (Save As), the bytes on disk and the formatted view do not change; untitled is Markdown
+  ok   garden.txt (a Python-like text): opens raw, coloured as Markdown (the ## line is a heading)
+  ok   Save As garden.py: the colours change to Python (comment, number, string) and the status bar says Python (Python)
+  ok   Save As garden.py: the bytes on disk are the file's (nothing added by the colours)
+  ok   Save As garden-copy.md: Markdown again (heading colour, no code classes, status bar Markdown, spell check on)
+  ok   Save As garden-copy.md: the bytes on disk are the file's
+  ok   garden.py in the formatted view: still rendered as Markdown (the ## line is a heading)
+  ok   garden.py back in the raw view: Python
+  ok   Save As: no page errors
+  ok   an untitled document is Markdown in the raw view, even with a #! python first line
+CR-009: no extension: a #! line naming python or node, an <?xml declaration (V-10)
+  ok   tool (first line "#!/usr/bin/env python3"): Python
+  ok   serve (first line "#!/usr/bin/env node"): JavaScript
+  ok   plants (first line "<?xml version=\"1.0\"?>", after a byte order mark): XML
+  ok   notes.txt (first line "#!/usr/bin/python3"): Python
+  ok   run (first line "#!/bin/sh"): Markdown
+  ok   script.md (first line "#!/usr/bin/env python3"): Markdown
+CR-009 with M13: select all and Find over coloured text
+  ok   overlay.py, Ctrl+A: all selected, painted by the selection layer (7 rectangles) below the text; the tokens keep their colours
+  ok   overlay.py, Find "water": 2 matches marked inside the coloured definition and string (tok-variableName tok-definition, tok-string; 1 of 2); Enter selects one
+  ok   overlay.py: the document is unchanged; no page errors
+CR-009: a large code file over its language's limit falls back to plain text (V-10, F-10)
+  ok   big-one-line.json (500069 bytes, longest line 500069): plain text (Raw (plain text), no colours); the status bar names JSON
+  ok   big-one-line.json: typing works; after Ctrl+/ twice still plain text
+  ok   big-one-line.json: no page errors
+  ok   big-minified.js (500055 bytes, longest line 500026): plain text (Raw (plain text), no colours); the status bar names JavaScript
+  ok   big-minified.js: no page errors
+  ok   just-over.py (10028 bytes, longest line 10010): plain text (Raw (plain text), no colours); the status bar names Python
+  ok   just-over.py: no page errors
+  ok   just-under.py (10008 bytes, longest line 9990): coloured; the status bar names Python
+  ok   just-under.py: no page errors
+  ok   big-lines.json (1000034 bytes, longest line 31): coloured; the status bar names JSON
+  ok   big-lines.json: no page errors
+  ok   big-lines.sql (1100025 bytes, longest line 97): plain text (Raw (plain text), no colours); the status bar names SQL
+  ok   big-lines.sql: no page errors
+  ok   big-lines.py (500163 bytes, longest line 36): coloured; the status bar names Python
+  ok   big-lines.py: no page errors
+  ok   big-2m.rs (2000022 bytes, longest line 49): plain text (Raw (plain text), no colours); the status bar names Rust
+  ok   big-2m.rs: no page errors
+  ok   mid.yaml (250005 bytes, longest line 25): coloured; the status bar names YAML
+  ok   mid.yaml: no page errors
+  ok   big-lines.yaml (500056 bytes, longest line 25): plain text (Raw (plain text), no colours); the status bar names YAML
+  ok   big-lines.yaml: no page errors
+Review of M14, M1 and L3: a long line pasted, and Reload under the same name, choose the plain-text rule and the language again
+  ok   paste of a 200 KB one-line JSON into a small .json file: plain text at once (Raw (plain text), no colours, still JSON) (was Raw)
+    typing after the paste: ET p50 32 / p95 48 / max 64 ms over 60 keys [marginal]
+  ok   paste-200.json: typing in the pasted line stays under 50 ms (Event Timing p95 48 ms)
+  ok   paste-200.json: no page errors
+  ok   paste of a 500 KB one-line JSON into a small .json file: plain text at once (Raw (plain text), no colours, still JSON) (was Raw)
+    typing after the paste: ET p50 32 / p95 56 / max 72 ms over 60 keys [miss]
+  ok   paste-500.json: typing in the pasted line stays under 100 ms (Event Timing p95 56 ms)
+  ok   paste-500.json: no page errors
+  ok   Reload of reload.json, now one 300 KB line: plain text
+  ok   Reload of reload.json, small again: coloured again
+  ok   reload.json: no page errors
+  ok   Reload of "tool" (no extension) whose first line is now #!/usr/bin/env python3: Markdown, then Python (L3)
+BUG-007: Find Previous with the caret inside a match goes to the match before it (CMD-9 v0.10)
+  ok   formatted view: caret inside p4's match, Shift+F3 selects the match before it, p2's (2 of 5)
+  ok   formatted view: caret inside p1's match, the Previous button wraps to the last match, p6's (5 of 5)
+  ok   formatted view: F3 from inside p4's match goes on to p5's, as before (4 of 5)
+  ok   raw view: caret inside p4's match, Shift+F3 selects the match before it, p2's (2 of 5)
+  ok   raw view: caret inside p1's match, the Previous button wraps to the last match, p6's (5 of 5)
+  ok   raw view: F3 from inside p4's match goes on to p5's, as before (4 of 5)
+  ok   BUG-007: the document is unchanged; no page errors
+all 130 end-to-end checks passed

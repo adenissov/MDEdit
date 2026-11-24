@@ -18,7 +18,7 @@ import { keymap } from "prosemirror-keymap";
 import { EditorView } from "prosemirror-view";
 import { FIRST_LINE_LIMIT, languageOfFile } from "../cm/filelang.ts";
 import type { FileLanguage } from "../cm/filelang.ts";
-import { plainTextFor } from "../cm/plain.ts";
+import { plainRecheckNeeded, plainTextFor } from "../cm/plain.ts";
 import * as cmd from "../commands.ts";
 import { DocController } from "../controller/index.ts";
 import type { TauriCore } from "../ipc-tauri.ts";
@@ -117,6 +117,7 @@ export class AppEditor {
         if (!this.cmView) this.createCmView();
         else if (change instanceof RawTransaction) this.cmView.update([change]);
         else this.cmView.setState(change);
+        if (change instanceof RawTransaction) this.recheckAfter(change);
         this.onUpdate?.();
       },
     };
@@ -180,6 +181,17 @@ export class AppEditor {
   /** The raw view shows plain text (`isPlain`). */
   private rawPlain = false;
   private langSeq = 0;
+  /** A plain-text recheck was asked for by a call that a later one superseded (review of M14, L2). */
+  private recheckPending = false;
+
+  /**
+   * An edit of a code file that may flip its plain-text rule (a paste, Reload, recovery, a line typed
+   * long; review of M14, M1) chooses again, as a switch into the raw view does.
+   */
+  private recheckAfter(tr: RawTransaction): void {
+    if (!tr.docChanged || this.rawLang === "markdown") return;
+    if (plainRecheckNeeded(tr.startState.doc, tr.changes, tr.state.doc, this.rawLang, this.rawPlain)) void this.refreshLanguage(true);
+  }
 
   /** The raw view's language (the status bar names it). */
   get rawLanguage(): FileLanguage {
@@ -199,6 +211,8 @@ export class AppEditor {
    */
   async refreshLanguage(recheck: boolean): Promise<void> {
     const seq = ++this.langSeq;
+    // A recheck asked for by a call that this one supersedes is kept (review of M14, L2).
+    this.recheckPending ||= recheck;
     const head = () => this.controller.cm?.doc.sliceString(0, FIRST_LINE_LIMIT + 1) ?? "";
     let lang = languageOfFile(this.path, head());
     if (!rawModule) {
@@ -212,6 +226,8 @@ export class AppEditor {
       console.error("language load failed", e);
     }
     if (seq !== this.langSeq) return;
+    recheck = this.recheckPending;
+    this.recheckPending = false;
     lang = languageOfFile(this.path, head());
     const ready = rawModule.fileLanguageReady(lang);
     const cm = this.controller.cm;

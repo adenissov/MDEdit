@@ -1,0 +1,40 @@
+  prose-500k.md formatted: shown 5302 ms, settled 5538 ms; typing ET p50 32 / p95 40 / max 64 ms over 60 keys [marginal] (next frame p95 27 ms); memory 276 MB private, 468 MB working set (7 processes); window front
+  ok   prose-500k.md formatted: opens, the typed text is in the document, no page errors
+  prose-500k.md raw: shown 2548 ms, settled 2776 ms; typing ET p50 16 / p95 32 / max 80 ms over 60 keys [pass] (next frame p95 23 ms); memory 212 MB private, 399 MB working set (7 processes); window front
+  ok   prose-500k.md raw: opens, the typed text is in the document, no page errors
+  tables-lists-500k.md formatted: shown 3827 ms, settled 4091 ms; typing ET p50 24 / p95 32 / max 72 ms over 60 keys [pass] (next frame p95 24 ms); memory 315 MB private, 509 MB working set (7 processes); window front
+  ok   tables-lists-500k.md formatted: opens, the typed text is in the document, no page errors
+  tables-lists-500k.md raw: shown 2433 ms, settled 2911 ms; typing ET p50 16 / p95 32 / max 48 ms over 60 keys [pass] (next frame p95 22 ms); memory 207 MB private, 394 MB working set (7 processes); window front
+  ok   tables-lists-500k.md raw: opens, the typed text is in the document, no page errors
+  one-paragraph-500k.md formatted: shown 2348 ms, settled 2348 ms; typing ET p50 88 / p95 136 / max 176 ms over 60 keys [miss] (next frame p95 140 ms); memory 355 MB private, 550 MB working set (7 processes); window front
+  ok   one-paragraph-500k.md formatted: opens, the typed text is in the document, no page errors
+  one-paragraph-500k.md raw: shown 2297 ms, settled 2297 ms; typing ET p50 32 / p95 40 / max 56 ms over 60 keys [marginal] (next frame p95 25 ms); memory 241 MB private, 416 MB working set (7 processes); window front
+  ok   one-paragraph-500k.md raw: opens, the typed text is in the document, no page errors
+  prose-2m.md formatted: shown 3950 ms, settled 4584 ms; typing ET p50 80 / p95 128 / max 136 ms over 60 keys [miss] (next frame p95 123 ms); memory 461 MB private, 650 MB working set (7 processes); window front
+  ok   prose-2m.md formatted: opens, the typed text is in the document, no page errors
+  prose-2m.md raw: shown 2673 ms, settled 2926 ms; typing ET p50 32 / p95 32 / max 40 ms over 60 keys [pass] (next frame p95 23 ms); memory 236 MB private, 424 MB working set (7 processes); window front
+  ok   prose-2m.md raw: opens, the typed text is in the document, no page errors
+  ok   a dark contrast theme (like Night sky / Aquatic): forced colors are in effect (Canvas rgb(0, 0, 0), CanvasText rgb(255, 255, 255), Highlight rgb(26, 235, 255))
+  ok   a dark contrast theme (like Night sky / Aquatic): every visible text (51) has contrast >= 4.5:1 with its background
+  ok   a dark contrast theme (like Night sky / Aquatic): a pressed toolbar button is drawn in Highlight (Formatted)
+  ok   a dark contrast theme (like Night sky / Aquatic): toolbar icons are drawn in the button's text colour (13)
+  ok   a dark contrast theme (like Night sky / Aquatic): the focused toolbar button shows a focus ring
+  ok   a dark contrast theme (like Night sky / Aquatic): the focused menu item is drawn in Highlight
+  ok   a dark contrast theme (like Night sky / Aquatic): Settings dialog: framed (solid 1px), its texts readable, its focused control shows its focus
+  ok   a dark contrast theme (like Night sky / Aquatic): find matches are drawn in Mark, the current one in Highlight
+  ok   a dark contrast theme (like Night sky / Aquatic): table cell borders, the alert's bar, the code block's frame and links are drawn (links in LinkText)
+  ok   a dark contrast theme (like Night sky / Aquatic): raw view: every visible text (100) has contrast >= 4.5:1
+  ok   a light contrast theme (like Desert): forced colors are in effect (Canvas rgb(255, 255, 255), CanvasText rgb(0, 0, 0), Highlight rgb(55, 0, 110))
+  ok   a light contrast theme (like Desert): every visible text (51) has contrast >= 4.5:1 with its background
+  ok   a light contrast theme (like Desert): a pressed toolbar button is drawn in Highlight (Formatted)
+  ok   a light contrast theme (like Desert): toolbar icons are drawn in the button's text colour (13)
+  ok   a light contrast theme (like Desert): the focused toolbar button shows a focus ring
+  ok   a light contrast theme (like Desert): the focused menu item is drawn in Highlight
+  ok   a light contrast theme (like Desert): Settings dialog: framed (solid 1px), its texts readable, its focused control shows its focus
+  ok   a light contrast theme (like Desert): find matches are drawn in Mark, the current one in Highlight
+  ok   a light contrast theme (like Desert): table cell borders, the alert's bar, the code block's frame and links are drawn (links in LinkText)
+  ok   a light contrast theme (like Desert): raw view: every visible text (100) has contrast >= 4.5:1
+  ok   the emulation ends with the check: forced colors off again
+  ok   no page errors
+  ok   the user's state: muicache unchanged, pca unchanged, mdedittest unchanged
+all 31 end-to-end checks passed

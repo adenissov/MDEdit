@@ -3,6 +3,7 @@
 // classes, spell check only in comments and strings, the editor's label; Markdown as before.
 import { describe, expect, it } from "vitest";
 import { EditorState, Text } from "@codemirror/state";
+import type { TransactionSpec } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { forceParsing } from "@codemirror/language";
 import { PLAIN_CODE_SIZE } from "./cm/plain";
@@ -98,5 +99,50 @@ describe("the raw view's language (V-10)", () => {
     expect(v.contentDOM.getAttribute("spellcheck")).toBe("false");
     expect(v.contentDOM.getAttribute("aria-label")).toBe("JSON source");
     v.destroy();
+  });
+});
+
+describe("review of M14", () => {
+  it("M1: an edit that may flip a code file's plain-text rule is recognised cheaply", async () => {
+    const { plainRecheckNeeded, PLAIN_CODE_LINE, PLAIN_CODE_SIZE } = await import("./cm/plain");
+    const small = EditorState.create({ doc: '{ "a": 1 }\n' });
+    const edit = (s: EditorState, spec: TransactionSpec) => {
+      const tr = s.update(spec);
+      return (plainNow: boolean, lang: "json" | "yaml" = "json") => plainRecheckNeeded(tr.startState.doc, tr.changes, tr.state.doc, lang, plainNow);
+    };
+    // A paste of a long line, or of much text.
+    expect(edit(small, { changes: { from: 1, insert: "x".repeat(500_000) } })(false)).toBe(true);
+    expect(edit(small, { changes: { from: 1, insert: "a,\n".repeat(400) } })(false)).toBe(true);
+    // Typing a key: no.
+    expect(edit(small, { changes: { from: 1, insert: "x" } })(false)).toBe(false);
+    // A line typed past the limit, one key at a time: yes while coloured, not once plain.
+    const longish = EditorState.create({ doc: `"${"x".repeat(PLAIN_CODE_LINE)}"` });
+    expect(edit(longish, { changes: { from: 2, insert: "y" } })(false)).toBe(true);
+    expect(edit(longish, { changes: { from: 2, insert: "y" } })(true)).toBe(false);
+    // Removing much text (plain may end): yes.
+    const big = EditorState.create({ doc: "x".repeat(5_000) });
+    expect(edit(big, { changes: { from: 0, to: 4_000 } })(true)).toBe(true);
+    // The size limit crossed by a small edit.
+    const edge = EditorState.create({ doc: Array.from({ length: PLAIN_CODE_SIZE.yaml / 10 }, () => "k: 12345").join("\n") });
+    expect(edge.doc.length).toBeLessThanOrEqual(PLAIN_CODE_SIZE.yaml);
+    expect(edit(edge, { changes: { from: 0, insert: "z".repeat(800) + "\n" } })(false, "yaml")).toBe(edge.doc.length + 801 > PLAIN_CODE_SIZE.yaml);
+    // No change: no.
+    expect(edit(small, { selection: { anchor: 2 } })(false)).toBe(false);
+  });
+
+  it("N1: the status bar's language has an accessible name, 'Language: Python', and shows the name only", async () => {
+    const { StatusBar } = await import("./shell/statusbar");
+    const host = document.createElement("footer");
+    document.body.append(host);
+    const bar = new StatusBar(host);
+    const el = bar.parts.language;
+    expect(el.hidden).toBe(true);
+    bar.language("Python");
+    expect(el.hidden).toBe(false);
+    expect(el.textContent).toBe("Language: Python");
+    expect(el.querySelector(".name")?.textContent).toBe("Python");
+    expect(el.querySelector(".visually-hidden")?.textContent).toBe("Language: ");
+    bar.language(null);
+    expect(el.hidden).toBe(true);
   });
 });

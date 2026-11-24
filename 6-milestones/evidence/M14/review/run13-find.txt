@@ -1,0 +1,25 @@
+CR-007: find starts at the caret, a click while the bar is open moves the start, and it wraps (CMD-9 v0.10)
+  ok   formatted view: typing with the caret in the middle highlights the first match after the caret (3 of 5)
+  ok   formatted view: the first Enter selects that match, the first after the caret (p4, 3 of 5)
+  ok   formatted view: the next Enter selects the next match (p5, 4 of 5)
+  ok   formatted view: a click near the top while the bar is open, then Enter: the first match after the click (p1, 1 of 5); the count follows the click
+  ok   formatted view: then Enter goes on to the next match (p2, 2 of 5)
+  ok   formatted view: after the last match (p6, 5 of 5) Enter goes on from the top (p1, 1 of 5)
+  ok   formatted view: a click after the last match, F3: the search goes on from the top (p1, 1 of 5)
+  ok   formatted view: Shift+F3 goes to the last match before the caret (p1), and before the first match to the last one (p6, 5 of 5)
+  ok   formatted view: text selected before Ctrl+F (p2's match): the box takes it, the count names it (2 of 5), the first Enter goes on to p4 (3 of 5)
+  ok   formatted view: Replace marker with markermarker at p1: the next match selected is p2's, not one inside the replacement (3 of 6); Ctrl+Z undoes it
+  ok   raw view: typing with the caret in the middle highlights the first match after the caret (3 of 5)
+  ok   raw view: the first Enter selects that match, the first after the caret (p4, 3 of 5)
+  ok   raw view: the next Enter selects the next match (p5, 4 of 5)
+  ok   raw view: a click near the top while the bar is open, then Enter: the first match after the click (p1, 1 of 5); the count follows the click
+  ok   raw view: then Enter goes on to the next match (p2, 2 of 5)
+  ok   raw view: after the last match (p6, 5 of 5) Enter goes on from the top (p1, 1 of 5)
+  ok   raw view: a click after the last match, F3: the search goes on from the top (p1, 1 of 5)
+  ok   raw view: Shift+F3 goes to the last match before the caret (p1), and before the first match to the last one (p6, 5 of 5)
+  ok   raw view: text selected before Ctrl+F (p2's match): the box takes it, the count names it (2 of 5), the first Enter goes on to p4 (3 of 5)
+  ok   raw view: Replace marker with markermarker at p1: the next match selected is p2's, not one inside the replacement (3 of 6); Ctrl+Z undoes it
+  ok   raw view, regular expression m\w+r\b with the caret at p3: 3 of 5 while typing, Enter selects p4's match, Shift+F3 then p2's
+  ok   the document is unchanged (no Enter reached it)
+  ok   no page errors
+all 23 end-to-end checks passed
