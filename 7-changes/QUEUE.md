@@ -7,7 +7,12 @@ How it works: `README.md`. Last changed 2026-11-24.
 
 The batch in work. One at a time.
 
-*(nothing)*
+**M13** (started 2026-11-24; brief `6-milestones/M13-BRIEF.md`), in this order:
+
+| # | Item | Kind | Severity | Lane | Title |
+|---|---|---|---|---|---|
+| 1 | [CR-007](CR-007.md) | change request | wish | Small | Find starts at the caret (where you clicked), not at the top; at the end it goes on from the top |
+| 2 | [CR-008](CR-008.md) | change request | wish | Small | The selection ends where each line's text ends (trailing spaces and tabs included), not at the right edge |
 
 ## Fixed, waiting for the user's check
 
@@ -48,9 +53,7 @@ The batch in work. One at a time.
 
 In order. The next batch is taken from the top.
 
-| # | Item | Kind | Severity | Lane | Title |
-|---|---|---|---|---|---|
-| 1 | [CR-007](CR-007.md) | change request | wish | Small | Find starts at the caret (where you clicked), not at the top; at the end it goes on from the top (M13) |
+*(nothing)*
 
 ## New, not yet triaged
 
@@ -61,7 +64,6 @@ In order. The next batch is taken from the top.
 
 | Item | Kind | Severity | Lane | Title | Open point |
 |---|---|---|---|---|---|
-| [CR-008](CR-008.md) | change request | wish | Small | The selection ends where each line's text ends (trailing spaces and tabs included), not at the right edge | the V-9 text, the line-break mark, the batch |
 
 ## Later
 

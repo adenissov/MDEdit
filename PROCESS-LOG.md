@@ -572,6 +572,10 @@ See §4. The publishing decisions:
   (8 px, like 20 px). Release build **0.1.0-rc.6** from `64a97e7`: 21,269,504 bytes, SHA-256 `F1B7FED5…ADA8F0`;
   path check clean, reproducible PE header, all 8 icon entries in the exe. Checklist R1 has the new
   hash.
+- **11-24.** CR-007 (find starts at the caret, wraps; reproduced in a probe of the find bar: the
+  first match after the caret is skipped) and CR-008 (the selection painted up to each line's real
+  end) filed; the user approved both with their requirement texts (v0.10 CMD-9, v0.11 V-9) and put
+  them in batch M13. M13 started with one coder (`6-milestones/M13-BRIEF.md`).
 
 ---
 

@@ -1,8 +1,10 @@
-# MDEdit — Requirements Specification (Draft v0.10)
+# MDEdit — Requirements Specification (Draft v0.11)
 
 Date: 2026-11-24
 Status: Draft, for review
 Sources: initial request, three question rounds, `Interview1.txt`, `Interview2.txt`, `Interview3.txt`
+
+**Changes in v0.11** (2026-11-24; the user's decision): V-9 is new, the selection is painted over the selected text only, up to each line's real end (CR-008).
 
 **Changes in v0.10** (2026-11-24; the user's decision): CMD-9, where Find Next and Find Previous start (the caret) and that they wrap at the end of the document (CR-007).
 
@@ -60,6 +62,7 @@ MDEdit (working name; may change) is a desktop application for Windows, for priv
 | V-6 | **Document style:** GitHub-style rendering. No user-supplied CSS. |
 | V-7 | **Light and dark themes** (GitHub light/dark), defaulting to the Windows system setting, with a manual override. Exports and printing always use the light style. |
 | V-8 | Zoom from 50% to 400% with Ctrl+wheel and Ctrl+Plus/Minus. Zoom is reset to 100% from the View menu or by clicking the zoom figure in the status bar. Ctrl+0 is **not** zoom reset (§5.5). |
+| V-9 | The selection is painted over the selected text only. On each line it ends where that line's text ends, trailing spaces and tabs included; it does not fill the rest of the line to the right edge. A selected line break shows as a narrow mark, one space wide, so a selected empty line is still visible. In table cells and code blocks the same holds per line; an image, a rule or another block without text is painted whole when selected. This holds in both views. It changes only how the selection looks, not what it selects. *(v0.11, CR-008)* |
 
 ## 4. Markdown feature coverage
 
