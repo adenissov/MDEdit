@@ -426,3 +426,48 @@ None in structure. These additions are not yet in `ARCHITECTURE.md`; I leave the
 ## 8. Blocking issues
 
 None. Neither item needed a change of the requirements, the test contract, the runner or the driver.
+
+## 9. Review fixes
+
+The review of `a43775f..26b4e01` found no security issues. The fixes are in one commit, `9228422`.
+None of the six files of the version commit changed, so `26b4e01` stays the version commit and the
+version stays 0.1.0-rc.8. **The release build should be made from `9228422`.**
+
+| # | Finding | Fix |
+|---|---|---|
+| M1 (medium) | The plain-text rule was checked only on open, on a switch into the raw view and on a path change. A long line pasted or typed into a coloured code file, or brought in by Reload under the same name or by recovery, stayed coloured, and typing froze. | After every raw-view edit of a code file, a cheap guard (`plainRecheckNeeded` in `plain.ts`) asks again (`refreshLanguage(true)`) only when an insert or removal is over 1,000 characters, the document's length crosses the language's size limit, or, while coloured, a changed line is now over 10,000 characters. Reload and recovery call `refreshLanguage(true)`. |
+| L1 | A parser whose load failed (cached `null`) counted as ready; the status bar said "Raw". | `fileLanguageReady` tests `!= null`: "Raw (plain text)". |
+| L2 | A superseded `refreshLanguage` could drop a pending recheck. | A `recheckPending` flag, OR-ed across calls and cleared by the call that completes. |
+| L3 | Reload under the same name did not read the first line again. | Covered by M1's call after Reload and recovery. |
+| N1 | The status-bar language had no accessible name. | A visually hidden "Language:" (`status.language.label` in `en.json`) before the shown name: screen readers read "Language: Python". The item is hidden with the `hidden` attribute in the formatted view. |
+| N3 | An unreachable `?? PLAIN_CODE_SIZE.yaml`. | Removed; `plainCodeFor` and `PLAIN_CODE_SIZE` take only the seven code languages (`CodeLanguage`). |
+| — | The `plain.ts` comment overstated the limits' basis (§7). | It now says what §1 says: no coloured size under a limit was measured at 56 ms or more; 48 ms occurs. |
+
+**Tests:**
+- **Unit** (`rawlanguage.test.ts`, 2 new):
+  - `plainRecheckNeeded`: a 500 KB paste, 1,200 characters of short lines, one key (no), a line typed past 10,000 characters (yes while coloured, no once plain), a large removal, the size limit, a selection change (no);
+  - the status bar's language: "Language: Python" as text, "Python" shown, hidden for none.
+  - They failed first in the sense that the functions did not exist.
+- **e2e run14 section `later`** (10 checks):
+  - a paste of a 200 KB and of a 500 KB one-line JSON into a small coloured `.json` file: plain text at once; typing in the pasted line under 50 ms (200 KB) and under 100 ms (500 KB);
+  - Reload of a `.json` file that is now one 300 KB line: plain; Reload when it is small again: coloured;
+  - Reload of `tool` (no extension) whose first line is now `#!/usr/bin/env python3`: Markdown, then Python.
+  - **Before** (e2e build of `26b4e01`): 6 of 10 failed. Typing after the paste took p95 1,272 ms (200 KB) and 1,752 ms (500 KB). The Reload to a long line stayed coloured, and the Reload to a `#!` line stayed Markdown (`review/run14-later-before.txt`).
+  - **After:** 10/10. Typing after the paste took p95 48 ms (200 KB) and 56 ms (500 KB), the plain-text level of §1 (`review/run14-after.txt`).
+- The 500 KB bound is 100 ms, not 50 ms, because plain text with one 500 KB line is itself 48 to 64 ms on this PC (§1, §7). The 200 KB check at 48 ms is close to its bound and may flap on a slower run.
+
+**Gates after the fixes** (e2e build `a5ea754+`, whose app code is that of `9228422`):
+
+| Gate | Result |
+|---|---|
+| `npm test` | 22 files, 205 tests; `npm run check` 0 errors |
+| e2e run14 (all default sections, `later` and `bug007`) | **130/130** |
+| e2e run13 `find` | 23/23 |
+| e2e run10 `contrast`, `perf` | 31/31. Raw-view typing p95 on the M10 documents: 32 / 32 / 40 / 32 ms |
+| Build | path check "nothing of this computer found", "no build time in the PE header" |
+
+Not run again: the runner, `cargo test` and the fuzz (no Rust or core change since §3), and the other e2e suites.
+
+**Behaviour to note:**
+- After a Reload or a recovery, a Markdown file's long-paragraph rule is also checked again (`refreshLanguage(true)`). Before, it was checked only on a switch into the raw view.
+- The edit guard applies to code files only. A Markdown file that gets a long paragraph pasted keeps today's behaviour: plain text from the next switch into the raw view.
