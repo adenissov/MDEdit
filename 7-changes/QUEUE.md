@@ -48,7 +48,9 @@ The batch in work. One at a time.
 
 In order. The next batch is taken from the top.
 
-*(nothing)*
+| # | Item | Kind | Severity | Lane | Title |
+|---|---|---|---|---|---|
+| 1 | [CR-007](CR-007.md) | change request | wish | Small | Find starts at the caret (where you clicked), not at the top; at the end it goes on from the top (M13) |
 
 ## New, not yet triaged
 
@@ -59,7 +61,7 @@ In order. The next batch is taken from the top.
 
 | Item | Kind | Severity | Lane | Title | Open point |
 |---|---|---|---|---|---|
-| [CR-007](CR-007.md) | change request | wish | Small | Find starts at the caret (where you clicked), not at the top; at the end it goes on from the top | the CMD-9 text, a wrap message, the batch |
+| [CR-008](CR-008.md) | change request | wish | Small | The selection ends where each line's text ends (trailing spaces and tabs included), not at the right edge | the V-9 text, the line-break mark, the batch |
 
 ## Later
 

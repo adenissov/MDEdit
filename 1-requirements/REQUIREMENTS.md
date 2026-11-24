@@ -1,8 +1,10 @@
-# MDEdit — Requirements Specification (Draft v0.9)
+# MDEdit — Requirements Specification (Draft v0.10)
 
-Date: 2026-11-23
+Date: 2026-11-24
 Status: Draft, for review
 Sources: initial request, three question rounds, `Interview1.txt`, `Interview2.txt`, `Interview3.txt`
+
+**Changes in v0.10** (2026-11-24; the user's decision): CMD-9, where Find Next and Find Previous start (the caret) and that they wrap at the end of the document (CR-007).
 
 **Changes in v0.9** (2026-11-23; the user's request): W-6, the app icon is the new logo, a page with an `M` and a down arrow (CR-006).
 
@@ -122,7 +124,7 @@ Other extension syntaxes — definition lists, emoji shortcodes (`:smile:`), wik
 | CMD-6 | Bullets / numbering | Bullet list, numbered list, task list; indent and outdent (Tab / Shift+Tab). |
 | CMD-7 | Alignment, line spacing | Dropped for paragraphs. Table **column** alignment is supported. |
 | CMD-8 | Insert picture | Insert image dialog (§6). |
-| CMD-9 | Find / Replace | Ctrl+F / Ctrl+H in both views, with match case and whole word. Regex search in raw view only. |
+| CMD-9 | Find / Replace | Ctrl+F / Ctrl+H in both views, with match case and whole word. Regex search in raw view only. Find Next (Enter, F3) goes to the first match at or after the caret, and Find Previous (Shift+Enter, Shift+F3) to the last match before it. A click or a caret move in the document while the find bar is open moves that starting point. After the last match the search goes on from the top, and before the first it goes on from the end. The count shows which match is current. *(v0.10, CR-007)* |
 | CMD-10 | Cut / Copy / Paste / Select All, Undo / Redo | Standard. Pasting rich content (from a browser or Word) converts it to Markdown; underline, subscript and superscript are kept as their HTML tags, and all other formatting that Markdown can't express is discarded. Ctrl+Shift+V pastes plain text. |
 | CMD-11 | Print / Print preview / Page setup | Supported (§7.2). |
 | CMD-12 | Clear Formatting | Format menu (UI-1). Removes bold, italic, strikethrough, underline, subscript, superscript and inline code from the selection. The text, links, images, math and footnote references stay, and so does the paragraph style. |
