@@ -1312,7 +1312,7 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
   - Do: on the other PC, put `mdedit.exe` in a folder of its own (for example `C:\Apps\MDEdit\`). In
     PowerShell: `Get-FileHash C:\Apps\MDEdit\mdedit.exe` (or in cmd:
     `certutil -hashfile C:\Apps\MDEdit\mdedit.exe SHA256`). Double-click `mdedit.exe`.
-  - Expected: the hash is `F1B7FED57C289DDA4323B401A3E72ECC16C5B67775C553BA6F241883DEADA8F0` (0.1.0-rc.6, batch M12 and the new icon CR-006 with the redrawn 16 px size, commit `64a97e7`, 2026-11-23; 21,269,504 bytes). The exe shows the blue page with a white `M` and a down arrow in Explorer and the taskbar; Help > About says `0.1.0-rc.6 (64a97e7)`.
+  - Expected: the hash is `D3EF075EFDA39E6229D3346E8F5350568238A5741F3C3DE52D7D680EAC37E2A7` (0.1.0-rc.7, batch M13, commit `6e6f777`, 2026-11-24; 21,268,992 bytes). The exe shows the blue page with a white `M` and a down arrow in Explorer and the taskbar; Help > About says `0.1.0-rc.7 (6e6f777)`.
     Windows SmartScreen may say "Windows protected your PC" (the file is not signed): *More info >
     Run anyway*. The window opens with an empty document within about 2–3 s the first time, faster
     afterwards. No message about a missing DLL or Visual C++. If a box says the WebView2 Runtime is
@@ -1365,7 +1365,7 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
 
 ## S. Changes in 0.1.0-rc.3 (batch M11, added 2026-11-23)
 
-Each step checks one item of `7-changes/`. They were built into rc.3; check them on the current build (rc.6), where S1 reads `0.1.0-rc.6 (64a97e7)`. An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.3; check them on the current build (rc.7), where S1 reads `0.1.0-rc.7 (6e6f777)`. An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **S1. Help > About (CR-001)**
@@ -1427,7 +1427,7 @@ checked it here. Use made-up files in a test folder.
 
 ## T. Changes in 0.1.0-rc.4 (batch M12, added 2026-11-23)
 
-Each step checks one item of `7-changes/`. They were built into rc.4; check them on the current build (rc.6). An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.4; check them on the current build (rc.7). An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **T1. A double-clicked file opens in front (BUG-004)**
@@ -1450,7 +1450,7 @@ checked it here. Use made-up files in a test folder.
 
 - [ ] **T3. Help > About names the author (CR-005)**
   - Do: Help > About.
-  - Expected: `MDEdit 0.1.0-rc.6 (64a97e7)`, then "A Markdown editor for Windows.", then
+  - Expected: `MDEdit 0.1.0-rc.7 (6e6f777)`, then "A Markdown editor for Windows.", then
     "Author: Alexander Denissov", then the WebView2 line. Nothing else personal.
   - Notes / result:
 
@@ -1461,6 +1461,37 @@ checked it here. Use made-up files in a test folder.
   - Expected: `a.md`, `b.markdown` and `C.MD` open formatted; `d.txt` and `e` open raw (plain
     text); Ctrl+/ switches as before; Reload and Save As keep the view you are in; the large file
     opens raw; a new document starts formatted.
+  - Notes / result:
+
+## U. Changes in 0.1.0-rc.7 (batch M13, added 2026-11-24)
+
+Each step checks one item of `7-changes/` on the rc.7 build. An item is closed only when you have
+checked it here. Use made-up files in a test folder.
+
+- [ ] **U1. Find starts where you clicked, and wraps (CR-007)**
+  - Do: open a made-up document with the word `marker` in five paragraphs. Click in the third
+    paragraph, before its `marker`. Ctrl+F, type `marker`, press Enter several times; then
+    Shift+Enter and Shift+F3. With the find bar open, click near the top of the document and press
+    Enter. Then Ctrl+H, replace `marker` with `markermarker` with the Replace button twice, and
+    Ctrl+Z. Do the same in the raw view (Ctrl+/).
+  - Expected: the first Enter selects the `marker` in the third paragraph (the count says "3 of 5");
+    each Enter goes to the next; after the fifth it goes on from the top ("1 of 5"); Shift+Enter goes
+    back, and from the first to the last. After the click near the top, Enter selects the first match
+    after the click. Replace goes on after the inserted text (it never selects the `marker` inside
+    `markermarker`), and Ctrl+Z undoes it.
+  - Notes / result:
+
+- [ ] **U2. The selection ends at each line's real end (CR-008)**
+  - Do: make a test document: short and long lines, a line with three spaces at the end, a line with
+    two tabs at the end, an empty line, a heading, a list, a quote, a code block, a table, a
+    horizontal rule (`***`), and front matter at the top (`---`, `title: test`, `---`). In the
+    raw view press Ctrl+A, and look where the highlight ends; scroll. Then in the formatted view
+    Ctrl+A; open "▸ Metadata" and Ctrl+A again. Look in the view where you first saw the problem, in
+    the light and the dark theme.
+  - Expected: on every line the highlight ends where the text ends, the trailing spaces and tabs
+    included, plus a narrow mark about one character wide; an empty line shows that narrow mark;
+    nothing is filled to the right edge. The rule, a diagram and the closed Metadata block are
+    highlighted whole; the opened Metadata block line by line. Copy and delete work as before.
   - Notes / result:
 
 ## P. Cleanup

@@ -579,6 +579,14 @@ See §4. The publishing decisions:
 - **11-24.** CR-009 filed with an impact estimate (syntax colours by file type for eight languages;
   code blocks already coloured, the whole-file case missing; UI only, no contract change, about zero
   exe size). The user approved it as proposed, for batch M14 after M13.
+- **11-24.** M13 done: one coder; the reviewer (no security finding) found 2 medium regressions of the
+  new raw-view selection layer (a long wrapped line lost its selection when scrolled; right-to-left
+  lines unpainted) and 2 older gaps that the new requirements expose (Replace selected inside its own
+  replacement; a rule and a diagram unpainted), plus test gaps; all fixed, and one low re-review
+  finding (an opened front matter painted whole) too. Release build **0.1.0-rc.7** from `6e6f777`:
+  21,268,992 bytes, SHA-256 `D3EF075E…37E2A7`; path check clean, reproducible PE header. Gates: runner 460/460
+  (0 must failures), cargo 235, npm 182, e2e all green except the cmark-gfm check (not installed);
+  run13 47/47. Checklist R1 has the new hash; new section U checks CR-007 and CR-008.
 
 ---
 
