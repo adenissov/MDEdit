@@ -21,6 +21,7 @@ import * as cmd from "../commands.ts";
 import { DocController } from "../controller/index.ts";
 import type { TauriCore } from "../ipc-tauri.ts";
 import { findHighlight } from "../pm/find.ts";
+import { selectedBlocksPlugin } from "../pm/selectedblocks.ts";
 import { enterRuleMemory, enterRules, typingRules, undoEnterRule, undoInputRule } from "../pm/inputrules.ts";
 import { nodeViews } from "../pm/nodeviews/index.ts";
 import type { ViewsHost } from "../pm/nodeviews/index.ts";
@@ -236,6 +237,7 @@ export class AppEditor {
       clicks({ run: (x) => this.viewsHost.run(x), openLink: (href) => void this.shell?.followLink(href) }),
       codeColours(),
       findHighlight,
+      selectedBlocksPlugin,
       enterRuleMemory,
       gapCursor(),
     ];
