@@ -64,7 +64,8 @@ open was ignored, because the bar kept its own index of the current match.
   - a click after the last match, then F3: the first match;
   - Shift+F3 from before the first match: the last match;
   - the document is unchanged.
-  - **It failed first:** on the e2e build of the base, 8 of 18 checks failed
+  - **It failed first:** on the e2e build that was in `target/e2e` before M13 (built 2026-11-23 from the
+    rc.6 code, before M13's first change; its commit ID was not recorded), 8 of 18 checks failed
     (`evidence/M13/cr007-before-run13.txt`); after the fix 18/18 (`cr007-after-run13.txt`).
 - **Existing e2e checks changed.** Two existing checks encoded the old skip-the-first behaviour, and I
   changed their expectations (please check):
@@ -139,8 +140,11 @@ guards against a regression.
   - The code block's language label, a widget, is masked out.
   - Where it runs: both views; the top and the end of the document; Ctrl+A and Shift+Down; raw view
     with word wrap on and off; the image; dark theme; forced colours.
-  - **It failed first:** on the build of `a73984e` (without CR-008), 5 of 15 checks failed, every raw
-    view check.
+  - **It failed first:** every raw-view check failed on the build without CR-008: 5 of 15 checks. That
+    exe was built from the CR-007 working tree just before it was committed, so its About shows
+    `d631201+`; its app code is that of `a73984e`. The run was made before I excluded the document's
+    last line from the empty-line check (it has no line break). The raw checks fail on the lines that
+    run past their text anyway (`past`, +326 to +892 px).
   - After: 15/15, and run13 as a whole 33/33 (`evidence/M13/run13-final.txt`).
 - **e2e `run13` section `selperf`** (opt-in: `--only selperf`; about 10 minutes): the performance
   measurement below. It also accepts `MDEDIT_E2E_SELPERF_VIEW=cm` to measure one view only.
@@ -168,17 +172,19 @@ Notes on the measurements:
 - **My first version was slower.** It measured each line twice, one div per line break, and measured
   long wrapped lines whole. Its scroll medians were 51.7 ms (tables) and 58.9 ms (one paragraph). I
   changed it to the version above before committing.
-- **The formatted rows** of the "after" columns are from the same exe as the first version; the
-  formatted view has no code change. The differences are run-to-run noise.
+- **The formatted rows** of the "after" columns are from the run of the first version
+  (`cr008-selperf-first-version.json`), because the formatted view has no code change. The
+  differences are run-to-run noise.
 - **Select-all in the formatted view is slow on these documents** (0.5 to 2.7 s; scrolling with
   everything selected 0.1 to 0.45 s per step). That is WebView2's own selection painting, unchanged by
   M13 (§7).
-- Evidence: `cr008-selperf-before.json` / `.txt`, `cr008-selperf-after-raw.json`.
+- Evidence: `cr008-selperf-before.json` / `.txt`, `cr008-selperf-first-version.json` (both views),
+  `cr008-selperf-after-raw.json` (the committed version, raw view).
 
 #### 1.1 CR-008: the reproduction record
 
 **Setup:**
-- The e2e build of `a73984e` (no CR-008 change), window at its default size (1000 × 700 CSS px, scale
+- The e2e build without the CR-008 change (About: `d631201+`, the app code of `a73984e`), window at its default size (1000 × 700 CSS px, scale
   1).
 - A made-up document (`selectionDoc()` in `e2e/changes13.mjs`) holding:
   - a heading, a short line, a longer line;
@@ -268,13 +274,15 @@ Every gate below is green on the final tree, and the version for the release bui
 | e2e run6 `find`, `keyboard`, `theme` | 128/128 (find, keyboard, after CR-007); 28/28 (theme, find, after CR-008) |
 | e2e run11 `find` | 25/25 |
 | e2e run10 `contrast` | 23/23 (after CR-008) |
+| e2e run10 `perf` | 9/9 on the build of `0af3f63`. Raw-view typing Event Timing p95: prose 500 KB 32 ms, tables and lists 32 ms, one paragraph 40 ms, prose 2 MB 48 ms. `RESULTS-RC.md` (rc): 48 / 48 / 64 / 48, so no regression. Formatted view: 32 / 32 / 152 / 120 ms, as known (`evidence/M13/run10-perf.txt`) |
 | The app builds | `node e2e/build.mjs` (the same `ui/scripts/tauri.mjs` path as `npm run tauri:build`): builds, path check "nothing of this computer found (5 kinds searched)", "no build time in the PE header" |
 
 Notes on these gates:
 - **Not run by me:** `npm run tauri:build` (the release exe; the coordinator's job), the rest of run6,
-  run10 and run11, and run, run5, run7, run8, run9 and run12. The coordinator runs `all.mjs`.
-- **run10 `perf` was not run.** The new layer has no work for an empty selection, so typing latency
-  should not change. The selection measurements are in `selperf`.
+  run10 (`a11y`, `keys`) and run11, and run, run5, run7, run8, run9 and run12. The coordinator runs
+  `all.mjs`.
+- **run10 `perf`:** the layer does run on every keystroke (it measures the pane even for an empty
+  selection, a few calls). Typing latency did not get worse (above).
 - **No run was killed for low memory.** About 1.7 GB was free at the start; I ran one heavy job at a
   time.
 
@@ -333,8 +341,10 @@ None in structure. These additions are not yet in `ARCHITECTURE.md`; I leave the
   equal heights. A heading line that wraps over several lines may show the bands slightly off.
 - **Raw view, a wrapped line longer than 4,000 characters** is painted only around the visible part.
   The bands assume the default line height there.
-- **The e2e checks run at scale 1 (100 % zoom) only.** The layer follows CodeMirror's own handling of
-  scale.
+- **Zoom:** the e2e checks run at 100 %. I checked 200 % and 50 % in the raw view with a throwaway
+  script. The zoom is WebView2's (the device pixel ratio changes, CodeMirror's scale stays 1), and the
+  rectangles sat on their lines (same top and height as the line elements, a wrapped line in two
+  bands). This is not kept as a test.
 - **The architecture text** (§5).
 
 ## 8. Blocking issues

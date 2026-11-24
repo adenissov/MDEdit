@@ -1,0 +1,10 @@
+F-10, NF-2: the C7 documents in both views: open, typing latency (Event Timing), memory
+  prose-500k.md formatted: shown 3352 ms, settled 3538 ms; typing ET p50 32 / p95 32 / max 56 ms over 60 keys [pass] (next frame p95 27 ms); memory 270 MB private, 462 MB working set (7 processes); window front
+  prose-500k.md raw: shown 2694 ms, settled 3003 ms; typing ET p50 16 / p95 32 / max 48 ms over 60 keys [pass] (next frame p95 21 ms); memory 194 MB private, 381 MB working set (7 processes); window front
+  tables-lists-500k.md formatted: shown 3200 ms, settled 3390 ms; typing ET p50 16 / p95 32 / max 56 ms over 60 keys [pass] (next frame p95 22 ms); memory 316 MB private, 508 MB working set (7 processes); window front
+  tables-lists-500k.md raw: shown 4699 ms, settled 5232 ms; typing ET p50 16 / p95 32 / max 64 ms over 60 keys [pass] (next frame p95 24 ms); memory 211 MB private, 398 MB working set (7 processes); window front
+  one-paragraph-500k.md formatted: shown 3393 ms, settled 3393 ms; typing ET p50 96 / p95 152 / max 208 ms over 60 keys [miss] (next frame p95 154 ms); memory 372 MB private, 567 MB working set (7 processes); window front
+  one-paragraph-500k.md raw: shown 2669 ms, settled 2669 ms; typing ET p50 32 / p95 40 / max 80 ms over 60 keys [marginal] (next frame p95 26 ms); memory 248 MB private, 425 MB working set (7 processes); window front
+  prose-2m.md formatted: shown 3357 ms, settled 3984 ms; typing ET p50 88 / p95 120 / max 176 ms over 60 keys [miss] (next frame p95 124 ms); memory 449 MB private, 639 MB working set (7 processes); window front
+  prose-2m.md raw: shown 2968 ms, settled 3244 ms; typing ET p50 32 / p95 48 / max 48 ms over 60 keys [marginal] (next frame p95 32 ms); memory 231 MB private, 419 MB working set (7 processes); window front
+all 9 end-to-end checks passed
