@@ -605,6 +605,13 @@ See §4. The publishing decisions:
 - **11-24.** rc.7 and rc.8 pushed at the user's word. M15 started: requirements v0.13 (MD-4, the
   `<details>` section folds like GitHub's, BUG-008), brief `M15-BRIEF.md`, with the M14 re-review
   items L4, N4–N6.
+- **11-25.** M15 done: one coder, three review rounds. Round 1 found 2 security-relevant medium
+  findings (a crafted HTML block froze the view and the export: quadratic tag scanners; a crafted
+  block hid content with no way to open it), 2 medium and 5 low; round 2 one high (the fold lookup
+  kept stale positions after typing above a section); round 3 one low in the export. All fixed with
+  failing tests first. Release build **0.1.0-rc.9** from `ae889e8`: 21,298,688 bytes, SHA-256 `FA528C5A…9D2AF5`;
+  path check clean. e2e: run15 87/87; two browser-start failures passed alone; run14 `paste-200`
+  over its bound on rc.8 code too (user's decision). Checklist R1 has the new hash; new section W.
 
 ---
 

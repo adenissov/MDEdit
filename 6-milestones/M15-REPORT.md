@@ -513,3 +513,7 @@ small `.json` file, which then shows as plain text, and types in that line. Typi
   view rose by the same step.
 - So the rise is this PC today, not M15. Logs: `third-run10-perf*-rc8.txt` and
   `third-run10-perf*-f9ccdb5.txt`.
+
+## 12. Release build (coordinator)
+
+Three review rounds; the last found no security issue. Full e2e of `ffdd148`: run15 87/87; run5 `flow1` and run12 `handover` threw when the browser did not start and passed alone (218/218, 32/32, on `f9ccdb5`); run14 `paste-200` measured p95 64 ms against 50, the same on the rc.8 code (§11), left failing pending the user's decision; run7's cmark-gfm check as always. Release build 0.1.0-rc.9 from `ae889e8` (app code identical to `f9ccdb5`): 21,298,688 bytes, SHA-256 `FA528C5A02BDFA6F314EFE0F8B4441A2D3F8640F3ABC579CBFDB1ED48C9D2AF5`, path check clean, reproducible PE header.

@@ -7,13 +7,15 @@ How it works: `README.md`. Last changed 2026-11-24.
 
 The batch in work. One at a time.
 
-**M15** (started 2026-11-24; brief `6-milestones/M15-BRIEF.md`; also the M14 re-review items L4, N4–N6):
+*(nothing)*
+
+## Fixed, waiting for the user's check
+
+**M15**, built 2026-11-25 as 0.1.0-rc.9 (`6-milestones/M15-REPORT.md`); manual checklist section W:
 
 | # | Item | Kind | Severity | Lane | Title |
 |---|---|---|---|---|---|
 | 1 | [BUG-008](BUG-008.md) | bug | minor | Small | A <details> block in the formatted view shows its closing </details> tag, and does not fold (M15: fold like GitHub) |
-
-## Fixed, waiting for the user's check
 
 **M14**, built 2026-11-24 as 0.1.0-rc.8 (`6-milestones/M14-REPORT.md`); manual checklist section V:
 

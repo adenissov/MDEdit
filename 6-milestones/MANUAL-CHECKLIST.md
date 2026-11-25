@@ -1312,7 +1312,7 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
   - Do: on the other PC, put `mdedit.exe` in a folder of its own (for example `C:\Apps\MDEdit\`). In
     PowerShell: `Get-FileHash C:\Apps\MDEdit\mdedit.exe` (or in cmd:
     `certutil -hashfile C:\Apps\MDEdit\mdedit.exe SHA256`). Double-click `mdedit.exe`.
-  - Expected: the hash is `F9579383BB896D2B94CDB5B1683FEFF1D5C77487EDA584D3A73814653A22201B` (0.1.0-rc.8, batch M14, commit `8511829`, 2026-11-24; 21,273,088 bytes). The exe shows the blue page with a white `M` and a down arrow in Explorer and the taskbar; Help > About says `0.1.0-rc.8 (8511829)`.
+  - Expected: the hash is `FA528C5A02BDFA6F314EFE0F8B4441A2D3F8640F3ABC579CBFDB1ED48C9D2AF5` (0.1.0-rc.9, batch M15, commit `ae889e8`, 2026-11-25; 21,298,688 bytes). The exe shows the blue page with a white `M` and a down arrow in Explorer and the taskbar; Help > About says `0.1.0-rc.9 (ae889e8)`.
     Windows SmartScreen may say "Windows protected your PC" (the file is not signed): *More info >
     Run anyway*. The window opens with an empty document within about 2–3 s the first time, faster
     afterwards. No message about a missing DLL or Visual C++. If a box says the WebView2 Runtime is
@@ -1365,7 +1365,7 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
 
 ## S. Changes in 0.1.0-rc.3 (batch M11, added 2026-11-23)
 
-Each step checks one item of `7-changes/`. They were built into rc.3; check them on the current build (rc.8), where S1 reads `0.1.0-rc.8 (8511829)`. An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.3; check them on the current build (rc.9), where S1 reads `0.1.0-rc.9 (ae889e8)`. An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **S1. Help > About (CR-001)**
@@ -1427,7 +1427,7 @@ checked it here. Use made-up files in a test folder.
 
 ## T. Changes in 0.1.0-rc.4 (batch M12, added 2026-11-23)
 
-Each step checks one item of `7-changes/`. They were built into rc.4; check them on the current build (rc.8). An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.4; check them on the current build (rc.9). An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **T1. A double-clicked file opens in front (BUG-004)**
@@ -1450,7 +1450,7 @@ checked it here. Use made-up files in a test folder.
 
 - [ ] **T3. Help > About names the author (CR-005)**
   - Do: Help > About.
-  - Expected: `MDEdit 0.1.0-rc.8 (8511829)`, then "A Markdown editor for Windows.", then
+  - Expected: `MDEdit 0.1.0-rc.9 (ae889e8)`, then "A Markdown editor for Windows.", then
     "Author: Alexander Denissov", then the WebView2 line. Nothing else personal.
   - Notes / result:
 
@@ -1465,7 +1465,7 @@ checked it here. Use made-up files in a test folder.
 
 ## U. Changes in 0.1.0-rc.7 (batch M13, added 2026-11-24)
 
-Each step checks one item of `7-changes/`. They were built into rc.7; check them on the current build (rc.8). An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.7; check them on the current build (rc.9). An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **U1. Find starts where you clicked, and wraps (CR-007)**
@@ -1496,7 +1496,7 @@ checked it here. Use made-up files in a test folder.
 
 ## V. Changes in 0.1.0-rc.8 (batch M14, added 2026-11-24)
 
-Each step checks one item of `7-changes/` on the rc.8 build. An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.8; check them on the current build (rc.9). An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **V1. Syntax colours by file type (CR-009)**
@@ -1525,6 +1525,34 @@ checked it here. Use made-up files in a test folder.
   - Do: in a made-up document with `marker` in five paragraphs, Ctrl+F `marker`, close the bar
     (Esc), click in the middle of the third `marker`, then Shift+F3. Do the same in the raw view.
   - Expected: Shift+F3 selects the second `marker` (the count says "2 of 5"), not the third.
+  - Notes / result:
+
+## W. Changes in 0.1.0-rc.9 (batch M15, added 2026-11-25)
+
+Each step checks one item of `7-changes/` on the rc.9 build. An item is closed only when you have
+checked it here. Use made-up files in a test folder.
+
+- [ ] **W1. A `<details>` section folds like GitHub's (BUG-008)**
+  - Do: make a made-up `.md` file with a paragraph, then the example of BUG-008 (`<details>`,
+    `<summary>▸ Why this</summary>`, a blank line, a list item, a two-line paragraph, `</details>`),
+    then a paragraph with the word `marker` inside the section and one after it. Open it in the
+    formatted view. Click the summary twice. Select the summary block and press Enter. With the
+    section folded, Ctrl+F `marker` and press Enter a few times. Fold it again, put the caret on the
+    paragraph above it and press Down, then Up from the paragraph after it. Type a few words above the
+    section, then search again. Fold and unfold, then look at the title bar (no unsaved mark) and
+    press Ctrl+Z. Ctrl+/ for the raw view.
+  - Expected: the section starts folded, showing only the summary; no `</details>` text or grey chip.
+    A click or Enter opens and folds it. Find opens it to show the match, also after typing above it.
+    Down and Up go over a folded section. Folding marks nothing unsaved, and Ctrl+Z does not fold. The
+    raw view shows the file unchanged.
+  - Notes / result:
+
+- [ ] **W2. Export and print of a section (BUG-008)**
+  - Do: with the file of W1, File > Export as HTML and open it in a browser; Print preview (do not
+    print); Export as PDF (or print to PDF) and Export as DOCX.
+  - Expected: HTML shows the section folded with its summary, and it opens in the browser. PDF and
+    the print preview show the summary only (see the open decision on PDF and print). DOCX shows the
+    content.
   - Notes / result:
 
 ## P. Cleanup
