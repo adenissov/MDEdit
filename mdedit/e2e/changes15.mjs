@@ -16,6 +16,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { App, ROOT, sleep } from "./app.mjs";
+import { Cdp } from "./cdp.mjs";
 import { freshEnv } from "./files.mjs";
 import { installLatency, latencies, typingVerdict } from "./hardening.mjs";
 
@@ -615,3 +616,183 @@ export async function security(work, log) {
   }
   return results;
 }
+
+// ---- review of M15 ----------------------------------------------------------------------------------------
+
+/** S2: blocks whose sanitized HTML has no such <details> with its summary (made-up text). */
+const NOT_OPENERS = [
+  "<div>Looks normal<svg><details></svg></div>",
+  "<div>Looks normal<template><details></template></div>",
+  "<div>Looks normal<select><details></select></div>",
+  "<div><!x <details> ></div>",
+  '<a title="x"y="<details>">t</a>',
+  "<p>x</p><![CDATA[<details>]]>",
+  "<details>\n<p>no summary</p>",
+];
+
+/** The nodes of Chromium's accessibility tree (what UI Automation reads) named with `name` that have an expanded state. */
+async function axExpanded(cdp, name) {
+  const { nodes } = await cdp.send("Accessibility.getFullAXTree", {});
+  return nodes
+    .filter((n) => !n.ignored && (n.name?.value ?? "").includes(name))
+    .map((n) => ({ role: n.role?.value, name: n.name?.value, expanded: (n.properties ?? []).find((p) => p.name === "expanded")?.value?.value }))
+    .filter((n) => n.expanded !== undefined);
+}
+
+export async function review(work, log) {
+  live = log;
+  const results = [];
+  // S2: nothing is hidden that cannot be opened.
+  {
+    const text = ["# Made-up blocks", "", ...NOT_OPENERS.flatMap((o, i) => [o, "", `Body ${i} stays shown.`, "", "</details>", ""]), "The end.", ""].join("\n");
+    const { app } = await start(work, "not-openers.md", text);
+    try {
+      const shownAll = [];
+      for (let i = 0; i < NOT_OPENERS.length; i++) shownAll.push(await isShown(app, `Body ${i} stays shown.`));
+      check(results, "S2: after a block whose sanitized HTML has no <details> with its summary (svg, template, select, a bogus comment, an attribute, CDATA, no summary), the blocks stay shown", shownAll.every((x) => x === true), JSON.stringify(shownAll));
+      check(results, "S2: no page errors", (await app.errors()).length === 0, JSON.stringify(await app.errors()));
+    } finally {
+      await app.close();
+    }
+  }
+  const { app } = await start(work, "review.md", EXAMPLE + "\n<details>\n<summary>Never closed</summary>\n\nTail text.\n\n<details>\nNo summary here.\n</details>\n\nLast line.\n");
+  let cdp;
+  try {
+    // L4: the summary's expanded state in the accessibility tree, and the status bar's notice.
+    cdp = await Cdp.attach(app);
+    await cdp.send("Accessibility.enable");
+    const ax0 = await axExpanded(cdp, "Why this");
+    await clickText(app, "Intro paragraph.", -1);
+    await keys(app, ["ArrowDown"], 250);
+    await keys(app, ["Enter"], 400);
+    const ax1 = await axExpanded(cdp, "Why this");
+    const notice = await app.eval(`document.querySelector(".status .notice")?.textContent ?? ""`);
+    const role = await app.eval(`document.querySelector(".status .notice")?.getAttribute("role")`);
+    check(results, `L4: the summary is collapsed in the accessibility tree, and expanded after Enter (${JSON.stringify(ax0)} then ${JSON.stringify(ax1)})`, ax0.some((n) => n.expanded === false) && ax1.some((n) => n.expanded === true), JSON.stringify({ ax0, ax1 }));
+    check(results, `L4: Enter on the selected block is announced in the status bar's live region ("${notice}")`, role === "status" && /opened/i.test(notice) && notice.includes("Why this"), JSON.stringify({ notice, role }));
+    await keys(app, [" "], 400);
+    const notice2 = await app.eval(`document.querySelector(".status .notice")?.textContent ?? ""`);
+    check(results, `L4: Space folds it, announced too ("${notice2}")`, /folded/i.test(notice2) && (await isShown(app, "A list item")) === false);
+    // L1: open, delete the opening block, Ctrl+Z: back open.
+    await keys(app, ["Enter"], 300);
+    await keys(app, ["Delete"], 400);
+    const deleted = (await app.call(looks)).chips.some((c) => c.includes("</details>"));
+    await keys(app, ["+Control", "z", "-Control"], 500);
+    check(results, "L1: an open section whose opening block is deleted comes back open with Ctrl+Z", deleted && (await isShown(app, "A list item")) === true && (await dirty(app)) === false, JSON.stringify({ deleted }));
+    // L2: Enter on a selected opening block that is never closed adds a paragraph after it, as before.
+    await clickText(app, "After the section.", -1);
+    await keys(app, ["ArrowDown"], 250);
+    const s0 = await sel(app);
+    const n0 = await app.eval("window.mdedit.pmView.state.doc.childCount");
+    await keys(app, ["Enter"], 400);
+    const n1 = await app.eval("window.mdedit.pmView.state.doc.childCount");
+    check(results, "L2: Enter on a selected <details> block that is never closed adds a paragraph after it (it toggles nothing)", s0.node === "html_block" && /Never closed/.test(s0.src ?? "") && n1 === n0 + 1, JSON.stringify({ s0, n0, n1 }));
+    await keys(app, ["+Control", "z", "-Control"], 400);
+    // L5: a <details> without a summary (one block): a click on its "Details" line opens and closes it.
+    check(results, "L5: a one-block <details> without a summary starts folded", (await isShown(app, "No summary here.")) === false);
+    const line = async () => {
+      const p = await app.call(() => {
+        const d = [...document.querySelectorAll(".ProseMirror details")].find((x) => x.textContent.includes("No summary here."));
+        d.scrollIntoView({ block: "center" });
+        const r = d.getBoundingClientRect();
+        return { x: r.left + 40, y: r.top + 8 };
+      });
+      await app.click(p.x, p.y);
+      await sleep(300);
+    };
+    await line();
+    const opened = await isShown(app, "No summary here.");
+    await line();
+    const closed = await isShown(app, "No summary here.");
+    check(results, "L5: a click on its Details line opens it, a second one closes it", opened === true && closed === false, JSON.stringify({ opened, closed }));
+    check(results, "review: not dirty; no page errors", (await dirty(app)) === false && (await app.errors()).length === 0, JSON.stringify(await app.errors()));
+  } finally {
+    cdp?.close();
+    await app.close();
+  }
+  return results;
+}
+
+/** A made-up document of `n` short sections, every other one open, with a paragraph after each. */
+export function manySections(n) {
+  const out = ["# Made-up many sections", ""];
+  for (let i = 0; i < n; i++) out.push(i % 2 ? "<details open>" : "<details>", `<summary>Part ${i}</summary>`, "", `M${i} inside the part, made-up text.`, "", "</details>", "", `After part ${i}.`, "");
+  return out.join("\n");
+}
+
+/** The same document with `<div>` in place of `<details>` (and `<b>` for `<summary>`): no section, the same blocks. */
+const withoutSections = (text) => text.replace(/<details( open)?>/g, "<div>").replace(/<\/details>/g, "</div>").replace(/<summary>/g, "<b>").replace(/<\/summary>/g, "</b>");
+
+/** In the page: the time from a mousedown on the element `selector` whose text is `text` to the next frame. */
+function mousedownToFrame({ selector, text }) {
+  return new Promise((resolve) => {
+    const s = [...document.querySelectorAll(selector)].find((x) => x.textContent === text);
+    s.scrollIntoView({ block: "center" });
+    requestAnimationFrame(() => {
+      const t0 = performance.now();
+      s.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0 }));
+      requestAnimationFrame(() => setTimeout(() => resolve(Math.round(performance.now() - t0)), 0));
+    });
+  });
+}
+
+/** Event Timing of 20 keys typed at each of the paragraphs `M<n> inside` (a real click there first). */
+async function typeAtParts(app, parts) {
+  await app.call(installLatency);
+  const spots = [];
+  for (const n of parts) {
+    await clickText(app, `M${n} inside`, 4);
+    await sleep(300);
+    const where = await sel(app);
+    const from = await app.eval("window.__lat.keys.length");
+    for (let i = 0; i < 20; i++) {
+      await app.key("abcdefghij"[i % 10]);
+      await sleep(100);
+    }
+    await sleep(1500);
+    spots.push({ n, inside: where.parent.startsWith(`M${n} `), lat: latencies(await app.eval("window.__lat"), from) });
+  }
+  const et = spots.flatMap((s) => s.lat.map((x) => x.et)).sort((a, b) => a - b);
+  return { spots, keys: et.length, etP50: pct(et, 0.5), etP95: pct(et, 0.95), etMax: et[et.length - 1] };
+}
+
+/**
+ * M1: typing inside open sections of a document with 2,000 sections, against the same document
+ * without sections (its blocks alone cost ProseMirror and WebView2 about 50 ms a key on this PC), and
+ * the time of a fold.
+ */
+export async function many(work, log, evidence) {
+  live = log;
+  const results = [];
+  const text = manySections(2000);
+  const parts = [101, 1001, 1901];
+  let base;
+  {
+    const { app } = await start(work, "many-2000-divs.md", withoutSections(text));
+    try {
+      base = await typeAtParts(app, parts);
+      // The same kind of click there: it selects the block (one transaction, as a fold is).
+      base.clickMs = await app.call(mousedownToFrame, { selector: ".ProseMirror b", text: "Part 1000" });
+    } finally {
+      await app.close();
+    }
+  }
+  const { app } = await start(work, "many-2000.md", text);
+  try {
+    check(results, "M1: 2,000 sections are paired", (await app.eval("document.querySelectorAll('.ProseMirror .md-details-head').length")) === 2000);
+    const typed = await typeAtParts(app, parts);
+    // A fold: the time from the mousedown on a summary to the next frame.
+    const foldMs = await app.call(mousedownToFrame, { selector: ".ProseMirror summary", text: "Part 1000" });
+    const row = { file: "many-2000.md", bytes: text.length, sections: 2000, keys: typed.keys, etP50: typed.etP50, etP95: typed.etP95, etMax: typed.etMax, verdict: typingVerdict(typed.etP95), withoutSections: { etP50: base.etP50, etP95: base.etP95, etMax: base.etMax, clickMs: base.clickMs }, foldMs };
+    log(`    2,000 sections: typing ET p50 ${typed.etP50} / p95 ${typed.etP95} / max ${typed.etMax} ms; the same blocks without sections p50 ${base.etP50} / p95 ${base.etP95} / max ${base.etMax} ms; a fold to the next frame ${foldMs} ms (a click that selects a block without sections: ${base.clickMs} ms)`);
+    if (evidence) writeFileSync(join(evidence, "review-many-2000.json"), JSON.stringify(row, null, 2));
+    check(results, "M1: typing went into open sections at the start, middle and end", typed.spots.every((s) => s.inside) && base.spots.every((s) => s.inside), JSON.stringify(typed.spots.map((s) => ({ n: s.n, inside: s.inside }))));
+    check(results, `M1: with 2,000 sections a key costs at most 48 ms more than in the same blocks without sections (Event Timing p95 ${typed.etP95} against ${base.etP95} ms)`, typed.etP95 !== null && base.etP95 !== null && typed.etP95 <= base.etP95 + 48, JSON.stringify(row));
+    check(results, `M1: a fold takes at most 100 ms more than a click that selects a block in the same blocks without sections (${foldMs} against ${base.clickMs} ms, to the next frame)`, foldMs <= base.clickMs + 100, JSON.stringify(row));
+    check(results, "M1: no page errors", (await app.errors()).length === 0, JSON.stringify(await app.errors()));
+  } finally {
+    await app.close();
+  }
+  return results;
+}
+

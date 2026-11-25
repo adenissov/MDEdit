@@ -199,7 +199,7 @@ impl<'a> Writer<'a> {
     fn blocks(&mut self, blocks: &'a [DocNode], tight: bool) {
         // `<details>` sections across blocks (BUG-008): each HTML block's plan in its container.
         let image = self.opts.image;
-        let plans = details::plan(blocks.iter().map(|b| (b.ty == "html_block").then(|| b.str("src"))), |src, at| sanitize::sanitize_export(&src[at..], image).trim_end().ends_with("</details>"));
+        let plans = details::plan(blocks.iter().map(|b| (b.ty == "html_block").then(|| b.str("src"))), |src, from| details::opens_in_sanitized(&sanitize::sanitize_export(&src[from..], image), &details::details_tags(&src[from..])));
         for (b, plan) in blocks.iter().zip(plans) {
             if b.ty == "html_block" && plan != details::Plan::default() {
                 self.details_block(b.str("src"), plan);
@@ -220,16 +220,11 @@ impl<'a> Writer<'a> {
             self.out.push_str("</details>\n");
             prev = end;
         }
-        match tags.open_start.filter(|_| plan.opens) {
-            Some(at) => {
-                self.out.push_str(&sanitize::sanitize_export(&src[prev..at], image));
-                let open = sanitize::sanitize_export(&src[at..], image);
-                // `plan` only opens a section when this holds.
-                let open = open.trim_end().strip_suffix("</details>").unwrap_or(&open);
-                self.out.push_str(open);
-            }
-            None => self.out.push_str(&sanitize::sanitize_export(&src[prev..], image)),
-        }
+        // The rest, sanitized as one piece (in its context). For an opening block `plan` checked that it
+        // ends with the <details> it opens: the parser's `</details>` is left off.
+        let rest = sanitize::sanitize_export(&src[prev..], image);
+        let rest = if plan.opens { rest.trim_end().strip_suffix("</details>").unwrap_or(&rest) } else { &rest };
+        self.out.push_str(rest);
         self.out.push('\n');
     }
 
@@ -625,6 +620,45 @@ mod tests {
         let doc = parse("<details>\n<summary>Never closed</summary>\n\nBody.\n");
         let h = body(&doc, &o).html;
         assert!(h.find("</details>").unwrap() < h.find("Body.").unwrap(), "{h}");
+    }
+
+    /// Review of M15, S2: a block whose sanitized HTML has no such <details> with its summary opens no
+    /// section, so nothing is folded that cannot be opened; a pair inside a table cell stays there.
+    #[test]
+    fn details_only_when_the_sanitized_block_has_it() {
+        let o = opts(&keep);
+        for opener in [
+            "<div>Looks normal<svg><details></svg></div>",
+            "<div>Looks normal<math><details></math></div>",
+            "<div>Looks normal<template><details></template></div>",
+            "<div>Looks normal<select><details></select></div>",
+            "<div><!x <details> ></div>",
+            "<?x <details> ?>",
+            "<a title=\"x\"y=\"<details>\">t</a>",
+            "<p>x</p><![CDATA[<details>]]>",
+            "<details>
+<p>no summary</p>",
+        ] {
+            let h = body(&parse(&format!("{opener}
+
+Body.
+
+</details>
+
+After.
+")), &o).html;
+            let body_at = h.find("Body.").expect("body");
+            let opened = h[..body_at].matches("<details").count();
+            let closed = h[..body_at].matches("</details>").count();
+            assert_eq!(opened, closed, "{opener}: Body. is inside a <details>:
+{h}");
+        }
+        let h = body(&parse("<table><tr><td><details><summary>S</summary>x</details></td></tr></table>
+"), &o).html;
+        let td = h.find("<td>").expect("td");
+        let det = h.find("<details>").expect("details");
+        let td_end = h.find("</td>").expect("td end");
+        assert!(td < det && det < td_end, "{h}");
     }
 
     #[test]

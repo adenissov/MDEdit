@@ -22,7 +22,7 @@ import { bigChange, plainRecheckNeeded, plainTextFor } from "../cm/plain.ts";
 import * as cmd from "../commands.ts";
 import { DocController } from "../controller/index.ts";
 import type { TauriCore } from "../ipc-tauri.ts";
-import { detailsPlugin, toggleSection } from "../pm/details.ts";
+import { detailsCheckFor, detailsPlugin, setDetailsCheck, toggleSection } from "../pm/details.ts";
 import { findHighlight } from "../pm/find.ts";
 import { selectedBlocksPlugin } from "../pm/selectedblocks.ts";
 import { enterRuleMemory, enterRules, typingRules, undoEnterRule, undoInputRule } from "../pm/inputrules.ts";
@@ -31,7 +31,7 @@ import type { ViewsHost } from "../pm/nodeviews/index.ts";
 import { flushSourceEditors, onSourceInput, sourceEditorsPending } from "../pm/nodeviews/source.ts";
 import { clipboardPlugin } from "../pm/paste/index.ts";
 import { clicks, codeColours } from "../pm/plugins/view.ts";
-import { setImageRewrite } from "../render/sanitize.ts";
+import { sanitize, setImageRewrite } from "../render/sanitize.ts";
 import { allowRemoteEpoch, folderChangedEpoch, imageUrl } from "./images.ts";
 import { Bars } from "../shell/bars.ts";
 import { errorText, plain, t } from "../strings/index.ts";
@@ -102,6 +102,8 @@ export class AppEditor {
     this.controller.pendingEdits = () => sourceEditorsPending();
     onSourceInput(() => this.controller.editsChanged());
     setImageRewrite(imageUrl);
+    // A block opens a <details> section only when its sanitized HTML has that <details> (review of M15, S2).
+    setDetailsCheck(detailsCheckFor(document, sanitize));
     this.controller.host = {
       pm: (state) => {
         if (this.pmView) {
@@ -293,6 +295,7 @@ export class AppEditor {
       const v = this.pmView;
       if (v && !this.busy) toggleSection(pos)(v.state, v.dispatch);
     },
+    announce: (text) => this.shell?.status.notice(text, 4000),
   };
 
   private createPmView(): void {

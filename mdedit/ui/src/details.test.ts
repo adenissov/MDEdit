@@ -80,7 +80,7 @@ describe("findSections: pairs of sibling blocks", () => {
   it("the example of BUG-008: the opening block, two blocks, the closing block", () => {
     const d = doc(p("Before."), html(OPEN), schema.node("bullet_list", null, [schema.node("list_item", null, [p("A list item.")])]), p("A paragraph."), html(CLOSE), p("After."));
     const at = starts(d);
-    expect(findSections(d)).toEqual([{ open: at[1], close: at[4], closeEnd: at[5], hideClose: true, defaultOpen: false }]);
+    expect(findSections(d)).toEqual([{ open: at[1], openEnd: at[2], close: at[4], closeEnd: at[5], hideClose: true, defaultOpen: false }]);
   });
 
   it("nested: the inner pair closes first", () => {

@@ -1,6 +1,6 @@
 // Runs the end-to-end checks of the change batch M15 (e2e/changes15.mjs): BUG-008, a `<details>` section
 // of the formatted view folds like GitHub's (MD-4 v0.13).
-//   node e2e/run15.mjs [--evidence <dir>] [--only fold,edges,find,nested,security,export,typing]
+//   node e2e/run15.mjs [--evidence <dir>] [--only fold,edges,find,nested,security,export,review,many,typing]
 // Exit code 0 when every check passes.
 
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { removeDir, ROOT } from "./app.mjs";
-import { edges, exported, find, fold, nested, security, typing } from "./changes15.mjs";
+import { edges, exported, find, fold, many, nested, review, security, typing } from "./changes15.mjs";
 
 const argv = process.argv.slice(2);
 const evidence = argv.includes("--evidence") ? argv[argv.indexOf("--evidence") + 1] : null;
@@ -24,6 +24,8 @@ const sections = [
   ["nested", "BUG-008: nested sections, <details open>, one block holding both tags, two in a row, unclosed and stray tags", (w) => nested(w, log, evidence)],
   ["security", "BUG-008: the file's event handlers on <details> and <summary> stay dead when the section is toggled", (w) => security(w, log)],
   ["export", "BUG-008: HTML export and PDF (the print overlay) show the section folded", (w) => exported(w, log)],
+  ["review", "Review of M15, S2, L1, L2, L4, L5: nothing hidden that cannot be opened, undo, Enter, screen readers, a <details> without a summary", (w) => review(w, log)],
+  ["many", "Review of M15, M1: typing and folding in a document with 2,000 sections (F-10)", (w) => many(w, log, evidence)],
   ["typing", "BUG-008: typing latency inside an open section of a 500 KB document (F-10)", (w) => typing(w, log, evidence)],
 ];
 

@@ -3,7 +3,7 @@
   "vectors": [
     { "name": "event handler", "html": "<img src=\"a.png\" onerror=\"alert(1)\" alt=\"a\">", "absent": ["onerror", "alert"], "present": ["<img", "alt=\"a\"", "mdimg.localhost/local?src=a.png"] },
     { "name": "details and summary handlers (BUG-008)", "html": "<details open ontoggle=\"alert(1)\"><summary onclick=\"alert(2)\">S</summary>x</details>", "absent": ["ontoggle", "onclick", "alert"], "present": ["<details open", "<summary>S</summary>"] },
-    { "name": "script", "html":"<p>x</p><script>alert(1)</script>", "absent": ["<script", "alert"], "present": ["<p>x</p>"] },
+    { "name": "script", "html": "<p>x</p><script>alert(1)</script>", "absent": ["<script", "alert"], "present": ["<p>x</p>"] },
     { "name": "javascript link", "html": "<a href=\"javascript:alert(1)\">x</a>", "absent": ["javascript:", "href"], "present": [">x</a>"] },
     { "name": "vbscript link", "html": "<a href=\"vbscript:msgbox(1)\">x</a>", "absent": ["vbscript", "href"], "present": [] },
     { "name": "data link", "html": "<a href=\"data:text/html,&lt;script&gt;alert(1)&lt;/script&gt;\">x</a>", "absent": ["data:", "href"], "present": [] },
