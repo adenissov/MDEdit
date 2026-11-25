@@ -1,0 +1,164 @@
+
+ RUN  v5.1.0 <repo>/mdedit/ui
+
+ ❯ src/details-rereview.test.ts (9 tests | 8 failed) 143ms
+   ❯ H1: the fold lookup follows typing above a folded section (4)
+     × 30 characters typed above: a selection put near the end of the hidden body (Find) opens the section 32ms
+     × 30 characters typed above: Down from the opening block skips the section; Up and Backspace from below select its opening block 8ms
+     × text deleted above: a selection put near the end of the hidden body (Find) opens the section 4ms
+     × text deleted above: Down from the opening block skips the section; Up and Backspace from below select its opening block 2ms
+   ❯ L-a: the undo memory follows typing (2)
+     × folded, opening block deleted, text typed above, undone: folded again (without the memory an undo shows it open) 7ms
+     × another opening block put where a section went does not take its state 5ms
+   ❯ L-b and nit: the section's <details> is the last element of the sanitized block, at its top (3)
+     × a summary inside another folded <details> opens nothing 52ms
+     × a <details> in a table, moved out by the parser, opens nothing (as in the export) 13ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/details-rereview.test.ts > H1: the fold lookup follows typing above a folded section > 30 characters typed above: a selection put near the end of the hidden body (Find) opens the section
+ FAIL  src/details-rereview.test.ts > H1: the fold lookup follows typing above a folded section > text deleted above: a selection put near the end of the hidden body (Find) opens the section
+AssertionError: expected 3 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 3
+
+ ❯ src/details-rereview.test.ts:47:25
+     45|       const from = at(s, "text.");
+     46|       s = s.apply(s.tr.setSelection(TextSelection.create(s.doc, from, …
+     47|       expect(hidden(s)).toBe(0);
+       |                         ^
+     48|     });
+     49|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  src/details-rereview.test.ts > H1: the fold lookup follows typing above a folded section > 30 characters typed above: Down from the opening block skips the section; Up and Backspace from below select its opening block
+AssertionError: expected 'Hidden body that is quite long, more …' to be 'After.' // Object.is equality
+
+Expected: "After."
+Received: "Hidden body that is quite long, more words here."
+
+ ❯ src/details-rereview.test.ts:55:45
+     53|       s = s.apply(s.tr.setSelection(NodeSelection.create(s.doc, blocks…
+     54|       const down = keyTarget(s, "ArrowDown", () => true)!;
+     55|       expect(down.$from.parent.textContent).toBe("After.");
+       |                                             ^
+     56|       s = s.apply(s.tr.setSelection(TextSelection.create(s.doc, blocks…
+     57|       for (const key of ["ArrowUp", "Backspace"]) {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  src/details-rereview.test.ts > H1: the fold lookup follows typing above a folded section > text deleted above: Down from the opening block skips the section; Up and Backspace from below select its opening block
+TypeError: Cannot read properties of null (reading '$from')
+ ❯ src/details-rereview.test.ts:55:19
+     53|       s = s.apply(s.tr.setSelection(NodeSelection.create(s.doc, blocks…
+     54|       const down = keyTarget(s, "ArrowDown", () => true)!;
+     55|       expect(down.$from.parent.textContent).toBe("After.");
+       |                   ^
+     56|       s = s.apply(s.tr.setSelection(TextSelection.create(s.doc, blocks…
+     57|       for (const key of ["ArrowUp", "Backspace"]) {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  src/details-rereview.test.ts > L-a: the undo memory follows typing > folded, opening block deleted, text typed above, undone: folded again (without the memory an undo shows it open)
+AssertionError: expected +0 to be 2 // Object.is equality
+
+- Expected
++ Received
+
+- 2
++ 0
+
+ ❯ src/details-rereview.test.ts:75:23
+     73|     undo(s, (tr) => (s = s.apply(tr)));
+     74|     expect(detailsKey.getState(s)!.sections).toHaveLength(1);
+     75|     expect(hidden(s)).toBe(2);
+       |                       ^
+     76|   });
+     77|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  src/details-rereview.test.ts > L-a: the undo memory follows typing > another opening block put where a section went does not take its state
+AssertionError: expected +0 to be 2 // Object.is equality
+
+- Expected
++ Received
+
+- 2
++ 0
+
+ ❯ src/details-rereview.test.ts:84:23
+     82|     s = s.apply(s.tr.delete(opener, opener + 1));
+     83|     s = s.apply(s.tr.insert(opener, html("<details>\n<summary>Another …
+     84|     expect(hidden(s)).toBe(2);
+       |                       ^
+     85|   });
+     86| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  src/details-rereview.test.ts > L-b and nit: the section's <details> is the last element of the sanitized block, at its top > a summary inside another folded <details> opens nothing
+AssertionError: expected [ { open: +0, openEnd: 1, …(4) } ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "close": 8,
++     "closeEnd": 9,
++     "defaultOpen": false,
++     "hideClose": true,
++     "open": 0,
++     "openEnd": 1,
++   },
++ ]
+
+ ❯ src/details-rereview.test.ts:94:149
+     92|
+     93|   it("a summary inside another folded <details> opens nothing", () => {
+     94|     expect(findSections(doc(html("<details><summary>A</summary><table>…
+       |                                                                                                                                                     ^
+     95|   });
+     96|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+ FAIL  src/details-rereview.test.ts > L-b and nit: the section's <details> is the last element of the sanitized block, at its top > a <details> in a table, moved out by the parser, opens nothing (as in the export)
+AssertionError: expected [ { open: +0, openEnd: 1, …(4) } ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "close": 8,
++     "closeEnd": 9,
++     "defaultOpen": false,
++     "hideClose": true,
++     "open": 0,
++     "openEnd": 1,
++   },
++ ]
+
+ ❯ src/details-rereview.test.ts:98:102
+     96|
+     97|   it("a <details> in a table, moved out by the parser, opens nothing (…
+     98|     expect(findSections(doc(html("<table><details><summary>F</summary>…
+       |                                                                                                      ^
+     99|   });
+    100|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  8 failed | 1 passed (9)
+

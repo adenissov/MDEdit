@@ -11,9 +11,10 @@ Commits, in order:
 | `dc7a22c` | Re-review of M14, L4, N4, N5, N6: a margin at the plain-text limits, the line where a change starts, one rule for the first line |
 | `780d135` | Version 0.1.0-rc.9 |
 | `8ee975d` | Review fixes (§9): S1, S2, M1, M2, L1, L2, L4, L5 and the nits |
+| `ffdd148` | Re-review fixes (§10): H1, L-a, L-b and the nits |
 
 This report is committed after them. It touches only `6-milestones/`, so the build of the version
-commit keeps its clean ID. **The release build should be made from `8ee975d`** (§9; the version files are unchanged since `780d135`).
+commit keeps its clean ID. **The release build should be made from `ffdd148`** (§10; the version files are unchanged since `780d135`).
 
 ## 1. Done, per item
 
@@ -390,3 +391,50 @@ change.
    section. That can only show content, never hide it.
 3. **M1's e2e checks are relative** to the same document without sections, not to F-10's 50 ms (see
    above).
+
+## 10. Re-review fixes
+
+The re-review of `780d135..8ee975d` found no security issue and confirmed S1 to L5 fixed. It found
+the items below. The fixes are in one commit, `ffdd148`. The version files are unchanged since
+`780d135`. **The release build should be made from `ffdd148`.**
+
+| # | Finding | Fix |
+|---|---|---|
+| H1 (high) | Each hidden block's decoration kept `{opener, from, to}` as plain numbers in its spec. Mapping the decorations moved their own ends but not these numbers. After typing or deleting above a folded section: Find selected a match in the still-hidden body, Down could drop the caret into hidden text, and Up and Backspace selected a wrong block or threw. | The spec now names the folded sections by their index in `sections`. Typing maps `sections` in place and keeps their order, so the index stays valid. The lookup, the Find check, the arrow keys and Backspace read the positions from the current `sections`. The key logic is now a pure `keyTarget`, so it is tested without a view. |
+| L-a | The undo memory (`gone`) was not mapped while typing. | It is mapped as `toggled` is. It also keeps the opening block's source, so only the same block coming back takes the old state. |
+| L-b | A section's `<summary>` could sit inside another, folded `<details>`. | A section's `<details>` must be at the top of the sanitized block, last there, with its summary first, so it is inside no other element. The export requires every earlier `<details>` to be closed before it. |
+| Nit | `<table><details><summary>F</summary>` was a section in the view but not in the export. The parser moves that `<details>` out of the table, so it is not last in the block. | The same rule (last at the top) now applies in both, so neither pairs it. |
+| Nit | `aria-expanded` went stale while a block's source editor was open. | The preview follows the fold during editing too. |
+| — | The Rust S1 timing test failed in a debug build on a busy PC (500 KB took 137 ms). | It now checks that the scan is linear: 500 KB takes less than ten times as long as 100 KB (quadratic would be 25 times). The absolute bound of 100 ms applies to release builds, where it passes. |
+
+**Tests (failing first on `8ee975d`):**
+- **Unit, `ui/src/details-rereview.test.ts` (9 tests).** All eight behaviour tests failed (`rereview-unit-before.txt`). They cover:
+  - typing, and deleting, above a folded section, then a selection near the end of its body (the selection Find makes);
+  - Down, Up and Backspace around the section;
+  - a folded section deleted and brought back by undo after typing;
+  - a different opening block put where a section was;
+  - L-b, and the table case.
+- **Rust.** The html test now includes the L-b block and the table case. It failed on `8ee975d` (`rereview-rust-before.txt`).
+- **e2e, run15 section `shifted`.** It types above a folded section, then checks that Find Next opens it, that Down goes over it, and that Up and Backspace select its summary block.
+  - It was not run on `8ee975d`: that build was overwritten. The unit tests above show the failure.
+  - After: 6/6.
+
+**Gates.** The e2e runs used a build of `ffdd148`.
+
+| Gate | Result |
+|---|---|
+| `npm test` | 25 files, 279 tests; `npm run check` 0 errors |
+| `cargo test --workspace` | 241 passed, 0 failed, 2 ignored |
+| e2e run15 | 87/87 (`rereview-run15-after.txt`) |
+| e2e run13 | 47/47 |
+| e2e run14 | 137/137 |
+| e2e run8 | 99/99 |
+| e2e run9 | 52/52. Run alone after the stopped full run; its cleanup at the end clears the e2e exe's Windows cache values. |
+| Build | Path check clean; no build time in the PE header |
+
+The runner was not run again: neither the core nor the commands the driver uses changed since §9.
+
+**M1 in this run, with 2,000 sections** (Event Timing):
+- Typing: p95 120 ms, p50 80 ms. The same blocks without sections: p95 72 ms, p50 48 ms. The difference is 48 ms, exactly the check's bound, so that check can flap. In §9's two runs the difference was 8 and 40 ms.
+- A fold, from mousedown to the next frame: 219 ms. A click that selects a block in the same blocks without sections: 183 ms.
+- The 500 KB document of §2 types at p95 32 ms.

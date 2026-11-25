@@ -1,0 +1,27 @@
+
+running 1 test
+test export::html::tests::details_only_when_the_sanitized_block_has_it ... FAILED
+
+failures:
+
+---- export::html::tests::details_only_when_the_sanitized_block_has_it stdout ----
+
+thread 'export::html::tests::details_only_when_the_sanitized_block_has_it' (37712) panicked at crates\mdedit-core\src\export\html.rs:648:13:
+assertion `left == right` failed: <details><summary>A</summary><table><tr><td></details><details><summary>B</summary>: Body. is inside a <details>:
+<details><summary>A</summary><table><tbody><tr><td><details><summary>B</summary></details></td></tr></tbody></table>
+<p>Body.</p>
+</details>
+
+<p>After.</p>
+
+  left: 2
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    export::html::tests::details_only_when_the_sanitized_block_has_it
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `-p mdedit-core --lib`
