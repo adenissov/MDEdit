@@ -1,0 +1,26 @@
+
+running 1 test
+test export::html::tests::details_only_when_its_own_close_is_last ... FAILED
+
+failures:
+
+---- export::html::tests::details_only_when_its_own_close_is_last stdout ----
+
+thread 'export::html::tests::details_only_when_its_own_close_is_last' (44584) panicked at crates\mdedit-core\src\export\html.rs:667:13:
+assertion `left == right` failed: y: Hidden body is inside a <details>:
+<details><summary>S</summary>x</details><details>y
+<p>Hidden body</p>
+</details>
+
+
+  left: 2
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    export::html::tests::details_only_when_its_own_close_is_last
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 30 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p mdedit-core --lib`

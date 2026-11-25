@@ -12,9 +12,10 @@ Commits, in order:
 | `780d135` | Version 0.1.0-rc.9 |
 | `8ee975d` | Review fixes (§9): S1, S2, M1, M2, L1, L2, L4, L5 and the nits |
 | `ffdd148` | Re-review fixes (§10): H1, L-a, L-b and the nits |
+| `f9ccdb5` | Third review (§11): the export's last `</details>` must close the open `<details>` |
 
 This report is committed after them. It touches only `6-milestones/`, so the build of the version
-commit keeps its clean ID. **The release build should be made from `ffdd148`** (§10; the version files are unchanged since `780d135`).
+commit keeps its clean ID. **The release build should be made from `f9ccdb5`** (§11; the version files are unchanged since `780d135`).
 
 ## 1. Done, per item
 
@@ -438,3 +439,77 @@ The runner was not run again: neither the core nor the commands the driver uses 
 - Typing: p95 120 ms, p50 80 ms. The same blocks without sections: p95 72 ms, p50 48 ms. The difference is 48 ms, exactly the check's bound, so that check can flap. In §9's two runs the difference was 8 and 40 ms.
 - A fold, from mousedown to the next frame: 219 ms. A click that selects a block in the same blocks without sections: 183 ms.
 - The 500 KB document of §2 types at p95 32 ms.
+
+## 11. Third review, and the failures of the full run
+
+**The finding (low, export only).** `opens_in_sanitized` did not check that a block's last
+`</details>` closes the `<details>` the block leaves open.
+- A close tag that the scanner refuses but the HTML parser reads made the export leave off the wrong
+  close. Example: `<details><summary>S</summary>x</details a"b><details>y</details>`.
+- The export then filed the hidden body under the later `<details>`, which may have no summary.
+- The view made no section, so the two disagreed.
+
+**The fix**, in commit `f9ccdb5`:
+- The `<details>` starts and `</details>` tags of the sanitized block are walked by depth.
+- The `<details>` the block leaves open must be at depth 0, and closed by the block's last `</details>`.
+- This is the export's version of the view's `lastAtTop`; the depth-0 check replaces the earlier count.
+
+**The test**, `export::html::details_only_when_its_own_close_is_last`:
+- It covers the repro, and a variant with `<summary>T</summary>` in the second `<details>`.
+- It failed before the fix (`third-rust-before.txt`) and passes after.
+
+The version files are unchanged since `780d135`. **The release build should be made from `f9ccdb5`.**
+
+**Gates on `f9ccdb5`** (an e2e build of it):
+
+| Gate | Result |
+|---|---|
+| `cargo test --workspace` | 242 passed, 0 failed, 2 ignored |
+| `npm test` | 25 files, 279 tests (no UI change) |
+| e2e run8 | 99/99 |
+| e2e run15 | 87/87 |
+
+**The four failures of the full run of `ffdd148`, each run again alone:**
+
+| Suite | In the full run | Alone, on `f9ccdb5` |
+|---|---|---|
+| run5 | `flow1` threw: WebDriver refused the connection on its port | 218/218 |
+| run12 | `handover` threw: "Chrome instance exited" | 32/32 |
+| run7 | cmark-gfm is not installed (expected) | not run again |
+| run14 | `paste-200.json`: typing in the pasted line measured p95 64 ms against 50 | still fails, see below |
+
+So the run5 and run12 failures did not come back when each suite ran alone. They look like failures
+to start the browser, not like faults in MDEdit.
+
+**`paste-200.json` (run14 `later`) is not caused by M15.** The check pastes one 200 KB line into a
+small `.json` file, which then shows as plain text, and types in that line. Typing p95 / p50 in ms:
+
+| Build | Run 1 | Run 2 |
+|---|---|---|
+| rc.8 code (e2e build of `f94675d`, the app code of `9228422`) | 64 / 48 | 64 / 40 |
+| `f9ccdb5` | 64 / 48 | 64 / 32 |
+
+- The rc.8 code fails the same way today. So the cause is the 200 KB plain-text line itself on this PC
+  now, not anything M15 added.
+- In the M14 review the same check measured 48 ms. §9 of the M14 report already called it marginal:
+  plain text with a 200 to 500 KB line measured 48 to 64 ms there.
+- M15's only change on this path is the L4/N4/N6 recheck after each raw-view edit. It reads two or
+  three line lengths per key and does not run the plain-text rule again here.
+- I did not change the bound: that needs your approval. Logs: `third-run14-later*-rc8.txt` and
+  `third-run14-later*-f9ccdb5.txt`.
+
+**run10 `perf` alone, two runs per build** (typing p95 in ms; formatted / raw):
+
+| Document | rc.8 code, run 1 | rc.8 code, run 2 | `f9ccdb5`, run 1 | `f9ccdb5`, run 2 |
+|---|---|---|---|---|
+| prose 500 KB | 48 / 48 | 32 / 48 | 48 / 48 | 48 / 40 |
+| tables and lists 500 KB | 48 / 48 | 48 / 48 | 48 / 48 | 48 / 48 |
+| one paragraph 500 KB | 176 / 64 | 144 / 48 | 152 / 48 | 144 / 40 |
+| prose 2 MB | 112 / 48 | 104 / 48 | 96 / 48 | 96 / 48 |
+
+- All four runs passed run10's own checks (9/9).
+- The formatted view of documents without any `<details>` is not slower than on the rc.8 code. Both
+  builds measure 48 ms on the 500 KB documents today, against 32 ms in M14's evidence, and the raw
+  view rose by the same step.
+- So the rise is this PC today, not M15. Logs: `third-run10-perf*-rc8.txt` and
+  `third-run10-perf*-f9ccdb5.txt`.

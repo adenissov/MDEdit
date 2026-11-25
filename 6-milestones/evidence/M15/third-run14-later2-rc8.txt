@@ -1,0 +1,14 @@
+Review of M14, M1 and L3: a long line pasted, and Reload under the same name, choose the plain-text rule and the language again
+  ok   paste of a 200 KB one-line JSON into a small .json file: plain text at once (Raw (plain text), no colours, still JSON) (was Raw)
+    typing after the paste: ET p50 48 / p95 64 / max 64 ms over 60 keys [miss]
+  FAIL paste-200.json: typing in the pasted line stays under 50 ms (Event Timing p95 64 ms): {"keys":60,"etP50":48,"etP95":64,"etMax":64,"perSpot":[{"frac":0.05,"typed":20,"etP95":64},{"frac":0.5,"typed":20,"etP95":64},{"frac":0.95,"typed":20,"etP95":64}],"verdict":"miss"}
+  ok   paste-200.json: no page errors
+  ok   paste of a 500 KB one-line JSON into a small .json file: plain text at once (Raw (plain text), no colours, still JSON) (was Raw)
+    typing after the paste: ET p50 40 / p95 64 / max 80 ms over 60 keys [miss]
+  ok   paste-500.json: typing in the pasted line stays under 100 ms (Event Timing p95 64 ms)
+  ok   paste-500.json: no page errors
+  ok   Reload of reload.json, now one 300 KB line: plain text
+  ok   Reload of reload.json, small again: coloured again
+  ok   reload.json: no page errors
+  ok   Reload of "tool" (no extension) whose first line is now #!/usr/bin/env python3: Markdown, then Python (L3)
+1 of 10 end-to-end check(s) failed

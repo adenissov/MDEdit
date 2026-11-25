@@ -1,0 +1,19 @@
+F-10, NF-2: the C7 documents in both views: open, typing latency (Event Timing), memory
+  prose-500k.md formatted: shown 2233 ms, settled 2482 ms; typing ET p50 32 / p95 32 / max 72 ms over 60 keys [pass] (next frame p95 27 ms); memory 267 MB private, 459 MB working set (7 processes); window front
+  ok   prose-500k.md formatted: opens, the typed text is in the document, no page errors
+  prose-500k.md raw: shown 2560 ms, settled 2850 ms; typing ET p50 32 / p95 48 / max 48 ms over 60 keys [marginal] (next frame p95 27 ms); memory 212 MB private, 399 MB working set (7 processes); window front
+  ok   prose-500k.md raw: opens, the typed text is in the document, no page errors
+  tables-lists-500k.md formatted: shown 2756 ms, settled 2974 ms; typing ET p50 32 / p95 48 / max 72 ms over 60 keys [marginal] (next frame p95 32 ms); memory 315 MB private, 508 MB working set (7 processes); window front
+  ok   tables-lists-500k.md formatted: opens, the typed text is in the document, no page errors
+  tables-lists-500k.md raw: shown 2103 ms, settled 2591 ms; typing ET p50 32 / p95 48 / max 48 ms over 60 keys [marginal] (next frame p95 32 ms); memory 228 MB private, 416 MB working set (7 processes); window front
+  ok   tables-lists-500k.md raw: opens, the typed text is in the document, no page errors
+  one-paragraph-500k.md formatted: shown 2009 ms, settled 2009 ms; typing ET p50 88 / p95 144 / max 160 ms over 60 keys [miss] (next frame p95 139 ms); memory 367 MB private, 556 MB working set (7 processes); window front
+  ok   one-paragraph-500k.md formatted: opens, the typed text is in the document, no page errors
+  one-paragraph-500k.md raw: shown 2577 ms, settled 2577 ms; typing ET p50 32 / p95 48 / max 64 ms over 60 keys [marginal] (next frame p95 35 ms); memory 248 MB private, 425 MB working set (7 processes); window front
+  ok   one-paragraph-500k.md raw: opens, the typed text is in the document, no page errors
+  prose-2m.md formatted: shown 2874 ms, settled 3370 ms; typing ET p50 80 / p95 104 / max 112 ms over 60 keys [miss] (next frame p95 103 ms); memory 456 MB private, 646 MB working set (7 processes); window front
+  ok   prose-2m.md formatted: opens, the typed text is in the document, no page errors
+  prose-2m.md raw: shown 2375 ms, settled 2664 ms; typing ET p50 32 / p95 48 / max 48 ms over 60 keys [marginal] (next frame p95 35 ms); memory 244 MB private, 432 MB working set (7 processes); window front
+  ok   prose-2m.md raw: opens, the typed text is in the document, no page errors
+  ok   the user's state: muicache unchanged, pca unchanged, mdedittest unchanged
+all 9 end-to-end checks passed
