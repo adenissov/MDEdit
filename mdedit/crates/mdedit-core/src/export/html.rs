@@ -654,6 +654,20 @@ mod tests {
         assert!(td < det && det < td_end, "{h}");
     }
 
+    /// Third review of M15: a close tag the scanner refuses but the HTML parser reads (`</details a"b>`)
+    /// must not make the export leave off the wrong `</details>`: the block's last `</details>` has to
+    /// close the `<details>` it leaves open. Then, as in the view, it opens no section.
+    #[test]
+    fn details_only_when_its_own_close_is_last() {
+        let o = opts(&keep);
+        for second in ["y", "<summary>T</summary>y"] {
+            let md = format!("<details><summary>S</summary>x</details a\"b><details>{second}</details>\n\nHidden body\n\n</details>\n");
+            let h = body(&parse(&md), &o).html;
+            let at = h.find("Hidden body").expect("body");
+            assert_eq!(h[..at].matches("<details").count(), h[..at].matches("</details>").count(), "{second}: Hidden body is inside a <details>:\n{h}");
+        }
+    }
+
     #[test]
     fn structure_as_github() {
         let doc = parse("---\ntitle: \"My doc\"\n---\n# One\n\nSome **bold** and *it* with `code`, ~~gone~~ <ins>u</ins> H<sub>2</sub>O x<sup>2</sup>.\n\n- a\n- [x] b\n\n3. three\n4. four\n\n> [!WARNING]\n> careful\n\n| a | b |\n|:-:|--:|\n| 1 | 2 |\n\n---\n\n[l](https://x.example \"t\") [bad](javascript:alert(1))\n\n![alt](a.png)\n\n[ref]: https://r.example\n");

@@ -200,10 +200,11 @@ pub fn plan<'a>(blocks: impl Iterator<Item = Option<&'a str>>, usable: impl Fn(&
 }
 
 /// Does `clean`, the sanitized HTML of a block (or of its rest after the closes it matched), hold the
-/// `<details>` that `tags` (the same text's) leave open, as its last element and inside no other
-/// `<details>`, with a `<summary>` first? The sanitizer must keep every `<details>` the source has (review of M15, S2): a block whose
-/// `<details>` is dropped (inside `<svg>`, `<template>`, an attribute…) or that has no summary
-/// opens no section, so nothing is folded that cannot be opened.
+/// `<details>` that `tags` (the same text's) leave open, as its last element (closed by the last
+/// `</details>`), inside no other `<details>`, with a `<summary>` first? The sanitizer must keep every
+/// `<details>` the source has (review of M15, S2): a block whose `<details>` is dropped (inside
+/// `<svg>`, `<template>`, an attribute…) or that has no summary opens no section, so nothing is folded
+/// that cannot be opened.
 pub fn opens_in_sanitized(clean: &str, tags: &Tags) -> bool {
     let (1, Some(nth)) = (tags.opens, tags.open_ordinal) else { return false };
     let starts: Vec<usize> = clean.match_indices("<details").map(|(at, _)| at).filter(|at| matches!(clean.as_bytes().get(at + 8), Some(b'>' | b'/') | Some(b' ' | b'\t' | b'\n'))).collect();
@@ -211,9 +212,28 @@ pub fn opens_in_sanitized(clean: &str, tags: &Tags) -> bool {
         return false;
     }
     let at = starts[nth];
-    // Every <details> before it is closed before it: it is inside none (re-review of M15, L-b).
-    if clean[..at].matches("</details>").count() != nth {
-        return false;
+    // It is inside no other <details> (re-review of M15, L-b), and the block's last `</details>` is
+    // its own (third review: a close tag the scanner refuses but the parser reads would otherwise
+    // leave the wrong one off). The export's version of the view's `lastAtTop`.
+    let mut events: Vec<(usize, i32)> = starts.iter().map(|&s| (s, 1)).chain(clean.match_indices("</details>").map(|(p, _)| (p, -1))).collect();
+    events.sort_unstable();
+    let last_close = clean.trim_end().len() - "</details>".len();
+    let mut depth = 0;
+    let mut own: Option<i32> = None;
+    for (pos, step) in events {
+        if pos == at {
+            if depth != 0 {
+                return false;
+            }
+            own = Some(depth);
+        }
+        depth += step;
+        if step < 0 && own == Some(depth) {
+            if pos != last_close {
+                return false;
+            }
+            break;
+        }
     }
     clean[at..].find('>').is_some_and(|gt| clean[at + gt + 1..].trim_start().starts_with("<summary"))
 }
