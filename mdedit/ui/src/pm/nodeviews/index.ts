@@ -389,7 +389,8 @@ class SourceBlockView implements NodeView {
   private onSections = (pos: number): void => {
     const before = `${this.fold}${this.isEnd}`;
     this.takeRole(pos >= 0 ? pos : undefined);
-    if (before !== `${this.fold}${this.isEnd}` && !this.editor) this.render(this.source);
+    // Also while its source is edited: the preview (its summary's aria-expanded too) follows the fold.
+    if (before !== `${this.fold}${this.isEnd}`) this.render(this.editorText ?? this.source);
   };
 
   update(node: PMNode): boolean {

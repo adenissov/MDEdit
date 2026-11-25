@@ -796,3 +796,47 @@ export async function many(work, log, evidence) {
   return results;
 }
 
+
+// ---- re-review of M15, H1: typing above a folded section, then Find and the arrow keys --------------------
+
+export async function shifted(work, log) {
+  live = log;
+  const results = [];
+  const { app } = await start(work, "shifted.md", EXAMPLE);
+  try {
+    check(results, "H1: the section starts folded", (await isShown(app, "A paragraph of two")) === false);
+    // Thirty characters typed above the folded section.
+    await clickText(app, "Intro paragraph.", -1);
+    await app.type(" and thirty more made-up chars");
+    await sleep(300);
+    // Find a word near the end of the hidden body: the section opens and the match shows.
+    await app.eval(`(window.mdedit.shell.run("edit.find"), true)`);
+    await sleep(300);
+    await keys(app, ["+Control", "a", "-Control"], 100);
+    await app.type("lines");
+    await sleep(300);
+    await keys(app, ["Enter"], 400);
+    const s = await sel(app);
+    check(results, "H1: after typing above it, Find Next opens the folded section and selects the match near its end", (await isShown(app, "A paragraph of two")) === true && s.parent.includes("lines") && s.to - s.from === 5, JSON.stringify(s));
+    await keys(app, ["Escape"], 200);
+    // Fold again, type above once more, then the arrow keys and Backspace from below.
+    await clickSummary(app, "Why this");
+    await clickText(app, "Intro paragraph.", -1);
+    await app.type(" more");
+    await sleep(200);
+    await keys(app, ["ArrowDown"], 250);
+    await keys(app, ["ArrowDown"], 250);
+    const down = await sel(app);
+    check(results, "H1: after typing above it, Down from the summary block goes over the folded section", down.parent === "After the section." && (await isShown(app, "A list item")) === false, JSON.stringify(down));
+    await keys(app, ["Home", "ArrowUp"], 250);
+    const up = await sel(app);
+    check(results, "H1: Up from the paragraph after selects the section's own summary block", up.node === "html_block" && /^<details/.test(up.src ?? ""), JSON.stringify(up));
+    await keys(app, ["ArrowDown", "Home", "Backspace"], 300);
+    const back = await sel(app);
+    check(results, "H1: Backspace there selects the same block; nothing is deleted", back.node === "html_block" && /^<details/.test(back.src ?? "") && (await isShown(app, "A list item")) === false, JSON.stringify(back));
+    check(results, "H1: no page errors", (await app.errors()).length === 0, JSON.stringify(await app.errors()));
+  } finally {
+    await app.close();
+  }
+  return results;
+}

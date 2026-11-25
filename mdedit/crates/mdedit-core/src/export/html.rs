@@ -624,6 +624,7 @@ mod tests {
 
     /// Review of M15, S2: a block whose sanitized HTML has no such <details> with its summary opens no
     /// section, so nothing is folded that cannot be opened; a pair inside a table cell stays there.
+    /// Re-review, L-b: nor does one whose <details> is inside another <details>.
     #[test]
     fn details_only_when_the_sanitized_block_has_it() {
         let o = opts(&keep);
@@ -636,25 +637,17 @@ mod tests {
             "<?x <details> ?>",
             "<a title=\"x\"y=\"<details>\">t</a>",
             "<p>x</p><![CDATA[<details>]]>",
-            "<details>
-<p>no summary</p>",
+            "<details>\n<p>no summary</p>",
+            "<details><summary>A</summary><table><tr><td></details><details><summary>B</summary>",
+            "<table><details><summary>F</summary>",
         ] {
-            let h = body(&parse(&format!("{opener}
-
-Body.
-
-</details>
-
-After.
-")), &o).html;
+            let h = body(&parse(&format!("{opener}\n\nBody.\n\n</details>\n\nAfter.\n")), &o).html;
             let body_at = h.find("Body.").expect("body");
             let opened = h[..body_at].matches("<details").count();
             let closed = h[..body_at].matches("</details>").count();
-            assert_eq!(opened, closed, "{opener}: Body. is inside a <details>:
-{h}");
+            assert_eq!(opened, closed, "{opener}: Body. is inside a <details>:\n{h}");
         }
-        let h = body(&parse("<table><tr><td><details><summary>S</summary>x</details></td></tr></table>
-"), &o).html;
+        let h = body(&parse("<table><tr><td><details><summary>S</summary>x</details></td></tr></table>\n"), &o).html;
         let td = h.find("<td>").expect("td");
         let det = h.find("<details>").expect("details");
         let td_end = h.find("</td>").expect("td end");

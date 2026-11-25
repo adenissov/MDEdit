@@ -200,8 +200,8 @@ pub fn plan<'a>(blocks: impl Iterator<Item = Option<&'a str>>, usable: impl Fn(&
 }
 
 /// Does `clean`, the sanitized HTML of a block (or of its rest after the closes it matched), hold the
-/// `<details>` that `tags` (the same text's) leave open, as its last element, with a `<summary>`
-/// first? The sanitizer must keep every `<details>` the source has (review of M15, S2): a block whose
+/// `<details>` that `tags` (the same text's) leave open, as its last element and inside no other
+/// `<details>`, with a `<summary>` first? The sanitizer must keep every `<details>` the source has (review of M15, S2): a block whose
 /// `<details>` is dropped (inside `<svg>`, `<template>`, an attribute…) or that has no summary
 /// opens no section, so nothing is folded that cannot be opened.
 pub fn opens_in_sanitized(clean: &str, tags: &Tags) -> bool {
@@ -211,6 +211,10 @@ pub fn opens_in_sanitized(clean: &str, tags: &Tags) -> bool {
         return false;
     }
     let at = starts[nth];
+    // Every <details> before it is closed before it: it is inside none (re-review of M15, L-b).
+    if clean[..at].matches("</details>").count() != nth {
+        return false;
+    }
     clean[at..].find('>').is_some_and(|gt| clean[at + gt + 1..].trim_start().starts_with("<summary"))
 }
 
@@ -250,18 +254,30 @@ mod tests {
         assert_eq!(row[4], Plan { closes: 1, opens: false });
     }
 
-    /// Review of M15, S1: crafted blocks of 100 KB and 500 KB are scanned well under 100 ms.
+    /// Review of M15, S1: crafted blocks of 100 KB and 500 KB are scanned in linear time: five times the
+    /// text takes well under ten times as long (quadratic would be 25), and in a release build each
+    /// takes well under 100 ms. (A debug build on a busy machine is too slow for an absolute bound.)
     #[test]
     fn linear_on_crafted_input() {
         let crafted: [(&str, &str); 6] = [("attributes", "<a b "), ("quote", "<a b=\""), ("quotes and tags", "<a b='<c d=\""), ("bogus", "<!x <y "), ("closes", "</details>"), ("close attributes", "</details a ")];
+        // The best of three runs, in microseconds.
+        let time = |src: &str| {
+            (0..3)
+                .map(|_| {
+                    let t0 = std::time::Instant::now();
+                    let _ = details_tags(src);
+                    t0.elapsed().as_micros()
+                })
+                .min()
+                .unwrap_or(0)
+                .max(1)
+        };
         for (name, unit) in crafted {
-            for size in [100_000usize, 500_000] {
-                let src = format!("<details>
-{}", unit.repeat(size / unit.len()));
-                let t0 = std::time::Instant::now();
-                let _ = details_tags(&src);
-                let ms = t0.elapsed().as_millis();
-                assert!(ms < 100, "{name} {size}: {ms} ms");
+            let small = time(&format!("<details>\n{}", unit.repeat(100_000 / unit.len())));
+            let large = time(&format!("<details>\n{}", unit.repeat(500_000 / unit.len())));
+            assert!(large < small * 10 + 2_000, "{name}: 100 KB {small} µs, 500 KB {large} µs");
+            if !cfg!(debug_assertions) {
+                assert!(large < 100_000, "{name}: 500 KB {large} µs");
             }
         }
     }

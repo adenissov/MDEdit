@@ -102,8 +102,12 @@ function tagAt(src: string, at: number, lastQuote: { dq: number; sq: number }): 
 /** The `open` attribute among a tag's attributes (the text between its name and its end). */
 const OPEN_ATTR = /(?:^|\s)open(?=\s*=|\s|\/|$)/i;
 
-/** What the sanitizer makes of a block: its `<details>` elements, and for each whether a `<summary>` comes first. */
-export type DetailsCheck = (src: string) => { total: number; summaryFirst: boolean[] };
+/**
+ * What the sanitizer makes of a block: its `<details>` elements, and for each whether it can open a
+ * section: a `<summary>` first, at the top of the block (inside no other element, so in no other
+ * `<details>`: re-review of M15, L-b) and last there, as the export needs it.
+ */
+export type DetailsCheck = (src: string) => { total: number; canOpen: boolean[] };
 
 let check: DetailsCheck | null = null;
 const tagCache = new Map<string, BlockTags>();
@@ -123,8 +127,14 @@ export function detailsCheckFor(doc: Document, sanitize: (html: string) => strin
     const t = doc.createElement("template");
     t.innerHTML = sanitize(src);
     const all = [...t.content.querySelectorAll("details")];
-    return { total: all.length, summaryFirst: all.map(summaryFirst) };
+    return { total: all.length, canOpen: all.map((d) => d.parentNode === t.content && lastAtTop(d) && summaryFirst(d)) };
   };
+}
+
+/** Nothing but white space follows the element among its siblings. */
+function lastAtTop(d: Element): boolean {
+  for (let n = d.nextSibling; n; n = n.nextSibling) if (n.nodeType !== 3 || n.textContent?.trim()) return false;
+  return true;
 }
 
 /** The element's first child that is not white space is a `<summary>`. */
@@ -209,7 +219,7 @@ export function detailsTags(src: string): BlockTags {
   // The sanitized block must have that <details>, with its summary first (S2).
   if (opens.length === 1 && check) {
     const seen = check(src);
-    if (seen.total !== total || !seen.summaryFirst[opens[0].ordinal]) opens = [];
+    if (seen.total !== total || !seen.canOpen[opens[0].ordinal]) opens = [];
   }
   const tags: BlockTags = {
     closes: closes.map((at) => at >= last),
@@ -278,8 +288,12 @@ export type DetailsState = {
   sections: Section[];
   /** Sections the user (or Find) opened or folded, by their opening block's position. */
   toggled: Map<number, boolean>;
-  /** The state of sections that went (a tag deleted), by where their opening block was: a pair that comes back (Ctrl+Z) takes it again (review of M15, L1). */
-  gone: Map<number, boolean>;
+  /**
+   * The state of sections that went (a tag deleted), by where their opening block was, with its source:
+   * the same opening block coming back there (Ctrl+Z) takes it again (review of M15, L1). Mapped
+   * through typing too (re-review, L-a).
+   */
+  gone: Map<number, { open: boolean; src: string }>;
   deco: DecorationSet;
   view: DecorationSet;
   /** Counts the changes of the sections or their state (not typing): node views look again. */
@@ -308,7 +322,12 @@ export function foldedRanges(st: DetailsState, _doc?: PMNode): { opener: number;
 }
 
 type Fold = { opener: number; from: number; to: number };
-type HiddenSpec = { mdHidden: true; folds: Fold[]; self: boolean };
+/**
+ * A hidden block's decoration names the folded sections around it by their place in `sections`, never
+ * by position: mapping moves a decoration's own ends but not the numbers in its spec, and typing maps
+ * `sections` in place, keeping their order (re-review of M15, H1).
+ */
+type HiddenSpec = { mdHidden: true; folds: number[]; self: boolean };
 
 /** Blocks whose node view hides itself (`nodeviews`, SourceBlockView). */
 const SELF_HIDING = new Set(["html_block", "math_block", "diagram", "front_matter", "link_defs", "raw_block"]);
@@ -319,12 +338,14 @@ const SELF_HIDING = new Set(["html_block", "math_block", "diagram", "front_matte
  */
 function decoList(doc: PMNode, sections: Section[], toggled: Map<number, boolean>, lo: number, hi: number): Decoration[] {
   const out: Decoration[] = [];
-  const ranges: Fold[] = [];
-  for (const s of sections) if (s.open >= lo && s.closeEnd <= hi && !isOpen({ toggled }, s)) ranges.push({ opener: s.open, ...hiddenRange(s) });
+  const ranges: { i: number; from: number; to: number }[] = [];
+  sections.forEach((s, i) => {
+    if (s.open >= lo && s.closeEnd <= hi && !isOpen({ toggled }, s)) ranges.push({ i, ...hiddenRange(s) });
+  });
   if (!ranges.length) return out;
   ranges.sort((x, y) => x.from - y.from || y.to - x.to);
   let next = 0;
-  let active: Fold[] = [];
+  let active: { i: number; from: number; to: number }[] = [];
   const visit = (parent: PMNode, start: number) => {
     parent.forEach((child, offset) => {
       if (next >= ranges.length && active.length === 0) return;
@@ -333,7 +354,7 @@ function decoList(doc: PMNode, sections: Section[], toggled: Map<number, boolean
       if (end <= lo || pos >= hi) return;
       while (next < ranges.length && ranges[next].from <= pos) active.push(ranges[next++]);
       if (active.some((r) => r.to <= pos)) active = active.filter((r) => r.to > pos);
-      const folds = active.filter((r) => r.to >= end);
+      const folds = active.filter((r) => r.to >= end).map((r) => r.i);
       if (folds.length) out.push(Decoration.node(pos, end, { class: "md-fold-hidden" }, { mdHidden: true, folds, self: SELF_HIDING.has(child.type.name) } satisfies HiddenSpec));
       else if (CONTAINERS.has(child.type.name)) visit(child, pos + 1);
     });
@@ -375,11 +396,20 @@ function redecorate(sets: { deco: DecorationSet; view: DecorationSet }, doc: PMN
   return { deco, view };
 }
 
-/** The folded ranges around a range: from the hidden blocks' lookup set (not a scan of every section; M1). */
-function foldedAt(deco: DecorationSet, from: number, to: number): Fold[] {
+/**
+ * The folded ranges around a range: found through the hidden blocks' lookup set (not a scan of every
+ * section; M1), their positions read from the current `sections` (H1).
+ */
+function foldedAt(deco: DecorationSet, sections: Section[], from: number, to: number): Fold[] {
+  const seen = new Set<number>();
   const out: Fold[] = [];
   for (const d of deco.find(from, to, (spec) => !!(spec as Partial<HiddenSpec>).mdHidden)) {
-    for (const f of (d.spec as HiddenSpec).folds) if (!out.some((x) => x.opener === f.opener)) out.push(f);
+    for (const i of (d.spec as HiddenSpec).folds) {
+      const s = sections[i];
+      if (seen.has(i) || !s) continue;
+      seen.add(i);
+      out.push({ opener: s.open, ...hiddenRange(s) });
+    }
   }
   return out;
 }
@@ -452,12 +482,12 @@ function mapSections(tr: Transaction, sections: Section[]): Section[] {
 }
 
 /** The folded sections the selection is inside (a Find match, an undo), by their opening blocks. */
-function selectionInside(deco: DecorationSet, selection: Selection): number[] {
+function selectionInside(deco: DecorationSet, sections: Section[], selection: Selection): number[] {
   const { from, to } = selection;
   const node = selection instanceof NodeSelection;
   const hit = new Set<number>();
-  for (const p of [from, to]) for (const s of foldedAt(deco, p, p)) if (p > s.from && p < s.to) hit.add(s.opener);
-  if (node) for (const s of foldedAt(deco, from, to)) if (from >= s.from && to <= s.to) hit.add(s.opener);
+  for (const p of [from, to]) for (const s of foldedAt(deco, sections, p, p)) if (p > s.from && p < s.to) hit.add(s.opener);
+  if (node) for (const s of foldedAt(deco, sections, from, to)) if (from >= s.from && to <= s.to) hit.add(s.opener);
   return [...hit];
 }
 
@@ -471,7 +501,7 @@ export const detailsPlugin: Plugin<DetailsState> = new Plugin<DetailsState>({
       const toggled = new Map<number, boolean>();
       return { sections, toggled, gone: new Map(), ...decorations(state.doc, sections, toggled), version: 0, changed: null };
     },
-    apply(tr, st, _old, state) {
+    apply(tr, st, old, state) {
       const meta = tr.getMeta(detailsKey) as Meta | undefined;
       const reveal = tr.getMeta(REVEAL_META) as { from: number; to: number } | undefined;
       if (!tr.docChanged && !meta && !tr.selectionSet) return st;
@@ -485,6 +515,7 @@ export const detailsPlugin: Plugin<DetailsState> = new Plugin<DetailsState>({
           // Typing: the same sections, moved, and their decorations with them (F-10, M1).
           sections = mapSections(tr, sections);
           toggled = new Map([...toggled].map(([pos, open]) => [m.map(pos, 1), open]));
+          if (gone.size) gone = new Map([...gone].map(([pos, g]) => [m.map(pos, -1), g]));
           sets = { deco: sets.deco.map(m, tr.doc), view: sets.view.map(m, tr.doc) };
         } else {
           const before = sections;
@@ -498,17 +529,19 @@ export const detailsPlugin: Plugin<DetailsState> = new Plugin<DetailsState>({
           }
           // Where a section went, its state is kept for a while (assoc -1: an undo puts the block back
           // at that position).
-          const left = new Map<number, boolean>();
-          for (const [pos, open] of gone) left.set(m.map(pos, -1), open);
+          const left = new Map<number, { open: boolean; src: string }>();
+          for (const [pos, g] of gone) left.set(m.map(pos, -1), g);
           for (const s of before) {
             const at = m.map(s.open, -1);
-            if (!now.has(m.map(s.open, 1)) && !now.has(at)) left.set(at, isOpen(st, s));
+            if (!now.has(m.map(s.open, 1)) && !now.has(at)) left.set(at, { open: isOpen(st, s), src: old.doc.nodeAt(s.open)?.attrs.src ?? "" });
           }
           const known = new Set(before.map((s) => m.map(s.open, 1)));
           for (const s of sections) {
             if (kept.has(s.open) || known.has(s.open)) continue;
-            // A pair that comes back takes the state it had; one an undo or redo makes is shown open.
-            if (left.has(s.open)) kept.set(s.open, left.get(s.open)!);
+            // The same opening block coming back takes the state it had; a pair an undo or redo makes
+            // otherwise is shown open.
+            const g = left.get(s.open);
+            if (g && g.src === tr.doc.nodeAt(s.open)?.attrs.src) kept.set(s.open, g.open);
             else if (isHistoryTransaction(tr)) kept.set(s.open, true);
             left.delete(s.open);
           }
@@ -527,8 +560,8 @@ export const detailsPlugin: Plugin<DetailsState> = new Plugin<DetailsState>({
       }
       // A selection put inside a folded section (Find, undo, the raw view's caret) opens it, and so does
       // a single Replace there (its range in the meta `REVEAL_META`).
-      const inside = selectionInside(sets.deco, state.selection);
-      if (reveal) for (const s of foldedAt(sets.deco, reveal.from, reveal.from)) if (reveal.from > s.from && reveal.from < s.to && !inside.includes(s.opener)) inside.push(s.opener);
+      const inside = selectionInside(sets.deco, sections, state.selection);
+      if (reveal) for (const s of foldedAt(sets.deco, sections, reveal.from, reveal.from)) if (reveal.from > s.from && reveal.from < s.to && !inside.includes(s.opener)) inside.push(s.opener);
       if (inside.length) {
         toggled = new Map(toggled);
         for (const pos of inside) toggled.set(pos, true);
@@ -615,7 +648,7 @@ function toggleSelected(view: EditorView, e: KeyboardEvent): boolean {
 /** The outermost folded range that holds `sel` (from–to inside it), or null. */
 function foldedAround(st: DetailsState, sel: Selection): { opener: number; from: number; to: number } | null {
   let best: Fold | null = null;
-  for (const s of foldedAt(st.deco, sel.from, sel.to)) if (sel.from >= s.from && sel.to <= s.to && (!best || s.from < best.from)) best = s;
+  for (const s of foldedAt(st.deco, st.sections, sel.from, sel.to)) if (sel.from >= s.from && sel.to <= s.to && (!best || s.from < best.from)) best = s;
   return best && { opener: best.opener, from: best.from, to: best.to };
 }
 
@@ -623,36 +656,42 @@ function foldedAround(st: DetailsState, sel: Selection): { opener: number; from:
  * The arrow keys go over a folded section (Up/Down, Left/Right): where ProseMirror would step into
  * its hidden content, the selection goes to the block after it, or (backwards) to its opening block.
  * Backspace at the start of the block after a folded section selects the opening block (as it
- * selects any block before it), not a hidden one.
+ * selects any block before it), not a hidden one. The selection `key` makes instead of ProseMirror's,
+ * or null (ProseMirror's own then); `endOfTextblock` is the view's.
  */
-function onKey(view: EditorView, e: KeyboardEvent): boolean {
-  if (toggleSelected(view, e)) return true;
-  const st = detailsKey.getState(view.state);
-  if (!st || st.sections.length === 0 || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return false;
-  const dir = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" || e.key === "Backspace" ? -1 : 0;
-  if (!dir || !st.sections.some((s) => !isOpen(st, s))) return false;
-  const { state } = view;
+export function keyTarget(state: EditorState, key: string, endOfTextblock: (dir: "up" | "down" | "left" | "right") => boolean): Selection | null {
+  const st = detailsKey.getState(state);
+  if (!st || st.sections.length === 0) return null;
+  const dir = key === "ArrowDown" || key === "ArrowRight" ? 1 : key === "ArrowUp" || key === "ArrowLeft" || key === "Backspace" ? -1 : 0;
+  if (!dir || !st.sections.some((s) => !isOpen(st, s))) return null;
   const sel = state.selection;
   const doc = state.doc;
   let $start;
-  if (e.key === "Backspace") {
-    if (!(sel instanceof TextSelection) || !sel.empty || sel.$from.parentOffset > 0) return false;
+  if (key === "Backspace") {
+    if (!(sel instanceof TextSelection) || !sel.empty || sel.$from.parentOffset > 0) return null;
     $start = doc.resolve(sel.$from.before());
   } else if (sel instanceof NodeSelection) {
     $start = dir > 0 ? sel.$to : sel.$from;
   } else {
-    if (!sel.empty) return false;
-    const vertical = e.key === "ArrowUp" || e.key === "ArrowDown";
-    if (!view.endOfTextblock(vertical ? (dir > 0 ? "down" : "up") : dir > 0 ? "right" : "left")) return false;
-    if (!sel.$from.parent.inlineContent) return false;
+    if (!sel.empty) return null;
+    const vertical = key === "ArrowUp" || key === "ArrowDown";
+    if (!endOfTextblock(vertical ? (dir > 0 ? "down" : "up") : dir > 0 ? "right" : "left")) return null;
+    if (!sel.$from.parent.inlineContent) return null;
     $start = doc.resolve(dir > 0 ? sel.$from.after() : sel.$from.before());
   }
   const target = Selection.findFrom($start, dir);
-  if (!target) return false;
+  if (!target) return null;
   const r = foldedAround(st, target);
-  if (!r) return false;
-  let next: Selection | null = dir > 0 ? Selection.findFrom(doc.resolve(r.to), 1) : NodeSelection.create(doc, r.opener);
-  next ??= NodeSelection.create(doc, r.opener);
-  view.dispatch(state.tr.setSelection(next).scrollIntoView());
+  if (!r) return null;
+  const next: Selection | null = dir > 0 ? Selection.findFrom(doc.resolve(r.to), 1) : NodeSelection.create(doc, r.opener);
+  return next ?? NodeSelection.create(doc, r.opener);
+}
+
+function onKey(view: EditorView, e: KeyboardEvent): boolean {
+  if (toggleSelected(view, e)) return true;
+  if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return false;
+  const next = keyTarget(view.state, e.key, (d) => view.endOfTextblock(d));
+  if (!next) return false;
+  view.dispatch(view.state.tr.setSelection(next).scrollIntoView());
   return true;
 }
