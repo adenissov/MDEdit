@@ -1,0 +1,188 @@
+
+ RUN  v5.1.0 <repo>/mdedit/ui
+
+ ❯ src/details-review.test.ts (34 tests | 15 failed | 12 skipped) 7973ms
+   ❯ S2: a block is a section's opening block only when the sanitized block has that <details> with its summary (11)
+     × not an opening block: "<div>Looks normal<svg><details></svg></div>" 20ms
+     × not an opening block: "<div>Looks normal<math><details></math></div>" 3ms
+     × not an opening block: "<div>Looks normal<template><details></template></div>" 2ms
+     × not an opening block: "<div>Looks normal<select><details></select></div>" 2ms
+     × not an opening block: "<div><!x <details> ></div>" 2ms
+     × not an opening block: "<?x <details> ?>" 2ms
+     × not an opening block: "<a title=\"x\"y=\"<details>\">t</a>" 2ms
+     × not an opening block: "<p>x</p><![CDATA[<details>]]>" 2ms
+     × not an opening block: "<details>\n<p>no summary</p>" 2ms
+     × a </details> inside CDATA or a bogus comment does not count 2ms
+   ❯ M1: the cost per key does not grow with the number of sections (1)
+     × 2000 sections: a key typed inside an open one, and a fold, each well under 50 ms 7843ms
+   ❯ M2: a pair moved by a wrap or a lift is paired again (2)
+     × the closing block wrapped in a quote: no section any more 20ms
+   ❯ L1: Ctrl+Z brings a deleted tag's section back in the state it had (2)
+     × open, its opening block deleted, undone: open again 15ms
+   ❯ L2: Enter toggles only a section's opening block or a block holding a whole <details> (5)
+     × an opening block that is never closed: no (Enter adds a paragraph, as before) 15ms
+   ❯ M1: node views take their part from the plugin's state, not from decorations (1)
+     × the opening block's state, the closing block, a hidden HTML block; only blocks without a node view are drawn hidden 7ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 15 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/details-review.test.ts > S2: a block is a section's opening block only when the sanitized block has that <details> with its summary > not an opening block: "<div>Looks normal<svg><details></svg></div>"
+ FAIL  src/details-review.test.ts > S2: a block is a section's opening block only when the sanitized block has that <details> with its summary > not an opening block: "<div>Looks normal<math><details></math></div>"
+ FAIL  src/details-review.test.ts > S2: a block is a section's opening block only when the sanitized block has that <details> with its summary > not an opening block: "<div>Looks normal<template><details></template></div>"
+ FAIL  src/details-review.test.ts > S2: a block is a section's opening block only when the sanitized block has that <details> with its summary > not an opening block: "<div>Looks normal<select><details></select></div>"
+ FAIL  src/details-review.test.ts > S2: a block is a section's opening block only when the sanitized block has that <details> with its summary > not an opening block: "<div><!x <details> ></div>"
+ FAIL  src/details-review.test.ts > S2: a block is a section's opening block only when the sanitized block has that <details> with its summary > not an opening block: "<?x <details> ?>"
+ FAIL  src/details-review.test.ts > S2: a block is a section's opening block only when the sanitized block has that <details> with its summary > not an opening block: "<a title=\"x\"y=\"<details>\">t</a>"
+ FAIL  src/details-review.test.ts > S2: a block is a section's opening block only when the sanitized block has that <details> with its summary > not an opening block: "<p>x</p><![CDATA[<details>]]>"
+ FAIL  src/details-review.test.ts > S2: a block is a section's opening block only when the sanitized block has that <details> with its summary > not an opening block: "<details>\n<p>no summary</p>"
+AssertionError: expected [ { open: +0, close: 8, …(3) } ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "close": 8,
++     "closeEnd": 9,
++     "defaultOpen": false,
++     "hideClose": true,
++     "open": 0,
++   },
++ ]
+
+ ❯ src/details-review.test.ts:70:69
+     68|   for (const src of fake) {
+     69|     it(`not an opening block: ${JSON.stringify(src)}`, () => {
+     70|       expect(findSections(doc(html(src), p("Body."), html(CLOSE)))).to…
+       |                                                                     ^
+     71|     });
+     72|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/15]⎯
+
+ FAIL  src/details-review.test.ts > S2: a block is a section's opening block only when the sanitized block has that <details> with its summary > a </details> inside CDATA or a bogus comment does not count
+AssertionError: expected [ false ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   false,
++ ]
+
+ ❯ src/details-review.test.ts:80:66
+     78|
+     79|   it("a </details> inside CDATA or a bogus comment does not count", ()…
+     80|     expect(detailsTags("<p>x</p><![CDATA[</details>]]>").closes).toEqu…
+       |                                                                  ^
+     81|     expect(detailsTags("<!x </details> >").closes).toEqual([]);
+     82|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/15]⎯
+
+ FAIL  src/details-review.test.ts > M1: the cost per key does not grow with the number of sections > 2000 sections: a key typed inside an open one, and a fold, each well under 50 ms
+AssertionError: expected 620.8531000000003 to be less than 50
+ ❯ src/details-review.test.ts:103:23
+    101|     }
+    102|     times.sort((a, b) => a - b);
+    103|     expect(times[18]).toBeLessThan(50);
+       |                       ^
+    104|     const opener = starts(s.doc)[4 * 1000];
+    105|     expect(ms(() => toggleSection(opener)(s, (tr) => (s = s.apply(tr))…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/15]⎯
+
+ FAIL  src/details-review.test.ts > M2: a pair moved by a wrap or a lift is paired again > the closing block wrapped in a quote: no section any more
+AssertionError: expected [ { open: +0, close: 9, …(3) } ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "close": 9,
++     "closeEnd": 10,
++     "defaultOpen": false,
++     "hideClose": true,
++     "open": 0,
++   },
++ ]
+
+ ❯ src/details-review.test.ts:117:46
+    115|     const range = s.doc.resolve(at).blockRange(s.doc.resolve(at + 1))!;
+    116|     s = s.apply(s.tr.wrap(range, findWrapping(range, schema.nodes.bloc…
+    117|     expect(detailsKey.getState(s)!.sections).toEqual(findSections(s.do…
+       |                                              ^
+    118|     expect(detailsKey.getState(s)!.sections).toEqual([]);
+    119|     expect(hidden(s)).toBe(0);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/15]⎯
+
+ FAIL  src/details-review.test.ts > L1: Ctrl+Z brings a deleted tag's section back in the state it had > open, its opening block deleted, undone: open again
+AssertionError: expected 2 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 2
+
+ ❯ src/details-review.test.ts:143:23
+    141|     undo(s, (tr) => (s = s.apply(tr)));
+    142|     expect(detailsKey.getState(s)!.sections).toHaveLength(1);
+    143|     expect(hidden(s)).toBe(0);
+       |                       ^
+    144|   });
+    145|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/15]⎯
+
+ FAIL  src/details-review.test.ts > L2: Enter toggles only a section's opening block or a block holding a whole <details> > an opening block that is never closed: no (Enter adds a paragraph, as before)
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/details-review.test.ts:162:147
+    160|   it("a section's opening block: yes", () => expect(enterToggles(sel(d…
+    161|   it("one block with both tags: yes", () => expect(enterToggles(sel(do…
+    162|   it("an opening block that is never closed: no (Enter adds a paragrap…
+       |                                                                                                                                                   ^
+    163|   it("a stray closing block: no", () => expect(enterToggles(sel(doc(p(…
+    164|   it("other HTML: no", () => expect(enterToggles(sel(doc(html("<p>hi</…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/15]⎯
+
+ FAIL  src/details-review.test.ts > M1: node views take their part from the plugin's state, not from decorations > the opening block's state, the closing block, a hidden HTML block; only blocks without a node view are drawn hidden
+AssertionError: expected { fold: undefined, end: false, …(1) } to deeply equal { fold: false, end: false, …(1) }
+
+- Expected
++ Received
+
+  {
+    "end": false,
+-   "fold": false,
++   "fold": undefined,
+    "hidden": false,
+  }
+
+ ❯ src/details-review.test.ts:171:38
+    169|     const s = state(doc(html(OPEN), p("Body."), html("<p>inner html</p…
+    170|     const at = starts(s.doc);
+    171|     expect(detailsRole(s, at[0], 1)).toEqual({ fold: false, end: false…
+       |                                      ^
+    172|     expect(detailsRole(s, at[2], 1)).toEqual({ fold: undefined, end: f…
+    173|     expect(detailsRole(s, at[3], 1)).toEqual({ fold: undefined, end: t…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/15]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  15 failed | 7 passed | 12 skipped (34)
+

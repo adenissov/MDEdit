@@ -1,0 +1,39 @@
+running 460 case(s) with driver: node drivers/coder-2/driver.ts
+area     cases  passed  failed  must failures  should failures
+ALERT       14      14       0        0/24            0/14    
+BLK         36      36       0        0/96            0/13    
+ENC         64      64       0        0/198           0/9     
+EOL         24      24       0        0/47            0/17    
+ESC         24      24       0        0/53            0/6     
+HTML        18      18       0        0/46            0/7     
+ID          36      36       0        0/38            0/0     
+INL         42      42       0        0/78            0/23    
+LINK        28      28       0        0/75            0/11    
+LIST        34      34       0        0/51            0/30    
+OPEN        46      46       0        0/65            0/1     
+SRC         25      25       0        0/63            0/15    
+STYLE       16      16       0        0/40            0/2     
+TAIL        14      14       0        0/29            0/7     
+TBL         27      27       0        0/47            0/25    
+VIEW        12      12       0        0/20            0/4     
+total      460     460       0        0/970           0/184   
+
+properties (PROPERTIES.md):
+  P-01 An unedited save is the identity on any bytes                ok (64 runs)
+  P-02 Edits undone in full restore the original bytes              ok (64 runs)
+  P-03 An edit changes only its own top-level block                 ok (64 runs)
+  P-04 Inserting, deleting or moving a block never changes the mean ok (64 runs)
+  P-05 Plain-text edits change only the edited characters           ok (64 runs)
+  P-06 Typed or inserted text comes back as the same text           ok (64 runs)
+  P-07 No escape without need                                       ok (64 runs)
+  P-08 Line endings are conserved                                   ok (64 runs)
+  P-09 "Convert line endings" changes line endings only             ok (64 runs)
+  P-10 Encoding detection follows the B9 procedure (v1.2)           ok (64 runs)
+  P-11 Encodings round-trip, and unrepresentable characters are nev ok (64 runs)
+  P-12 A raw edit is a text replacement and nothing else            ok (64 runs)
+  P-13 New content follows the document's style (B10, B11)          ok (64 runs)
+  P-14 Source blocks contain exactly what was put into them         ok (64 runs)
+  P-15 Table commands keep the grid, the alignments and the per-tab not implemented
+  P-16 List operations keep the list tree                           not implemented
+  P-17 Undo and redo follow the two-history model                   ok (64 runs)
+

@@ -1,0 +1,17 @@
+{
+  "file": "many-2000.md",
+  "bytes": 217694,
+  "sections": 2000,
+  "keys": 60,
+  "etP50": 88,
+  "etP95": 112,
+  "etMax": 120,
+  "verdict": "miss",
+  "withoutSections": {
+    "etP50": 72,
+    "etP95": 104,
+    "etMax": 192,
+    "clickMs": 278
+  },
+  "foldMs": 246
+}

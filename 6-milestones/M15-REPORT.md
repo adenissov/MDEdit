@@ -10,9 +10,10 @@ Commits, in order:
 | `d9c1080` | BUG-008: a `<details>` section folds in the formatted view, and is exported as one (MD-4 v0.13) |
 | `dc7a22c` | Re-review of M14, L4, N4, N5, N6: a margin at the plain-text limits, the line where a change starts, one rule for the first line |
 | `780d135` | Version 0.1.0-rc.9 |
+| `8ee975d` | Review fixes (§9): S1, S2, M1, M2, L1, L2, L4, L5 and the nits |
 
 This report is committed after them. It touches only `6-milestones/`, so the build of the version
-commit keeps its clean ID. **The release build should be made from `780d135`.**
+commit keeps its clean ID. **The release build should be made from `8ee975d`** (§9; the version files are unchanged since `780d135`).
 
 ## 1. Done, per item
 
@@ -301,3 +302,91 @@ None in structure. Not yet in `ARCHITECTURE.md` (left to the coordinator):
 ## 8. Blocking issues
 
 None. Neither item needed a change of the requirements, the test contract, the runner or the driver.
+
+## 9. Review fixes
+
+The review of `f94675d..780d135` found no injection or sanitizer bypass. It found the items below.
+The fixes are in one commit, `8ee975d`. None of the six version files changed, so `780d135` stays
+the version commit and the version stays 0.1.0-rc.9. **The release build should be made from
+`8ee975d`.** Each item has a test that failed on the code of `780d135` first.
+
+| # | Finding | Fix |
+|---|---|---|
+| S1 (medium) | The tag scanners were quadratic on crafted input. An attribute name could hold `<`, so each failed tag ran on to the block's end, and the next `<` did it again. | Both scanners (`pm/details.ts`, `export/details.rs`) are now hand-written alike: attribute names are CommonMark's `[A-Za-z_:][A-Za-z0-9_.:-]*`; a quoted value jumps to its closing quote, and a quote with none after it ends the attempt at once; a block without `<details` or `</details>` is not scanned; the source is lower-cased once (ASCII only, so positions stay); what follows a close tag (`rest`) is one backward pass. |
+| S2 (medium) | The view paired on the source, but the summary came from DOMPurify's output. An opening block whose `<details>` the sanitizer drops (inside `<svg>`, `<math>`, `<template>`, `<select>`, an attribute, a bogus comment, CDATA) hid the content with nothing to open it. The export's check sanitized the block out of context. | A block opens a section only when its sanitized HTML has exactly the `<details>` elements the source has, and the one it leaves open starts with a `<summary>`. The view checks this with the window's sanitizer on an inert template (`detailsCheckFor`). The export checks it with ammonia on the whole block, or on its rest after the closes it matched (`opens_in_sanitized`), and then writes that rest as one piece. `<!…>`, `<?…>` and `</` without a name are bogus comments up to `>`, so a `</details>` in CDATA does not count. The rule: a section that cannot be opened is never hidden. |
+| M1 (medium) | The cost per key grew with the number of sections: two `nodeAt` per section, and a scan of all sections for the selection. A fold rebuilt every decoration. | Sections store their opening block's end and are mapped, not looked up. The selection is checked against the hidden blocks' decorations, a lookup. A fold or a Find redraws only the outermost section around it. The opening, closing and hidden source blocks (HTML, formulas…) take their part from the plugin's state in their node views (`detailsRole`), so only hidden text blocks are drawn as decorations. ProseMirror compares every top-level decoration with every top-level block at each key; that comparison was most of the cost. |
+| M2 (medium/low) | Blocks moved by a wrap or a lift (a `ReplaceAroundStep`) were never paired again. | Such a step counts as touching the pairing, so the sections are found again. |
+| L1 | Ctrl+Z after deleting an open section's opening block brought the section back folded. | A section that goes is remembered by where its opening block was, for up to 64 such sections. A pair that comes back there takes the state it had. A pair that an undo or redo makes without such a memory is shown open. |
+| L2 | Enter on any HTML block with a `<details>` toggled it. | Enter and Space toggle only a section's opening block, or a block holding a whole `<details>` with content besides its summary. Elsewhere (an unclosed `<details>`, an empty one) Enter adds a paragraph after the block, as before M15. |
+| L4 | Screen readers got no announcement. | Each summary has `aria-expanded`. Enter or Space on a selected block says "Section opened: …" or "Section folded: …" in the status bar's notice (`role="status"`, polite). |
+| L5 | A `<details>` without a summary opened on a click but could not be closed, and a fallback gave the fold to the wrong element. | A click on its first line (the browser's "Details") opens and closes it. The fallback is gone: with S2 the element is the one the source names. |
+| Nits | Stray blank lines; the "script" vector lost a space; a pair inside a table cell. | Removed; restored; checked: the export keeps it in the cell (Rust test). |
+| L3 | PDF and print leave out folded content. | Left as it is, as asked: a decision for the user. |
+
+**Tests (failing first on `780d135`):**
+- **Unit, `ui/src/details-review.test.ts` (34 tests):**
+  - S1: six crafted blocks, each at 100 KB and 500 KB, each scanned well under 100 ms. On `780d135`, unended attributes took 24 s at 100 KB and 609 s at 500 KB, and bogus comments 13 s at 100 KB. `rest` took 1.3 s at 100 KB and 32 s at 500 KB in the first run, whose log a later run overwrote (`review-unit-before.txt`).
+  - S2: nine blocks that open nothing, checked with the window's sanitizer on a test DOM; a real opening block still opens a section; CDATA and bogus comments.
+  - M1: 2,000 sections; the median key and a fold each under 50 ms. On `780d135` this test took 7.8 s.
+  - M2: a closing block wrapped in a quote; the whole section wrapped.
+  - L1: an open section's opening block deleted and undone; a folded section's closing block deleted and undone.
+  - L2: a section, one block with both tags, an unclosed tag, a stray tag, other HTML.
+  - The node views' parts: the opening, closing and hidden blocks, and what is drawn.
+  - 15 of the 22 tests other than S1 failed on `780d135` (`review-unit-before-2.txt`; the new functions were stubbed with `780d135`'s behaviour).
+- **Rust**, all three failed on `780d135` (`review-rust-before.txt`):
+  - `export::details::linear_on_crafted_input` took 143 s at 100 KB in a debug build;
+  - `bogus_comments_hide_tags`;
+  - `export::html::details_only_when_the_sanitized_block_has_it` (S2 and the table).
+- **e2e run15, two new sections:**
+  - `review`: S2, L1, L2, L4 (with Chromium's accessibility tree and the status bar's notice) and L5;
+  - `many`: M1.
+  - On `780d135`, 8 of their 15 checks failed (`review-run15-before.txt`). After: 15/15.
+
+**M1 in numbers.** Run15 `many` uses a document of 2,000 sections, one paragraph each, every other one
+open. 20 keys are typed at three places inside open sections. The baseline is the same document
+with `<div>` in place of `<details>`. Event Timing p95 (p50), in ms:
+
+| Build | Typing | A fold, from mousedown to the next frame |
+|---|---|---|
+| `780d135` | 472 (368) | 819 |
+| `8ee975d`, two runs | 112 (88); 120 (80) | 246; 214 |
+| The same blocks without any section | 104 (72); 80 (48) | a click that selects a block: 278; 211 |
+
+- **F-10's 50 ms per key cannot be reached for this document.** Its 8,000 blocks alone take 80 to
+  104 ms p95 per key without any section, in ProseMirror and WebView2. So the e2e checks are
+  relative to that baseline:
+  - with 2,000 sections, a key costs at most 48 ms more than without them;
+  - a fold costs at most 100 ms more than any other click there.
+- **What the sections still cost:** ProseMirror compares its top-level decorations (the hidden
+  paragraphs of 1,000 folded sections) with each top-level block. That adds 8 to 40 ms here, and a
+  few ms with hundreds of sections.
+- **Pairing anew is still about 0.3 s with 2,000 sections.** This happens when the file opens and
+  after an edit of an HTML block. ProseMirror's `DecorationSet.create` is quadratic in a long, flat
+  document. Typing and folding do not pair anew.
+- The 500 KB document of §2 types as before: p95 40 ms.
+
+**Gates after the fixes.** The e2e runs used a build of `8ee975d`'s code.
+
+| Gate | Result |
+|---|---|
+| `npm test` | 24 files, 270 tests; `npm run check` 0 errors |
+| `cargo test --workspace` | 241 passed, 0 failed, 2 ignored |
+| Runner | 460/460 cases, must 0/970, should 0/184; P-01 … P-14 and P-17 ok |
+| e2e run15 | 81/81 (`review-run15-after.txt`) |
+| e2e run14 | 137/137 |
+| e2e run13 | 47/47 |
+| e2e run7 | 81/82: cmark-gfm is not installed here, as before |
+| e2e run8 | 99/99 |
+| Build | Path check "nothing of this computer found", and "no build time in the PE header" |
+
+No run was killed for low memory. The fuzz was not run again; the core's parser and emitter did not
+change.
+
+**Decisions to confirm** (in addition to §6):
+1. **A section's opening block needs a `<summary>` first.** GitHub shows "Details" for a `<details>`
+   without one; MDEdit shows such a block as before, unfolded.
+2. **Close tags are not checked against the sanitized HTML.** A `</details>` whose place the sanitizer
+   reads differently (in an attribute value with no space before it, for example) still closes a
+   section. That can only show content, never hide it.
+3. **M1's e2e checks are relative** to the same document without sections, not to F-10's 50 ms (see
+   above).

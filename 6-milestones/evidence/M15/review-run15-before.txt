@@ -1,0 +1,19 @@
+Review of M15, S2, L1, L2, L4, L5: nothing hidden that cannot be opened, undo, Enter, screen readers, a <details> without a summary
+  FAIL S2: after a block whose sanitized HTML has no <details> with its summary (svg, template, select, a bogus comment, an attribute, CDATA, no summary), the blocks stay shown: [false,false,false,false,true,false,false]
+  ok   S2: no page errors
+  ok   L4: the summary is collapsed in the accessibility tree, and expanded after Enter ([{"role":"DisclosureTriangle","name":"▸ Why this","expanded":false}] then [{"role":"DisclosureTriangle","name":"▸ Why this","expanded":true}])
+  FAIL L4: Enter on the selected block is announced in the status bar's live region (""): {"notice":"","role":"status"}
+  FAIL L4: Space folds it, announced too ("")
+  FAIL L1: an open section whose opening block is deleted comes back open with Ctrl+Z: {"deleted":true}
+  FAIL L2: Enter on a selected <details> block that is never closed adds a paragraph after it (it toggles nothing): {"s0":{"empty":false,"from":114,"node":"html_block","parent":"Made-up notesIntro paragraph.A list item with emphasis.A paragraph of two lines.After the section.Tail text.Last line.","src":"<details>\n<summary>Never closed</summary>","to":115},"n0":11,"n1":11}
+  ok   L5: a one-block <details> without a summary starts folded
+  FAIL L5: a click on its Details line opens it, a second one closes it: {"opened":true,"closed":true}
+  ok   review: not dirty; no page errors
+Review of M15, M1: typing and folding in a document with 2,000 sections (F-10)
+  ok   M1: 2,000 sections are paired
+    2,000 sections: typing ET p50 368 / p95 472 / max 480 ms over 60 keys; a fold to the next frame 819 ms
+  ok   M1: typing went into open sections at the start, middle and end
+  FAIL M1: typing in a document with 2,000 sections stays under 50 ms (Event Timing p95 472 ms): {"file":"many-2000.md","bytes":217694,"sections":2000,"keys":60,"etP50":368,"etP95":472,"etMax":480,"verdict":"miss","foldMs":819}
+  FAIL M1: a fold in it takes under 100 ms to the next frame (819 ms): {"file":"many-2000.md","bytes":217694,"sections":2000,"keys":60,"etP50":368,"etP95":472,"etMax":480,"verdict":"miss","foldMs":819}
+  ok   M1: no page errors
+8 of 15 end-to-end check(s) failed

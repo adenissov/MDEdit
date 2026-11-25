@@ -1,0 +1,45 @@
+
+running 6 tests
+test export::details::tests::bogus_comments_hide_tags ... FAILED
+test export::details::tests::pairs_nested_unclosed_stray ... ok
+test export::details::tests::tags_of_one_block ... ok
+test export::html::tests::details_only_when_the_sanitized_block_has_it ... FAILED
+test export::html::tests::details_sections_as_github ... ok
+test export::details::tests::linear_on_crafted_input has been running for over 60 seconds
+test export::details::tests::linear_on_crafted_input ... FAILED
+
+failures:
+
+---- export::details::tests::bogus_comments_hide_tags stdout ----
+
+thread 'export::details::tests::bogus_comments_hide_tags' (68616) panicked at crates\mdedit-core\src\export\details.rs:222:9:
+assertion failed: details_tags("<p>x</p><![CDATA[</details>]]>").closes.is_empty()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- export::html::tests::details_only_when_the_sanitized_block_has_it stdout ----
+
+thread 'export::html::tests::details_only_when_the_sanitized_block_has_it' (57916) panicked at crates\mdedit-core\src\export\html.rs:658:13:
+assertion `left == right` failed: <div>Looks normal<svg><details></svg></div>: Body. is inside a <details>:
+<div>Looks normal</div><details>
+<p>Body.</p>
+</details>
+
+<p>After.</p>
+
+  left: 1
+ right: 0
+
+---- export::details::tests::linear_on_crafted_input stdout ----
+
+thread 'export::details::tests::linear_on_crafted_input' (60124) panicked at crates\mdedit-core\src\export\details.rs:214:17:
+attributes 100000: 143033 ms
+
+
+failures:
+    export::details::tests::bogus_comments_hide_tags
+    export::details::tests::linear_on_crafted_input
+    export::html::tests::details_only_when_the_sanitized_block_has_it
+
+test result: FAILED. 3 passed; 3 failed; 0 ignored; 0 measured; 24 filtered out; finished in 143.04s
+
+error: test failed, to rerun pass `-p mdedit-core --lib`

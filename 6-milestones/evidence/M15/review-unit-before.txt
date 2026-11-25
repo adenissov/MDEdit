@@ -1,0 +1,67 @@
+
+ RUN  v5.1.0 <repo>/mdedit/ui
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/details-review.test.ts > S1: the tag scanner is linear on crafted input > attributes that never end, 100 KB: well under 100 ms
+AssertionError: expected 24035.5563 to be less than 100
+ ❯ src/details-review.test.ts:45:44
+     43|       it(`${name}, ${size / 1000} KB: well under 100 ms`, () => {
+     44|         const src = make(size);
+     45|         expect(ms(() => detailsTags(src))).toBeLessThan(100);
+       |                                            ^
+     46|       });
+     47|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/details-review.test.ts > S1: the tag scanner is linear on crafted input > attributes that never end, 500 KB: well under 100 ms
+AssertionError: expected 608667.5049 to be less than 100
+ ❯ src/details-review.test.ts:45:44
+     43|       it(`${name}, ${size / 1000} KB: well under 100 ms`, () => {
+     44|         const src = make(size);
+     45|         expect(ms(() => detailsTags(src))).toBeLessThan(100);
+       |                                            ^
+     46|       });
+     47|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/details-review.test.ts > S1: the tag scanner is linear on crafted input > bogus comments, 100 KB: well under 100 ms
+AssertionError: expected 13407.74330000009 to be less than 100
+ ❯ src/details-review.test.ts:45:44
+     43|       it(`${name}, ${size / 1000} KB: well under 100 ms`, () => {
+     44|         const src = make(size);
+     45|         expect(ms(() => detailsTags(src))).toBeLessThan(100);
+       |                                            ^
+     46|       });
+     47|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 1 unhandled error during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯⎯⎯ Unhandled Error ⎯⎯⎯⎯⎯⎯⎯
+Error: [vitest-pool]: Worker forks emitted error.
+ ❯ EventEmitter.onTaskError node_modules/vitest/dist/chunks/index.Di8au7q4.js:5926:21
+ ❯ EventEmitter.emit node:events:508:28
+ ❯ ChildProcess.emitUnexpectedExit node_modules/vitest/dist/chunks/index.Di8au7q4.js:5401:22
+ ❯ ChildProcess.emit node:events:508:28
+ ❯ ChildProcess._handle.onexit node:internal/child_process:294:12
+
+Caused by: Error: Worker exited unexpectedly with exit code 143 during started state while running test file <repo>/mdedit/ui/src/details-review.test.ts
+ ❯ ChildProcess.emitUnexpectedExit node_modules/vitest/dist/chunks/index.Di8au7q4.js:5399:33
+ ❯ ChildProcess.emit node:events:508:28
+ ❯ ChildProcess._handle.onexit node:internal/child_process:294:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+
+ Test Files   (1)
+      Tests  3 failed | 4 passed (33)
+     Errors  1 error
+
