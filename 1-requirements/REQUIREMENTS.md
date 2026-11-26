@@ -1,8 +1,10 @@
-# MDEdit — Requirements Specification (Draft v0.13)
+# MDEdit — Requirements Specification (Draft v0.14)
 
-Date: 2026-11-24
+Date: 2026-11-25
 Status: Draft, for review
 Sources: initial request, three question rounds, `Interview1.txt`, `Interview2.txt`, `Interview3.txt`
+
+**Changes in v0.14** (2026-11-25; the user's decisions): EX-2 and EX-4, PDF and print show every `<details>` section open (BUG-008, decision B); W-6, the app icon is made from the third logo picture (CR-010).
 
 **Changes in v0.13** (2026-11-24; the user's decision): MD-4, a `<details>` section folds in the formatted view as on GitHub (BUG-008).
 
@@ -207,9 +209,9 @@ Where GitHub's comment editor has a shortcut, MDEdit uses it; view and heading s
 | ID | Requirement |
 |----|-------------|
 | EX-1 | **HTML:** one self-contained `.html` file with embedded GitHub-style CSS. Images are either linked or embedded (base64), at the user's choice. Math is pre-rendered. Mermaid is rendered to inline SVG. |
-| EX-2 | **PDF:** looks the same as the formatted view in light theme. Page size (A4/Letter), orientation, margins, and an optional header/footer (document title, page number). |
+| EX-2 | **PDF:** looks the same as the formatted view in light theme. Page size (A4/Letter), orientation, margins, and an optional header/footer (document title, page number). A `<details>` section is printed open, with all its content. *(v0.14)* |
 | EX-3 | **DOCX:** headings map to Word heading styles; lists, tables, images, links, code (in a monospace style) footnotes, underline, subscript and superscript map to their Word equivalents. Math and Mermaid diagrams are exported as images. |
-| EX-4 | **Print** with print preview and page setup (size, orientation, margins), through the print dialog built into WebView2. |
+| EX-4 | **Print** with print preview and page setup (size, orientation, margins), through the print dialog built into WebView2. A `<details>` section is printed open, as in the PDF. *(v0.14)* |
 
 ## 8. User interface layout
 
@@ -234,7 +236,7 @@ Where GitHub's comment editor has a shortcut, MDEdit uses it; view and heading s
 | W-3 | Command line: `<exe> <file>` opens the file. `--raw` opens it in raw view. |
 | W-4 | Opening a file by double-click, drag-drop onto the window, or "Open with" works. |
 | W-5 | Settings are stored in a JSON file next to the exe when that folder is writable (portable mode), otherwise in `%APPDATA%`. WebView2 keeps its own cache folder under `%LOCALAPPDATA%`; this can't be avoided, so "portable" means no installer, not zero traces. |
-| W-6 | The app icon is the MDEdit logo, a page with an `M` and a down arrow (`mdedit/src-tauri/icons/MDEdit-logo.png`, made from `icons/src/MDEditor-logo2.png`); every icon size is made from that picture. *(v0.6, CR-002; v0.9, CR-006)* |
+| W-6 | The app icon is the MDEdit logo, a page with an `M` and a down arrow (`mdedit/src-tauri/icons/MDEdit-logo.png`, made from `icons/src/MDEdit-logo3.png`); every icon size is made from that picture. *(v0.6, CR-002; v0.9, CR-006; v0.14, CR-010)* |
 
 ## 10. Non-functional requirements
 
