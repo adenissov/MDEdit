@@ -1,5 +1,0 @@
-Interview 3 — answers to the test judge's specification questions
-Date: 2026-11-12
-Source: 3-tests/TEST-JUDGEMENT.md, section 5, questions 1-26
-
-Answer: accept all recommendations (Q1-Q26), as written in TEST-JUDGEMENT.md section 5.

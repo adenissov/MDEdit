@@ -1,8 +1,10 @@
-# MDEdit — Requirements Specification (Draft v0.14)
+# MDEdit — Requirements Specification (Draft v0.15)
 
 Date: 2026-11-25
 Status: Draft, for review
-Sources: initial request, three question rounds, `Interview1.txt`, `Interview2.txt`, `Interview3.txt`
+Sources: initial request, three question rounds and three interviews (the interview files were removed from the repository on 2026-11-25)
+
+**Changes in v0.15** (2026-11-25; the user's decision): EX-2 and EX-4, PDF and print show each `<details>` section as the formatted view shows it, folded or open (replaces v0.14's "printed open").
 
 **Changes in v0.14** (2026-11-25; the user's decisions): EX-2 and EX-4, PDF and print show every `<details>` section open (BUG-008, decision B); W-6, the app icon is made from the third logo picture (CR-010).
 
@@ -209,9 +211,9 @@ Where GitHub's comment editor has a shortcut, MDEdit uses it; view and heading s
 | ID | Requirement |
 |----|-------------|
 | EX-1 | **HTML:** one self-contained `.html` file with embedded GitHub-style CSS. Images are either linked or embedded (base64), at the user's choice. Math is pre-rendered. Mermaid is rendered to inline SVG. |
-| EX-2 | **PDF:** looks the same as the formatted view in light theme. Page size (A4/Letter), orientation, margins, and an optional header/footer (document title, page number). A `<details>` section is printed open, with all its content. *(v0.14)* |
+| EX-2 | **PDF:** looks the same as the formatted view in light theme. Page size (A4/Letter), orientation, margins, and an optional header/footer (document title, page number). A `<details>` section is printed as the formatted view shows it: folded (its summary only) or open; when that cannot be matched, open. The HTML export keeps the file's own state (EX-1). *(v0.14, v0.15)* |
 | EX-3 | **DOCX:** headings map to Word heading styles; lists, tables, images, links, code (in a monospace style) footnotes, underline, subscript and superscript map to their Word equivalents. Math and Mermaid diagrams are exported as images. |
-| EX-4 | **Print** with print preview and page setup (size, orientation, margins), through the print dialog built into WebView2. A `<details>` section is printed open, as in the PDF. *(v0.14)* |
+| EX-4 | **Print** with print preview and page setup (size, orientation, margins), through the print dialog built into WebView2. A `<details>` section is printed as in the PDF (EX-2). *(v0.14, v0.15)* |
 
 ## 8. User interface layout
 

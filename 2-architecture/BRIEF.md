@@ -5,7 +5,7 @@ Today is 2026-11-11. You are one of several independent architects. Each of you 
 ## 1. What to read
 
 1. `1-requirements/REQUIREMENTS.md` (Draft v0.4) — read all of it. This is the specification.
-2. `1-requirements/Interview1.txt` and `Interview2.txt` — optional background on why decisions were made.
+2. (The interview files `1-requirements/Interview1.txt` and `Interview2.txt` were removed on 2026-11-25.)
 
 Do not read any other file in `2-architecture/`.
 
