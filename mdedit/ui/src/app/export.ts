@@ -77,14 +77,35 @@ export function sanitizePrint(html: string): string {
 /** The window's title while the overlay is up (the PDF's title, review F5). */
 let savedTitle: string | null = null;
 
-/** PDF and print show every `<details>` section open, so the paper holds all the text (BUG-008, the
- *  user's decision B). Only the `open` property is set; the HTML export keeps them folded. */
+/** Opens every `<details>` of the print overlay (only the `open` property is set). */
 export function openSections(root: HTMLElement): void {
   for (const d of root.querySelectorAll("details")) d.open = true;
 }
 
+/** The open state of each `<details>` the formatted view shows, in document order; null without a view. */
+export function screenFolds(viewDom: HTMLElement | null): boolean[] | null {
+  return viewDom ? [...viewDom.querySelectorAll("details")].map((d) => d.open) : null;
+}
+
+/**
+ * PDF and print show each `<details>` as the formatted view shows it: folded stays folded, open
+ * stays open (the user's decision, 2026-11-25). The view and the export pair the tags the same way,
+ * so the n-th `<details>` of each is the same one. When they count differently, or no view state is
+ * known, every one is printed open, so no text is left out silently. Answers whether the view's
+ * state was used. Only the `open` property is set; the HTML export keeps the file's own state.
+ */
+export function applyFolds(root: HTMLElement, folds: boolean[] | null): boolean {
+  const all = [...root.querySelectorAll("details")];
+  if (!folds || folds.length !== all.length) {
+    openSections(root);
+    return false;
+  }
+  all.forEach((d, i) => (d.open = folds[i]));
+  return true;
+}
+
 /** Puts `body` into the print overlay; resolves when its fonts and images are ready (5 s at most). */
-export async function showOverlay(body: string, page: PageSetup, title: string): Promise<HTMLElement> {
+export async function showOverlay(body: string, page: PageSetup, title: string, folds: boolean[] | null = null): Promise<HTMLElement> {
   removeOverlay();
   const style = document.createElement("style");
   style.id = "print-style";
@@ -93,7 +114,7 @@ export async function showOverlay(body: string, page: PageSetup, title: string):
   root.id = "print-root";
   root.setAttribute("aria-hidden", "true");
   root.innerHTML = sanitizePrint(body);
-  openSections(root);
+  applyFolds(root, folds);
   document.head.append(style);
   document.body.append(root);
   // WebView2 writes the page's title into the PDF, and the print dialog would show it.
@@ -274,7 +295,7 @@ export class Exporter {
       if (r.status === "ready") {
         if (!(await this.confirmLarge(r.body))) throw new Cancelled();
         this.bars.show("export", t("export.printing", { name }));
-        await this.timed("overlay", () => showOverlay(r.body, this.page(), r.title));
+        await this.timed("overlay", () => showOverlay(r.body, this.page(), r.title, screenFolds(this.editor.pmView?.dom ?? null)));
         this.printing = true;
         try {
           await this.timed("print", () => this.core.printRun("pdf", choice.target, this.e2eBrowserHeaderFooter));
@@ -312,7 +333,7 @@ export class Exporter {
       if (r.status !== "ready") return false;
       if (!(await this.confirmLarge(r.body))) throw new Cancelled();
       this.bars.hide("export");
-      await this.timed("overlay", () => showOverlay(r.body, this.page(), r.title));
+      await this.timed("overlay", () => showOverlay(r.body, this.page(), r.title, screenFolds(this.editor.pmView?.dom ?? null)));
       const shown = await this.core.printRun("dialog");
       // A print to a named printer (end-to-end builds) is finished; the dialog removes the overlay
       // on `afterprint`.

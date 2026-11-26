@@ -518,17 +518,25 @@ export async function exported(work, log) {
       return { details: d.querySelectorAll("details").length, open: det?.hasAttribute("open") ?? null, summary: det?.querySelector(":scope > summary")?.textContent ?? null, listInside: !!det?.querySelector("li em"), paraInside: !!det && det.textContent.includes("A paragraph of two"), afterOutside: !!det && !det.textContent.includes("After the section.") };
     }, text);
     check(results, "HTML export: one <details>, closed, holding its summary, the list and the paragraph, as GitHub renders it", r.ok && facts.details === 1 && facts.open === false && facts.summary?.includes("Why this") && facts.listInside && facts.paraInside && facts.afterOutside, JSON.stringify({ r, facts }));
-    const pdf = join(work, "export.pdf");
-    const p = await exportVia(app, "pdf", pdf);
-    await waitFor(() => existsSync(pdf), 20000, 200);
-    let info = null;
-    try {
-      info = JSON.parse(execFileSync("py", ["-I", join(ROOT, "e2e", "pdfinfo.py"), pdf], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }));
-    } catch (e) {
-      info = { error: String(e.message ?? e) };
-    }
-    const all = info?.pages?.map((x) => x.text).join("\n") ?? "";
-    check(results, "PDF (the print overlay): the section is printed open, its summary and its content (the user's decision B)", p.ok && all.includes("Why this") && all.includes("A list item") && all.includes("A paragraph of two") && all.includes("After the section."), JSON.stringify({ p, all: all.slice(0, 300), err: info?.error }));
+    // PDF and print show each section as the view shows it (the user's decision, 2026-11-25).
+    const pdfText = async (name) => {
+      const pdf = join(work, name);
+      const p = await exportVia(app, "pdf", pdf);
+      await waitFor(() => existsSync(pdf), 20000, 200);
+      let info = null;
+      try {
+        info = JSON.parse(execFileSync("py", ["-I", join(ROOT, "e2e", "pdfinfo.py"), pdf], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }));
+      } catch (e) {
+        info = { error: String(e.message ?? e) };
+      }
+      return { p, all: info?.pages?.map((x) => x.text).join("\n") ?? "", err: info?.error };
+    };
+    const folded = await pdfText("export-folded.pdf");
+    check(results, "PDF with the section folded on screen: the summary is printed, the folded content is not", folded.p.ok && folded.all.includes("Why this") && !folded.all.includes("A list item") && folded.all.includes("After the section."), JSON.stringify({ ...folded, all: folded.all.slice(0, 300) }));
+    await clickSummary(app, "Why this");
+    const opened = await pdfText("export-open.pdf");
+    check(results, "PDF with the section open on screen: its summary and its content are printed", opened.p.ok && opened.all.includes("Why this") && opened.all.includes("A list item") && opened.all.includes("A paragraph of two") && opened.all.includes("After the section."), JSON.stringify({ ...opened, all: opened.all.slice(0, 300) }));
+    check(results, "the HTML export still starts folded after the view opened the section (the file's own state)", await (async () => { const h2 = join(work, "export2.html"); await exportVia(app, "html", h2); return existsSync(h2) && !/<details[^>]*\sopen/i.test(readFileSync(h2, "utf8")); })());
     check(results, "export: no page errors", (await app.errors()).length === 0, JSON.stringify(await app.errors()));
   } finally {
     await app.close();

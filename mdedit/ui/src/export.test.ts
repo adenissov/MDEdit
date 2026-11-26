@@ -93,3 +93,33 @@ describe("PDF and print open every <details> section (BUG-008, the user's decisi
     expect(root.querySelector("p:last-child")?.outerHTML).toBe("<p>after</p>");
   });
 });
+
+describe("PDF and print show each <details> as the formatted view shows it (the user's decision, 2026-11-25)", () => {
+  const view = '<div class=ProseMirror><details open><summary>A</summary></details><p>x</p><details><summary>B</summary><details open><summary>C</summary></details></details></div>';
+  const print = "<div id=r><details><summary>A</summary><p>x</p></details><details open><summary>B</summary><details><summary>C</summary></details></details></div>";
+
+  it("reads the open state of each <details> in the view, in order", async () => {
+    const { screenFolds } = await import("./app/export");
+    const dom = new JSDOM(view);
+    expect(screenFolds(dom.window.document.querySelector(".ProseMirror") as HTMLElement)).toEqual([true, false, true]);
+    expect(screenFolds(null)).toBeNull();
+  });
+
+  it("gives each printed <details> the view's state: folded stays folded, open stays open", async () => {
+    const { applyFolds } = await import("./app/export");
+    const dom = new JSDOM(print);
+    const root = dom.window.document.getElementById("r") as HTMLElement;
+    expect(applyFolds(root, [true, false, true])).toBe(true);
+    expect([...root.querySelectorAll("details")].map((d) => d.open)).toEqual([true, false, true]);
+  });
+
+  it("opens them all when the view and the print do not count the same <details> (no text lost silently), or no view is known", async () => {
+    const { applyFolds } = await import("./app/export");
+    for (const folds of [[false, false], null]) {
+      const dom = new JSDOM(print);
+      const root = dom.window.document.getElementById("r") as HTMLElement;
+      expect(applyFolds(root, folds)).toBe(false);
+      expect([...root.querySelectorAll("details")].every((d) => d.open)).toBe(true);
+    }
+  });
+});
