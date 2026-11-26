@@ -11,6 +11,13 @@ The batch in work. One at a time.
 
 ## Fixed, waiting for the user's check
 
+**M16**, built 2026-11-25 as 0.1.0-rc.10; manual checklist section X:
+
+| # | Item | Kind | Severity | Lane | Title |
+|---|---|---|---|---|---|
+| 1 | [CR-010](CR-010.md) | change request | wish | Small | The app icon from the user's third logo |
+| 2 | [BUG-008](BUG-008.md) | bug | minor | Small | Decision B: PDF and print show every `<details>` section open |
+
 **M15**, built 2026-11-25 as 0.1.0-rc.9 (`6-milestones/M15-REPORT.md`); manual checklist section W:
 
 | # | Item | Kind | Severity | Lane | Title |

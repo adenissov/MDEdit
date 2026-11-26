@@ -612,6 +612,12 @@ See §4. The publishing decisions:
   failing tests first. Release build **0.1.0-rc.9** from `ae889e8`: 21,298,688 bytes, SHA-256 `FA528C5A…9D2AF5`;
   path check clean. e2e: run15 87/87; two browser-start failures passed alone; run14 `paste-200`
   over its bound on rc.8 code too (user's decision). Checklist R1 has the new hash; new section W.
+- **11-25.** The user's decisions on M15: B, PDF and print open every `<details>` section; run14
+  `paste-200` held to 100 ms. CR-010, the icon from the user's third logo. Requirements v0.14. Done
+  by the coordinator as M16: npm 280/280, run15 `export` 3/3, run14 `later` 10/10, run8 99/99.
+  Release build **0.1.0-rc.10** from `1fa0be5`: 21,298,176 bytes, SHA-256 `DE583F63…C518CE`; path check
+  clean; all 8 new icon entries in the exe. Checklist R1 has the new hash; new section X. Pushed at
+  the user's word.
 
 ---
 
