@@ -1,14 +1,16 @@
 # Icon sources
 
-- `MDEditor-logo2.png` is the logo as the user gave it (2026-11-23, CR-006): a blue page with a
-  white `M` and a down arrow. It has a grey checkerboard painted in, not transparency.
+- `MDEdit-logo3.png` is the logo as the user gave it (2026-11-25, CR-010; it replaces the second
+  logo of CR-006): a blue page with a folded corner and a white `M` and a down arrow, drawn with
+  light and shadow. It is 250 × 290 px with an opaque white background, not transparency.
 - `make-icons.mjs` makes every icon file from it: run `node make-icons.mjs` in this folder. It needs
   only Node.
-  1. It removes the painted background and the shadow (a flood fill of the grey from the border;
+  1. It removes the painted background and the shadow (a flood fill of the white and grey from the border;
      edge pixels get a partial alpha) and writes `../MDEdit-logo.png`, square, transparent around
      the page.
   2. 32 px and larger (`../icon.png` 512, `../32x32.png`, `../128x128.png`, `../128x128@2x.png`
-     and the 32, 48, 64, 128, 256 entries of `../icon.ico`) are scaled from that logo.
+     and the 32, 48, 64, 128, 256 entries of `../icon.ico`) are scaled from that logo. The logo is
+     297 px square, so `icon.png` (512 px, not used by the Windows exe) is scaled up and soft.
   3. `16.png`, `20.png` and `24.png` are drawn on the pixel grid in the script (`DRAWN`), because
      scaled down the `M` and the arrow are a blur. That follows the user's decision of 2026-11-22
      on the earlier logo (M11 report §9.2). The page has the logo's proportions and a folded

@@ -1,7 +1,7 @@
-// Makes every app icon from the logo picture (CR-006). Run: node make-icons.mjs (in this folder).
+// Makes every app icon from the logo picture (CR-006, CR-010). Run: node make-icons.mjs (in this folder).
 //
-// 1. MDEditor-logo2.png (the picture as given) has a grey checkerboard painted in, not
-//    transparency. The page is the blue area: the grey around it (checkerboard and shadow) is
+// 1. MDEdit-logo3.png (the picture as given) has an opaque white background, not transparency.
+//    The page is the blue area: the white or grey around it (background and shadow) is
 //    flood-filled from the border and made transparent; edge pixels get a partial alpha from their
 //    colourfulness, with the grey taken back out. The result, centred on a square, is
 //    ../MDEdit-logo.png.
@@ -190,7 +190,8 @@ function rowBlue(logo, n, y) {
   const top = Math.round(w * 0.5), bot = Math.round(w * 0.95);
   const ys = Math.round(top + ((bot - top) * (y + 0.5)) / n);
   const s = [0, 0, 0]; let c = 0;
-  for (let x = x0 + 20; x < x0 + 60; x++) for (let yy = ys - 3; yy <= ys + 3; yy++) { const i = (yy * w + x) * 4; if (rgba[i + 3] === 255) { for (let k = 0; k < 3; k++) s[k] += rgba[i + k]; c++; } }
+  // Only blue pixels count: in the third logo the M reaches into this band.
+  for (let x = x0 + 4; x < x0 + 40; x++) for (let yy = ys - 3; yy <= ys + 3; yy++) { const i = (yy * w + x) * 4; if (rgba[i + 3] === 255 && rgba[i + 2] > rgba[i] + 60) { for (let k = 0; k < 3; k++) s[k] += rgba[i + k]; c++; } }
   return s.map((v) => Math.round(v / c));
 }
 /** The fold's light blue: the mean of the lightest blue pixels in the logo's top-right corner. */
@@ -221,7 +222,7 @@ function drawn(logo, n) {
 }
 
 // ---- 4. write ----
-const logo = cut(decode(fs.readFileSync(path.join(HERE, "MDEditor-logo2.png"))));
+const logo = cut(decode(fs.readFileSync(path.join(HERE, "MDEdit-logo3.png"))));
 fs.writeFileSync(path.join(OUT, "MDEdit-logo.png"), encode(logo.w, logo.w, logo.rgba));
 const sized = (n) => (DRAWN[n] ? drawn(logo, n) : resize(logo.rgba, logo.w, n));
 for (const n of Object.keys(DRAWN).map(Number)) fs.writeFileSync(path.join(HERE, `${n}.png`), encode(n, n, sized(n)));
