@@ -1,0 +1,169 @@
+# MDEdit
+
+**A Markdown editor for Windows, built end to end by AI agents under a written process. No human wrote or reviewed the code.**
+
+Author: Alexander Denissov
+
+Current build: **0.1.0-rc.11** (release candidate). License: MIT.
+
+---
+
+## What this repo demonstrates
+
+MDEdit is a working desktop app. It is also a demo of a **software factory**.
+
+- I do not know Rust. Every line of code here was written by AI models: **Claude Opus 5.5** and **Claude Fable 5.2**, coordinated by **Claude Code**.
+- No human reviewed the code. Quality comes from the process, not from a person reading diffs.
+- Automation is used wherever it can be. A person decides only what a machine should not.
+
+My role was **product owner and process designer**:
+
+- the requirements and every product decision;
+- the process: who builds, who reviews, who judges, and what counts as done;
+- the final sign-off, by hand, with a written checklist.
+
+<!-- OWNER: one sentence in your own words -->
+
+How the process keeps quality without a human code review:
+
+- **Written requirements** with numbered IDs, changed only by the owner's decision.
+- **An executable test contract**, written by agents that never saw the design.
+- **Competing implementations.** Two agents build the same thing with opposite stances. A third agent judges them, partly on hidden test cases.
+- **Independent AI reviews** after every milestone, by a fresh agent. Security comes first.
+- **Failing-first tests.** A fix comes with a test that fails on the old code.
+- **End-to-end suites** that drive the real app window, not only unit tests.
+- **Release builds that leak nothing.** Each build is checked for local paths and names, and has a reproducible PE header.
+- **A manual checklist** the owner works through before a release.
+
+The visual overview is [`PROCESS-FLOW.html`](PROCESS-FLOW.html). GitHub shows it as source, so download it and open it in a browser. <!-- OWNER: or link a hosted copy -->
+
+---
+
+## Screenshots
+
+All screenshots come from the automated test runs and show made-up test documents.
+
+| Formatted view (milestone 7) | Raw view, dark theme (milestone 6) |
+|---|---|
+| ![Formatted view with headings, inline styles, math and a footnote](6-milestones/evidence/M7/feature-tour.png) | ![Raw view of a Markdown file in the dark theme](6-milestones/evidence/M6/theme-dark-raw.png) |
+
+![Raw view colouring a Python file by its language (milestone 14)](6-milestones/evidence/M14/cr009-python-dark.png)
+
+*The toolbar in the first two shots predates the Save button that was added later.*
+
+---
+
+## Features
+
+From [`1-requirements/REQUIREMENTS.md`](1-requirements/REQUIREMENTS.md) (v0.15):
+
+- **Formatted (WYSIWYG) view** by default, styled like GitHub. **Ctrl+/** switches to a **raw view** with syntax colours. Caret, scroll and undo history survive the switch.
+- **CommonMark and GitHub Flavored Markdown:** tables, task lists, strikethrough, footnotes, autolinks, GitHub alerts, foldable `<details>` sections.
+- **Math** (KaTeX), **Mermaid diagrams**, **YAML front matter**.
+- **Round-trip fidelity:** saving without edits gives a byte-identical file. After edits, only the changed blocks are rewritten.
+- **Encodings and line endings kept:** UTF-8, UTF-8 with BOM, UTF-16, the system code page; CRLF or LF.
+- **Safe by default:** raw HTML is sanitized, a strict Content Security Policy is used, remote images are blocked until you allow them, saves are atomic.
+- **Crash recovery**, external-change detection, recent files.
+- **Export** to HTML, PDF and DOCX; print with page setup.
+- **Raw view colours** for eight languages by file type (Markdown, JSON, YAML, SQL, JavaScript, XML, Python, Rust).
+- **Light and dark themes**, zoom, full keyboard access, screen-reader names.
+- **Portable:** one exe, no installer. Optional per-user registration for `.md` files.
+
+---
+
+## How it was built
+
+Each phase ended with a commit and a written report. In order:
+
+1. **Requirements.** Written with the owner in interviews; every later change is a numbered version. → [`1-requirements/`](1-requirements/)
+2. **Architecture contest.** Two architects with opposite stances; a judge picked one plan and grafted parts of the other. → [`2-architecture/`](2-architecture/)
+3. **Test contract and test contest.** Two test authors who did not see the design; a judge merged one suite. About 20% of the cases were held back as hidden cases. → [`3-tests/TEST-CONTRACT.md`](3-tests/TEST-CONTRACT.md)
+4. **Measurement prototype.** The riskiest assumptions (speed in WebView2) measured before building. → [`4-prototype/`](4-prototype/)
+5. **Core contest.** Two coders (Opus 5.5 and Fable 5.2) built the document core against the same neutral test runner; a judge scored them on visible and hidden cases. → [`5-contest/JUDGEMENT.md`](5-contest/JUDGEMENT.md)
+6. **Milestones M4–M10.** One builder and one fresh reviewer per milestone. → [`6-milestones/`](6-milestones/)
+7. **Whole-codebase review and fixes.** Five reviewers (one a dedicated vulnerability audit) and a verifier; three fix rounds; a security re-review and a re-check. → [`6-milestones/WHOLE-REVIEW.md`](6-milestones/WHOLE-REVIEW.md)
+8. **Change batches M11–M16.** Bugs and change requests filed in a tracker; the owner decides the queue. → [`7-changes/`](7-changes/)
+9. **Release candidates** rc.1 to rc.11, each with its hash in the manual checklist. → [`6-milestones/RESULTS-RC.md`](6-milestones/RESULTS-RC.md), [`6-milestones/MANUAL-CHECKLIST.md`](6-milestones/MANUAL-CHECKLIST.md)
+
+The full record, with every decision and incident: [`PROCESS-LOG.md`](PROCESS-LOG.md). The original plan: [`PROCESS.md`](PROCESS.md).
+
+---
+
+## By the numbers
+
+| | |
+|---|---|
+| Time span | 2026-11-11 to 2026-11-26 (first and last commit, UTC) |
+| Commits | 300+ |
+| Numbered requirements | 112 (v0.15) |
+| Contests | 3 (architecture, test suite, document core), each with two competitors and a judge |
+| Test-runner cases | 460 / 460 pass, 0 of 970 `must` checks fail, including hidden cases not in this repo (M15 code) |
+| Rust unit tests | 242 pass (M15 code) |
+| UI unit tests | 283 / 283 (rc.11) |
+| End-to-end suites | 12, driving the real app window; the export suite 99 / 99 (rc.11), the newest suite 87 / 87 (M15 code) |
+| Milestone reviews M4–M10 | 7 reviews; 17 major and 75 minor findings found and triaged |
+| Whole-codebase review | 5 reviewers and a verifier; 30 findings confirmed or plausible (8 major), 1 refuted |
+| Security re-review and re-check | 7 findings (2 major), then 4 minor; 1 kept as a documented limit |
+| Change tracker | 8 bug reports and 10 change requests |
+| Release candidates | 11 (rc.1 to rc.11) |
+| Manual checklist | 155 steps |
+
+---
+
+## Download and build
+
+**Download:** <!-- OWNER: link to the GitHub Release --> *(link to the GitHub Release)*
+
+- The program is one file, `mdedit.exe`. Copy it to a folder and start it.
+- It needs Windows 10 or 11 with the Microsoft Edge WebView2 runtime (part of Windows 11).
+- **The exe is not code-signed.** Windows SmartScreen may warn "Windows protected your PC" the first time. Choose *More info > Run anyway*.
+
+**Build from source** (from [`mdedit/README.md`](mdedit/README.md)):
+
+- Toolchain: Rust 1.90 or later (MSVC), Node 24.
+- In `mdedit/ui`: `npm install`, then `npm run tauri:build`. The exe is `mdedit/target/release/mdedit.exe`.
+- The build puts the commit ID into Help > About and then checks that no folder or name of the build computer is in the exe.
+
+**Tests:** `cargo test --workspace` in `mdedit/`; `npm test` in `mdedit/ui`; the end-to-end suites with `node e2e/build.mjs`, then `node e2e/all.mjs`.
+
+Where MDEdit keeps its settings, and how to remove it: [`mdedit/README.md`](mdedit/README.md).
+
+---
+
+## Status and known limits
+
+This is a **release candidate**, not a 1.0.
+
+- **Owner sign-off in progress.** The latest change batches are fixed and wait for the owner's manual check ([`7-changes/QUEUE.md`](7-changes/QUEUE.md)).
+- **Unsigned exe.** Expect a SmartScreen warning.
+- **Very large documents.** A single 500 KB paragraph, or a document near 2 MB, types slower than the 50 ms target in the formatted view. The raw view handles them.
+- **Spell check** is WebView2's: English (US) only, no "Add to dictionary".
+- **DOCX export** shows formulas and diagrams as pictures.
+
+The full list: "Known limitations" in [`mdedit/README.md`](mdedit/README.md), and the measured results in [`6-milestones/RESULTS-RC.md`](6-milestones/RESULTS-RC.md).
+
+---
+
+## Repository map
+
+| Folder or file | What is in it |
+|---|---|
+| [`1-requirements/`](1-requirements/) | The requirements specification, with its change history |
+| [`2-architecture/`](2-architecture/) | The two competing plans, the judge's brief and verdict, the final architecture |
+| [`3-tests/`](3-tests/) | The test contract, the merged test suite, the two original sets, the test judgement |
+| [`4-prototype/`](4-prototype/) | The throwaway measurement prototype and its results |
+| [`5-contest/`](5-contest/) | The core contest's briefs and the judge's verdict |
+| [`CONTEST-REPORT.md`](CONTEST-REPORT.md) | The winning coder's own report from the core contest |
+| [`6-milestones/`](6-milestones/) | Briefs, reports and reviews per milestone; the whole-codebase review and fixes; results; the manual checklist; test evidence |
+| [`7-changes/`](7-changes/) | The tracker: bug reports, change requests, the queue |
+| [`mdedit/`](mdedit/) | The app: Rust crates, Tauri shell, TypeScript UI, end-to-end tests, test corpus |
+| [`PROCESS.md`](PROCESS.md) | The process plan: steps, roles, models, contest rules |
+| [`PROCESS-FLOW.html`](PROCESS-FLOW.html) | Visual overview of the whole process |
+| [`PROCESS-LOG.md`](PROCESS-LOG.md) | The decision log: briefs, verdicts, the owner's decisions, incidents and lessons |
+| [`COMMIT-MAP.md`](COMMIT-MAP.md) | Old to new commit IDs: early notes quote IDs from before the history was cleaned up |
+
+---
+
+## License
+
+MIT. See [`LICENSE`](LICENSE).
