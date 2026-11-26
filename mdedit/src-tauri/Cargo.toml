@@ -1,7 +1,7 @@
 [package]
 name = "mdedit"
 description = "MDEdit, a Markdown editor for Windows (Tauri 2 application)"
-version = "0.1.0-rc.10"
+version = "0.1.0-rc.11"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
