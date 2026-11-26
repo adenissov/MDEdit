@@ -872,8 +872,9 @@ export async function arrivesLater(work, log, evidence) {
       const lat = await typeIn(app, 20);
       log(`    typing after the paste: ET p50 ${lat.etP50} / p95 ${lat.etP95} / max ${lat.etMax} ms over ${lat.keys} keys [${lat.verdict}]`);
       // 50 ms is F-10's limit. Plain text with one 500 KB line is itself about 48 to 64 ms on this PC
-      // (M14 report, the .txt baselines), so that size is held to a looser bound; coloured it was 1 s.
-      const bound = kb <= 200 ? 50 : 100;
+      // (M14 report, the .txt baselines); coloured it was 1 s. Both sizes are held to 100 ms: the 200 KB
+      // line measured 64 ms on the rc.8 code too (M15 report §11; the user's decision, 2026-11-25).
+      const bound = 100;
       check(results, `paste-${kb}.json: typing in the pasted line stays under ${bound} ms (Event Timing p95 ${lat.etP95} ms)`, lat.etP95 !== null && lat.etP95 < bound, JSON.stringify(lat));
       check(results, `paste-${kb}.json: no page errors`, (await app.errors()).length === 0, JSON.stringify(await app.errors()));
     } finally {

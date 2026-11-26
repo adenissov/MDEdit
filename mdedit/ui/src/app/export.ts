@@ -77,6 +77,12 @@ export function sanitizePrint(html: string): string {
 /** The window's title while the overlay is up (the PDF's title, review F5). */
 let savedTitle: string | null = null;
 
+/** PDF and print show every `<details>` section open, so the paper holds all the text (BUG-008, the
+ *  user's decision B). Only the `open` property is set; the HTML export keeps them folded. */
+export function openSections(root: HTMLElement): void {
+  for (const d of root.querySelectorAll("details")) d.open = true;
+}
+
 /** Puts `body` into the print overlay; resolves when its fonts and images are ready (5 s at most). */
 export async function showOverlay(body: string, page: PageSetup, title: string): Promise<HTMLElement> {
   removeOverlay();
@@ -87,6 +93,7 @@ export async function showOverlay(body: string, page: PageSetup, title: string):
   root.id = "print-root";
   root.setAttribute("aria-hidden", "true");
   root.innerHTML = sanitizePrint(body);
+  openSections(root);
   document.head.append(style);
   document.body.append(root);
   // WebView2 writes the page's title into the PDF, and the print dialog would show it.

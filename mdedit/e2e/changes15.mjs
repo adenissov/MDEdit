@@ -528,7 +528,7 @@ export async function exported(work, log) {
       info = { error: String(e.message ?? e) };
     }
     const all = info?.pages?.map((x) => x.text).join("\n") ?? "";
-    check(results, "PDF (the print overlay): the summary is printed, the folded content is not, as a browser prints a closed <details>", p.ok && all.includes("Why this") && !all.includes("A list item") && all.includes("After the section."), JSON.stringify({ p, all: all.slice(0, 300), err: info?.error }));
+    check(results, "PDF (the print overlay): the section is printed open, its summary and its content (the user's decision B)", p.ok && all.includes("Why this") && all.includes("A list item") && all.includes("A paragraph of two") && all.includes("After the section."), JSON.stringify({ p, all: all.slice(0, 300), err: info?.error }));
     check(results, "export: no page errors", (await app.errors()).length === 0, JSON.stringify(await app.errors()));
   } finally {
     await app.close();

@@ -80,3 +80,16 @@ describe("code colours for exports", () => {
     expect(await codeHtml("x", "no-such-language")).toBeNull();
   });
 });
+
+describe("PDF and print open every <details> section (BUG-008, the user's decision B)", () => {
+  it("sets open on each <details>, nested ones too, and nothing else", async () => {
+    const { openSections } = await import("./app/export");
+    const dom = new JSDOM("<div id=r><details><summary>A</summary><p>x</p><details><summary>B</summary>y</details></details><details open><summary>C</summary>z</details><p>after</p></div>");
+    const root = dom.window.document.getElementById("r") as HTMLElement;
+    openSections(root);
+    const all = [...root.querySelectorAll("details")];
+    expect(all.length).toBe(3);
+    expect(all.every((d) => d.open)).toBe(true);
+    expect(root.querySelector("p:last-child")?.outerHTML).toBe("<p>after</p>");
+  });
+});
