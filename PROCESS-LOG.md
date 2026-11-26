@@ -618,6 +618,10 @@ See §4. The publishing decisions:
   Release build **0.1.0-rc.10** from `1fa0be5`: 21,298,176 bytes, SHA-256 `DE583F63…C518CE`; path check
   clean; all 8 new icon entries in the exe. Checklist R1 has the new hash; new section X. Pushed at
   the user's word.
+- **11-25.** The user's next decision: PDF and print show each `<details>` section as the formatted
+  view shows it (requirements v0.15). The interview files removed at the user's request. Release
+  build **0.1.0-rc.11** from `d187381`: SHA-256 `403A7149…1EC8A9`; path check clean. run15 `export`, `fold`
+  25/25, run8 99/99, npm 283/283. Checklist X2 rewritten.
 
 ---
 

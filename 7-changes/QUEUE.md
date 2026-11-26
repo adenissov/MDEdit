@@ -11,7 +11,7 @@ The batch in work. One at a time.
 
 ## Fixed, waiting for the user's check
 
-**M16**, built 2026-11-25 as 0.1.0-rc.10; manual checklist section X:
+**M16**, built 2026-11-25 as 0.1.0-rc.10, then 0.1.0-rc.11 (PDF and print as the view shows the sections); manual checklist section X:
 
 | # | Item | Kind | Severity | Lane | Title |
 |---|---|---|---|---|---|

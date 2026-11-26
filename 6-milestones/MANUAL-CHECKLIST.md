@@ -1312,7 +1312,7 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
   - Do: on the other PC, put `mdedit.exe` in a folder of its own (for example `C:\Apps\MDEdit\`). In
     PowerShell: `Get-FileHash C:\Apps\MDEdit\mdedit.exe` (or in cmd:
     `certutil -hashfile C:\Apps\MDEdit\mdedit.exe SHA256`). Double-click `mdedit.exe`.
-  - Expected: the hash is `DE583F63B11138B2242391E5CAD1D3EA2989C75B2FA50FE7CB210EFE02C518CE` (0.1.0-rc.10, batch M16, commit `1fa0be5`, 2026-11-25; 21,298,176 bytes). The exe shows the third logo, a blue page with a folded corner and a white `M` and a down arrow drawn with light and shadow, in Explorer and the taskbar; Help > About says `0.1.0-rc.10 (1fa0be5)`.
+  - Expected: the hash is `403A7149F61BC66B90D7398C7F9E9D597C8CD4EEB37495759FCEA393551EC8A9` (0.1.0-rc.11, batch M16, commit `d187381`, 2026-11-25; 21,298,176 bytes). The exe shows the third logo, a blue page with a folded corner and a white `M` and a down arrow drawn with light and shadow, in Explorer and the taskbar; Help > About says `0.1.0-rc.11 (d187381)`.
     Windows SmartScreen may say "Windows protected your PC" (the file is not signed): *More info >
     Run anyway*. The window opens with an empty document within about 2–3 s the first time, faster
     afterwards. No message about a missing DLL or Visual C++. If a box says the WebView2 Runtime is
@@ -1365,7 +1365,7 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
 
 ## S. Changes in 0.1.0-rc.3 (batch M11, added 2026-11-23)
 
-Each step checks one item of `7-changes/`. They were built into rc.3; check them on the current build (rc.10), where S1 reads `0.1.0-rc.10 (1fa0be5)`. An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.3; check them on the current build (rc.11), where S1 reads `0.1.0-rc.11 (d187381)`. An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **S1. Help > About (CR-001)**
@@ -1427,7 +1427,7 @@ checked it here. Use made-up files in a test folder.
 
 ## T. Changes in 0.1.0-rc.4 (batch M12, added 2026-11-23)
 
-Each step checks one item of `7-changes/`. They were built into rc.4; check them on the current build (rc.10). An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.4; check them on the current build (rc.11). An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **T1. A double-clicked file opens in front (BUG-004)**
@@ -1450,7 +1450,7 @@ checked it here. Use made-up files in a test folder.
 
 - [ ] **T3. Help > About names the author (CR-005)**
   - Do: Help > About.
-  - Expected: `MDEdit 0.1.0-rc.10 (1fa0be5)`, then "A Markdown editor for Windows.", then
+  - Expected: `MDEdit 0.1.0-rc.11 (d187381)`, then "A Markdown editor for Windows.", then
     "Author: Alexander Denissov", then the WebView2 line. Nothing else personal.
   - Notes / result:
 
@@ -1465,7 +1465,7 @@ checked it here. Use made-up files in a test folder.
 
 ## U. Changes in 0.1.0-rc.7 (batch M13, added 2026-11-24)
 
-Each step checks one item of `7-changes/`. They were built into rc.7; check them on the current build (rc.10). An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.7; check them on the current build (rc.11). An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **U1. Find starts where you clicked, and wraps (CR-007)**
@@ -1496,7 +1496,7 @@ checked it here. Use made-up files in a test folder.
 
 ## V. Changes in 0.1.0-rc.8 (batch M14, added 2026-11-24)
 
-Each step checks one item of `7-changes/`. They were built into rc.8; check them on the current build (rc.10). An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.8; check them on the current build (rc.11). An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **V1. Syntax colours by file type (CR-009)**
@@ -1529,7 +1529,7 @@ checked it here. Use made-up files in a test folder.
 
 ## W. Changes in 0.1.0-rc.9 (batch M15, added 2026-11-25)
 
-Each step checks one item of `7-changes/`. They were built into rc.9; check them on the current build (rc.10). An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.9; check them on the current build (rc.11). An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **W1. A `<details>` section folds like GitHub's (BUG-008)**
@@ -1551,13 +1551,13 @@ checked it here. Use made-up files in a test folder.
   - Do: with the file of W1, File > Export as HTML and open it in a browser; Print preview (do not
     print); Export as PDF (or print to PDF) and Export as DOCX.
   - Expected: HTML shows the section folded with its summary, and it opens in the browser. PDF and
-    the print preview show the section open, its summary and all its content (your decision B, rc.10). DOCX shows the
+    the print preview show it as the view does (see X2). DOCX shows the
     content.
   - Notes / result:
 
-## X. Changes in 0.1.0-rc.10 (batch M16, added 2026-11-25)
+## X. Changes in 0.1.0-rc.10 and rc.11 (batch M16, added 2026-11-25)
 
-Each step checks one item of `7-changes/` on the rc.10 build. An item is closed only when you have
+Each step checks one item of `7-changes/` on the rc.11 build. An item is closed only when you have
 checked it here.
 
 - [ ] **X1. The app icon from the third logo (CR-010)**
@@ -1570,11 +1570,13 @@ checked it here.
     appears nowhere (if Explorer still shows it, that is its icon cache).
   - Notes / result:
 
-- [ ] **X2. PDF and print open every `<details>` section (BUG-008, decision B)**
-  - Do: with the file of W1 (section folded in the view), Export as PDF and open the PDF; Print
-    preview (do not print).
-  - Expected: the PDF and the preview show the summary and the section's list and paragraph. The
-    HTML export still starts folded; the view's fold is unchanged.
+- [ ] **X2. PDF and print show each `<details>` section as the view shows it (BUG-008, rc.11)**
+  - Do: with the file of W1, section folded in the view: Export as PDF and open it; Print preview (do
+    not print). Then click the summary to open the section and do both again. Then File > Export as
+    HTML and open it in a browser.
+  - Expected: folded on screen, the PDF and the preview show the summary only; open on screen, the
+    summary and the section's list and paragraph. The HTML file starts folded either way (the file's
+    own state, as on GitHub).
   - Notes / result:
 
 ## P. Cleanup
