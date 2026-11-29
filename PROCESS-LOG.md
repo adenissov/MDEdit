@@ -622,6 +622,20 @@ See §4. The publishing decisions:
   view shows it (requirements v0.15). The interview files removed at the user's request. Release
   build **0.1.0-rc.11** from `d187381`: SHA-256 `403A7149…1EC8A9`; path check clean. run15 `export`, `fold`
   25/25, run8 99/99, npm 283/283. Checklist X2 rewritten.
+- **11-26 – 11-29.** The repository was prepared as the owner's public demo: a root `README.md`, the
+  owner named in `LICENSE`, and the full history pushed to a new `MDEdit` repository (the old one
+  kept as an archive). Next came the owner's review of the process: "minimally supervised" moved
+  human work rather than removing it; MDEdit's test oracle was unusually strong; the tests can be
+  wrong; the reviewers came from one vendor; cost and maintainability were not measured. In
+  response, `8-metrics/` was added:
+  - `transcript-metrics.mjs` measures active time, the owner's prompt time, tokens and an
+    API-equivalent cost per phase from the transcripts;
+  - `METRICS.md` has the first data point: about 15 h active to the first working app, 69 h in
+    total, at least 15.5 h of owner prompts, about $1,090 estimated;
+  - `GAPS.md` holds the gap register;
+  - `HUMAN-HOURS.csv` is the owner-hours ledger.
+
+  The tracker gained a `found-by` field, back-filled for the 8 bugs and 10 change requests.
 
 ---
 

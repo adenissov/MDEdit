@@ -1,0 +1,3 @@
+date,hours,type,phase,note
+# type: spec | decisions | acceptance | field-use | process
+# one row per working block; hours to the quarter hour; no clock times

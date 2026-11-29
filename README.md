@@ -1,6 +1,6 @@
 # MDEdit
 
-**A WYSIWYG Markdown editor for Windows, and an experiment in automated software development: a team of LLM agents built it under a written process, and no human wrote or reviewed a line of the code.**
+**A WYSIWYG Markdown editor for Windows, a team of LLM agents built it under a written process, and no human wrote or reviewed a line of the code.**
 
 Author: Alexander Denissov
 
@@ -18,7 +18,7 @@ The project has two goals.
 
 To make that claim hard to fake, the implementation language is one I have no expertise in: **Rust**. Rust is known for C++-class speed and for memory safety enforced at compile time through ownership, borrowing and lifetimes. It is equally known for a steep learning curve: the borrow checker rejects code that would compile in most other languages, and idiomatic Rust takes experienced developers months to learn. With no Rust background I could not have quietly patched the code or judged a diff; whatever works here, the process made work. The code was written by **Claude Opus 5.5** and **Claude Fable 5.2**, coordinated by **Claude Code**. My part was the product owner's: the requirements, every product decision, the design of the process, and a manual sign-off before each release.
 
-<!-- OWNER: one sentence in your own words -->
+> I wanted to know how far a process can replace code-level supervision. On MDEdit, human effort moved from writing and reviewing code to writing the specification and accepting the product. The next project tests whether that holds outside a well-specified domain.
 
 ### Competing agents and a judge
 
@@ -110,8 +110,10 @@ The full record, with every decision and incident: [`PROCESS-LOG.md`](PROCESS-LO
 | | |
 |---|---|
 | Time span | 2026-11-11 to 2026-11-26 (first and last commit, UTC) |
-| Active time, first requirements prompt to the first working app | about 15 h of agent work over 2.5 calendar days (M4: the app window with both views, the view switch and save, checked end to end). Requirements v0.4 took about 1 h; the throwaway measurement prototype was done after about 8 h |
-| Active time to release candidate 1 | about 36 h of agent work over 3.5 calendar days |
+| Time from the first requirements prompt to the first working app | about 15 h of active time over 2.5 calendar days (M4: the app window with both views, the view switch and save, checked end to end). Requirements v0.4 took about 1 h; the throwaway measurement prototype was done after about 8 h |
+| Time to release candidate 1 | about 37 h of active time over 3.5 calendar days |
+| Owner's time | at least 15.5 h of typed prompts, against 69 h of active time to date; about 70 % of it after release candidate 1 |
+| API-equivalent cost | about $1,090 at list prices (an estimate; the work ran on a subscription) |
 | Commits | 300+ |
 | Numbered requirements | 112 (v0.15) |
 | Contests | 3 (architecture, test suite, document core), each with two competitors and a judge |
@@ -126,6 +128,8 @@ The full record, with every decision and incident: [`PROCESS-LOG.md`](PROCESS-LO
 | Change tracker | 8 bug reports and 10 change requests |
 | Release candidates | 11 (rc.1 to rc.11) |
 | Manual checklist | 155 steps |
+
+Active time is wall-clock time in which at least one agent was working. Pauses over 20 minutes count as idle, and agents running in parallel count once. The method and the figures per phase: [`8-metrics/METRICS.md`](8-metrics/METRICS.md).
 
 ---
 
@@ -153,6 +157,15 @@ Where MDEdit keeps its settings, and how to remove it: [`mdedit/README.md`](mded
 
 This is a **release candidate**, not a 1.0.
 
+What this does not show yet (the full register, with how each gap gets closed: [`8-metrics/GAPS.md`](8-metrics/GAPS.md)):
+
+- **That the process transfers.** MDEdit had an unusually strong test oracle: a formal Markdown spec and byte-exact round trips. Products with fuzzier requirements are the next test.
+- **That the tests are sound.** Three defects in a test generator once hid a real bug in both competing builds. Mutation testing is planned.
+- **An outside view.** Every reviewer was an LLM from one vendor. Non-LLM tools (dependency audit, static analysis) are planned for CI.
+- **Long-term maintainability, and users beyond the owner's circle.**
+
+Current state:
+
 - **Owner sign-off in progress.** The latest change batches are fixed and wait for the owner's manual check ([`7-changes/QUEUE.md`](7-changes/QUEUE.md)).
 - **Unsigned exe.** Expect a SmartScreen warning.
 - **Very large documents.** A single 500 KB paragraph, or a document near 2 MB, types slower than the 50 ms target in the formatted view. The raw view handles them.
@@ -179,6 +192,7 @@ The full list: "Known limitations" in [`mdedit/README.md`](mdedit/README.md), an
 | [`PROCESS.md`](PROCESS.md) | The process plan: steps, roles, models, contest rules |
 | [`PROCESS-FLOW.html`](PROCESS-FLOW.html) | Visual overview of the whole process |
 | [`PROCESS-LOG.md`](PROCESS-LOG.md) | The decision log: briefs, verdicts, the owner's decisions, incidents and lessons |
+| [`8-metrics/`](8-metrics/) | Measured effort, time and cost per phase; the gap register; the owner-hours ledger |
 | [`COMMIT-MAP.md`](COMMIT-MAP.md) | Old to new commit IDs: early notes quote IDs from before the history was cleaned up |
 
 ---

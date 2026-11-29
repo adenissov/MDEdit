@@ -422,6 +422,9 @@ td.num { font-variant-numeric: tabular-nums; }
     <div class="lesson"><div class="tag">Size</div><div>
       <p>The release exe is 21.1 MB (rc.2), built with Rust's default release settings and three copies of each maths font. Size was a criterion in the core contest but never a release target.</p>
       <p class="alt"><b>Change:</b> set a size budget and the release-build settings in the architecture, and measure them at every milestone.</p></div></div>
+    <div class="lesson"><div class="tag">Measure</div><div>
+      <p>Measured from the transcripts afterwards: about 15 h of active time to the first working app and 69 h to date, at least 15.5 h of your typed prompts (70 % of them after rc.1), and about $1,090 at API list prices (an estimate). The contests paid off most in architecture (5.85 against 7.50); the code contest was a tie (8.50 against 8.48).</p>
+      <p class="alt"><b>Change:</b> measure from day one (<span class="mono">8-metrics/</span>). Keep a gap register: mutation testing of the suites, non-LLM audits in CI, an "oracle feasibility" step before the next test contest, and a <span class="mono">found-by</span> field for every bug.</p></div></div>
   </div>
 </section>
 

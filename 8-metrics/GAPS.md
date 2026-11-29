@@ -1,0 +1,38 @@
+# Gap register: what the process does not yet show, and how each gap gets closed
+
+Source: the owner's review of the process, 2026-11-29. The goal is minimally supervised
+development of more complex products. MDEdit is the first data point. Each row says how the gap is
+closed, what gets measured, and where that runs. **Status** is `done`, `started` or `planned`.
+
+| # | Gap | Mechanism | Metric | Runs where | Status |
+|---|---|---|---|---|---|
+| G1 | "Minimally supervised" moved human work instead of removing it | Log the owner's hours by type in `HUMAN-HOURS.csv`. `transcript-metrics.mjs` gives a lower bound from the owner's typed prompts | Owner hours per type (spec, decisions, acceptance, field use, process) per phase; ratio to active agent time | local now; per session in the cloud | started |
+| G2 | MDEdit had an unusually good test oracle (a formal spec, byte-exact round trips) | **Next project:** an "oracle feasibility" step before the test contest. Per requirement: how it can be checked automatically (exact, property, metamorphic, model-based, human-only), and what that costs | Share of requirements with an automatic check before coding; list of human-only checks | process step, next project | planned |
+| G3 | The tests themselves can be wrong (three generator defects hid a real bug in both builds) | Mutation testing of the code under the suites: `cargo-mutants` (Rust), StrykerJS (UI). Keep the runner's own mutated-output self-test (132 of 132 caught). Give every new oracle an adversarial review before a contest relies on it | Mutation score per crate and module; surviving mutants triaged | CI, weekly or per release (too slow for the 8 GB laptop) | planned |
+| G4 | All reviewers come from one model vendor, so their blind spots are correlated | Non-LLM tools: `cargo audit` and `cargo deny` (RustSec advisories, licences), `npm audit`, `cargo clippy` with warnings as errors, a static analyser (check that GitHub code scanning supports Rust before relying on it), Dependabot. Optional: a review by a model from another vendor, which needs the owner's account and decision | Findings per tool; findings that LLM reviews missed | CI per push; review per milestone | planned |
+| G5a | Token cost, and whether the contests paid for themselves, were not measured | `transcript-metrics.mjs`: tokens and an API-equivalent cost estimate per phase and model. Per contest, record the score spread, the cost, and what the losing side contributed | Cost per phase; per contest: spread, ports and grafts taken, cost | local now; cloud sessions later | done for MDEdit (`METRICS.md`) |
+| G5b | Maintainability over months was not measured | For each change request and bug: agent active time, files touched, tests added, gates failed on the first try. Watch the trend over time | Time and churn per change, by month | per change batch | planned |
+| G5c | Nobody outside the owner's circle has used the app | Public repo with an issue template; the tracker's `found-by` field (`external-user`). No telemetry (privacy) | Escaped bugs by `found-by`; external reports | from the public release | started (`found-by` back-filled) |
+| G6 | One product is not a factory | Run the same process on a second, different product with fuzzier requirements. Use the same metric set, so the projects compare | All of the above, side by side | next project | planned |
+
+## Escaped defects so far (MDEdit, up to rc.11)
+
+Every bug below was found in a release candidate, so each escaped all the gates before that build:
+
+- 8 bugs: 5 found by `owner-use`, 2 by `agent-review` (re-checks after a fix), 1 by `coordinator`, 0 by `external-user`.
+- Two of them were severe: BUG-002 (`data-loss`) and BUG-005 (`security`).
+- The 10 change requests: 9 came from the owner, 1 from the coordinator.
+
+Source: the `found-by` field in `../7-changes/`.
+
+## Contest value (MDEdit)
+
+| Contest | Score spread | What the losing side contributed | Est. API cost of the phase |
+|---|---|---|---|
+| Architecture | 5.85 against 7.50 | 9 grafts into the winning plan | about $75 |
+| Test suites | merged rather than scored | 246 of 386 merged cases came from the adversarial set, 134 from the conformance set, 6 from the judge | about $45 |
+| Document core | 8.50 against 8.48 (a tie); hidden `must` checks 192 against 193 of 193 | 3 ports into the winner | about $140 |
+
+The large spread was in architecture, and the near tie was in the code. For the next project this
+points to two options: keep contests where the design varies most, and replace the code contest with
+one build plus mutation testing (G3), or a cheaper second coder.
