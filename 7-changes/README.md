@@ -25,6 +25,12 @@ bug, keeps its file with the status `rejected` and the reason.
 Start a new item from `TEMPLATE.md`. The reporter fills in only "Report"; a single sentence is
 enough. The coordinator fills in the rest at triage.
 
+`found-by` records who found the item: `owner-use` (the owner, using the app), `external-user`
+(anyone else, for example a GitHub issue), `agent-review` (a reviewer or verifier agent),
+`coordinator` (the coordinating session, outside a review) or `ci-gate` (an automated check). A bug
+whose `found-in` is a release candidate escaped every gate before that build; the count of such bugs
+by `found-by` is the escaped-defect metric in `../8-metrics/GAPS.md`.
+
 ## 2. Reporting
 
 Any of these works:

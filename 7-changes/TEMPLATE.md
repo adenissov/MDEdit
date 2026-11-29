@@ -6,6 +6,7 @@ severity:
 lane:
 status: new
 reported: 2026-00-00  # UTC date
+found-by:   # owner-use, external-user, agent-review, coordinator, ci-gate
 found-in:
 batch:
 fixed-in:
