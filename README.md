@@ -1,6 +1,6 @@
 # MDEdit
 
-**A Markdown editor for Windows, built end to end by AI agents under a written process. No human wrote or reviewed the code.**
+**A WYSIWYG Markdown editor for Windows, and an experiment in automated software development: a team of LLM agents built it under a written process, and no human wrote or reviewed a line of the code.**
 
 Author: Alexander Denissov
 
@@ -10,28 +10,44 @@ Current build: **0.1.0-rc.11** (release candidate). License: MIT.
 
 ## What this repo demonstrates
 
-MDEdit is a working desktop app. It is also a demo of a **software factory**.
+The project has two goals.
 
-- I do not know Rust. Every line of code here was written by AI models: **Claude Opus 5.5** and **Claude Fable 5.2**, coordinated by **Claude Code**.
-- No human reviewed the code. Quality comes from the process, not from a person reading diffs.
-- Automation is used wherever it can be. A person decides only what a machine should not.
+**A tool I needed.** I wanted to edit `.md` files in their formatted form, the way GitHub renders them, without the editor rewriting the parts I did not touch. MDEdit does that. I use it as a work tool, and so do a few friends.
 
-My role was **product owner and process designer**:
+**A process that ships without a human in the code loop.** LLM output varies from run to run: the same brief yields a different design, a different test set, a different implementation. The process takes that variance as a given and is built to absorb it. The aim is a robust product with zero human involvement in the code: nobody wrote it and nobody reviewed a diff.
 
-- the requirements and every product decision;
-- the process: who builds, who reviews, who judges, and what counts as done;
-- the final sign-off, by hand, with a written checklist.
+To make that claim hard to fake, the implementation language is one I have no expertise in: **Rust**. The code was written by **Claude Opus 5.5** and **Claude Fable 5.2**, coordinated by **Claude Code**. My part was the product owner's: the requirements, every product decision, the design of the process, and a manual sign-off before each release.
 
 <!-- OWNER: one sentence in your own words -->
 
-How the process keeps quality without a human code review:
+### Competing agents and a judge
+
+At the three stages where variance matters most, no single agent's output is trusted on its own. Two creator agents work independently, under opposite stances and without seeing each other's work. A third agent judges them:
+
+| Stage | The creators work from | The judge |
+|---|---|---|
+| Architecture | the requirements specification | picked one plan and grafted compatible parts of the other |
+| Test suites | the requirements, not the architecture | merged both sets into one suite and held part of it back as hidden cases |
+| Document core (code) | the architecture and the visible suite; Opus 5.5 against Fable 5.2 | scored both builds, partly on the hidden cases, and picked the Fable 5.2 build, with one rule ported from the other |
+
+Everywhere else, one agent builds and a fresh agent reviews.
+
+### The test suite is the bedrock
+
+The tests came before the code. Before any code was generated, the test contest produced **408 executable contract cases and 17 property tests**. 326 cases were visible to the coders. 82, about 20 %, were held back to catch fitting to the visible set. The coders worked against the visible cases; the judge also ran the hidden ones.
+
+After the code existed, agents that had read it added **more than 1,700 tests and checks**:
+
+- 52 more contract cases (460 now: 370 visible, 90 hidden);
+- 242 Rust unit tests and 283 UI unit tests;
+- about 1,160 checks in 12 end-to-end suites that drive the real app window.
+
+Every later change, bug fix or new feature, runs the whole set as a regression gate. A fix comes with a test that fails on the old code.
+
+### Other safeguards
 
 - **Written requirements** with numbered IDs, changed only by the owner's decision.
-- **An executable test contract**, written by agents that never saw the design.
-- **Competing implementations.** Two agents build the same thing with opposite stances. A third agent judges them, partly on hidden test cases.
-- **Independent AI reviews** after every milestone, by a fresh agent. Security comes first.
-- **Failing-first tests.** A fix comes with a test that fails on the old code.
-- **End-to-end suites** that drive the real app window, not only unit tests.
+- **Independent AI reviews** after every milestone, by a fresh agent, security first. Later, a whole-codebase review by five reviewers and a verifier.
 - **Release builds that leak nothing.** Each build is checked for local paths and names, and has a reproducible PE header.
 - **A manual checklist** the owner works through before a release.
 
@@ -97,10 +113,11 @@ The full record, with every decision and incident: [`PROCESS-LOG.md`](PROCESS-LO
 | Commits | 300+ |
 | Numbered requirements | 112 (v0.15) |
 | Contests | 3 (architecture, test suite, document core), each with two competitors and a judge |
-| Test-runner cases | 460 / 460 pass, 0 of 970 `must` checks fail, including hidden cases not in this repo (M15 code) |
+| Tests written before the code | 408 contract cases (326 visible, 82 hidden) and 17 property tests |
+| Test-runner cases now | 460 / 460 pass, 0 of 970 `must` checks fail, including hidden cases not in this repo (M15 code) |
 | Rust unit tests | 242 pass (M15 code) |
 | UI unit tests | 283 / 283 (rc.11) |
-| End-to-end suites | 12, driving the real app window; the export suite 99 / 99 (rc.11), the newest suite 87 / 87 (M15 code) |
+| End-to-end suites | 12, driving the real app window, about 1,160 checks; the export suite 99 / 99 (rc.11), the newest suite 87 / 87 (M15 code) |
 | Milestone reviews M4–M10 | 7 reviews; 17 major and 75 minor findings found and triaged |
 | Whole-codebase review | 5 reviewers and a verifier; 30 findings confirmed or plausible (8 major), 1 refuted |
 | Security re-review and re-check | 7 findings (2 major), then 4 minor; 1 kept as a documented limit |
