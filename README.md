@@ -16,7 +16,7 @@ The project has two goals.
 
 **A process that ships without a human in the code loop.** LLM output varies from run to run: the same brief yields a different design, a different test set, a different implementation. The process takes that variance as a given and is built to absorb it. The aim is a robust product with zero human involvement in the code: nobody wrote it and nobody reviewed a diff.
 
-To make that claim hard to fake, the implementation language is one I have no expertise in: **Rust**. The code was written by **Claude Opus 5.5** and **Claude Fable 5.2**, coordinated by **Claude Code**. My part was the product owner's: the requirements, every product decision, the design of the process, and a manual sign-off before each release.
+To make that claim hard to fake, the implementation language is one I have no expertise in: **Rust**. Rust is known for C++-class speed and for memory safety enforced at compile time through ownership, borrowing and lifetimes. It is equally known for a steep learning curve: the borrow checker rejects code that would compile in most other languages, and idiomatic Rust takes experienced developers months to learn. With no Rust background I could not have quietly patched the code or judged a diff; whatever works here, the process made work. The code was written by **Claude Opus 5.5** and **Claude Fable 5.2**, coordinated by **Claude Code**. My part was the product owner's: the requirements, every product decision, the design of the process, and a manual sign-off before each release.
 
 <!-- OWNER: one sentence in your own words -->
 
@@ -110,6 +110,8 @@ The full record, with every decision and incident: [`PROCESS-LOG.md`](PROCESS-LO
 | | |
 |---|---|
 | Time span | 2026-11-11 to 2026-11-26 (first and last commit, UTC) |
+| Active time, first requirements prompt to the first working app | about 15 h of agent work over 2.5 calendar days (M4: the app window with both views, the view switch and save, checked end to end). Requirements v0.4 took about 1 h; the throwaway measurement prototype was done after about 8 h |
+| Active time to release candidate 1 | about 36 h of agent work over 3.5 calendar days |
 | Commits | 300+ |
 | Numbered requirements | 112 (v0.15) |
 | Contests | 3 (architecture, test suite, document core), each with two competitors and a judge |
