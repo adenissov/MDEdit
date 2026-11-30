@@ -16,7 +16,7 @@ The project has two goals.
 
 **A process that ships without a human in the code loop.** LLM output varies from run to run: the same brief yields a different design, a different test set, a different implementation. The process takes that variance as a given and is built to absorb it. The aim is a robust product with zero human involvement in the code: nobody wrote it and nobody reviewed a diff.
 
-The app is written in **Rust**, a very efficient language: C++-class speed, with memory safety enforced at compile time. That combination has made it a common choice for AI-assisted projects. Separately from the tool itself, I wanted to set up an automated software development process, and MDEdit is its first product. The code was written by **Claude Opus 5.5** and **Claude Fable 5.2**, coordinated by **Claude Code**. My part was the product owner's: the requirements, every product decision, the design of the process, and a manual sign-off before each release.
+The app is written in **Rust**, with memory safety enforced at compile time. Separately from the tool itself, I wanted to set up an automated software development process, and MDEdit is its first product. The code was written by **Claude Opus 5.5** and **Claude Fable 5.2**, coordinated by **Claude Code**. My part was the product owner's: the requirements, every product decision, the design of the process, and a manual sign-off before each release.
 
 > I wanted to know how far a process can replace code-level supervision. On MDEdit, human effort moved from writing and reviewing code to writing the specification and accepting the product. The next project tests whether that holds outside a well-specified domain.
 
