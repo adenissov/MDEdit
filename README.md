@@ -1,10 +1,12 @@
 # MDEdit
 
-**A WYSIWYG Markdown editor for Windows, a team of LLM agents built it under a written process, and no human wrote or reviewed a line of the code.**
+**A WYSIWYG Markdown editor for Windows, built by a team of LLM agents under a written process. No human wrote or reviewed the code.**
 
 Author: Alexander Denissov
 
 Current build: **0.1.0-rc.11** (release candidate). License: MIT.
+
+**Start here:** the visual overview [`PROCESS-FLOW.html`](PROCESS-FLOW.html), one judge's verdict [`5-contest/JUDGEMENT.md`](5-contest/JUDGEMENT.md), and what the project does not prove yet [`8-metrics/GAPS.md`](8-metrics/GAPS.md).
 
 ---
 
@@ -16,7 +18,7 @@ The project has two goals.
 
 **A process that ships without a human in the code loop.** LLM output varies from run to run: the same brief yields a different design, a different test set, a different implementation. The process takes that variance as a given and is built to absorb it. The aim is a robust product with zero human involvement in the code: nobody wrote it and nobody reviewed a diff.
 
-The app is written in **Rust**, with memory safety enforced at compile time. MDEdit is the first product of that process. The code was written by **Claude Opus 5.5** and **Claude Fable 5.2**, coordinated by **Claude Code**. My part was the product owner's: the requirements, every product decision, the design of the process, and a manual sign-off before each release.
+MDEdit is the first product of that process. The app is written in **Rust**, with memory safety enforced at compile time. The code was written by **Claude Opus 5.5** and **Claude Fable 5.2**, coordinated by **Claude Code**. My part was the product owner's: the requirements, every product decision, the design of the process, and a manual sign-off before each release.
 
 > I wanted to know how far a process can replace code-level supervision. On MDEdit, human effort moved from writing and reviewing code to writing the specification and accepting the product. The next project tests whether that holds outside a well-specified domain.
 
@@ -109,7 +111,7 @@ The full record, with every decision and incident: [`PROCESS-LOG.md`](PROCESS-LO
 
 | | |
 |---|---|
-| Time span | 2026-11-11 to 2026-11-26 (first and last commit, UTC) |
+| Time span | 2026-11-11 to 2026-11-26, from the first commit to rc.11 (UTC); documentation and metrics since |
 | Time from the first requirements prompt to the first working app | about 15 h of active time over 2.5 calendar days (M4: the app window with both views, the view switch and save, checked end to end). Requirements v0.4 took about 1 h; the throwaway measurement prototype was done after about 8 h |
 | Time to release candidate 1 | about 37 h of active time over 3.5 calendar days |
 | Owner's time | at least 15.5 h of typed prompts, against 69 h of active time to date; about 70 % of it after release candidate 1 |
@@ -166,6 +168,7 @@ What this does not show yet (the full register, with how each gap gets closed: [
 
 Current state:
 
+- **Maintenance:** light and ongoing. Security alerts on the dependencies, a dependency-update batch about once a quarter run through the same process, and an answer to security reports within a week ([`SECURITY.md`](SECURITY.md)).
 - **Owner sign-off in progress.** The latest change batches are fixed and wait for the owner's manual check ([`7-changes/QUEUE.md`](7-changes/QUEUE.md)).
 - **Unsigned exe.** Expect a SmartScreen warning.
 - **Very large documents.** A single 500 KB paragraph, or a document near 2 MB, types slower than the 50 ms target in the formatted view. The raw view handles them.
@@ -185,15 +188,17 @@ The full list: "Known limitations" in [`mdedit/README.md`](mdedit/README.md), an
 | [`3-tests/`](3-tests/) | The test contract, the merged test suite, the two original sets, the test judgement |
 | [`4-prototype/`](4-prototype/) | The throwaway measurement prototype and its results |
 | [`5-contest/`](5-contest/) | The core contest's briefs and the judge's verdict |
-| [`CONTEST-REPORT.md`](CONTEST-REPORT.md) | The winning coder's own report from the core contest |
+| [`CONTEST-REPORT.md`](CONTEST-REPORT.md) | The winning coder's own report from the core contest. It stays at the root, where the contest brief put it and later briefs point |
 | [`6-milestones/`](6-milestones/) | Briefs, reports and reviews per milestone; the whole-codebase review and fixes; results; the manual checklist; test evidence |
 | [`7-changes/`](7-changes/) | The tracker: bug reports, change requests, the queue |
+| [`8-metrics/`](8-metrics/) | Measured effort, time and cost per phase; the gap register; the owner-hours ledger |
 | [`mdedit/`](mdedit/) | The app: Rust crates, Tauri shell, TypeScript UI, end-to-end tests, test corpus |
 | [`PROCESS.md`](PROCESS.md) | The process plan: steps, roles, models, contest rules |
 | [`PROCESS-FLOW.html`](PROCESS-FLOW.html) | Visual overview of the whole process |
 | [`PROCESS-LOG.md`](PROCESS-LOG.md) | The decision log: briefs, verdicts, the owner's decisions, incidents and lessons |
-| [`8-metrics/`](8-metrics/) | Measured effort, time and cost per phase; the gap register; the owner-hours ledger |
 | [`COMMIT-MAP.md`](COMMIT-MAP.md) | Old to new commit IDs: early notes quote IDs from before the history was cleaned up |
+| [`SECURITY.md`](SECURITY.md) | How to report a vulnerability |
+| Branches `contest/coder-1`, `contest/coder-2` | The two competing builds of the document core, kept as the judge scored them. `main` continues from the winner (coder-2) |
 
 ---
 
