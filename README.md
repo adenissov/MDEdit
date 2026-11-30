@@ -6,7 +6,7 @@ Author: Alexander Denissov
 
 Current build: **0.1.0-rc.11** (release candidate). License: MIT.
 
-**Start here:** the visual overview [`PROCESS-FLOW.html`](PROCESS-FLOW.html), one judge's verdict [`5-contest/JUDGEMENT.md`](5-contest/JUDGEMENT.md), and what the project does not prove yet [`8-metrics/GAPS.md`](8-metrics/GAPS.md).
+**Start here:** the visual overview [`PROCESS-FLOW.html`](https://adenissov.github.io/MDEdit/PROCESS-FLOW.html), one judge's verdict [`5-contest/JUDGEMENT.md`](5-contest/JUDGEMENT.md), and what the project does not prove yet [`8-metrics/GAPS.md`](8-metrics/GAPS.md).
 
 ---
 
@@ -53,7 +53,7 @@ Every later change, bug fix or new feature, runs the whole set as a regression g
 - **Release builds that leak nothing.** Each build is checked for local paths and names, and has a reproducible PE header.
 - **A manual checklist** the owner works through before a release.
 
-The visual overview is [`PROCESS-FLOW.html`](PROCESS-FLOW.html). GitHub shows it as source, so download it and open it in a browser. <!-- OWNER: or link a hosted copy -->
+The visual overview is [`PROCESS-FLOW.html`](https://adenissov.github.io/MDEdit/PROCESS-FLOW.html) (opens in the browser; the source is in the repo root).
 
 ---
 
