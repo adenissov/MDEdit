@@ -137,7 +137,7 @@ Active time is wall-clock time in which at least one agent was working. Pauses o
 
 ## Download and build
 
-**Download:** <!-- OWNER: link to the GitHub Release --> *(link to the GitHub Release)*
+**Download:** [MDEdit 0.1.0-rc.11 (`mdedit.exe`)](https://github.com/adenissov/MDEdit/releases/tag/v0.1.0-rc.11), SHA-256 `403A7149F61BC66B90D7398C7F9E9D597C8CD4EEB37495759FCEA393551EC8A9`
 
 - The program is one file, `mdedit.exe`. Copy it to a folder and start it.
 - It needs Windows 10 or 11 with the Microsoft Edge WebView2 runtime (part of Windows 11).
