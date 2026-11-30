@@ -54,9 +54,11 @@ jobs:
           key: cargo-${{ runner.os }}-${{ hashFiles('mdedit/Cargo.lock') }}
           restore-keys: cargo-${{ runner.os }}-
 
+      # The lock file was written by npm 11.6.2. Newer npm 11 releases reject it as out of sync
+      # (optional peers of a WebAssembly fallback); a lock-file refresh belongs to a dependency batch.
       - name: UI dependencies
         working-directory: mdedit/ui
-        run: npm ci
+        run: npx -y npm@11.6.2 ci
 
       - name: UI unit tests
         working-directory: mdedit/ui
