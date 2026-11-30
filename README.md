@@ -14,7 +14,7 @@ Current build: **0.1.0-rc.11** (release candidate). License: MIT.
 
 The project has two goals.
 
-**A tool I needed.** I wanted to edit `.md` files in their formatted form, the way GitHub renders them, without the editor rewriting the parts I did not touch. MDEdit does that. I use it as a work tool, and so do a few friends.
+**A tool I needed.** I wanted to edit `.md` files in their formatted form, the way GitHub renders them, without the editor rewriting the parts I did not touch. MDEdit does that. I use it daily, and so do a few friends.
 
 **A process that ships without a human in the code loop.** LLM output varies from run to run: the same brief yields a different design, a different test set, a different implementation. The process takes that variance as a given and is built to absorb it. The aim is a robust product with zero human involvement in the code: nobody wrote it and nobody reviewed a diff.
 
