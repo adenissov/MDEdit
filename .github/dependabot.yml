@@ -1,0 +1,8 @@
+# Version updates only for the pinned GitHub Actions. Cargo and npm updates go through the
+# quarterly dependency batch of the process (README.md, maintenance); security alerts stay on.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

@@ -1,5 +1,7 @@
 # MDEdit
 
+[![CI](https://github.com/adenissov/MDEdit/actions/workflows/ci.yml/badge.svg)](https://github.com/adenissov/MDEdit/actions/workflows/ci.yml)
+
 **A WYSIWYG Markdown editor for Windows, built by a team of LLM agents under a written process. No human wrote or reviewed the code.**
 
 Author: Alexander Denissov
@@ -151,6 +153,8 @@ Active time is wall-clock time in which at least one agent was working. Pauses o
 
 **Tests:** `cargo test --workspace` in `mdedit/`; `npm test` in `mdedit/ui`; the end-to-end suites with `node e2e/build.mjs`, then `node e2e/all.mjs`.
 
+**CI** ([`.github/workflows/`](.github/workflows/)): every push to `main` runs, on a Windows runner, the UI and Rust unit tests, the contract suite with its properties (visible cases), the app build with the path check, and Clippy as a report. The exe of each run is kept for 14 days as a download. A second workflow checks the dependencies for known vulnerabilities every week. Not in CI yet: the end-to-end suites and the fuzz.
+
 Where MDEdit keeps its settings, and how to remove it: [`mdedit/README.md`](mdedit/README.md).
 
 ---
@@ -198,6 +202,7 @@ The full list: "Known limitations" in [`mdedit/README.md`](mdedit/README.md), an
 | [`PROCESS-LOG.md`](PROCESS-LOG.md) | The decision log: briefs, verdicts, the owner's decisions, incidents and lessons |
 | [`COMMIT-MAP.md`](COMMIT-MAP.md) | Old to new commit IDs: early notes quote IDs from before the history was cleaned up |
 | [`SECURITY.md`](SECURITY.md) | How to report a vulnerability |
+| [`.github/`](.github/) | CI on a Windows runner, the weekly dependency audit, Dependabot for the Actions versions |
 | Branches `contest/coder-1`, `contest/coder-2` | The two competing builds of the document core, kept as the judge scored them. `main` continues from the winner (coder-2) |
 
 ---

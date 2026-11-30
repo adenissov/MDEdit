@@ -1,0 +1,101 @@
+# The gates of 6-milestones/BRIEF.md §3 on a Windows runner, for every push to main and every pull request.
+# Not run here: the hidden (holdout) cases, which are not in the public repo; the fuzz, whose
+# "no new kind of failure" needs judgement; the end-to-end suites, which drive the app window.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # The test data is exact bytes; the Windows image converts line endings by default.
+      - name: Keep line endings as committed
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mdedit/ui/package-lock.json
+
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy --no-self-update
+          rustup default stable
+          rustc --version
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            mdedit/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('mdedit/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-
+
+      - name: UI dependencies
+        working-directory: mdedit/ui
+        run: npm ci
+
+      - name: UI unit tests
+        working-directory: mdedit/ui
+        run: npm test
+
+      # The Tauri crate embeds ui/dist, so the frontend is built before the Rust tests.
+      - name: Frontend build
+        working-directory: mdedit/ui
+        run: npm run build
+
+      - name: Rust unit tests
+        working-directory: mdedit
+        run: cargo test --workspace
+
+      - name: Contract suite and properties (visible cases)
+        working-directory: mdedit
+        run: |
+          cargo build --release -p mdedit-cli -p mdedit-test-runner
+          target/release/mdedit-test-runner --driver "node drivers/coder-2/driver.ts" --cases ../3-tests/suite --properties
+
+      # Builds mdedit.exe and runs the path check on it (mdedit/README.md, "Building").
+      - name: App build and path check
+        working-directory: mdedit/ui
+        run: npm run tauri:build
+
+      - name: SHA-256 of the exe
+        working-directory: mdedit
+        run: sha256sum target/release/mdedit.exe | tee mdedit.exe.sha256
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: mdedit-exe-${{ github.sha }}
+          path: |
+            mdedit/target/release/mdedit.exe
+            mdedit/mdedit.exe.sha256
+          retention-days: 14
+
+      # Reported, not yet a gate: about 70 style warnings predate CI (GAPS.md G4).
+      - name: Clippy (report only)
+        working-directory: mdedit
+        continue-on-error: true
+        run: cargo clippy --workspace --all-targets
