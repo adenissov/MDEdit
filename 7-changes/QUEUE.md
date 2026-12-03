@@ -90,6 +90,7 @@ In order. The next batch is taken from the top.
 
 | Item | Kind | Severity | Lane | Title | Open point |
 |---|---|---|---|---|---|
+| [BUG-010](BUG-010.md) | bug | minor | Small | The navigation guard checks the host but not the scheme; Tauri lets an unparseable URL through | Proposed for batch M18 with CR-011 (not reachable from a document) |
 | [CR-011](CR-011.md) | change request | wish | Feature | A light-grey left-edge line and grey line numbers in the raw view | The V-2 text and three points (default on; line without numbers; no current-line highlight). Proposed as batch M18, rc.13, after M17 |
 
 ## Later
