@@ -1,13 +1,17 @@
 # Queue
 
 The working order of the items in this folder. The coordinator proposes it; the user decides it.
-How it works: `README.md`. Last changed 2026-11-24.
+How it works: `README.md`. Last changed 2026-12-02.
 
 ## Now
 
 The batch in work. One at a time.
 
-*(nothing)*
+**M17**, a hotfix, alone (target 0.1.0-rc.12):
+
+| # | Item | Kind | Severity | Lane | Title |
+|---|---|---|---|---|---|
+| 1 | [BUG-009](BUG-009.md) | bug | security | Hotfix | Two Rust dependencies have published advisories (url 2.5.8, cookie 0.18.2) |
 
 ## Fixed, waiting for the user's check
 
@@ -86,6 +90,7 @@ In order. The next batch is taken from the top.
 
 | Item | Kind | Severity | Lane | Title | Open point |
 |---|---|---|---|---|---|
+| [CR-011](CR-011.md) | change request | wish | Feature | A light-grey left-edge line and grey line numbers in the raw view | The V-2 text and three points (default on; line without numbers; no current-line highlight). Proposed as batch M18, rc.13, after M17 |
 
 ## Later
 
