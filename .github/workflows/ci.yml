@@ -60,10 +60,6 @@ jobs:
         working-directory: mdedit/ui
         run: npx -y npm@11.6.2 ci
 
-      - name: UI unit tests
-        working-directory: mdedit/ui
-        run: npm test
-
       # The Tauri crate embeds ui/dist, so the frontend is built before the Rust tests.
       - name: Frontend build
         working-directory: mdedit/ui
@@ -73,10 +69,18 @@ jobs:
         working-directory: mdedit
         run: cargo test --workspace
 
+      # The UI property tests call mdedit-cli, so it is built before them.
+      - name: Core command-line tools
+        working-directory: mdedit
+        run: cargo build --release -p mdedit-cli -p mdedit-test-runner
+
+      - name: UI unit tests
+        working-directory: mdedit/ui
+        run: npm test
+
       - name: Contract suite and properties (visible cases)
         working-directory: mdedit
         run: |
-          cargo build --release -p mdedit-cli -p mdedit-test-runner
           target/release/mdedit-test-runner --driver "node drivers/coder-2/driver.ts" --cases ../3-tests/suite --properties
 
       # Builds mdedit.exe and runs the path check on it (mdedit/README.md, "Building").
