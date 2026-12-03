@@ -222,3 +222,118 @@ None from the architecture.
 ## 8. Blocking issues
 
 None.
+
+## Security review
+
+Independent reviewer (did not make the fix). Reviewed `74f6473..12bfd19`; the code under review is
+`789e55b`. Tool: cargo-audit 0.23.0. Every item below was checked by re-running or reading, not
+taken from the report.
+
+**Verdict: approve.** The fix does what BUG-009 asks and nothing else; both advisories are gone,
+the crates are the crates.io ones, and the gates reproduce. No major finding. Two minor findings
+are pre-existing weaknesses of the navigation guard that the new `url` parsing touches; neither is
+reachable from a document, and neither blocks rc.12. They should become a tracker item.
+
+### Findings
+
+**Major:** none.
+
+**Minor 1. The navigation guard checks the host but not the scheme; with `url` 2.5.9 a `file:`
+URL with the host `tauri.localhost` and a drive-letter path now passes it.**
+- Evidence: `mdedit/src-tauri/src/docwin.rs` lines 42-44, `may_navigate` returns true when
+  `url.host_str() == Some("tauri.localhost")`, whatever the scheme. A small program against each
+  `url` version (offline, from the registry cache) gives for `file://tauri.localhost/C:/Windows/x.html`:
+  2.5.8 `file:///C:/Windows/x.html`, host `None` (guard says no); 2.5.9
+  `file://tauri.localhost/C:/Windows/x.html`, host `Some("tauri.localhost")` (guard says yes). This
+  is the removed "drop the host before a drive letter" step. Without a drive letter
+  (`file://tauri.localhost/share/x`) the host was already kept in 2.5.8, so the gap itself predates
+  M17; 2.5.9 widens it to drive-letter paths.
+- Reachability: none found. Markdown links are rendered with `data-href` and no `href`
+  (`mdedit/ui/src/pm/schema.ts` lines 246-248); HTML blocks keep only http, https, mailto, `#` and
+  relative `href`s (`mdedit/crates/mdedit-core/src/export/sanitize.rs` lines 39-43) and their
+  clicks are cancelled (`mdedit/ui/src/pm/nodeviews/index.ts` line 257); the CSP has
+  `form-action 'none'`, no inline script. The guard is defence in depth.
+- Recommendation (new tracker item, not for this hotfix): `may_navigate` should require the
+  scheme too (`http`/`https` with host `tauri.localhost`, or `tauri`), with a unit test that
+  includes `file://tauri.localhost/C:/x` and `ftp://tauri.localhost/`.
+
+**Minor 2. Tauri lets a navigation through when its URL does not parse; `url` 2.5.9 rejects one
+more form, so the guard is skipped for it.**
+- Evidence: `tauri-runtime-wry` 2.12.3 `src/lib.rs` lines 4821-4826 call MDEdit's handler only
+  when `Url::parse` succeeds, else `.unwrap_or(true)` (allow). In 2.5.9 a `\` after a port is an
+  invalid port for non-special schemes: `ms-settings://h:1\x` and `foo://h:1\x` parse in 2.5.8
+  (host `h`, so the guard would say no) and are `Err(InvalidPort)` in 2.5.9. Unparseable forms
+  already existed in 2.5.8 (`foo://h:99999/x` InvalidPort, `ms-settings://[zz]/`
+  InvalidIpv6Address), so the fail-open is pre-existing; 2.5.9 adds one form.
+- Reachability: none found, for the same reasons as Minor 1 (no document `href` other than
+  http, https, mailto, `#`, relative). Recent Chromium also parses non-special URLs by the URL
+  Standard, under which this form is invalid there too.
+- Recommendation: record it as a known gap of the guard (upstream behaviour; MDEdit cannot change
+  it through `on_navigation`), and keep the rule that no document-controlled `href` reaches a
+  navigable element. Consider reporting the fail-open upstream.
+
+**Note 1. MDEdit's own security checks do not use the `url` crate.** The only use of `url` types
+in MDEdit's code is `may_navigate` above (`tauri::Url`). The image protocol
+(`mdedit/src-tauri/src/protocol.rs`) reads the request through `http::Uri` and its own query
+decoder; local and `file:` sources go through MDEdit's own resolver (`images::resolve`, with the
+UNC/NTLM rules); web images are fetched by `ureq`, whose URL type is `http::Uri`, and are checked
+by `may_fetch_with` / `blocked_ip` (string and IP based); Open Link is `is_external_url`
+(`mdedit/crates/mdedit-platform/src/windows/clipboard.rs` lines 156-160, string prefix check). So
+`^` now written `%5E` in a path, the `..` change and the `file:` host change do not alter any of
+these decisions. Checked: `..` still cannot climb above the root in either version
+(`http://tauri.localhost/a/../../b` and `file:///C:/a/../../b` give the same result in both).
+
+**Note 2. The sanitizer (`ammonia` 4.2.5) uses `url` only to read a scheme, and fails closed.**
+`ammonia` `src/lib.rs` lines 2082-2089: a value that parses is kept if its scheme is allowed;
+`RelativeUrlWithoutBase` is kept (MDEdit uses `UrlRelative::PassThrough`, so nothing is
+rewritten); any other parse error drops the attribute. 2.5.9 only adds a parse error (and never
+turns an error into a success), so it can only drop more attributes, never keep one it dropped
+before. MDEdit's own `href` filter runs on every `href` anyway (`sanitize.rs` lines 159-166).
+
+**Note 3. The changed `cookie` code is not compiled into MDEdit.** `cookie` 0.18.3 is built with no
+features (`cargo tree -i cookie -f '{p} [{f}]'`: `cookie v0.18.3 []`); `src/secure/` (the only code
+change) is behind the `private`/`signed` features (`src/lib.rs` line 90). The advisory was not
+exploitable here (as BUG-009 says); the update is for the audit gate. `cookie` has a `build.rs`; it
+is unchanged between the versions (feature probe through `version_check` only).
+
+**Note 4. Upstream sources: nothing unexpected.** `diff -r` of the registry sources:
+- `url`: `src/lib.rs` (doc text, `html_root_url`), `src/origin.rs` (the advisory fix, `blob:` inner
+  origin only for http/https/file: `blob:blob:http://x/` now has origin `null`, was `http://x`),
+  `src/parser.rs` (the four behaviour changes the report lists, plus two refactors), and
+  `src/path_segments.rs` (two doc comments), manifests, VCS info, tests. No `build.rs`
+  (`build = false`), no new dependency (only `form_urlencoded` 1.2.2 → 1.2.3), the `unsafe` count in
+  `src/` is unchanged (1 in `parser.rs`, in both versions), no file or network access added.
+- `form_urlencoded`: `src/lib.rs` (`for_suffix` clamps instead of panicking) and the
+  `percent-encoding` requirement 2.3.0 → 2.3.2 (the lock already has 2.3.2). Nothing else.
+- `cookie`: `src/secure/private.rs` (`thread_rng()` → `OsRng`), version, CHANGELOG, VCS info.
+- The report's description of the three crates is accurate.
+
+**Note 5. The lock and its checksums.** `git diff 74f6473 789e55b` touches only the six files the
+report names (13 lines changed each way): `cookie`, `form_urlencoded`, `url` (version and
+checksum each) and the `mdedit` version in `Cargo.lock`, and the version in `README.md`,
+`src-tauri/Cargo.toml`, `tauri.conf.json`, `package.json`, `package-lock.json` (two places).
+`12bfd19` touches only this report. The `cssparser-macros` 0.7.1 entry is byte-identical to the
+base (`syn 3.0.10`); its manifest asks for `syn >=2,<4`; `cargo metadata --locked` accepts the
+lock and `cargo tree --locked -i syn@3.0.10` lists `cssparser-macros` under it. SHA-256 of the
+cached `.crate` files equals the `Cargo.lock` checksum and the crates.io index entry for all six
+versions (old and new): url 2.5.9 `f00cd240…3b1a`, cookie 0.18.3 `d55f2d6c…f8a`, form_urlencoded
+1.2.3 `afa48919…f06e`, and the old three equal the base lock's checksums.
+
+**Note 6. Version.** `0.1.0-rc.12` in all seven places; no `0.1.0-rc.11` is left under `mdedit/`
+(`git grep`). The working tree was clean before and after the reviewer's runs (no file changed by
+the tests or builds).
+
+### What the reviewer ran (on `789e55b`'s code)
+
+| Check | Result | Report |
+|---|---|---|
+| cargo-audit 0.23.0, current lock | 0 vulnerabilities, 7 allowed warnings (the same 7, incl. `pin-project-lite` yanked), exit 0 | same |
+| cargo-audit 0.23.0, base lock (`74f6473`) | 2 vulnerabilities (RUSTSEC-2026-0594 cookie, RUSTSEC-2026-0592 url), 7 warnings | same |
+| `cargo test --workspace` | 242 passed, 0 failed, 2 ignored | same |
+| `npm test` (`mdedit/ui`) | 25 files, 283 tests passed | same |
+| `cargo build --release -p mdedit-cli -p mdedit-test-runner` | ok (already up to date from the fixer's build of the same tree) | — |
+| Runner, suite + holdout + properties | 460 / 460, must 0/970, should 0/184; P-01 … P-14, P-17 ok (64 runs each); P-15, P-16 not implemented | same |
+| `url` 2.5.8 vs 2.5.9 on 11 URLs (scratch program, outside the repository) | differences as in Minor 1, Minor 2, Note 1, Note 4 | — |
+
+Not re-run: the e2e suites, the fuzz seeds and `tauri:build` (they open windows or are the
+coordinator's); the reviewer relies on the report's results for those.
