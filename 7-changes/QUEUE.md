@@ -1,7 +1,7 @@
 # Queue
 
 The working order of the items in this folder. The coordinator proposes it; the user decides it.
-How it works: `README.md`. Last changed 2026-12-02.
+How it works: `README.md`. Last changed 2026-12-04.
 
 ## Now
 
@@ -92,6 +92,7 @@ In order. The next batch is taken from the top.
 |---|---|---|---|---|---|
 | [BUG-010](BUG-010.md) | bug | minor | Small | The navigation guard checks the host but not the scheme; Tauri lets an unparseable URL through | Proposed for batch M18 with CR-011 (not reachable from a document) |
 | [CR-011](CR-011.md) | change request | wish | Feature | A light-grey left-edge line and grey line numbers in the raw view | The V-2 text and three points (default on; line without numbers; no current-line highlight). Proposed as batch M18, rc.13, after M17 |
+| [CR-012](CR-012.md) | change request | wish | Feature | Copy depends on the view: raw copies the source; formatted copies the look (Word, Outlook, Excel) and plain text without Markdown marks | The CMD-10 text and five points (light-theme look; local images embedded, remote as links; math and diagrams; plain text loses Markdown; an extra Copy as Markdown). Proposed as batch M19 after M18, or with M18 |
 
 ## Later
 
