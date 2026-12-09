@@ -6,7 +6,7 @@
 
 Author: Alexander Denissov
 
-Current build: **0.1.0-rc.11** (release candidate). License: MIT.
+Current build: **0.1.0-rc.12** (release candidate). License: MIT.
 
 **Start here:** the visual overview [`PROCESS-FLOW.html`](https://adenissov.github.io/MDEdit/PROCESS-FLOW.html), one judge's verdict [`5-contest/JUDGEMENT.md`](5-contest/JUDGEMENT.md), and what the project does not prove yet [`8-metrics/GAPS.md`](8-metrics/GAPS.md).
 
@@ -103,7 +103,7 @@ Each phase ended with a commit and a written report. In order:
 6. **Milestones M4–M10.** One builder and one fresh reviewer per milestone. → [`6-milestones/`](6-milestones/)
 7. **Whole-codebase review and fixes.** Five reviewers (one a dedicated vulnerability audit) and a verifier; three fix rounds; a security re-review and a re-check. → [`6-milestones/WHOLE-REVIEW.md`](6-milestones/WHOLE-REVIEW.md)
 8. **Change batches M11–M16.** Bugs and change requests filed in a tracker; the owner decides the queue. → [`7-changes/`](7-changes/)
-9. **Release candidates** rc.1 to rc.11, each with its hash in the manual checklist. → [`6-milestones/RESULTS-RC.md`](6-milestones/RESULTS-RC.md), [`6-milestones/MANUAL-CHECKLIST.md`](6-milestones/MANUAL-CHECKLIST.md)
+9. **Release candidates** rc.1 to rc.12, each with its hash in the manual checklist. → [`6-milestones/RESULTS-RC.md`](6-milestones/RESULTS-RC.md), [`6-milestones/MANUAL-CHECKLIST.md`](6-milestones/MANUAL-CHECKLIST.md)
 
 The full record, with every decision and incident: [`PROCESS-LOG.md`](PROCESS-LOG.md). The original plan: [`PROCESS.md`](PROCESS.md).
 
@@ -129,8 +129,8 @@ The full record, with every decision and incident: [`PROCESS-LOG.md`](PROCESS-LO
 | Milestone reviews M4–M10 | 7 reviews; 17 major and 75 minor findings found and triaged |
 | Whole-codebase review | 5 reviewers and a verifier; 30 findings confirmed or plausible (8 major), 1 refuted |
 | Security re-review and re-check | 7 findings (2 major), then 4 minor; 1 kept as a documented limit |
-| Change tracker | 8 bug reports and 10 change requests |
-| Release candidates | 11 (rc.1 to rc.11) |
+| Change tracker | 10 bug reports and 12 change requests |
+| Release candidates | 12 (rc.1 to rc.12) |
 | Manual checklist | 155 steps |
 
 Active time is wall-clock time in which at least one agent was working. Pauses over 20 minutes count as idle, and agents running in parallel count once. The method and the figures per phase: [`8-metrics/METRICS.md`](8-metrics/METRICS.md).
@@ -139,7 +139,7 @@ Active time is wall-clock time in which at least one agent was working. Pauses o
 
 ## Download and build
 
-**Download:** [MDEdit 0.1.0-rc.11 (`mdedit.exe`)](https://github.com/adenissov/MDEdit/releases/tag/v0.1.0-rc.11), SHA-256 `403A7149F61BC66B90D7398C7F9E9D597C8CD4EEB37495759FCEA393551EC8A9`
+**Download:** [MDEdit 0.1.0-rc.12 (`mdedit.exe`)](https://github.com/adenissov/MDEdit/releases/tag/v0.1.0-rc.12), SHA-256 `11B6506FA28FEC602311061324DC7264AC72C5D022C2E55C7E320AE8E3B82A5E`
 
 - The program is one file, `mdedit.exe`. Copy it to a folder and start it.
 - It needs Windows 10 or 11 with the Microsoft Edge WebView2 runtime (part of Windows 11).

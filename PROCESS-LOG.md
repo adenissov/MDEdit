@@ -636,6 +636,18 @@ See §4. The publishing decisions:
   - `HUMAN-HOURS.csv` is the owner-hours ledger.
 
   The tracker gained a `found-by` field, back-filled for the 8 bugs and 10 change requests.
+- **11-30.** The repository made public, with GitHub Pages, `SECURITY.md` and CI on a Windows runner
+  (`.github/workflows/`). The first run of the new dependency audit found two published advisories
+  (`url` 2.5.8, `cookie` 0.18.2): BUG-009, `found-by: ci-gate`. It is the first defect found by a
+  tool that is not an LLM (GAPS.md G4).
+- **12-02 – 12-08.** M17, the first Hotfix-lane batch: one fixer updated only the two crates (and
+  `form_urlencoded` with them); an independent security reviewer approved and filed two minor
+  defence-in-depth gaps as BUG-010. CR-011 (raw-view left-edge line and line numbers) and CR-012
+  (copy depends on the view) filed and triaged; both wait for the user's approval of the requirement
+  text. The e2e run was stopped twice for low memory; the remaining suite ran alone at the user's
+  word. Release build **0.1.0-rc.12** from `a9794ab`: SHA-256 `11B6506F…3B82A5E`; path check clean,
+  reproducible PE header. Gates: runner 460/460, cargo 242, npm 283, every e2e suite (run7 except
+  the opt-in cmark-gfm check; run15 89/89). Checklist R1 has the new hash; new section Y.
 
 ---
 

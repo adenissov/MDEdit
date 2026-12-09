@@ -1,19 +1,21 @@
 # Queue
 
 The working order of the items in this folder. The coordinator proposes it; the user decides it.
-How it works: `README.md`. Last changed 2026-12-04.
+How it works: `README.md`. Last changed 2026-12-08.
 
 ## Now
 
 The batch in work. One at a time.
 
-**M17**, a hotfix, alone (target 0.1.0-rc.12):
+*(nothing)*
+
+## Fixed, waiting for the user's check
+
+**M17**, a hotfix, built 2026-12-08 as 0.1.0-rc.12 (`6-milestones/M17-REPORT.md`); manual checklist section Y:
 
 | # | Item | Kind | Severity | Lane | Title |
 |---|---|---|---|---|---|
 | 1 | [BUG-009](BUG-009.md) | bug | security | Hotfix | Two Rust dependencies have published advisories (url 2.5.8, cookie 0.18.2) |
-
-## Fixed, waiting for the user's check
 
 **M16**, built 2026-11-25 as 0.1.0-rc.10, then 0.1.0-rc.11 (PDF and print as the view shows the sections); manual checklist section X:
 

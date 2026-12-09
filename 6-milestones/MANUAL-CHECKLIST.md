@@ -1312,7 +1312,7 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
   - Do: on the other PC, put `mdedit.exe` in a folder of its own (for example `C:\Apps\MDEdit\`). In
     PowerShell: `Get-FileHash C:\Apps\MDEdit\mdedit.exe` (or in cmd:
     `certutil -hashfile C:\Apps\MDEdit\mdedit.exe SHA256`). Double-click `mdedit.exe`.
-  - Expected: the hash is `403A7149F61BC66B90D7398C7F9E9D597C8CD4EEB37495759FCEA393551EC8A9` (0.1.0-rc.11, batch M16, commit `d187381`, 2026-11-25; 21,298,176 bytes). The exe shows the third logo, a blue page with a folded corner and a white `M` and a down arrow drawn with light and shadow, in Explorer and the taskbar; Help > About says `0.1.0-rc.11 (d187381)`.
+  - Expected: the hash is `11B6506FA28FEC602311061324DC7264AC72C5D022C2E55C7E320AE8E3B82A5E` (0.1.0-rc.12, batch M17, commit `a9794ab`, 2026-12-08; 21,297,152 bytes). The exe shows the third logo, a blue page with a folded corner and a white `M` and a down arrow drawn with light and shadow, in Explorer and the taskbar; Help > About says `0.1.0-rc.12 (a9794ab)`.
     Windows SmartScreen may say "Windows protected your PC" (the file is not signed): *More info >
     Run anyway*. The window opens with an empty document within about 2–3 s the first time, faster
     afterwards. No message about a missing DLL or Visual C++. If a box says the WebView2 Runtime is
@@ -1365,7 +1365,7 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
 
 ## S. Changes in 0.1.0-rc.3 (batch M11, added 2026-11-23)
 
-Each step checks one item of `7-changes/`. They were built into rc.3; check them on the current build (rc.11), where S1 reads `0.1.0-rc.11 (d187381)`. An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.3; check them on the current build (rc.12), where S1 reads `0.1.0-rc.12 (a9794ab)`. An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **S1. Help > About (CR-001)**
@@ -1427,7 +1427,7 @@ checked it here. Use made-up files in a test folder.
 
 ## T. Changes in 0.1.0-rc.4 (batch M12, added 2026-11-23)
 
-Each step checks one item of `7-changes/`. They were built into rc.4; check them on the current build (rc.11). An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.4; check them on the current build (rc.12). An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **T1. A double-clicked file opens in front (BUG-004)**
@@ -1450,7 +1450,7 @@ checked it here. Use made-up files in a test folder.
 
 - [ ] **T3. Help > About names the author (CR-005)**
   - Do: Help > About.
-  - Expected: `MDEdit 0.1.0-rc.11 (d187381)`, then "A Markdown editor for Windows.", then
+  - Expected: `MDEdit 0.1.0-rc.12 (a9794ab)`, then "A Markdown editor for Windows.", then
     "Author: Alexander Denissov", then the WebView2 line. Nothing else personal.
   - Notes / result:
 
@@ -1465,7 +1465,7 @@ checked it here. Use made-up files in a test folder.
 
 ## U. Changes in 0.1.0-rc.7 (batch M13, added 2026-11-24)
 
-Each step checks one item of `7-changes/`. They were built into rc.7; check them on the current build (rc.11). An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.7; check them on the current build (rc.12). An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **U1. Find starts where you clicked, and wraps (CR-007)**
@@ -1496,7 +1496,7 @@ checked it here. Use made-up files in a test folder.
 
 ## V. Changes in 0.1.0-rc.8 (batch M14, added 2026-11-24)
 
-Each step checks one item of `7-changes/`. They were built into rc.8; check them on the current build (rc.11). An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.8; check them on the current build (rc.12). An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **V1. Syntax colours by file type (CR-009)**
@@ -1529,7 +1529,7 @@ checked it here. Use made-up files in a test folder.
 
 ## W. Changes in 0.1.0-rc.9 (batch M15, added 2026-11-25)
 
-Each step checks one item of `7-changes/`. They were built into rc.9; check them on the current build (rc.11). An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.9; check them on the current build (rc.12). An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **W1. A `<details>` section folds like GitHub's (BUG-008)**
@@ -1557,7 +1557,7 @@ checked it here. Use made-up files in a test folder.
 
 ## X. Changes in 0.1.0-rc.10 and rc.11 (batch M16, added 2026-11-25)
 
-Each step checks one item of `7-changes/` on the rc.11 build. An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.10 and rc.11; check them on the current build (rc.12). An item is closed only when you have
 checked it here.
 
 - [ ] **X1. The app icon from the third logo (CR-010)**
@@ -1577,6 +1577,20 @@ checked it here.
   - Expected: folded on screen, the PDF and the preview show the summary only; open on screen, the
     summary and the section's list and paragraph. The HTML file starts folded either way (the file's
     own state, as on GitHub).
+  - Notes / result:
+
+## Y. Changes in 0.1.0-rc.12 (batch M17, added 2026-12-08)
+
+A security hotfix: two Rust libraries updated to their patched versions (`url` 2.5.9, `cookie`
+0.18.3). Nothing visible changed. Check it on the rc.12 build. An item is closed only when you have
+checked it here.
+
+- [ ] **Y1. The hotfix build works as before (BUG-009)**
+  - Do: Help > About. Then open a Markdown file with links and a remote image; click "Allow" on the
+    remote-image bar; open a link with its context menu > Open; File > Export as HTML and open it in
+    a browser.
+  - Expected: About says `0.1.0-rc.12 (a9794ab)`. The remote image loads only after "Allow"; the
+    link opens in your browser; the HTML export looks as before. No error message.
   - Notes / result:
 
 ## P. Cleanup

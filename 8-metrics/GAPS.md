@@ -23,6 +23,10 @@ Every bug below was found in a release candidate, so each escaped all the gates 
 - Two of them were severe: BUG-002 (`data-loss`) and BUG-005 (`security`).
 - The 10 change requests: 9 came from the owner, 1 from the coordinator.
 
+Since rc.11 (2026-11-30 to 12-08): BUG-009 (`security`, two dependency advisories) was found by `ci-gate`, the
+first defect found by a tool that is not an LLM (G4); BUG-010 (`minor`) by `agent-review`, in the hotfix's
+security review.
+
 Source: the `found-by` field in `../7-changes/`.
 
 ## Contest value (MDEdit)
