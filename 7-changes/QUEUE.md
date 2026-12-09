@@ -1,7 +1,7 @@
 # Queue
 
 The working order of the items in this folder. The coordinator proposes it; the user decides it.
-How it works: `README.md`. Last changed 2026-12-08.
+How it works: `README.md`. Last changed 2026-12-09.
 
 ## Now
 
@@ -75,7 +75,9 @@ The batch in work. One at a time.
 
 `security` and `data-loss` items. They go ahead of everything else, one at a time.
 
-*(nothing)*
+| Item | Kind | Severity | Lane | Title | Open point |
+|---|---|---|---|---|---|
+| [BUG-011](BUG-011.md) | bug | security | Hotfix | New advisories for serde_json 1.0.154 and DOMPurify 3.4.17 (found by the CI audit on rc.12) | Your go-ahead for hotfix batch M18 (rc.13), as M17 was |
 
 ## Next
 
@@ -92,9 +94,9 @@ In order. The next batch is taken from the top.
 
 | Item | Kind | Severity | Lane | Title | Open point |
 |---|---|---|---|---|---|
-| [BUG-010](BUG-010.md) | bug | minor | Small | The navigation guard checks the host but not the scheme; Tauri lets an unparseable URL through | Proposed for batch M18 with CR-011 (not reachable from a document) |
-| [CR-011](CR-011.md) | change request | wish | Feature | A light-grey left-edge line and grey line numbers in the raw view | The V-2 text and three points (default on; line without numbers; no current-line highlight). Proposed as batch M18, rc.13, after M17 |
-| [CR-012](CR-012.md) | change request | wish | Feature | Copy depends on the view: raw copies the source; formatted copies the look (Word, Outlook, Excel) and plain text without Markdown marks | The CMD-10 text and five points (light-theme look; local images embedded, remote as links; math and diagrams; plain text loses Markdown; an extra Copy as Markdown). Proposed as batch M19 after M18, or with M18 |
+| [BUG-010](BUG-010.md) | bug | minor | Small | The navigation guard checks the host but not the scheme; Tauri lets an unparseable URL through | Proposed for batch M19 with CR-011 (not reachable from a document) |
+| [CR-011](CR-011.md) | change request | wish | Feature | A light-grey left-edge line and grey line numbers in the raw view | The V-2 text and three points (default on; line without numbers; no current-line highlight). Proposed as batch M19, after the BUG-011 hotfix |
+| [CR-012](CR-012.md) | change request | wish | Feature | Copy depends on the view: raw copies the source; formatted copies the look (Word, Outlook, Excel) and plain text without Markdown marks | The CMD-10 text and five points (light-theme look; local images embedded, remote as links; math and diagrams; plain text loses Markdown; an extra Copy as Markdown). Proposed as batch M20 after M19, or with M19 |
 
 ## Later
 
