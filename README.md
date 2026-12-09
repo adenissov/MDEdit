@@ -143,6 +143,7 @@ Active time is wall-clock time in which at least one agent was working. Pauses o
 
 - The program is one file, `mdedit.exe`. Copy it to a folder and start it.
 - It needs Windows 10 or 11 with the Microsoft Edge WebView2 runtime (part of Windows 11).
+- The exe contains open-source libraries under their own licences (MIT, Apache-2.0, BSD, ISC, MPL-2.0 and others): [`mdedit/THIRD-PARTY-NOTICES.txt`](mdedit/THIRD-PARTY-NOTICES.txt), made by `node scripts/notices.mjs` in `mdedit/ui`.
 - **The exe is not code-signed.** Windows SmartScreen may warn "Windows protected your PC" the first time. Choose *More info > Run anyway*.
 
 **Build from source** (from [`mdedit/README.md`](mdedit/README.md)):
