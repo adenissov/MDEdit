@@ -382,9 +382,10 @@ reading, not taken from the report. Registry queries were anonymous and generic.
 **Verdict: approve.** The fix changes exactly what BUG-011 asks for. Both lock files point at the
 crates.io and npm registry artefacts. The upstream changes hold nothing unexpected. Both audits are
 at 0 vulnerabilities, and the gates reproduce. One minor finding qualifies the report's exposure
-analysis for serde_json: the paste → IPC route is real, but on rc.12 the stack overflow was not
-practical, while a much smaller pasted value still blocks saving on both versions. It predates
-M18, is not a crash or a code path to execution, and does **not** block rc.13. It should become a
+analysis for serde_json: the paste → IPC route is real, but on rc.12 the stack overflow needed a
+deliberately built clipboard of tens of MB or more (unlikely, not excluded), while a much smaller
+pasted value still blocks saving on both versions. The save blocking predates M18, is not a crash
+or a path to code execution, and does **not** block rc.13. It should become a
 tracker item, together with the report's §8 gap "pasted attributes are not type-checked".
 
 ### Findings
@@ -392,8 +393,8 @@ tracker item, together with the report's §8 gap "pasted attributes are not type
 **Major:** none.
 
 **Minor 1. Pasted `data-mdedit` HTML puts arbitrary JSON into node attributes, and from there into
-the IPC body. On rc.12 the stack overflow on that route was theoretical. On both versions a small
-value makes every save and recovery checkpoint of the document fail.**
+the IPC body. On rc.12 the stack overflow on that route needed a payload of tens of MB or more. On
+both versions a small value makes every save and recovery checkpoint of the document fail.**
 - **Route (confirmed by reading):**
   - `ui/src/pm/schema.ts` lines 117-127: `ours` only checks that an ancestor has a `data-mdedit`
     attribute, which any web page can set. `attrsOf` then returns `JSON.parse(data-md)` as is.
@@ -414,18 +415,20 @@ value makes every save and recovery checkpoint of the document fail.**
     `src/value/de.rs` lines 131-135).
 - **Worst case on rc.12, measured.** I wrote a scratch program outside the repository against each
   serde_json version, release profile. MDEdit has no custom `[profile.release]`, and `mdedit.exe`
-  reserves 1 MiB of stack (`SizeOfStackReserve` read from the PE header). Each layer was 120 nested
-  arrays around one token object. JSON string escaping doubles the size per layer.
-  - 1.0.154 on a 1 MiB thread:
-    - 14 layers (70 KB), 22 layers (16.8 MB) and 24 layers (67 MB) parse without overflow.
-    - 16 layers overflowed only on a 512 KiB stack, and 20 layers on 768 KiB.
-  - Overflowing 1 MiB therefore takes at least 25 layers, about 134 MB of IPC body. Each further
-    layer doubles that. The frames the UI thread already uses could lower it by about one layer.
+  reserves 1 MiB of stack (`SizeOfStackReserve` read from the PE header). Each layer was 120 or 126
+  nested arrays around one token object. JSON string escaping doubles the size per layer.
+  - 1.0.154 on a bare 1 MiB thread: 22 layers (16.8 MB), 23 × 126 (33.6 MB) and 24 × 126
+    (67 MB, about 3,170 nesting levels) parse without overflow.
+  - On smaller stacks: 16 × 120 overflowed on 512 KiB, 20 × 120 on 768 KiB, and 22 × 120 passed on
+    900 KiB. That brackets the cost at roughly 310-330 bytes per nesting level.
+  - The UI thread already has frames in use when the handler runs, and I did not measure them. So
+    the real threshold is unmeasured: probably from a few tens of MB (23 layers) to about 134 MB
+    (25 layers) of IPC body.
   - That body has to arrive as an HTML attribute on the clipboard (escaped again) and be
     re-serialized by the page.
-  - **So the crash is theoretical.** The report's "a crafted multi-layer value would overflow the
-    stack … a crash of the app process" is reachable in principle, but not with any realistic
-    paste. No code execution in any case.
+  - **Assessment:** crash only (no code execution), and it needs a deliberately built clipboard of
+    that size. Unlikely, but not excluded. The report's "a crafted multi-layer value would overflow
+    the stack" is right in kind; its size is not stated there.
 - **1.0.157, measured:** 2 layers (798 bytes) and every larger case fail with "unsupported
   nesting of RawValue". A single layer is still accepted and replaced by its inner value. That is
   harmless: the attribute is a free-form `Value` anyway.
@@ -473,15 +476,35 @@ files from Cargo's cache (their SHA-256 equals the lock checksum) into a scratch
   - The `prepare` script is unchanged from 3.4.17, and npm does not run it for registry tarballs.
 - The diff of `dist/purify.es.mjs` (the file Vite bundles) adds no `fetch`, `XMLHttpRequest`,
   `eval`, `new Function`, dynamic `import`, `postMessage` or storage access. It has no non-ASCII
-  bytes, and its long lines are the same kinds of lines as in 3.4.17, plus one bundler helper.
-- The new code that is not behind `SAFE_FOR_TEMPLATES` is as the report's table says. I read
-  `utils.ts`, `regexp.ts`, `tags.ts`, `config.ts` in full, and in `purify.ts` the added functions
-  and the attribute-value and comment checks.
-  - Two refactors the table does not name: the inline attribute-breakout regex moved to
-    `ATTR_VALUE_BREAKOUT`, unchanged; and the `lastIndex` reset moved from `unapply` into
-    `regExpTest`.
-  - The other `/g` users (`stringReplace`, `stringMatch`) reset `lastIndex` by the language rules.
-  - Neither refactor changes behaviour.
+  bytes. It has 13 lines over 200 characters against 12 in 3.4.17, all ordinary code.
+- **What I read:** `utils.ts`, `regexp.ts`, `tags.ts` and `config.ts` in full. In `purify.ts` I
+  read:
+  - the list of added and removed functions;
+  - the Trusted Types and IN_PLACE helpers (`_signOutput`, `_failClosed`, `_markVisited`,
+    `_unmarkVisited`);
+  - the attribute-value check (`_isUnsafeAttributeValue`);
+  - the `SAFE_FOR_XML` uses. The one 3.4.17 match with no counterpart in 3.5.0 (old line 2457) is
+    a shortened comment. The patch-linkage check it describes is still called (3.5.0 lines 1668
+    and 2384).
+- **What I did not read line by line:** `_isMalformedElement`, `_fosterTableContent`,
+  `_sanitizeNode`, `_sanitize`, the `COMMENT_UNSAFE` call site and `types.ts`. For those I rely on
+  the behavioural checks below. The rest of the report's table is the fixer's reading.
+- Two refactors the table does not name: the inline attribute-breakout regex moved to
+  `ATTR_VALUE_BREAKOUT`, unchanged; and the `lastIndex` reset moved from `unapply` into
+  `regExpTest`. The other `/g` users (`stringReplace`, `stringMatch`) reset `lastIndex` by the
+  language rules, so neither refactor changes behaviour.
+- **Behavioural check (differential, scratch, outside the repository).**
+  - Setup: 3.4.17 and 3.5.0 (`dist/purify.cjs.js` from the tarballs) under jsdom, with MDEdit's
+    two configurations. The view's config uses its allow-lists and the same attribute hook, with a
+    stand-in image rewrite. The print config is defaults plus `FORBID_TAGS`.
+  - Inputs: 88 inputs, the 41 inputs of `sanitize-vectors.json` plus 47 classic and
+    mutation-XSS vectors (namespace confusion, comment and `--!>` breakouts, `noscript`, template,
+    table foster-parenting, NUL, template markers, `javascript:` variants, SVG/MathML links).
+  - Result: one difference in 176 runs. With the print config, `<enterkeyhint>`/`<part>` inside
+    SVG are now dropped (the `tags.ts` fix). That is stricter, as the report says.
+  - No output became looser, and no call threw.
+  - Together with `npm test` (the sanitizer vectors) and the report's run8 (41/41 view and export
+    agree), this is the backstop for the parts not read line by line.
 
 **Note 3. The yanked `serde`, `serde_core`, `serde_derive` 1.0.229.**
 - crates.io shows them as yanked, with no yank message. There is no RustSec advisory for them;
@@ -543,6 +566,7 @@ files from Cargo's cache (their SHA-256 equals the lock checksum) into a scratch
 | `cargo build --release -p mdedit-cli -p mdedit-test-runner` | ok (up to date from the fixer's build of the same tree) | — |
 | Runner, suite + holdout + properties | 460 / 460, must 0/970, should 0/184; P-01 … P-14, P-17 ok (64 runs each); P-15, P-16 not implemented | same |
 | serde_json 1.0.154 vs 1.0.157, token-layer payloads (scratch program) | as in Minor 1 | — |
+| DOMPurify 3.4.17 vs 3.5.0, 88 inputs × 2 MDEdit configs (scratch, jsdom) | 1 difference, stricter (Note 2) | — |
 | `git status` after all runs | clean | — |
 
 ### Not verified
@@ -552,7 +576,9 @@ files from Cargo's cache (their SHA-256 equals the lock checksum) into a scratch
 - The paste → IPC route in the running app. The JavaScript half (an object-valued attribute
   surviving the node views into the delta) is read from the code, not executed. The stack
   measurements are on a plain 1 MiB thread, not on the WebView2 UI thread, whose existing frames
-  are unknown.
+  are unknown. So the overflow threshold on rc.12 is a range, not a number.
+- Every line of the DOMPurify 3.5.0 `purify.ts` changes. See Note 2 for what was read, and for the
+  differential check that stands in for the rest.
 - The RustSec and GHSA advisory texts themselves. I relied on cargo-audit's database and npm's
   advisory endpoint, and checked that the code changes match them.
 - `ui/dist` was the build on disk; I did not rebuild it.
