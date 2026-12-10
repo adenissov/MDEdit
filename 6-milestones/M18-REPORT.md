@@ -372,3 +372,187 @@ None from the architecture.
 ## 9. Blocking issues
 
 None.
+
+## Security review
+
+Independent reviewer (did not make the fix). Reviewed `4947859..3910269`; the code under review is
+`58b712b`. Tools: cargo-audit 0.23.0, npm 11.6.2. Every item below was checked by re-running or
+reading, not taken from the report. Registry queries were anonymous and generic.
+
+**Verdict: approve.** The fix changes exactly what BUG-011 asks for. Both lock files point at the
+crates.io and npm registry artefacts. The upstream changes hold nothing unexpected. Both audits are
+at 0 vulnerabilities, and the gates reproduce. One minor finding qualifies the report's exposure
+analysis for serde_json: the paste → IPC route is real, but on rc.12 the stack overflow was not
+practical, while a much smaller pasted value still blocks saving on both versions. It predates
+M18, is not a crash or a code path to execution, and does **not** block rc.13. It should become a
+tracker item, together with the report's §8 gap "pasted attributes are not type-checked".
+
+### Findings
+
+**Major:** none.
+
+**Minor 1. Pasted `data-mdedit` HTML puts arbitrary JSON into node attributes, and from there into
+the IPC body. On rc.12 the stack overflow on that route was theoretical. On both versions a small
+value makes every save and recovery checkpoint of the document fail.**
+- **Route (confirmed by reading):**
+  - `ui/src/pm/schema.ts` lines 117-127: `ours` only checks that an ancestor has a `data-mdedit`
+    attribute, which any web page can set. `attrsOf` then returns `JSON.parse(data-md)` as is.
+  - `prosemirror-model` 1.25.13 `computeAttrs` keeps each schema attribute's value whatever its
+    type, and the schema sets no `validate`.
+  - `transformPastedHTML` (`cleanPastedHTML`) and `normalize` (`ui/src/pm/paste/index.ts`) do not
+    touch attribute values.
+  - The delta sends `n.attrs` unchanged (`ui/src/pm/delta.ts` line 15). It goes out with
+    `recovery_checkpoint` 3 s after the change (`ui/src/app/files.ts`), and with `doc_save`.
+  - Tauri 2.12.5 parses the body with `serde_json::from_slice::<Value>` (`src/ipc/protocol.rs`
+    line 526), called directly in the custom-protocol handler.
+  - Rust keeps the attributes as `serde_json::Map<String, Value>` (`mdedit-core`
+    `model/doc.rs` line 11).
+  - With `raw_value` on in the app's build (`cargo tree -e features,normal -i serde_json`, Windows
+    target: `alloc`, `default`, `raw_value`, `std`; `unbounded_depth` is on only in the build-time
+    copy, through `cargo_metadata`), Value's `visit_map` re-parses a `$serde_json::private::RawValue`
+    string with `crate::from_str`, which starts a fresh depth counter (1.0.154
+    `src/value/de.rs` lines 131-135).
+- **Worst case on rc.12, measured.** I wrote a scratch program outside the repository against each
+  serde_json version, release profile. MDEdit has no custom `[profile.release]`, and `mdedit.exe`
+  reserves 1 MiB of stack (`SizeOfStackReserve` read from the PE header). Each layer was 120 nested
+  arrays around one token object. JSON string escaping doubles the size per layer.
+  - 1.0.154 on a 1 MiB thread:
+    - 14 layers (70 KB), 22 layers (16.8 MB) and 24 layers (67 MB) parse without overflow.
+    - 16 layers overflowed only on a 512 KiB stack, and 20 layers on 768 KiB.
+  - Overflowing 1 MiB therefore takes at least 25 layers, about 134 MB of IPC body. Each further
+    layer doubles that. The frames the UI thread already uses could lower it by about one layer.
+  - That body has to arrive as an HTML attribute on the clipboard (escaped again) and be
+    re-serialized by the page.
+  - **So the crash is theoretical.** The report's "a crafted multi-layer value would overflow the
+    stack … a crash of the app process" is reachable in principle, but not with any realistic
+    paste. No code execution in any case.
+- **1.0.157, measured:** 2 layers (798 bytes) and every larger case fail with "unsupported
+  nesting of RawValue". A single layer is still accepted and replaced by its inner value. That is
+  harmless: the attribute is a free-form `Value` anyway.
+- **What "fails cleanly" means for the user (both versions).** A Value parse error rejects the
+  whole invoke:
+  - The checkpoint fails silently: `console.error` only, so there is no recovery copy.
+  - The save shows the "error.save" warning bar (`ui/src/app/files.ts`, `saveWith`).
+  - The document cannot be saved from the formatted view while the pasted node is in it. Undo
+    removes it.
+  - The trigger is small on both versions: a value nested deeper than 128 (a 129-deep array, 258 bytes)
+    already does this on rc.12, through the ordinary recursion limit (measured). On rc.13 two
+    token layers also do it.
+  - Pre-existing, not introduced by M18. It is a nuisance and denial of service for one document,
+    not a crash or data corruption.
+- **Not shown end to end:** that an object-valued attribute survives the node views and reaches
+  the delta in the running app. That half is read from the code, not executed (see "Not verified").
+- **Recommendation (new tracker item, not for this hotfix):**
+  - In `attrsOf`, keep only the schema's attributes, with the expected primitive types (string,
+    number, boolean, null; arrays only where the schema has them, such as table `aligns`). Drop the
+    node's `data-md` otherwise.
+  - Add a unit test with a nested object, a 200-deep array and the token key.
+  - This is the report's §8 gap, which this finding makes concrete.
+
+**Note 1. Upstream serde_json 1.0.154 → 1.0.157: nothing unexpected.** I unpacked the two `.crate`
+files from Cargo's cache (their SHA-256 equals the lock checksum) into a scratch directory and ran
+`diff -r`.
+- The changed files are those the report lists.
+- The manifest changes only the version and the dev dependency `trybuild`. The index entries list
+  the same non-dev dependencies for 1.0.154 … 1.0.157.
+- No `unsafe` was added. The one in `Display for Value` moved into a helper, still fed only whole
+  serializer writes.
+- No `std::process`, network or file access outside `build.rs`. `build.rs` writes only
+  `OUT_DIR/private.rs` and `private_test.rs`.
+- The report's description is accurate, with one small correction: `to_raw_value` now validates
+  through `from_owned`, where it trusted before. For serde_json's own output that changes nothing.
+
+**Note 2. Upstream dompurify 3.4.17 → 3.5.0: nothing unexpected.**
+- I fetched the registry tarballs into a scratch directory. The installed
+  `ui/node_modules/dompurify` is byte-identical to the 3.5.0 tarball (`diff -r`).
+- The changed files are those the report lists. `package.json` changes the version, dev
+  dependencies and overrides; `dependencies`/`optionalDependencies` stay `@types/trusted-types`
+  only.
+- No install-time scripts:
+  - There is no `preinstall`, `install` or `postinstall`.
+  - The `prepare` script is unchanged from 3.4.17, and npm does not run it for registry tarballs.
+- The diff of `dist/purify.es.mjs` (the file Vite bundles) adds no `fetch`, `XMLHttpRequest`,
+  `eval`, `new Function`, dynamic `import`, `postMessage` or storage access. It has no non-ASCII
+  bytes, and its long lines are the same kinds of lines as in 3.4.17, plus one bundler helper.
+- The new code that is not behind `SAFE_FOR_TEMPLATES` is as the report's table says. I read
+  `utils.ts`, `regexp.ts`, `tags.ts`, `config.ts` in full, and in `purify.ts` the added functions
+  and the attribute-value and comment checks.
+  - Two refactors the table does not name: the inline attribute-breakout regex moved to
+    `ATTR_VALUE_BREAKOUT`, unchanged; and the `lastIndex` reset moved from `unapply` into
+    `regExpTest`.
+  - The other `/g` users (`stringReplace`, `stringMatch`) reset `lastIndex` by the language rules.
+  - Neither refactor changes behaviour.
+
+**Note 3. The yanked `serde`, `serde_core`, `serde_derive` 1.0.229.**
+- crates.io shows them as yanked, with no yank message. There is no RustSec advisory for them;
+  cargo-audit lists them only as "yanked" warnings.
+- The likely reason is an inference, not a published statement:
+  - 1.0.229 ("Update to syn 3") declares `rust-version` 1.56 for `serde`/`serde_core`, while its
+    `serde_derive` needs 1.71.
+  - 1.0.230, published the day before this review, notes "Synchronize serde's rust-version
+    with serde_derive's", and declares 1.71 for all three.
+- That is a toolchain-metadata problem. It has no security effect, and none for MDEdit, which
+  builds with a current rustc.
+- A yanked version in a lock file still builds (`--locked` included). It only stops new
+  resolutions from choosing it.
+- **It belongs in a later item, not this hotfix.** The brief allows only the two advisory updates,
+  1.0.230 is one day old, and moving it would rebuild every serde derive in the tree. I agree with
+  the report's §7.3.
+
+**Note 4. Lock files, checksums, versions.**
+- `git diff 4947859 58b712b` touches exactly seven files (20 lines each way):
+  - `Cargo.lock`: the `mdedit` version, and the `serde_json` version and checksum;
+  - `ui/package.json`: version and the `dompurify` range;
+  - `ui/package-lock.json`: version ×2, the root `dompurify` range, and the `dompurify`
+    version/resolved/integrity;
+  - `THIRD-PARTY-NOTICES.txt`: 6 lines, versions only;
+  - `README.md`, `src-tauri/Cargo.toml`, `tauri.conf.json`: the version.
+- `3910269` touches only this report. The `cssparser-macros` → `syn 3.0.10` edge is untouched
+  (no other hunk in `Cargo.lock`).
+- Checksums:
+  - `serde_json` 1.0.154 `e7e9cc8b…04bd6` and 1.0.157 `debc07d7…eb9cc`: the lock, the crates.io
+    index entry and the SHA-256 of the cached `.crate` agree, for both.
+  - `dompurify` 3.4.17 `sha512-B/pSlYVH…Roz0w==` and 3.5.0 `sha512-LYC0ZkE8…Ov9vw==`: the lock,
+    the registry metadata (`dist.integrity`) and the SHA-512 of the downloaded tarball agree, for
+    both.
+- Registry advisory ranges (npm bulk advisory endpoint): GHSA-qm7q-q8h9-jg8q `<3.4.18`
+  (moderate), GHSA-hrxw-jjj6-2g2j `<3.5.0` (high). 3.5.0 is outside both; 3.4.18 would not be.
+- `0.1.0-rc.13` is in all seven places. No `0.1.0-rc.12` is left under `mdedit/` except
+  `cheerio ^1.0.0-rc.12` in `e2e/package-lock.json`, another package.
+
+**Note 5. DOMPurify exposure: confirmed not reachable.**
+- `SAFE_FOR_TEMPLATES` appears nowhere in `ui/src`.
+- Mermaid's package entry is `dist/mermaid.core.mjs`, which imports the shared `dompurify`. The
+  `mermaid.core` chunks contain no `SAFE_FOR_TEMPLATES`. The matches are only in the
+  self-contained `mermaid.js`, `mermaid.min.js` and `mermaid.esm*` bundles, which MDEdit does not
+  use.
+- MDEdit lists `dompurifyConfig` in Mermaid's `secure` keys (`ui/src/render/mermaid.ts` line 28).
+- `npm ls dompurify`: one copy, 3.5.0, deduped under mermaid.
+- In the on-disk `ui/dist` (the fixer's build, not rebuilt by me): one DOMPurify, version
+  `3.5.0`, and its only `SAFE_FOR_TEMPLATES` is the default `e.SAFE_FOR_TEMPLATES||!1`.
+
+### What the reviewer ran (on `58b712b`'s code)
+
+| Check | Result | Report |
+|---|---|---|
+| cargo-audit 0.23.0, current lock | 0 vulnerabilities, 10 allowed warnings (6 advisory warnings, 4 yanked), exit 0 | same |
+| cargo-audit 0.23.0, base lock (`4947859`) | 3 vulnerabilities (RUSTSEC-2026-0649, -0650, -0659, serde_json 1.0.154), 10 warnings, exit 1 | same |
+| `npm audit --omit=dev --audit-level=moderate` (npm 11.6.2) | found 0 vulnerabilities, exit 0 | same |
+| `cargo test --workspace` | 242 passed, 0 failed, 2 ignored (20 test binaries) | same |
+| `npm test` (`mdedit/ui`) | 25 files, 283 tests passed | same |
+| `cargo build --release -p mdedit-cli -p mdedit-test-runner` | ok (up to date from the fixer's build of the same tree) | — |
+| Runner, suite + holdout + properties | 460 / 460, must 0/970, should 0/184; P-01 … P-14, P-17 ok (64 runs each); P-15, P-16 not implemented | same |
+| serde_json 1.0.154 vs 1.0.157, token-layer payloads (scratch program) | as in Minor 1 | — |
+| `git status` after all runs | clean | — |
+
+### Not verified
+
+- The e2e suites (run7, run8, run10, `all.mjs`), the fuzz seeds, `node e2e/build.mjs` and
+  `npm run tauri:build`. They open windows or are the coordinator's; I rely on the report for them.
+- The paste → IPC route in the running app. The JavaScript half (an object-valued attribute
+  surviving the node views into the delta) is read from the code, not executed. The stack
+  measurements are on a plain 1 MiB thread, not on the WebView2 UI thread, whose existing frames
+  are unknown.
+- The RustSec and GHSA advisory texts themselves. I relied on cargo-audit's database and npm's
+  advisory endpoint, and checked that the code changes match them.
+- `ui/dist` was the build on disk; I did not rebuild it.
