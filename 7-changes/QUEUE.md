@@ -7,7 +7,11 @@ How it works: `README.md`. Last changed 2026-12-09.
 
 The batch in work. One at a time.
 
-*(nothing)*
+**M18**, a hotfix, alone (target 0.1.0-rc.13):
+
+| # | Item | Kind | Severity | Lane | Title |
+|---|---|---|---|---|---|
+| 1 | [BUG-011](BUG-011.md) | bug | security | Hotfix | New advisories for serde_json 1.0.154 and DOMPurify 3.4.17 |
 
 ## Fixed, waiting for the user's check
 
@@ -75,9 +79,7 @@ The batch in work. One at a time.
 
 `security` and `data-loss` items. They go ahead of everything else, one at a time.
 
-| Item | Kind | Severity | Lane | Title | Open point |
-|---|---|---|---|---|---|
-| [BUG-011](BUG-011.md) | bug | security | Hotfix | New advisories for serde_json 1.0.154 and DOMPurify 3.4.17 (found by the CI audit on rc.12) | Your go-ahead for hotfix batch M18 (rc.13), as M17 was |
+*(nothing; BUG-011 is in work as M18)*
 
 ## Next
 
