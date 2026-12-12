@@ -648,6 +648,18 @@ See §4. The publishing decisions:
   word. Release build **0.1.0-rc.12** from `a9794ab`: SHA-256 `11B6506F…3B82A5E`; path check clean,
   reproducible PE header. Gates: runner 460/460, cargo 242, npm 283, every e2e suite (run7 except
   the opt-in cmark-gfm check; run15 89/89). Checklist R1 has the new hash; new section Y.
+- **12-09 – 12-12.** The CI audit of the rc.12 release commit failed on new advisories
+  (`serde_json` 1.0.154; DOMPurify 3.4.17, high): BUG-011, `found-by: ci-gate`. M18, the second
+  Hotfix-lane batch, at the user's word ("go ahead with M18, publish rc.12 now"): one fixer updated
+  only the two packages (`serde_json` 1.0.157; DOMPurify 3.5.0, a minor release accepted in the brief
+  because no 3.4.x fix exists) and regenerated `THIRD-PARTY-NOTICES.txt`; an independent security
+  reviewer approved and filed BUG-012 (major: pasted `data-mdedit` attributes are not type-checked;
+  a crafted paste can make every save and recovery checkpoint fail). The full e2e run was stopped
+  once for low memory; the rest ran at the user's word. CR-012 gained point 6 (the copy takes the
+  Word export's look) and was approved by the user for M20. Release build **0.1.0-rc.13** from
+  `7353f6c`: SHA-256 `946D6381…DA283990`; path check clean, reproducible PE header. Gates: runner
+  460/460, cargo 242, npm 283, every e2e suite (run7 except the opt-in cmark-gfm check). Checklist
+  R1 has the new hash; new section Z.
 
 ---
 

@@ -15,6 +15,12 @@ The batch in work. One at a time.
 
 ## Fixed, waiting for the user's check
 
+**M18**, a hotfix, built 2026-12-12 as 0.1.0-rc.13 (`6-milestones/M18-REPORT.md`); manual checklist section Z:
+
+| # | Item | Kind | Severity | Lane | Title |
+|---|---|---|---|---|---|
+| 1 | [BUG-011](BUG-011.md) | bug | security | Hotfix | New advisories for two dependencies of rc.12 (serde_json 1.0.154, DOMPurify 3.4.17) |
+
 **M17**, a hotfix, built 2026-12-08 as 0.1.0-rc.12 (`6-milestones/M17-REPORT.md`); manual checklist section Y:
 
 | # | Item | Kind | Severity | Lane | Title |
@@ -79,7 +85,7 @@ The batch in work. One at a time.
 
 `security` and `data-loss` items. They go ahead of everything else, one at a time.
 
-*(nothing; BUG-011 is in work as M18)*
+*(nothing)*
 
 ## Next
 

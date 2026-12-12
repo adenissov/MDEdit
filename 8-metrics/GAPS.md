@@ -27,6 +27,10 @@ Since rc.11 (2026-11-30 to 12-08): BUG-009 (`security`, two dependency advisorie
 first defect found by a tool that is not an LLM (G4); BUG-010 (`minor`) by `agent-review`, in the hotfix's
 security review.
 
+Since rc.12 (2026-12-09 to 12-12): BUG-011 (`security`, new advisories for `serde_json` and DOMPurify) was
+found by `ci-gate`, the second by a tool that is not an LLM; BUG-012 (`major`, pasted attributes not
+type-checked) by `agent-review`, in the second hotfix's security review.
+
 Source: the `found-by` field in `../7-changes/`.
 
 ## Contest value (MDEdit)
