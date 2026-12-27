@@ -138,8 +138,10 @@ function pageSelectWord({ word }) {
 }
 
 /** A paste event with this DataTransfer content, as WebView2 delivers one (no system clipboard). */
-function pagePaste({ text, html, png64, plain }) {
+function pagePaste({ text, html, png64, plain, lone }) {
   const v = window.mdedit.pmView;
+  // Half a surrogate pair does not travel through WebDriver: made here.
+  if (lone) [text, html] = [text, html].map((x) => x?.replace(/LONE/g, String.fromCharCode(0xd800)));
   const dt = new DataTransfer();
   if (html) dt.setData("text/html", html);
   if (text) dt.setData("text/plain", text);
@@ -769,6 +771,85 @@ export async function paste(work, log) {
     check(results, "Edit > Paste from the menu reads Markdown", has("*menu* paste"), saved);
     const imgs = existsSync(join(dir, "images")) ? readdirSync(join(dir, "images")) : [];
     check(results, "a data: image in pasted HTML is saved into ./images/ and linked", imgs.length === 1 && has(`![inline pic](images/${imgs[0]})`), `${imgs} ${saved}`);
+    check(results, "no errors in the page", (await errors(app)).length === 0, JSON.stringify(await errors(app)));
+  } finally {
+    await app.close();
+  }
+  return results;
+}
+
+// ---- 4b. pasted HTML that claims to be MDEdit's own (BUG-012; NF-3, F-2, F-11) -------------------
+
+const inAttr = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+/** HTML any page can put on the clipboard: MDEdit's mark, and the attributes it wants. */
+const forged = (tag, node, md) => `<div data-mdedit="1"><p>before ${node}</p><${tag} data-md-node="${node}" data-md="${inAttr(md)}">shown</${tag}></div>`;
+const deepArray = (n) => "[".repeat(n) + "]".repeat(n);
+const TOKEN = "$serde_json::private::RawValue";
+/** ProseMirror's own clipboard mark: it names nodes, with any attributes, to put around the content. */
+const context = (json, content, tag = "div") => `<${tag} data-pm-slice="0 0 ${inAttr(json)}">${content}</${tag}>`;
+
+const HOSTILE = [
+  ["an attribute nested 129 deep (258 bytes)", { html: forged("pre", "math_block", `{"tex":${deepArray(129)}}`) }],
+  ["two nested RawValue layers", { html: forged("pre", "html_block", JSON.stringify({ src: { [TOKEN]: JSON.stringify({ [TOKEN]: "1" }) } })) }],
+  ["half a surrogate pair in an attribute", { html: forged("pre", "math_block", '{"tex":"a \\ud800 b"}') + forged("sup", "footnote_ref", '{"label":"\\udc00"}') }],
+  ["an unknown attribute, nested deep", { html: forged("code", "math_inline", `{"tex":"x","evil":${deepArray(300)}}`) }],
+  ["__proto__ as a key", { html: forged("pre", "diagram", `{"__proto__":{"src":${deepArray(200)}},"src":{"a":1}}`) }],
+  ["an image with every attribute of a wrong type", { html: forged("img", "image", `{"src":${deepArray(140)},"alt":7,"title":{},"width":1e300,"form":[],"raw":true,"label":-1}`) }],
+  ["ProseMirror's context with a deep attribute", { html: context(`["blockquote",{"sid":${deepArray(150)}}]`, "<p>quoted</p>") }],
+  ["ProseMirror's context that is not a list", { html: context("null", "<p>quoted</p>") }],
+  ["200 quotes inside each other", { html: `${"<blockquote>".repeat(200)}<p>deep</p>${"</blockquote>".repeat(200)}` }],
+  ["100 quotes inside each other, by ProseMirror's context", { html: context(JSON.stringify(Array.from({ length: 100 }, () => ["blockquote", {}]).flat()), "<p>deep</p>") }],
+  ["100 lists inside each other", { html: `${"<ul><li><p>x</p>".repeat(100)}${"</li></ul>".repeat(100)}` }],
+  ["100 quotes inside each other, as Markdown text", { text: `${"> ".repeat(100)}deep` }],
+  ["half a surrogate pair in pasted HTML", { html: "<p>LONE x LONE</p>", lone: true }],
+  ["half a surrogate pair in plain text", { text: "LONE x LONE", lone: true }],
+  // The Rust side would ask for a fence of 9 PB. Last, because before the fix it could end the process.
+  ["ProseMirror's context: a code block with a fence of 9,007,199,254,740,991", { html: context('["code_block",{"fenceLen":9007199254740991}]', "code", "span") }],
+];
+
+/** Whatever is pasted, the document is saved and its recovery copy is written. */
+export async function hostilePaste(work, log) {
+  live = log;
+  const results = [];
+  let n = 0;
+  const open = () => startWith(work, `hostile${++n}`, "# Hostile\n\nSTART\n");
+  let { app, env, file } = await open();
+  const copies = () => {
+    const root = join(env.MDEDIT_LOCAL_DATA, "recovery");
+    return existsSync(root) ? readdirSync(root).map((id) => join(root, id, "content.md")).filter((f) => existsSync(f)).map((f) => readFileSync(f, "utf8")) : [];
+  };
+  const bars = () => app.eval("[...document.querySelectorAll('.bar')].map((b) => b.textContent).join(' | ')");
+  const checkpointNow = () => app.eval("(window.dispatchEvent(new Event('blur')), true)"); // not after 3 s
+  try {
+    for (const [i, [what, data]] of HOSTILE.entries()) {
+      // A mark of its own typed after the paste: it reaches the file and the copy only if the
+      // whole document does.
+      const mark = `MARK${String.fromCharCode(65 + i)}`;
+      await caretAfter(app, "START", true);
+      await keys(app, ["Enter"]);
+      const before = await docJSON(app);
+      await pasteEvent(app, data);
+      const pasted = (await docJSON(app)) !== before;
+      await caretAfter(app, "START", true);
+      await app.type(` ${mark}`);
+      await checkpointNow();
+      const copied = await waitFor(() => copies().some((c) => c.includes(mark)), 3000);
+      check(results, `${what}: pasted, and the recovery copy is written`, pasted && copied, JSON.stringify({ pasted, copies: copies().length }));
+      // (Before the fix a save that failed left the editor busy for good.)
+      const saved = await saveNow(app, file).then((t) => t.includes(mark), () => false);
+      check(results, `${what}: the document is saved`, saved, await bars().catch(String));
+      // A document that cannot be saved would fail every case after it: a new window for them.
+      if (!saved) {
+        await app.close();
+        ({ app, env, file } = await open());
+      }
+    }
+    // The raw view: the text is all there is.
+    await app.toggle();
+    await app.eval(`(() => { const v = window.mdedit.cmView; const dt = new DataTransfer(); dt.setData("text/plain", "RAWMARK " + String.fromCharCode(0xd800)); v.dispatch({ selection: { anchor: v.state.doc.length } }); v.focus(); v.contentDOM.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true })); return true; })()`);
+    await checkpointNow();
+    check(results, "raw view, half a surrogate pair pasted: the recovery copy is written", await waitFor(() => copies().some((c) => c.includes("RAWMARK")), 3000));
+    check(results, "raw view, half a surrogate pair pasted: the document is saved", (await saveNow(app, file)).includes("RAWMARK"), await bars());
     check(results, "no errors in the page", (await errors(app)).length === 0, JSON.stringify(await errors(app)));
   } finally {
     await app.close();

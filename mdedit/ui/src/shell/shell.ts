@@ -18,7 +18,7 @@ import type { AppEditor } from "../app/editor.ts";
 import { encodingName } from "../app/files.ts";
 import { hasRemoteImages } from "../app/images.ts";
 import { openSourceEditor, redrawDiagrams } from "../pm/nodeviews/index.ts";
-import { pasteMarkdown, pastePlainNext } from "../pm/paste/index.ts";
+import { pasteHTML, pasteMarkdown, pastePlainNext } from "../pm/paste/index.ts";
 import type { ClipHost } from "../pm/paste/index.ts";
 import { DIAGRAM_TEMPLATE } from "../render/mermaid.ts";
 import type { FileOps } from "../app/files.ts";
@@ -177,7 +177,7 @@ export class Shell implements ShellApi {
     this.editor.focusActive();
     if (this.view === "pm") {
       const v = this.editor.pmView!;
-      if (!plainText && clip.html) v.pasteHTML(clip.html);
+      if (!plainText && clip.html) pasteHTML(v, clip.html);
       else if (clip.text && plainText) {
         pastePlainNext();
         v.pasteText(clip.text);

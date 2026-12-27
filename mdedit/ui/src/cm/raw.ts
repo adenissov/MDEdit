@@ -10,6 +10,7 @@ import { EditorState, Text } from "@codemirror/state";
 import type { Extension, TransactionSpec, Transaction } from "@codemirror/state";
 import { eolExtension, eolField, exceptionsOf, marksFor, setEol } from "./eol.ts";
 import type { Eol, EolExceptions, EolState } from "./eol.ts";
+import { wellFormed } from "../pm/attrs.ts";
 
 export type RawTarget = { state: EditorState; dispatch: (tr: Transaction) => void };
 export type RawCommand = (target: RawTarget) => boolean;
@@ -26,9 +27,9 @@ export function createRawState(text: string, dominant: Eol, exceptions: EolExcep
   return EditorState.create({ doc, extensions: [extra?.(doc) ?? [], rawExtensions, eolField.init(() => ({ dominant, marks: marksFor(doc, exceptions) }))] });
 }
 
-/** What Rust needs to rebuild the text: the lines, the dominant ending and the exceptions (§3.1). */
+/** What Rust needs to rebuild the text: the lines, the dominant ending and the exceptions (§3.1). Half a surrogate pair goes as U+FFFD: Rust would refuse the whole text (BUG-012). */
 export function rawSnapshot(state: EditorState): { text: string; dominant: Eol; exceptions: EolExceptions } {
-  return { text: state.doc.toString(), dominant: state.field(eolField).dominant, exceptions: exceptionsOf(state) };
+  return { text: wellFormed(state.doc.toString()), dominant: state.field(eolField).dominant, exceptions: exceptionsOf(state) };
 }
 
 function command(spec: (state: EditorState) => TransactionSpec | null): RawCommand {

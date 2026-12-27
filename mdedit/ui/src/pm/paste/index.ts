@@ -17,9 +17,11 @@
 
 import { Fragment, Node as PMNode, Slice } from "prosemirror-model";
 import { Plugin, TextSelection } from "prosemirror-state";
-import type { Command, EditorState } from "prosemirror-state";
+import type { Command, EditorState, Transaction } from "prosemirror-state";
+import { ReplaceStep } from "prosemirror-transform";
 import type { EditorView } from "prosemirror-view";
 import * as cmd from "../../commands.ts";
+import { checkedMarkAttrs, checkedNodeAttrs, wellFormed } from "../attrs.ts";
 import { schema } from "../schema.ts";
 import { t } from "../../strings/index.ts";
 
@@ -117,6 +119,144 @@ function normalize(fragment: Fragment): Fragment {
   return Fragment.from(out);
 }
 
+// ---- untrusted content (BUG-012; NF-3) -------------------------------------------------------------
+//
+// The document goes to Rust as one JSON body, at a save and at every recovery checkpoint. Three things
+// in it can make Rust refuse all of it: an attribute it cannot read (`attrs.ts`), half a surrogate
+// pair (`attrs.ts`, `delta.ts`), and nesting beyond serde_json's limit of 128 (`limitDepth`).
+// Besides MDEdit's own mark, any page can write ProseMirror's (`data-pm-slice`), which names nodes and
+// their attributes to put around the content, so the whole pasted slice is checked, not only what
+// the parse rules read.
+
+/** The nodes of a paste with only the attributes the schema defines, each of its kind, and whole characters. */
+export function checkedNodes(fragment: Fragment): Fragment {
+  const out: PMNode[] = [];
+  fragment.forEach((n) => {
+    const marks = n.marks.map((m) => m.type.create(checkedMarkAttrs(m.type.name, m.attrs)));
+    out.push(n.isText ? schema.text(wellFormed(n.text!), marks) : n.type.create(checkedNodeAttrs(n.type.name, n.attrs), checkedNodes(n.content), marks));
+  });
+  return Fragment.from(out);
+}
+
+/** Levels of nodes in `n`, itself included. */
+function height(n: PMNode): number {
+  let most = 0;
+  n.forEach((c) => (most = Math.max(most, height(c))));
+  return most + 1;
+}
+const heightOf = (f: Fragment): number => {
+  let most = 0;
+  f.forEach((n) => (most = Math.max(most, height(n))));
+  return most;
+};
+
+/**
+ * Levels below the document a paste may reach. The parser builds at most 32 containers and what stands
+ * in them (`MAX_CONTAINER_DEPTH`), so everything a file can hold fits.
+ */
+export const MAX_PASTE_DEPTH = 40;
+/**
+ * Levels a document can have and still reach Rust: a level takes two of serde_json's 128 (the node and
+ * its `content`); the request around the document, and a text's marks with their attributes, the rest.
+ */
+export const MAX_DEPTH = 58;
+
+/** The blocks of `n` without the containers around them; a table's cells become paragraphs. */
+function plainBlocks(n: PMNode): PMNode[] {
+  if (n.isTextblock || n.isLeaf) return [n];
+  const out: PMNode[] = [];
+  n.descendants((c) => {
+    if (c.type === nodes.table_header || c.type === nodes.table_cell) out.push(nodes.paragraph.create(null, c.content));
+    else if (c.isTextblock || (c.isLeaf && c.isBlock)) out.push(c);
+    else return true;
+    return false;
+  });
+  return out;
+}
+
+/** `fragment` at most `room` levels high: containers nested deeper give way to their paragraphs. */
+export function limitDepth(fragment: Fragment, room: number): Fragment {
+  if (heightOf(fragment) <= room) return fragment;
+  const out: PMNode[] = [];
+  fragment.forEach((n) => {
+    if (n.isTextblock || height(n) <= room) out.push(n);
+    // A list and its item take two levels, a paragraph and its text two more. (A table is cut whole.)
+    else if (room < 4 || n.type === nodes.table) out.push(...(n.type === nodes.list_item ? [n.copy(Fragment.from(plainBlocks(n)))] : plainBlocks(n)));
+    else out.push(n.copy(limitDepth(n.content, room - 1)));
+  });
+  return Fragment.from(out);
+}
+
+/** A pasted slice made safe for a place `depth` levels deep. */
+export function safeSlice(slice: Slice, depth: number): Slice {
+  const content = normalize(checkedNodes(slice.content));
+  const limited = limitDepth(content, Math.max(2, MAX_PASTE_DEPTH - depth));
+  return limited === content ? new Slice(content, slice.openStart, slice.openEnd) : Slice.maxOpen(limited);
+}
+
+/** `data-pm-slice` names a chain of nodes the schema can nest, not deeper than a paste may be. */
+function contextFits(value: string): boolean {
+  const m = /^\d+ \d+(?: -\d+)? (.*)$/.exec(value);
+  if (!m) return false;
+  let chain: unknown;
+  try {
+    chain = JSON.parse(m[1]);
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(chain) || chain.length % 2 || chain.length > 2 * MAX_PASTE_DEPTH) return false;
+  const types = chain.filter((_, i) => i % 2 === 0).map((name) => (typeof name === "string" && Object.hasOwn(nodes, name) ? nodes[name] : null));
+  // A node that holds text or nothing (a paragraph, a formula) is never around other nodes.
+  return types.every((t, i) => t && !t.isLeaf && !t.isTextblock && t !== nodes.doc && (i === 0 || !!types[i - 1]?.contentMatch.matchType(t)));
+}
+
+const CONTEXT = /data-pm-slice/gi;
+/** The next HTML is read without ProseMirror's mark (`pasteHTML`, a drop from another program). */
+let ignoreContext = false;
+/** The HTML without ProseMirror's mark, unless every one of them is what ProseMirror writes. */
+function checkedContext(html: string): string {
+  const count = html.match(CONTEXT)?.length ?? 0;
+  if (!count) return html;
+  const marked = [...new DOMParser().parseFromString(html, "text/html").querySelectorAll("[data-pm-slice]")];
+  return !ignoreContext && marked.length === count && marked.every((e) => contextFits(e.getAttribute("data-pm-slice") ?? "")) ? html : html.replace(CONTEXT, "data-x");
+}
+
+/** The change would put nodes deeper than Rust can read, or (a paste or a drop) in a place the schema does not allow. */
+function refused(tr: Transaction): boolean {
+  if (!tr.docChanged) return false;
+  const deep = tr.steps.some((step, i) => step instanceof ReplaceStep && step.slice.size > 0 && tr.docs[i].resolve(step.from).depth - step.slice.openStart + heightOf(step.slice.content) > MAX_DEPTH);
+  if (deep) return true;
+  if (!tr.getMeta("paste") && tr.getMeta("uiEvent") !== "drop") return false;
+  try {
+    tr.doc.check();
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/** A paste that is tried once more says nothing when it is refused. */
+let lastTry = true;
+/**
+ * Pastes HTML. ProseMirror's mark may not match its content, which makes ProseMirror throw: then,
+ * and when the result is refused, the content is pasted without the mark.
+ */
+export function pasteHTML(view: EditorView, html: string, e?: ClipboardEvent): void {
+  const tries = html.match(CONTEXT) ? [false, true] : [true];
+  for (const last of tries) {
+    ignoreContext = lastTry = last;
+    try {
+      const before = view.state;
+      if (view.pasteHTML(html, e) && view.state !== before) return;
+    } catch (err) {
+      console.warn("paste failed", err);
+    } finally {
+      ignoreContext = false;
+      lastTry = true;
+    }
+  }
+}
+
 /** Images held as `data:` URLs in pasted HTML, waiting to be saved as files. */
 const pending = new Map<string, string>();
 let pendingSeq = 0;
@@ -202,6 +342,7 @@ function sameState(view: EditorView, start: EditorState): boolean {
 export async function pasteMarkdown(view: EditorView, text: string, host: ClipHost): Promise<boolean> {
   const start = view.state;
   const { selection } = start;
+  text = wellFormed(text);
   const url = text.trim();
   if (!selection.empty && URL_ONLY.test(url) && selection.$from.sameParent(selection.$to) && selection.$from.parent.inlineContent) {
     return host.run(cmd.setLink(url));
@@ -220,7 +361,7 @@ export async function pasteMarkdown(view: EditorView, text: string, host: ClipHo
     view.pasteText(text);
     return true;
   }
-  const slice = Slice.maxOpen(normalize(Fragment.from(parsed)));
+  const slice = Slice.maxOpen(limitDepth(normalize(Fragment.from(parsed)), Math.max(2, MAX_PASTE_DEPTH - selection.$from.depth)));
   return host.run((state, dispatch) => {
     dispatch?.(state.tr.replaceSelection(slice).scrollIntoView().setMeta("paste", true).setMeta("uiEvent", "paste"));
     return true;
@@ -324,9 +465,17 @@ function onCopy(view: EditorView, e: ClipboardEvent, cut: boolean, host: ClipHos
 /** The clipboard plugin of the formatted view's window. */
 export function clipboardPlugin(host: ClipHost): Plugin {
   return new Plugin({
+    filterTransaction: (tr) => {
+      if (!refused(tr)) return true;
+      if (lastTry) host.message(t("paste.refused"));
+      return false;
+    },
     props: {
-      transformPastedHTML: (html) => cleanPastedHTML(html),
-      transformPasted: (slice) => new Slice(holdDataImages(normalize(slice.content)), slice.openStart, slice.openEnd),
+      transformPastedHTML: (html) => checkedContext(cleanPastedHTML(html)),
+      transformPasted: (slice, view) => {
+        const safe = safeSlice(slice, view.state.selection.$from.depth);
+        return new Slice(holdDataImages(safe.content), safe.openStart, safe.openEnd);
+      },
       handlePaste(view, e, _slice) {
         const plain = plainNext;
         plainNext = false;
@@ -352,6 +501,22 @@ export function clipboardPlugin(host: ClipHost): Plugin {
         return true;
       },
       handleDOMEvents: {
+        // HTML with ProseMirror's mark: where ProseMirror throws, the browser would insert the HTML
+        // itself, unchecked. So it is pasted here, and the event is taken.
+        paste(view, event) {
+          const e = event as ClipboardEvent;
+          const html = e.clipboardData?.getData("text/html") ?? "";
+          if (plainNext || view.composing || !html.match(CONTEXT) || view.state.selection.$from.parent.type.spec.code) return false;
+          e.preventDefault();
+          pasteHTML(view, html, e);
+          return true;
+        },
+        // A drop cannot be tried twice: from another program it is read without the mark.
+        drop: (view) => {
+          ignoreContext = !view.dragging;
+          setTimeout(() => (ignoreContext = false), 0);
+          return false;
+        },
         copy: (view, e) => onCopy(view, e as ClipboardEvent, false, host),
         cut: (view, e) => onCopy(view, e as ClipboardEvent, true, host),
         keydown(_view, e) {

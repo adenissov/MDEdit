@@ -8,6 +8,7 @@
 
 import { Schema } from "prosemirror-model";
 import type { DOMOutputSpec, MarkSpec, Node as PMNode, NodeSpec } from "prosemirror-model";
+import { checkedMarkAttrs, checkedNodeAttrs } from "./attrs.ts";
 
 const sid = { sid: { default: null } };
 const atomBlock = (attrs: NodeSpec["attrs"]): NodeSpec => ({ group: "block", atom: true, selectable: true, attrs: { ...sid, ...attrs } });
@@ -113,25 +114,35 @@ export function setAlertTitles(f: (kind: string) => string): void {
  */
 const source = (cls: string, text: (n: PMNode) => string) => (n: PMNode): Out => ["pre", { class: `md-source ${cls}`, ...noSpell, contenteditable: "false", "data-md-node": n.type.name, "data-md": JSON.stringify({ ...n.attrs, sid: null }) }, text(n)];
 
-/** MDEdit's own copied HTML (the copy marks it `data-mdedit`): pasted from anywhere else, these rules do not apply. */
+/**
+ * MDEdit's own copied HTML (the copy marks it `data-mdedit`): pasted from anywhere else, these rules
+ * do not apply. Any page can write the mark too, so what it carries is checked (BUG-012, `attrs.ts`).
+ */
 const ours = (d: HTMLElement) => !!d.closest?.("[data-mdedit]");
-const attrsOf = (d: HTMLElement): Record<string, unknown> | false => {
+/** The attributes a node of type `name` had when it was copied: only those it defines, each of its kind. */
+const attrsOf = (d: HTMLElement, name: string): Record<string, unknown> | false => {
   if (!ours(d)) return false;
   try {
     const a = JSON.parse(d.getAttribute("data-md") ?? "{}");
-    return typeof a === "object" && a ? { ...a, sid: null } : false;
+    return typeof a === "object" && a ? checkedNodeAttrs(name, a) : false;
   } catch {
     return false;
   }
 };
-const ownRule = (tag: string, name: string) => ({ tag: `${tag}[data-md-node="${name}"]`, priority: 60, getAttrs: (d: HTMLElement) => attrsOf(d) });
+const ownRule = (tag: string, name: string) => ({ tag: `${tag}[data-md-node="${name}"]`, priority: 60, getAttrs: (d: HTMLElement) => attrsOf(d, name) });
 
 /** The language of pasted code: `class="language-x"` (or `lang-x`, GitHub's `highlight-source-x`) on the `pre`, its `code` or their wrapper. */
 function pastedLanguage(pre: HTMLElement): string {
+  // MDEdit's own copy has the whole info string in `data-lang` (`rust title=x`).
+  const own = checkedNodeAttrs("code_block", { info: pre.getAttribute("data-lang") }).info as string | undefined;
+  if (own && ours(pre)) return own;
   const names = [pre, pre.querySelector("code"), pre.parentElement].map((e) => e?.getAttribute("class") ?? "").join(" ");
   const m = /(?:^|\s)(?:language-|lang-|highlight-source-)([\w#+.-]+)/.exec(names);
-  return m ? m[1].toLowerCase() : (pre.getAttribute("data-lang") ?? "");
+  return m ? m[1].toLowerCase() : (own ?? "");
 }
+
+/** The `start` of a pasted list as HTML reads it: a whole number, else 1; within what Markdown can write. */
+const startOf = (v: string | null): number => (/^\s*[+-]?\d+/.test(v ?? "") ? Math.max(0, Math.min(999_999_999, parseInt(v!, 10))) : 1);
 
 const render: Record<string, Pick<NodeSpec, "toDOM" | "parseDOM">> = {
   paragraph: { toDOM: () => ["p", 0], parseDOM: [{ tag: "p" }] },
@@ -167,7 +178,7 @@ const render: Record<string, Pick<NodeSpec, "toDOM" | "parseDOM">> = {
   bullet_list: { toDOM: () => ["ul", 0], parseDOM: [{ tag: "ul" }] },
   ordered_list: {
     toDOM: (n) => ["ol", n.attrs.start === 1 ? {} : { start: n.attrs.start }, 0],
-    parseDOM: [{ tag: "ol", getAttrs: (d) => ({ start: Math.max(0, Math.min(999999999, Number((d as HTMLElement).getAttribute("start") ?? 1) || 1)) }) }],
+    parseDOM: [{ tag: "ol", getAttrs: (d) => checkedNodeAttrs("ordered_list", { start: startOf((d as HTMLElement).getAttribute("start")) }) }],
   },
   list_item: {
     toDOM: (n) =>
@@ -199,7 +210,7 @@ const render: Record<string, Pick<NodeSpec, "toDOM" | "parseDOM">> = {
   horizontal_rule: { toDOM: () => ["div", { class: "md-hr", contenteditable: "false" }, ["hr"]], parseDOM: [{ tag: "hr" }] },
   footnote_def: {
     toDOM: (n) => ["div", { class: "md-footnote", "data-label": n.attrs.label }, ["span", { class: "md-footnote-label", contenteditable: "false" }, `[^${n.attrs.label}]`], ["div", { class: "md-footnote-body" }, 0]],
-    parseDOM: [{ tag: "div.md-footnote[data-label]", priority: 60, getAttrs: (d) => (ours(d as HTMLElement) ? { label: (d as HTMLElement).getAttribute("data-label") } : false), contentElement: ".md-footnote-body" }],
+    parseDOM: [{ tag: "div.md-footnote[data-label]", priority: 60, getAttrs: (d) => (ours(d as HTMLElement) ? checkedNodeAttrs("footnote_def", { label: (d as HTMLElement).getAttribute("data-label") }) : false), contentElement: ".md-footnote-body" }],
   },
   table: { toDOM: () => ["table", ["tbody", 0]], parseDOM: [{ tag: "table" }] },
   table_row: { toDOM: () => ["tr", 0], parseDOM: [{ tag: "tr" }] },
@@ -212,13 +223,13 @@ const render: Record<string, Pick<NodeSpec, "toDOM" | "parseDOM">> = {
   image: {
     toDOM: (n) => ["img", { "data-src": n.attrs.src, alt: n.attrs.alt, ...(n.attrs.title ? { title: n.attrs.title } : {}), ...(n.attrs.width ? { width: String(n.attrs.width) } : {}), "data-md-node": "image", "data-md": JSON.stringify(n.attrs) }],
     parseDOM: [
-      { tag: 'img[data-md-node="image"]', priority: 60, getAttrs: (d) => attrsOf(d as HTMLElement) },
+      { tag: 'img[data-md-node="image"]', priority: 60, getAttrs: (d) => attrsOf(d as HTMLElement, "image") },
       {
         tag: "img[src]",
         getAttrs: (d) => {
           const e = d as HTMLElement;
           const w = Number(e.getAttribute("width"));
-          return { src: e.getAttribute("src") ?? "", alt: e.getAttribute("alt") ?? "", title: e.getAttribute("title") || null, width: Number.isInteger(w) && w > 0 ? w : null };
+          return checkedNodeAttrs("image", { src: e.getAttribute("src") ?? "", alt: e.getAttribute("alt") ?? "", title: e.getAttribute("title") || null, width: w > 0 ? w : null });
         },
       },
     ],
@@ -242,13 +253,15 @@ for (const [name, spec] of Object.entries(render)) Object.assign(nodes[name], sp
 const bold = (v: string) => (/^(bold(er)?|[6-9]\d\d)$/.test(v.trim()) ? null : false);
 const style = (prop: string, test: RegExp) => ({ style: prop, getAttrs: (v: string) => (test.test(v) ? null : false) });
 
+const linkAttrs = (a: HTMLElement, from: string) => checkedMarkAttrs("link", { href: a.getAttribute(from), title: a.getAttribute("title") || null });
+
 const renderMarks: Record<string, Pick<MarkSpec, "toDOM" | "parseDOM">> = {
   // `data-href`: links do not navigate inside the editor; the clipboard writes `href` from it.
   link: {
     toDOM: (m) => ["a", { "data-href": m.attrs.href, title: m.attrs.title }],
     parseDOM: [
-      { tag: "a[data-href]", priority: 60, getAttrs: (d) => ({ href: (d as HTMLElement).getAttribute("data-href"), title: (d as HTMLElement).getAttribute("title") || null, form: "inline", label: null }) },
-      { tag: "a[href]", getAttrs: (d) => ({ href: (d as HTMLElement).getAttribute("href"), title: (d as HTMLElement).getAttribute("title") || null, form: "inline", label: null }) },
+      { tag: "a[data-href]", priority: 60, getAttrs: (d) => linkAttrs(d as HTMLElement, "data-href") },
+      { tag: "a[href]", getAttrs: (d) => linkAttrs(d as HTMLElement, "href") },
     ],
   },
   html_span: { toDOM: (m) => ["span", { class: `md-html-span md-tag-${String(m.attrs.tag).replace(/[^a-z0-9]/gi, "")}` }] },

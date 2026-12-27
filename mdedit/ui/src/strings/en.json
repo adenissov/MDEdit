@@ -344,6 +344,7 @@
   "error.image-read": "{path} could not be read: {detail}",
   "error.no-image": "The image file is no longer available.",
   "error.not-document": "Only Markdown and text files open from a link: {href}",
+  "paste.refused": "This content could not be inserted.",
   "paste.imagesDropped": "{count} pasted image(s) could not be copied into the images folder and were left out.",
   "dialog.export.html": "Export as HTML",
   "dialog.export.pdf": "Export as PDF",
