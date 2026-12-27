@@ -14,6 +14,7 @@ The batch in work. One at a time.
 | 1 | [BUG-012](BUG-012.md) | bug | major | Small | Pasted HTML marked as MDEdit's own can carry attributes of any type; a crafted one makes every save and recovery checkpoint fail |
 | 2 | [BUG-010](BUG-010.md) | bug | minor | Small | The navigation guard checks the host but not the scheme |
 | 3 | [CR-011](CR-011.md) | change request | wish | Feature | A light-grey left-edge line and grey line numbers in the raw view |
+| 4 | [BUG-013](BUG-013.md) | bug | data-loss | Hotfix | Copying text that contains data-src=" or data-href=" and pasting it inside MDEdit changes the text (from the M19 review) |
 
 ## Fixed, waiting for the user's check
 
@@ -106,6 +107,7 @@ In order. The next batch is taken from the top.
 
 | Item | Kind | Severity | Lane | Title | Open point |
 |---|---|---|---|---|---|
+| [BUG-014](BUG-014.md) | bug | minor | Small | A list nested about 60 levels deep with Tab cannot be saved, and has no recovery copy | Which batch |
 
 ## Later
 
