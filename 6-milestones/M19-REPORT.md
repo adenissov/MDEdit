@@ -331,3 +331,77 @@ large-document timings of §3.4.
 
 The withheld checks are now `mdedit/e2e/withheld16.mjs`, unchanged below a header that names their origin.
 From there they ran 107 of 107 (one earlier run lost a section to the same WebDriver start failure).
+
+## Fixes after the review
+
+Date: 2026-12-27. Commit `c99611e` holds all of them: they share `ui/src/pm/paste/index.ts`. The version stays 0.1.0-rc.14.
+
+- **R1.** Pasted HTML is cleaned as a tree in an inert template; the attribute is removed from elements only.
+- **R4 = BUG-013.** `onCopy` sets `src` and `href` on the elements of a document without a window. For an ordinary
+  document the HTML is equivalent to the old one, and the page loads nothing.
+- **Same class of fault.** No pattern changes a whole HTML string any more, except in the text-only fallback of R3.
+  `<o:p>`, `<meta>`, `<link>` and conditional comments need no cleaning; `<style>` is removed as an element. One more loss
+  is fixed: the old pattern deleted everything between `<!--[if !supportLists]-->` and a later `<![endif]-->`.
+- **R2.** Only a transaction with the meta `paste`, or with `uiEvent` `drop`, can be refused: when it nests beyond 58 levels
+  or the schema does not allow the result. Undo, redo, typing, cut and commands never are.
+- **R3.** Times below. The bounds:
+  - An HTML table gets at most 10,000 empty cells, or as many as it has real ones. Above that the grid is made narrower and
+    a wider row goes on in the next row: every text stays, in order, but not in its column.
+  - Markdown whose table would need more than the bound is inserted as its literal text, not as a table.
+  - HTML over 2 KB is first read piece by piece. Beyond 256 levels of elements, or when the parser adds more than 5,000
+    elements to those named, only its text is inserted, one paragraph a line, without formatting, links or images. Text of a
+    comment, or of an attribute that contains `>`, may then appear.
+  - 200 or more loose siblings are wrapped at once; images without a file go together; the rules for alerts and task items no
+    longer copy or search the whole subtree.
+- **R6.** A paste that was taken is not tried again.
+
+Tests: `ui/src/pastetext.test.ts` (23) and the run7 section `reviewed` (19), with the reviewer's inputs. A first version of
+the unit tests (21) failed on the old code: 9 failed, 2 passed, the others did not finish because the R3 cases hang. The two
+tests added later (HTML read as text, loose siblings) and the `reviewed` section were not run on the old code.
+**Changed expected result:** in `pasteattrs.test.ts`, "a drop far down that nests too deep is refused" now marks its transaction
+as a drop, because an unmarked one is no longer refused (R2).
+
+### Times
+
+Until the page has drawn, in ms, one run each, on the e2e build. All cases, also the linear ones:
+`evidence/M19/review-paste-times-before.txt` and `review-paste-times-after.txt`.
+
+| Paste | Sizes | Before | After |
+|---|---|---|---|
+| One row of n cells, n rows of one | 250, 500, 1000 | 2349, 9101, over 25,000 | 492, 526, 611 |
+| `<!--[if ` | 40,000, 80,000, 160,000 | 5963, 22,669, over 25,000 | 52, 56, 74 |
+| Lines beside one block | 5,000, 10,000, 20,000 | 1780, 5851, 23,365 | 380, 676, 1230 |
+| Loose `<li>` | 5,000, 10,000, 20,000 | 1138, 3054, 9085 | 749, 1577, 2715 |
+| Unreadable `data:` images | 500, 1000, 2000 | 2227, 5027, 19,531 | 1189, 1259, 1568 |
+| Unclosed `<font>` with `<p>` | 100, 200, 400 | 152, 551, 4242 | 160, 148 (text), 152 (text) |
+| Markdown, wide header, n short rows | 250, 500, 1000 | 2848, 9873, 8927 | 102, 150, 210 (text) |
+
+40,000 unclosed `<span>` ended the page before; now 88 ms. Unclosed `<style `, `<o:p ` and `<meta ` tags are linear too.
+
+### Opening a file: the reviewer's suspicion is right, not fixed
+
+A Markdown file with a header of n cells and n rows of one, from start to the first drawing, start of the program included
+(about 2.7 s): 125: 3.3 s; 250: 5.3 s; 500: 13.7 s; 1000: 13.1 s; 2000: 12.4 s. It stops growing because the Rust parser
+limits the cells it adds (about 530,000 positions). So a file of 4 KB holds the window for about 11 s. Changing from the raw to the
+formatted view uses the same parser and was not measured. (`evidence/M19/review-open-wide-table.txt`)
+
+### Gates
+
+| Gate | Result |
+|---|---|
+| `npm test`; `npm run check` | 329/329; passed |
+| `cargo test --workspace` | not run: no Rust file changed |
+| Runner, suite and holdout | 460/460, must 0/970, should 0/184 |
+| Fuzz, seeds 1, 2, 3 | **1, 0, 2 failures** (seeds 1 and 3 fail): fidelity warnings; the same counts as before this round |
+| `tauri:build` | built; the release program was not started |
+| run6, run8, run11 | 186/186, 99/99, 68/68 |
+| run7, with `hostile` and `reviewed` | **133/134**: cmark-gfm is not installed |
+| run14, run15, run16 | 137/137, 89/89, 127/127 |
+| `e2e/withheld16.mjs` | 107/107 |
+
+### Still open
+
+- R5 (BUG-014), R7 and R8, as agreed; the contrast of the line numbers, with the owner (run10 was not rerun).
+- Opening a wide table, above.
+- Older, found by reading the code and not tested: dropped HTML with `data:` or `file:` images gets placeholder sources, but only
+  a paste starts saving the pictures.

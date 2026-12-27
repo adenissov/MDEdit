@@ -1,0 +1,6 @@
+n=10 (0 KB): 2714 ms, pm doc 264
+n=125 (1 KB): 3279 ms, pm doc 32004
+n=250 (2 KB): 5304 ms, pm doc 126504
+n=500 (4 KB): 13686 ms, pm doc 503004
+n=1000 (8 KB): 13092 ms, pm doc 530082
+n=2000 (16 KB): 12376 ms, pm doc 534689

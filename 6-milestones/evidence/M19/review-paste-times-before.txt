@@ -1,0 +1,143 @@
+table row n x n rows
+   n=125 (2 KB): 200/754 ms, doc 32016
+   n=250 (5 KB): 641/2349 ms, doc 126516
+   n=500 (9 KB): 1896/9101 ms, doc 503016
+   n=1000: >25000 ms
+table full n rows x 10
+   n=250 (27 KB): 170/417 ms, doc 8014
+   n=500 (53 KB): 233/445 ms, doc 16014
+   n=1000 (106 KB): 437/1351 ms, doc 32014
+colspan
+   n=1000 (31 KB): 126/229 ms, doc 5014
+   n=2000 (63 KB): 205/342 ms, doc 10014
+   n=4000 (125 KB): 305/529 ms, doc 20014
+<!--[if 
+   n=20000 (156 KB): 1555/1612 ms, doc 13
+   n=40000 (313 KB): 5956/5963 ms, doc 13
+   n=80000 (625 KB): 22646/22669 ms, doc 13
+   n=160000: >25000 ms
+<style 
+   n=22500 (154 KB): 1974/1991 ms, doc 13
+   n=45000 (308 KB): 7659/7718 ms, doc 13
+   n=90000: >25000 ms
+<o:p
+   n=25000 (122 KB): 2330/2355 ms, doc 13
+   n=50000 (244 KB): 8000/8049 ms, doc 13
+   n=100000: >25000 ms
+<meta 
+   n=25000 (146 KB): 2866/2921 ms, doc 13
+   n=50000 (293 KB): 9610/9662 ms, doc 13
+   n=100000: >25000 ms
+style rules x elements
+   n=1000 (23 KB): 108/158 ms, doc 3010
+   n=2000 (47 KB): 154/229 ms, doc 6010
+   n=4000 (94 KB): 258/406 ms, doc 12010
+li flat
+   n=5000 (24 KB): 766/1138 ms, doc 25010
+   n=10000 (49 KB): 2201/3054 ms, doc 50010
+   n=20000 (98 KB): 7507/9085 ms, doc 100010
+ul li
+   n=5000 (24 KB): 321/701 ms, doc 25010
+   n=10000 (49 KB): 604/1472 ms, doc 50010
+   n=20000 (98 KB): 1025/2547 ms, doc 100010
+inline and br, one block
+   n=5000 (24 KB): 1722/1780 ms, doc 10015
+   n=10000 (49 KB): 5782/5851 ms, doc 20015
+   n=20000 (98 KB): 23152/23365 ms, doc 40015
+inline and br
+   n=5000 (24 KB): 256/309 ms, doc 10011
+   n=10000 (49 KB): 482/544 ms, doc 20011
+   n=20000 (98 KB): 908/1048 ms, doc 40011
+paragraphs
+   n=2500 (42 KB): 194/292 ms, doc 30010
+   n=5000 (83 KB): 328/515 ms, doc 60010
+   n=10000 (166 KB): 611/961 ms, doc 120010
+block/inline alternating
+   n=2500 (22 KB): 272/459 ms, doc 15010
+   n=5000 (44 KB): 525/871 ms, doc 30010
+   n=10000 (88 KB): 978/1794 ms, doc 60010
+nested ul with bulk
+   n=2500 (21 KB): 362/472 ms, doc 7510
+   n=5000 (41 KB): 612/803 ms, doc 15010
+   n=10000 (80 KB): 1082/1432 ms, doc 30010
+nested quotes many
+   n=50 (122 KB): 208/287 ms, doc 3688
+   n=100 (244 KB): 361/426 ms, doc 7438
+   n=200 (488 KB): 629/689 ms, doc 14938
+nested alerts with bulk
+   n=1250 (19 KB): 557/610 ms, doc 3760
+   n=2500 (29 KB): 1070/1168 ms, doc 7510
+   n=5000 (48 KB): 1929/2145 ms, doc 15010
+word list
+   n=1000 (144 KB): 238/378 ms, doc 13676
+   n=2000 (290 KB): 441/674 ms, doc 28454
+   n=4000 (581 KB): 1045/1477 ms, doc 58010
+word rising levels
+   n=500 (20 KB): 204/246 ms, doc 2066
+   n=1000 (41 KB): 367/444 ms, doc 4566
+   n=2000 (83 KB): 744/877 ms, doc 9566
+word spans
+   n=5000 (68 KB): 151/226 ms, doc 5012
+   n=10000 (137 KB): 260/320 ms, doc 10012
+   n=20000 (273 KB): 485/501 ms, doc 20012
+docs guid nested
+   n=500 (14 KB): 78/97 ms, doc 13
+   n=1000 (28 KB): 183/207 ms, doc 13
+   n=2000 (57 KB): 401/441 ms, doc 13
+bad data images
+   n=500 (12 KB): 175/2227 ms, doc 12
+   n=1000 (23 KB): 268/5027 ms, doc 12
+   n=2000 (47 KB): 406/19531 ms, doc 12
+bad data images, own paragraphs
+   n=500 (15 KB): 158/663 ms, doc 1010
+   n=1000 (30 KB): 232/1420 ms, doc 2010
+   n=2000 (61 KB): 357/3025 ms, doc 4010
+file images
+   n=250 (8 KB): 117/164 ms, doc 262
+   n=500 (16 KB): 161/310 ms, doc 511
+   n=1000 (32 KB): 231/342 ms, doc 1012
+pre
+   n=1000 (14 KB): 193/312 ms, doc 5010
+   n=2000 (27 KB): 294/444 ms, doc 10010
+   n=4000 (55 KB): 477/729 ms, doc 20010
+links and marks
+   n=2500 (56 KB): 273/346 ms, doc 5011
+   n=5000 (112 KB): 462/584 ms, doc 10011
+   n=10000 (225 KB): 912/1128 ms, doc 20011
+nested spans
+   n=5000 (29 KB): 233/271 ms, doc 13
+   n=10000 (59 KB): 576/605 ms, doc 13
+   n=20000 (117 KB): 1746/1831 ms, doc 13
+misnested font
+   n=100 (2 KB): 127/152 ms, doc 211
+   n=200 (3 KB): 519/551 ms, doc 411
+   n=400 (7 KB): 4215/4242 ms, doc 811
+mark in text
+   n=2500 (49 KB): 198/297 ms, doc 20010
+   n=5000 (98 KB): 310/464 ms, doc 40010
+   n=10000 (195 KB): 574/926 ms, doc 80010
+elements with mark
+   n=2500 (76 KB): 186/282 ms, doc 7512
+   n=5000 (151 KB): 327/491 ms, doc 15012
+   n=10000 (303 KB): 513/805 ms, doc 30012
+one text
+   n=12500 (122 KB): 58/78 ms, doc 125011
+   n=25000 (244 KB): 108/141 ms, doc 250011
+   n=50000 (488 KB): 204/253 ms, doc 500011
+md table row n x n rows
+   n=125 (1 KB): 20/939 ms, doc 32016
+   n=250 (2 KB): 30/2848 ms, doc 126516
+   n=500 (4 KB): 44/9873 ms, doc 503016
+   n=1000 (8 KB): 55/8927 ms, doc 531280
+md paragraphs
+   n=2500 (29 KB): 102/369 ms, doc 30010
+   n=5000 (59 KB): 168/612 ms, doc 60010
+   n=10000 (117 KB): 252/1104 ms, doc 120010
+plain spaces
+   n=25000 (24 KB): 10/67 ms, doc 25009
+   n=50000 (49 KB): 12/66 ms, doc 50009
+   n=100000 (98 KB): 12/105 ms, doc 100009
+code target
+   n=2500 (29 KB): 81/302 ms, doc 30010
+   n=5000 (59 KB): 144/664 ms, doc 60010
+   n=10000 (117 KB): 264/1189 ms, doc 120010
