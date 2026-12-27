@@ -334,12 +334,14 @@ From there they ran 107 of 107 (one earlier run lost a section to the same WebDr
 
 ## Fixes after the review
 
-Date: 2026-12-27. Commit `c99611e` holds all of them: they share `ui/src/pm/paste/index.ts`. The version stays 0.1.0-rc.14.
+Date: 2026-12-27. Commit `c99611e` holds all of them: they share `ui/src/pm/paste/index.ts`. `7cba80d` corrects the
+guard of R3 (see there). The version stays 0.1.0-rc.14.
 
 - **R1.** Pasted HTML is cleaned as a tree in an inert template; the attribute is removed from elements only.
 - **R4 = BUG-013.** `onCopy` sets `src` and `href` on the elements of a document without a window. For an ordinary
   document the HTML is equivalent to the old one, and the page loads nothing.
-- **Same class of fault.** No pattern changes a whole HTML string any more, except in the text-only fallback of R3.
+- **Same class of fault.** No pattern rewrites the pasted or copied HTML string any more, except in the text-only fallback of
+  R3. The Rust side cuts the clipboard's HTML by the byte offsets of its header and has no such pattern (read, not run).
   `<o:p>`, `<meta>`, `<link>` and conditional comments need no cleaning; `<style>` is removed as an element. One more loss
   is fixed: the old pattern deleted everything between `<!--[if !supportLists]-->` and a later `<![endif]-->`.
 - **R2.** Only a transaction with the meta `paste`, or with `uiEvent` `drop`, can be refused: when it nests beyond 58 levels
@@ -350,12 +352,13 @@ Date: 2026-12-27. Commit `c99611e` holds all of them: they share `ui/src/pm/past
   - Markdown whose table would need more than the bound is inserted as its literal text, not as a table.
   - HTML over 2 KB is first read piece by piece. Beyond 256 levels of elements, or when the parser adds more than 5,000
     elements to those named, only its text is inserted, one paragraph a line, without formatting, links or images. Text of a
-    comment, or of an attribute that contains `>`, may then appear.
+    comment, or of an attribute that contains `>`, may then appear. In `c99611e` a leading `<frameset>` got past this check:
+    40,000 unclosed `<span>` after it took 5.3 s. The check now reads as the paste does (`7cba80d`): 64 ms.
   - 200 or more loose siblings are wrapped at once; images without a file go together; the rules for alerts and task items no
     longer copy or search the whole subtree.
 - **R6.** A paste that was taken is not tried again.
 
-Tests: `ui/src/pastetext.test.ts` (23) and the run7 section `reviewed` (19), with the reviewer's inputs. A first version of
+Tests: `ui/src/pastetext.test.ts` (23) and the run7 section `reviewed` (22), with the reviewer's inputs. A first version of
 the unit tests (21) failed on the old code: 9 failed, 2 passed, the others did not finish because the R3 cases hang. The two
 tests added later (HTML read as text, loose siblings) and the `reviewed` section were not run on the old code.
 **Changed expected result:** in `pasteattrs.test.ts`, "a drop far down that nests too deep is refused" now marks its transaction
@@ -387,17 +390,23 @@ formatted view uses the same parser and was not measured. (`evidence/M19/review-
 
 ### Gates
 
+On `7cba80d`, except where stated.
+
 | Gate | Result |
 |---|---|
 | `npm test`; `npm run check` | 329/329; passed |
 | `cargo test --workspace` | not run: no Rust file changed |
 | Runner, suite and holdout | 460/460, must 0/970, should 0/184 |
-| Fuzz, seeds 1, 2, 3 | **1, 0, 2 failures** (seeds 1 and 3 fail): fidelity warnings; the same counts as before this round |
+| Fuzz, seeds 1, 2, 3 | **1, 0, 2 failures** (seeds 1 and 3 fail): fidelity warnings on `0393.md` (seed 1), `0316.md` and `0470.md` (seed 3); the same counts as before this round |
 | `tauri:build` | built; the release program was not started |
-| run6, run8, run11 | 186/186, 99/99, 68/68 |
-| run7, with `hostile` and `reviewed` | **133/134**: cmark-gfm is not installed |
-| run14, run15, run16 | 137/137, 89/89, 127/127 |
+| run6, run8, run14, on `c99611e` only | 186/186, 99/99, 137/137 |
+| run7, with `hostile` and `reviewed` | **136/137**: cmark-gfm is not installed |
+| run11, run16 | 68/68, 127/127 |
+| run15 | **88/89, then 89/89** when run again: typing in a 500 KB document, p95 56 ms, then 32 ms; the limit is 50 ms. 32 ms on `c99611e` |
 | `e2e/withheld16.mjs` | 107/107 |
+
+run5, run10 and run13 were not rerun; they paste nothing. The unit tests of R3 have time limits by the clock: "many loose
+siblings" took 18.7 s against 10 s in one full run, so it now uses 2,000 siblings and 20 s. A busy computer may still fail them.
 
 ### Still open
 
