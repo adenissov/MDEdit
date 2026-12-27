@@ -108,6 +108,9 @@ In order. The next batch is taken from the top.
 | Item | Kind | Severity | Lane | Title | Open point |
 |---|---|---|---|---|---|
 | [BUG-014](BUG-014.md) | bug | minor | Small | A list nested about 60 levels deep with Tab cannot be saved, and has no recovery copy | Which batch |
+| [BUG-015](BUG-015.md) | bug | minor | Small | A small Markdown file with a very wide table takes about 10 seconds to open | Which batch |
+| [BUG-016](BUG-016.md) | bug | minor | Small | HTML with embedded or local pictures, if dropped into the document, would save placeholder links without the pictures | Which batch |
+| [BUG-017](BUG-017.md) | bug | minor | Small | A paste that loses its layout or formatting because of the size limits says nothing | Which batch |
 
 ## Later
 
