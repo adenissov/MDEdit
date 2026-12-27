@@ -590,3 +590,81 @@ Times until the page has drawn, in ms, one run each, e2e build; more in `evidenc
 | run11 | 68/68 |
 
 Not rerun: `cargo test` (no Rust file changed), fuzz and the other suites. Left alone: BUG-015, BUG-016, BUG-017, the line numbers' colour.
+
+## Final check
+
+Date: 2026-12-27. By the reviewer, on `4f89dc1` in a fresh e2e build. The app was not changed.
+
+**Verdict: the release build may be made from HEAD.** No finding of severity major or above. F1, F2, F3, F5 and F6 are fixed for
+the inputs reported. Three minor points are left (below); none needs to hold the release.
+
+### The reproductions, in the app
+
+| Finding | Result now |
+|---|---|
+| F1 | 5 MB in one `<p>`: drawn after 2.4 s; in one `<pre>`: 2.0 s. The cleaning is no longer quadratic: 2.5, 5 and 10 MB take 0.19, 0.32 and 0.83 s in a bare editor (10 MB: no answer in 30 s before) |
+| F2 (a) | 60 tables, 79 KB: 1.3 s (was about 16 s) |
+| F2 (b) | Header of 500, U+00A0, 500 lines: literal text, longest block 0.1 s (was 7 s) |
+| F3 | Heading, bold text, 1,500 lines of numbers in a code block: formatted; so is the list with `2024-01-15-10` and 6,000 items |
+| F5 | `BEFORE` and `AFTER` are both kept, for the comment and for the attribute |
+| F6 | Rows after `<link>`, a conditional comment or `<o:p>` are a table |
+
+Fourteen new inputs around the changed code (unclosed quotes, comments and styles, long white space, many leading comments, 200,000
+`<br>`) found no new hang.
+
+### Old and new cleaning compared
+
+Same inputs as before, against rc.13. **Nothing is lost or altered that the round before did not have.**
+
+- Written inputs: 189 of 192 comparisons are the same. The 3 left are the one input whose text is now kept (`<!--[if !IE]><!-->`). The 9 of F6 are gone.
+- Random inputs, 6,000 comparisons: no text lost or added, white space apart. The differences in structure (shown up to 700
+  characters each) are the same as in the round before, none new.
+- Also new: 1,000 random inputs forced into the text-only form have the same text as in rc.13.
+
+### Minor points left
+
+- **G1. New: a paste of many uneven tables can get narrow tables.** The allowance is shared, and the first tables use it up. Smallest
+  case found: two tables of 20 headings and 300 rows of 2 cells; the second becomes 302 x 10. A more likely one is a long financial
+  report whose tables have a first row of 18 empty cells for the widths and then rows of six cells with `colspan=3`, 24 rows each: 34 tables keep their
+  form, the 36th is 9 wide, and with 80 the last is 3 wide, each row in two. That form is from memory, not copied from a real report. rc.13 and
+  the round before keep all of them 18 wide. All text stays, in order, but values leave their row, and no message is shown
+  (BUG-017). 40 tables of 30 rows with five `colspan` rows each are not touched, nor is a small table after a sheet that just fits.
+  Way round: undo, and paste in parts. Possible cure: leave a table alone when it alone needs few empty cells.
+- **G2. A Markdown table whose rows leave out many cells still becomes literal text.** Header of 12 columns and 1,500 rows `| x | y |`:
+  more than 10,000 cells missing. rc.13 made a table. The same bound as before, and rare: programs write the empty
+  cells, and 3,000 rows with them written stay a table, as do 3,000 rows of 2 cells under 6 headings. Also 2,600 lines of text directly
+  after a table of 5 columns, without a blank line. No other realistic Markdown tried became literal.
+- **G3. New: the text-only form loses text after an unquoted attribute with `="` in its value** (`<a href=u?q="x>`), or after `<!--`
+  in a `<textarea>`: the scan takes a quote or a comment where the browser sees none. Only for HTML that is also unreadable; unlikely.
+
+Older, seen on the way: loose rows pasted from HTML are saved correctly, but with the message that some content could not be written
+exactly. rc.13 makes the same nodes from them.
+
+### Many wide Markdown tables (BUG-015)
+
+Tables of 500 columns with 500 lines `x`, 3 KB each, pasted right after typing. Another probe ran during the first three, so times are high.
+
+| Tables | Literal text after | Slowest answer of the page | Recovery copy with the typed text | Peak memory of `mdedit.exe` |
+|---|---|---|---|---|
+| 2 | 1.9 s | 0.3 s | 5.0 s after the paste, the paste having ended | 0.4 GB |
+| 4 | 4.3 s; alone 5.6 s | 0.6 s; 0.8 s | 3.0 s, during the wait | 0.9 GB |
+| 8 | 10.2 s | 1.2 s | 3.0 s, during the wait | **1.8 GB** |
+
+So the window keeps answering and the typed text is safe after 3 s, as claimed. The memory is given back (11 MB six seconds after 4
+tables). **It grows by about 220 MB for each 3 KB table**: 16 would need about 3.5 GB, and a paste of 100 KB more than an 8 GB
+computer has. That was not tried; the program may then end, with the recovery copy as the way back. rc.13 also parses first (read). It
+needs crafted text, so minor stays right, but BUG-015 should name the memory: it is a better reason for a limit in Rust
+than the time.
+
+### Gates, one at a time
+
+| Gate | Result |
+|---|---|
+| `npm test` | 332/332 |
+| run16 | 127/127 |
+| `e2e/withheld16.mjs` | **101/102**: the section `fresh` did not start (no connection to the WebDriver, a known fault of the test computer); that section alone, run again: 6/6. Together all 107 checks passed |
+
+### Not checked
+
+Real clipboards of Word, Excel or a browser; the system clipboard; a real drag; more than 8 wide tables; the runner, run7, run11, run15,
+the other suites, `cargo test` and fuzz (the coordinator runs them); the release program. BUG-014 to BUG-017 stay open as agreed.
