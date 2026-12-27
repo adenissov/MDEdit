@@ -177,3 +177,157 @@ the user's own settings.
 ## 8. Blocking issues
 
 None in the code. The release waits for the decision in §3.5.
+
+## Review
+
+Independent review with a security pass, 2026-12-27 (UTC), of `0eb7123..8ec9806`. The end-to-end build
+reports `0.1.0-rc.14 (46e8601)`, WebView2 159. Findings were reproduced in that build; the probes are not
+in the repository. Severities as in `7-changes/README.md` §3.
+
+**Verdict: approve with fixes.** BUG-010 and CR-011 are good. BUG-012 closes every way in it names, and no
+paste of mine produced content that Rust refuses. But one of its new checks changes ordinary pasted text (R1),
+another can block Undo (R2), and a small crafted paste still freezes the window, during which nothing is saved
+or checkpointed (R3). R1 and R3 should be fixed before the release build; R2 is a small fix in the same place.
+
+### Findings
+
+Paths are under `mdedit/ui/src/`.
+
+| # | Severity | New in M19 | Finding |
+|---|---|---|---|
+| R1 | data-loss | yes | The words `data-pm-slice` in pasted text become `data-x` |
+| R2 | data-loss (needs 59 levels) | yes | Ctrl+Z cannot bring back deleted content that is nested deeper than 58 levels |
+| R3 | major | no | A 13 KB table, or about 1 MB of unclosed `<!--[if`, freezes the window for minutes |
+| R4 | data-loss | no | Copying text that contains ` data-src="` or ` data-href="` changes it |
+| R5 | minor | no | §7(a): nesting made with Tab makes a document that cannot be saved |
+| R6 | minor | yes | An image pasted together with ProseMirror's mark is inserted twice |
+| R7 | minor | known, §5 | A forged table around bare text drops the pasted text |
+| R8 | minor | yes | A paste may be 40 levels deep, the parser reads 32 |
+
+**R1.** `pm/paste/index.ts` 213–221 (`CONTEXT`, `checkedContext`). The mark is counted and replaced in the
+HTML as a string, not as an attribute.
+- Input: paste `<p>about data-pm-slice here</p>`. Expected: the same words. Actual, on screen and in the saved
+  file: `about data-x here`. No message.
+- MDEdit's own cut and paste does it too: a paragraph `use data-pm-slice …` and a code block with
+  `<p data-pm-slice="0 0 []">`, cut and pasted, come back with `data-x` in both. The mark ProseMirror itself
+  writes makes the count differ, so this happens with every such copy. rc.13 has no such replacement.
+- Suggested fix: remove the attribute from the parsed elements (also inside `template`), never from the string.
+
+**R2.** `pm/paste/index.ts` 225–228 and 468 (`refused`, `filterTransaction`). The depth check looks at every
+`ReplaceStep`, also those of the undo history.
+- Input: two nested lists of 16 levels; Tab on the first item of the second until the document is 59 levels deep
+  (it still saves). Select the list, Delete, Ctrl+Z twice. Expected: all back. Actual: "This content could not be
+  inserted."; 7 of 115 characters are left, and further Ctrl+Z meets the same refusal. At 57 levels all comes back.
+- For the same reason typing in a block at that depth is refused.
+- Suggested fix: exempt undo and redo; check typing and commands where they add depth.
+
+**R3.** `pm/paste/index.ts` 95–107 (`gridTable`) and 58, 60 (`cleanPastedHTML`). Every row is padded to the
+widest one, and two patterns take quadratic time when their end is missing. `gridTable` and the patterns are older
+than M19, but BUG-012's acceptance is that no paste stops a save or a recovery copy.
+
+| Pasted HTML | Size | Result |
+|---|---|---|
+| a row of 500 cells and 500 rows of one cell | 6.5 KB | 7 s, then about 5 s more |
+| a row of 1000 cells and 1000 rows of one cell | 13 KB | no answer after 120 s; text typed just before is in no recovery copy |
+| `<!--[if ` 80,000 times | 640 KB | 21 s |
+| `<!--[if ` 160,000 times | 1.3 MB | about 88 s |
+| `<style ` 90,000 times | 630 KB | 29 s |
+
+Expected: a bounded time. Suggested fix: limit the cells that padding may add (cmark-gfm has such a limit), and
+find the end of a comment or style block with a linear search.
+
+**R4.** `pm/paste/index.ts` 454 (`onCopy`). The replacement of ` data-src="` and ` data-href="` runs over the whole
+HTML, text included. Input: cut and paste `` `<img data-src="a.png">` `` inside MDEdit. Expected: the same.
+Actual: `` `<img src="a.png">` ``. Older than M19; it needs an item of its own.
+
+**R6.** `pm/paste/index.ts` 244–251 (`pasteHTML`). An image paste is taken without an immediate change of the
+document, so the second try runs too. Input: a clipboard with an image file and `<img src="…" data-pm-slice="0 0 []">`.
+Expected: one image. Actual: two. Without the mark: one.
+
+**R7.** `<span data-pm-slice="0 0 [&quot;table&quot;,{}]">LOSTWORDS</span>` gives an empty table and no message.
+Only the pasted text is lost, and Undo works.
+
+**R8.** 60 pasted quotes are kept as 38 and saved with the "could not be written exactly" message; when the file is
+opened again, the levels below 32 are one source block. The bytes are kept.
+
+### The two points raised by the coder
+
+**(a) Nesting without a paste (R5).** Reproduced, but only with Tab (Indent) on list items. There is no "Increase
+Quote" command: Quote takes the paragraph out when it is already in a quote, and typing `> ` again and again stops at 58.
+- Input: two nested lists of 16 levels, the last item of each edited, then Tab on the first item of the second list,
+  14 times (61 levels).
+- The user sees "The file was not saved: recursion limit exceeded at line 1 column …". The recovery copy fails too,
+  silently, also for later edits elsewhere in the document; after an earlier save there is then no copy at all.
+- Ways out, each tried: Ctrl+Z, Shift+Tab, or the raw view; after each the document saves.
+- Content that was not edited is sent as a reference, so an unedited list still saved at 65 levels.
+- Proposed severity: `minor` (a way round exists, about 30 list levels are needed). The message should say what to do.
+- **Files that already have such nesting are not affected.** Files with 60 and 300 nested quotes and 60 nested lists
+  opened (at most 33 levels), were edited elsewhere, got a recovery copy, and were saved with only that edit changed.
+
+**(b) `lineNumbers: false` stored unasked.** Confirmed from the history. In rc.1 and the first rc.2 (`208f346`),
+Settings returned every field and OK stored them all. `c3749bd` returns only changed fields. It is later than the first
+rc.2 build and earlier than the rebuilt rc.2, so only rc.1 and the first rc.2 are affected. View > Word Wrap never
+wrote `lineNumbers`, in any version.
+
+### What was checked without a finding
+
+- **Attributes against Rust.** The core reads attributes with `as_u64`, `as_str`, `as_bool` and `as_array`, and
+  falls back when the type differs, so the values that mattered are those that size an allocation (`fenceLen`,
+  `ticks`), and both are limited. A save never fails for content that cannot be written exactly; it warns.
+- **33 hostile pastes, each with a recovery copy and a save:** all written, none lost apart from R1 and R7. Forged labels,
+  links, formulas, HTML, images, definitions and source blocks; NUL, CR, U+2028 and non-characters; wrong slice
+  numbers; duplicate marks; 5 MB in one paragraph; 20,000 nested spans; marks on the deepest text.
+- **Accumulation:** eight pastes of 25 quotes, 12 lists or 28 Markdown quotes, each into the deepest place, stay at
+  36 levels; all text kept. Pastes into a code block, a table cell, a list item and the raw view are saved.
+- **Ordinary pastes:** headings, marks, links, lists, tasks, tables, code, images and emoji come through. 933
+  documents (the repository's Markdown and small edge cases) are valid for the schema, so the new check does not refuse
+  pastes in them.
+- **BUG-010.** The locked sources (`tauri` 2.12.5 `protocol/mod.rs` 32–39, `manager/mod.rs` 345–359) give
+  `http://tauri.localhost`. 49 URL forms of mine (backslashes, full-width letters, encoded dots, tabs, user information,
+  ports, nested schemes) went through a copy of the guard with `url` 2.5.9: each one allowed is, once parsed, that origin.
+  In the build, nine navigations from the page, one of them a URL Tauri's parser refuses, left the editor in place;
+  `window.open` returned null; Ctrl+N opened a second window.
+- **CR-011.** In 96 measurements every visible number stood on its line's first row and the line touched the text:
+  widths from 560 to 2560 px, wrapping and numbers switched, one more and one fewer digit, zoom 50 to 300 %, a scale of
+  150 %, find bar open and closed, light, dark, forced colours, line height changed alone. The pictures agree.
+- **Changed expected results.** The list in §4 is complete, and each change follows from V-2 v0.16. `run16.mjs` and
+  `changes16.mjs` are unchanged since `7853114`.
+- **Version and hygiene.** `0.1.0-rc.14` in all six files; no dependency changed; no clock time, local path, account or
+  machine name, email or session link in the changed files. The pictures hold no metadata.
+
+### Gates run
+
+| Gate | Result |
+|---|---|
+| Withheld checks of CR-011, from their own folder | 107/107 |
+| `cargo test --workspace` | 243 passed, 2 ignored |
+| `npm test` | 301/306; the 5 were time limits in `details-review.test.ts`, 34/34 when run alone |
+| Runner, suite and holdout | 460/460, must 0/970, should 0/184; properties ok, P-15 and P-16 not implemented |
+| run5 | 218/218 |
+| run6 | 186/186 |
+| run7 | 114/115: cmark-gfm is not installed |
+| run10 | 135/136: axe, contrast of the line numbers |
+| run13 | 47/47 |
+| run14 | 137/137 |
+| run16 | 127/127 |
+
+- The first `cargo test` stopped at another time limit, `linear_on_crafted_input`; the second run passed. I was
+  searching files during both first runs, and M19 changes neither the tests nor their code.
+- In run7 (`security`) and run14 (`large`) one section did not start, because the WebDriver program did not answer.
+  Each passed when run again alone; the counts above are the sums.
+- **Contrast:** my own axe run of the raw view finds only the number elements, 2.0:1 in light and 2.28:1 in dark, and
+  nothing with the numbers off. No other text is affected. Not fixed and not exempted: the owner decides.
+
+### Not proven
+
+- A Markdown text or file with a very wide header and many short rows may freeze the window as in R3.
+- The gutter's margin uses CSS `round()`; an old WebView2 without it would drop the margin. No minimum version is stated.
+
+### Not checked
+
+Drops of hostile HTML from another program; paste during input-method composition; a real Windows contrast theme; the
+system clipboard; the release executable (not started); the fuzz seeds; run8, run9, run11, run12 and run15; the
+large-document timings of §3.4.
+
+The withheld checks are now `mdedit/e2e/withheld16.mjs`, unchanged below a header that names their origin.
+From there they ran 107 of 107 (one earlier run lost a section to the same WebDriver start failure).
