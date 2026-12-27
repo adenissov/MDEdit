@@ -80,21 +80,28 @@ function readable(html: string): boolean {
   doc.open();
   // In the body, as the HTML is read later: before it, a <frameset> would end what is read.
   doc.write("<!DOCTYPE html><body>");
-  seen.observe(doc, { childList: true, subtree: true });
+  seen.observe(doc, { childList: true, characterData: true, subtree: true });
   let count = 0;
   let last: Node | null = null;
   try {
-    for (let at = 0; at < html.length; at += 1024) {
-      doc.write(html.slice(at, at + 1024));
-      for (const r of seen.takeRecords())
+    for (let at = 0; at < html.length; ) {
+      // (A long text is written at once.)
+      const next = html.indexOf("<", at + 1024);
+      const end = next < 0 ? html.length : next;
+      doc.write(html.slice(at, end));
+      at = end;
+      for (const r of seen.takeRecords()) {
+        // Each piece added to a text would copy all of it: only the elements are of interest (review F1).
+        if (r.target.nodeType === 3 && r.target.nodeValue) r.target.nodeValue = "";
         for (const n of r.addedNodes)
           if (n.nodeType === 1) {
             count++;
             last = n;
-          }
+          } else if (n.nodeType === 3 && n.nodeValue) n.nodeValue = "";
+      }
       let depth = 0;
       for (let n = last; n; n = n.parentNode) depth++;
-      if (depth > MAX_ELEMENT_DEPTH || count > (at + 1024) / 3 + MAX_ADDED_ELEMENTS) return false;
+      if (depth > MAX_ELEMENT_DEPTH || count > at / 3 + MAX_ADDED_ELEMENTS) return false;
     }
     return true;
   } finally {
@@ -102,29 +109,64 @@ function readable(html: string): boolean {
   }
 }
 
-/** The text of HTML that is not read as a tree, a paragraph for each line. No word is lost; some of a comment or an attribute may be left. */
+/** Where the search finds the end of what stands from `from` on; without one that is the end of the HTML, as for the browser. */
+function after(html: string, end: RegExp, from: number): number {
+  end.lastIndex = from;
+  return end.test(html) ? end.lastIndex : html.length;
+}
+
+/** Where a tag ends: at the first `>` outside the quotes of its attributes. */
+function tagEnd(html: string, from: number): number {
+  const next = /=\s*(["'])|>/g;
+  next.lastIndex = from;
+  for (let m = next.exec(html); m; m = next.exec(html)) {
+    if (!m[1]) return next.lastIndex;
+    const close = html.indexOf(m[1], next.lastIndex);
+    if (close < 0) break;
+    next.lastIndex = close + 1;
+  }
+  return html.length;
+}
+
+/** The text of HTML that is not read as a tree, a paragraph for each line, without comments, tags, styles and scripts. */
 function textOnly(html: string): string {
-  const parts = html.split("<");
-  let text = parts[0];
-  let skip: RegExp | null = null;
-  for (const part of parts.slice(1)) {
-    if (skip && !skip.test(part)) continue;
-    skip = null;
-    const name: string = /^\/?[a-z][a-z0-9]{0,15}/i.exec(part)?.[0].toLowerCase() ?? "";
-    if (name === "style" || name === "script") skip = name === "style" ? /^\/style/i : /^\/script/i;
-    // (`<` before anything but a name is text.)
-    if (!name && !/^[!?/]/.test(part)) text += `&lt;${part}`;
+  const tag = /<\/?([a-z][^\s/>]*)/iy;
+  let text = "";
+  let at = 0;
+  for (let lt = html.indexOf("<"); lt >= 0; lt = html.indexOf("<", at)) {
+    text += html.slice(at, lt);
+    tag.lastIndex = lt;
+    const name = tag.exec(html)?.[1].toLowerCase();
+    if (name) {
+      at = tagEnd(html, tag.lastIndex);
+      if (/^(p|div|br|li|tr|h[1-6]|table|ul|ol|dl|dt|dd|blockquote|pre|section|article|hr)$/.test(name)) text += "\n";
+      if (html[lt + 1] !== "/" && name === "style") at = after(html, /(?=<\/style)/gi, at);
+      if (html[lt + 1] !== "/" && name === "script") at = after(html, /(?=<\/script)/gi, at);
+    } else if (html.startsWith("<!--", lt)) at = after(html, /--!?>/g, lt + 2);
+    else if (/[!?/]/.test(html[lt + 1] ?? "")) at = after(html, />/g, lt);
     else {
-      if (/^\/?(p|div|br|li|tr|h[1-6]|table|ul|ol|dl|dt|dd|blockquote|pre|section|article|hr)$/.test(name)) text += "\n";
-      const end = part.indexOf(">");
-      if (end >= 0 && !skip) text += part.slice(end + 1);
+      // (`<` before anything else is text.)
+      text += "&lt;";
+      at = lt + 1;
     }
   }
-  return text
-    .split(/\s*\n\s*/)
-    .filter((l) => l.trim())
+  return (text + html.slice(at))
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l)
     .map((l) => `<p>${l}</p>`)
     .join("");
+}
+
+/** What means nothing to the parse rules. */
+const LEADING = /\s+|<!--(?:-?>|[^]*?--!?>)|<style(?=[\s>])[^]*?<\/style\s*>|<\/?(?:link|meta|o:p)(?=[\s/>])[^>]*>/iy;
+
+/** Rows and cells outside a table are read as one only at the start of the HTML: what means nothing before them is left out (review F6). */
+function looseRows(html: string): string {
+  LEADING.lastIndex = 0;
+  let at = 0;
+  while (LEADING.test(html)) at = LEADING.lastIndex;
+  return /^<(?:thead|tbody|tfoot|caption|colgroup|col|tr|td|th)(?=[\s>])/i.test(html.slice(at, at + 12)) ? html.slice(at) : html;
 }
 
 /** Something in the HTML may have to be changed; without it the HTML is used as it is. */
@@ -135,6 +177,7 @@ let ignoreContext = false;
 
 /** Pasted HTML, made readable by the schema's parse rules (§6.7), without a mark of ProseMirror's that does not fit. */
 export function cleanPastedHTML(html: string): string {
+  html = looseRows(html);
   if (!readable(html)) return textOnly(html);
   if (!TO_CLEAN.test(html)) return html;
   const box = inert().createElement("template");
@@ -228,21 +271,28 @@ function cleanTree(box: HTMLTemplateElement): boolean {
 }
 
 /**
- * Empty cells a table may get to become a grid, besides as many as it has (review R3: one row of 1000
- * cells and 1000 rows of one would become a million).
+ * Empty cells the tables of a paste may get to become grids, or as many as they have (review R3: one
+ * row of 1000 cells and 1000 rows of one would become a million).
  */
 export const MAX_PADDING = 10_000;
 
-/** The width of the grid: the widest row's, or, when that takes too many empty cells, the largest half, quarter … that does not. */
-function gridWidth(rows: PMNode[]): number {
-  let width = 1;
+/** The empty cells the tables of `fragment` may get. */
+function paddingFor(fragment: Fragment): { left: number } {
   let cells = 0;
-  for (const r of rows) {
-    width = Math.max(width, r.childCount);
-    cells += r.childCount;
-  }
+  fragment.descendants((n) => {
+    if (n.type === nodes.table_row) cells += n.childCount;
+    return !n.isTextblock && n.type !== nodes.table_row;
+  });
+  return { left: Math.max(MAX_PADDING, cells) };
+}
+
+/** The width of the grid: the widest row's, or, when that takes more empty cells than are left, the largest half, quarter … that does not. */
+function gridWidth(rows: PMNode[], room: { left: number }): number {
+  let width = 1;
+  for (const r of rows) width = Math.max(width, r.childCount);
   const padding = (w: number) => rows.reduce((n, r) => n + Math.max(1, Math.ceil(r.childCount / w)) * w - r.childCount, 0);
-  while (width > 1 && padding(width) > Math.max(MAX_PADDING, cells)) width = Math.ceil(width / 2);
+  while (width > 1 && padding(width) > room.left) width = Math.ceil(width / 2);
+  room.left -= padding(width);
   return width;
 }
 
@@ -250,10 +300,10 @@ function gridWidth(rows: PMNode[]): number {
  * A pasted table is a GFM grid: the first row is the header, every row has its cells (§6.7). A row
  * wider than the grid goes on in the next one, so no text is lost.
  */
-function gridTable(table: PMNode): PMNode {
+function gridTable(table: PMNode, room: { left: number }): PMNode {
   const rows: PMNode[] = [];
   table.forEach((r) => rows.push(r));
-  const width = gridWidth(rows);
+  const width = gridWidth(rows, room);
   const fixed: PMNode[] = [];
   for (const row of rows) {
     for (let at = 0; at === 0 || at < row.childCount; at += width) {
@@ -308,11 +358,11 @@ function together(fragment: Fragment, $context: ResolvedPos): Fragment {
 }
 
 /** Pasted nodes carry no sid (Rust writes them as new Markdown); tables are made grids. */
-function normalize(fragment: Fragment): Fragment {
+function normalize(fragment: Fragment, room = paddingFor(fragment)): Fragment {
   const out: PMNode[] = [];
   fragment.forEach((n) => {
-    let node = n.isText || n.isLeaf ? n : n.copy(normalize(n.content));
-    if (node.type === nodes.table) node = gridTable(node);
+    let node = n.isText || n.isLeaf ? n : n.copy(normalize(n.content, room));
+    if (node.type === nodes.table) node = gridTable(node, room);
     if (node.attrs.sid != null) node = node.type.create({ ...node.attrs, sid: null }, node.content, node.marks);
     out.push(node);
   });
@@ -557,26 +607,24 @@ function sameState(view: EditorView, start: EditorState): boolean {
 }
 
 /**
- * A table in the Markdown would get far more empty cells than it has (`MAX_PADDING`; review R3): the
- * parser gives every row as many cells as the delimiter row (`|-|-|`) has.
+ * The parser filled the tables of the Markdown with far more empty cells than were written
+ * (`MAX_PADDING`; review R3): it gives every row as many as the delimiter row (`|-|-|`) has. A row
+ * that is written has at most one cell more than `|`.
  */
-function padsTooMuch(text: string): boolean {
-  let width = 0;
+function padded(json: object[], text: string): boolean {
   let cells = 0;
-  let padding = 0;
-  for (const line of text.split(/\r\n?|\n/)) {
-    if (/^[\s>]*$/.test(line)) {
-      width = 0;
-      continue;
+  let rows = 0;
+  const count = (list: object[]): void => {
+    for (const n of list as { type: string; content?: object[] }[]) {
+      if (n.type === "table_row") {
+        rows++;
+        cells += n.content?.length ?? 0;
+      } else if (n.content) count(n.content);
     }
-    if (width) {
-      const own = Math.max(1, line.split("|").length - 1);
-      cells += own;
-      padding += Math.max(0, width - own);
-    }
-    if (/^[\s>|:*+\d.)-]*$/.test(line)) width = Math.max(width, line.split(/-+/).length - 1);
-  }
-  return padding > Math.max(MAX_PADDING, cells);
+  };
+  count(json);
+  const written = text.split("|").length - 1 + rows;
+  return cells - written > Math.max(MAX_PADDING, written);
 }
 
 /**
@@ -594,14 +642,12 @@ export async function pasteMarkdown(view: EditorView, text: string, host: ClipHo
   // Front matter exists only at the start of a file (B14): pasted elsewhere, a `---` pair is not one.
   const atStart = start.doc.childCount === 1 && start.doc.firstChild!.type === nodes.paragraph && start.doc.firstChild!.childCount === 0;
   let parsed: PMNode[] = [];
-  // (A table that would grow too large is inserted as its text.)
-  if (!padsTooMuch(text)) {
-    try {
-      const json = await host.parseFragment(atStart ? text : `\n${text}`, linkDefs(start.doc));
-      parsed = json.map((j) => PMNode.fromJSON(schema, j)).filter((n) => n.type !== nodes.front_matter);
-    } catch {
-      parsed = [];
-    }
+  try {
+    const json = await host.parseFragment(atStart ? text : `\n${text}`, linkDefs(start.doc));
+    // (A table that grew too large is inserted as its text.)
+    if (!padded(json, text)) parsed = json.map((j) => PMNode.fromJSON(schema, j)).filter((n) => n.type !== nodes.front_matter);
+  } catch {
+    parsed = [];
   }
   if (!sameState(view, start)) return false;
   if (parsed.length === 0) {

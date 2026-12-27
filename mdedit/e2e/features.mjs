@@ -1310,6 +1310,10 @@ const COSTLY = [
   ["40,000 unclosed <span> tags in a template in a <select>", "({ html: '<p>KEPT</p><select><template>' + '<span>'.repeat(40000) })"],
   ["40,000 unclosed <span> tags in a template in a <colgroup>", "({ html: '<p>KEPT</p><table><colgroup><template>' + '<span>'.repeat(40000) })"],
   ["200 nested alerts around 5,000 paragraphs", "({ html: '<div class=\"markdown-alert markdown-alert-note\">'.repeat(200) + '<p>a</p>'.repeat(5000) + '<p>KEPT</p>' })"],
+  ["one paragraph of 5 MB (F1)", "({ html: '<p>' + 'word '.repeat(1000000) + 'KEPT</p>' })", 5000],
+  ["one code block of 5 MB (F1)", "({ html: '<pre>' + '2026-01-01 [info] a=\"b\"\\n'.repeat(180000) + 'KEPT</pre>' })", 5000],
+  ["120 tables of 100 columns with short rows (F2)", "({ html: ('<table><tr>' + '<td>'.repeat(100) + '</tr>' + '<tr><td>x'.repeat(100) + '</table>').repeat(120) + '<p>KEPT</p>' })"],
+  ["Markdown: a no-break space under a header of 500 cells, then 500 lines (F2)", "({ text: '|' + 'a|'.repeat(500) + '\\n|' + '-|'.repeat(500) + '\\n\\u00a0\\n' + 'x\\n'.repeat(500) + 'KEPT' })"],
   ["Markdown: a header of 1000 cells and 1000 short rows", "({ text: '|' + 'a|'.repeat(1000) + '\\n|' + '-|'.repeat(1000) + '\\n' + '|b|\\n'.repeat(1000) + '|KEPT|' })"],
 ];
 /** Far above what each takes now on a slow computer, far below what most took before. */
@@ -1352,6 +1356,35 @@ export async function reviewedPaste(work, log) {
     check(results, "BUG-013: other programs still get real links and image sources", cut.html.includes(' src="https://mdedit.invalid/pic.png"') && cut.html.includes(' href="https://mdedit.invalid/x?a=1&amp;b=2"'), cut.html);
     check(results, "BUG-013: the page loads nothing for a copy", cut.copyLoads === 0 && cut.tried.length === 0, JSON.stringify([cut.copyLoads, cut.tried]));
 
+    // F3: numbers in code and in a list are no table.
+    for (const [what, text] of [
+      ["1,500 lines of numbers in a code block", "**bold**\n\n```\n" + "-0.5 -1.2 -3.4 -4.5 -5.6 -6.7 -7.8 -8.9\n".repeat(1500) + "```\n"],
+      ["a list with a date and 6,000 items", "**bold**\n\n- 2024-01-15-10\n" + "- item\n".repeat(6000)],
+    ]) {
+      await app.close();
+      ({ app, file } = await startWith(work, `reviewed-numbers${results.length}`, "START\n"));
+      await at("START");
+      await pasteEvent(app, { text });
+      await waitFor(async () => (await app.eval("window.mdedit.pmView.state.doc.textContent.length")) > 1000, 15000);
+      const got = (await saveNow(app, file)).replace(/\r\n/g, "\n");
+      check(results, `F3: Markdown with ${what} is formatted`, got.includes(text.trimEnd()), JSON.stringify(got.slice(0, 200)));
+    }
+
+    // F5, F6: words in a comment hide nothing; loose rows after a <link> or <o:p> are a table.
+    await app.close();
+    ({ app, file } = await startWith(work, "reviewed-odd", "START\n"));
+    await at("START");
+    await pasteEvent(app, { html: `${"<b>".repeat(300)}BEFORE<!-- <style --><p>AFTER</p>${" ".repeat(2100)}` });
+    const odd = await saveNow(app, file);
+    check(results, "F5: the word <style in a comment hides no text after it", /BEFORE\s+AFTER/.test(odd), JSON.stringify(odd));
+    for (const before of ["", "<link rel=x>", "<o:p></o:p>", "<!--[if gte mso 9]><xml>x</xml><![endif]-->"]) {
+      await app.close();
+      ({ app, file } = await startWith(work, `reviewed-rows${results.length}`, ""));
+      await pasteEvent(app, { html: `${before}<tr><td>a</td><td>b</td></tr>` });
+      const rows = await saveNow(app, file);
+      check(results, `F6: a loose row after "${before}" is a table`, /\|\s*a\s*\|\s*b\s*\|/.test(rows), JSON.stringify(rows));
+    }
+
     // R6: a picture beside its HTML.
     await app.close();
     ({ app, file } = await startWith(work, "reviewed-image", "START\n"));
@@ -1379,7 +1412,7 @@ export async function reviewedPaste(work, log) {
     check(results, `R2: a list ${deep} levels deep, deleted, comes back with Ctrl+Z`, deep > 58 && gone < 50 && (await app.eval("JSON.stringify(window.mdedit.pmView.state.doc)")) === before, JSON.stringify({ deep, gone }));
 
     // R3: each in a document of its own, so that one does not slow the next.
-    for (const [what, make] of COSTLY) {
+    for (const [what, make, limit = COSTLY_MS] of COSTLY) {
       await app.close();
       ({ app, file } = await startWith(work, `costly${results.length}`, "START\n"));
       await at("START");
@@ -1388,7 +1421,7 @@ export async function reviewedPaste(work, log) {
         sleep(60000).then(() => "no answer after 60 s"),
       ]);
       const kept = typeof ms === "number" && (await saveNow(app, file).then((t) => t.includes("KEPT"), () => false));
-      check(results, `R3: ${what}: pasted in ${ms} ms, and saved`, kept && ms < COSTLY_MS, JSON.stringify({ ms, kept }));
+      check(results, `R3: ${what}: pasted in ${ms} ms, and saved`, kept && ms < limit, JSON.stringify({ ms, kept }));
     }
     check(results, "no errors in the page", (await errors(app)).length === 0, JSON.stringify(await errors(app)));
   } finally {

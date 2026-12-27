@@ -273,6 +273,15 @@ describe("the time a paste takes (review R3)", () => {
     }
   }, 120_000);
 
+  it("loose rows are a table, whatever stands before them that is not content (F6)", () => {
+    for (const before of ["", "<!-- c -->", "<!--[if gte mso 9]><xml><b>1</b></xml><![endif]-->", "<link rel=x>", "<o:p></o:p>", '<meta charset="utf-8">\n<link rel=x>\n<style>td{}</style><!--x--><o:p></o:p>']) {
+      const doc = pasted(`${before}<tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr>`);
+      expect([before, doc.firstChild!.type.name, doc.textContent]).toEqual([before, "table", "abcd"]);
+    }
+    expect(pasted("<link rel=x>words<tr><td>a</td></tr>").textContent).toBe("wordsa");
+    for (const bit of ["<!--", "<!---->", "<style>", "<link>", "<link ", " "]) within(8000, () => cleanPastedHTML(bit.repeat(100_000)));
+  }, 60_000);
+
   it("HTML the browser itself cannot read in time is inserted as its text", () => {
     const words = "first < & last";
     for (const html of [
@@ -290,6 +299,22 @@ describe("the time a paste takes (review R3)", () => {
       const html = cleanPastedHTML(`${before}${"<span>".repeat(3000)}w`);
       expect([before, html]).toEqual([before, "<p>w</p>"]);
     }
+    // The text alone: comments, attributes and style blocks are not text, and hide none (F5).
+    const deep = "<b>".repeat(700);
+    for (const [html, text] of [
+      ["BEFORE<!-- <style --><p>AFTER</p>", "BEFORE|AFTER"],
+      ["BEFORE<!-- <script> --!><p>AFTER</p>", "BEFORE|AFTER"],
+      ['BEFORE<p title="<style">AFTER</p>', "BEFORE|AFTER"],
+      ["BEFORE<p title = '> <script>' class=x>AFTER</p>", "BEFORE|AFTER"],
+      ["BEFORE<style>p > b { }</style><script>if (a<b) c</script>AFTER 1 < 2 &lt; 3", "BEFOREAFTER 1 < 2 < 3"],
+      ["BEFORE<!--[if !supportLists]-->1.<!--[endif]-->AFTER", "BEFORE1.AFTER"],
+      ["BEFORE<!--><p>AFTER</p>", "BEFORE|AFTER"],
+    ]) {
+      const box = document.createElement("div");
+      box.innerHTML = cleanPastedHTML(`${deep}${html}${" ".repeat(2100)}`);
+      expect([html, box.querySelector("b"), [...box.children].map((c) => c.textContent!.trim()).join("|")]).toEqual([html, null, text]);
+    }
+    for (const bit of ["<a b=\"", "<a b='>\" ", "<!--", "<style>", "<a b=\">\" ", "<", "</", "= "]) within(8000, () => cleanPastedHTML(`${"<span>".repeat(3000)}${bit.repeat(200_000)}`));
     // Deep, but not that deep: read as always.
     const doc = pasted(`${"<div>".repeat(150)}<p><b>x</b></p>${"<p>filler</p>".repeat(300)}`);
     expect(doc.firstChild!.firstChild!.marks).toHaveLength(1);
@@ -306,18 +331,44 @@ describe("the time a paste takes (review R3)", () => {
     }
   }, 60_000);
 
-  it("Markdown: a wide header and many short rows is inserted as text, every line of it; an ordinary table is parsed", async () => {
+  it("many tables in one paste share the empty cells they may get (F2)", () => {
+    const doc = within(15_000, () => pasted(`<table><tr>${"<td>".repeat(100)}</tr>${"<tr><td>x".repeat(100)}</table>`.repeat(20)));
+    let cells = 0;
+    doc.descendants((n) => void ((n.type === nodes.table_cell || n.type === nodes.table_header) && cells++));
+    expect(cells).toBeLessThanOrEqual(20 * 200 + MAX_PADDING);
+    expect(doc.textContent).toBe("x".repeat(2000));
+  }, 30_000);
+
+  /** What the parser gives for a table: every row as wide as the delimiter row. */
+  const grid = (width: number, rows: number) => [
+    nodes.table.create({ aligns: Array(width).fill(null) }, Array.from({ length: rows }, (_, y) => nodes.table_row.create(null, Array.from({ length: width }, () => (y ? nodes.table_cell : nodes.table_header).create())))).toJSON() as object,
+  ];
+  const markdown = async (text: string, json: object[]) => {
     const { view, host } = open();
-    let parsed = 0;
-    host.parseFragment = async () => (parsed++, []);
-    const wide = `|${"a|".repeat(1000)}\n|${"-|".repeat(1000)}\n${"|b|\n".repeat(1000)}`;
-    await pasteMarkdown(view, wide, host);
-    expect(parsed).toBe(0);
-    expect(view.state.doc.textBetween(0, view.state.doc.content.size, "\n").trimEnd()).toBe(wide.trimEnd());
-    const small = open();
-    small.host.parseFragment = host.parseFragment;
-    await pasteMarkdown(small.view, `|${"a|".repeat(20)}\n|${"-|".repeat(20)}\n${"|b|\n".repeat(200)}`, small.host);
-    expect(parsed).toBe(1);
+    host.parseFragment = async () => json;
+    await pasteMarkdown(view, text, host);
+    return view.state.doc;
+  };
+
+  it("Markdown whose table the parser fills with too many empty cells is inserted as text, every line of it (F2)", async () => {
+    for (const blank of ["", "\u00a0\n"]) {
+      const wide = `|${"a|".repeat(200)}\n|${"-|".repeat(200)}\n${blank}${"|b|\n".repeat(200)}`;
+      const doc = await markdown(wide, grid(200, 201));
+      expect(doc.textBetween(0, doc.content.size, "\n").trimEnd()).toBe(wide.trimEnd());
+    }
+  }, 30_000);
+
+  it("other Markdown is always parsed: an uneven table, empty cells that are written, numbers in code and lists (F3)", async () => {
+    const uneven = await markdown(`|${"a|".repeat(20)}\n|${"-|".repeat(20)}\n${"|b|\n".repeat(200)}`, grid(20, 201));
+    expect(uneven.firstChild!.type).toBe(nodes.table);
+    const sparse = await markdown(`|${"a|".repeat(20)}\n|${"-|".repeat(20)}\n${`|${" |".repeat(20)}\n`.repeat(1000)}`, grid(20, 1001));
+    expect(sparse.firstChild!.type).toBe(nodes.table);
+    const json = [nodes.heading.create({ level: 1 }, schema.text("parsed")).toJSON() as object];
+    for (const text of [
+      `# H\n\n**bold**\n\n\`\`\`\n${"-0.5 -1.2 -3.4 -4.5 -5.6 -6.7 -7.8 -8.9\n".repeat(1500)}\`\`\`\n\n- a\n`,
+      `- 2024-01-15-10\n${"- item\n".repeat(6000)}`,
+      `    a|b|c|d\n    -|-|-|-\n${"    x\n".repeat(6000)}`,
+    ]) expect((await markdown(text, json)).textContent).toBe("parsed");
   }, 30_000);
 
   it("many images without a file go together, with one message", async () => {
