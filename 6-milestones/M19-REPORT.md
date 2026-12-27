@@ -536,3 +536,47 @@ On `dd48935`, one at a time. None was stopped for low memory.
 
 Real Word, Excel, Google Docs and Outlook clipboards; a real drag; the system clipboard; `cargo test` (no Rust file changed), fuzz,
 run5, run6, run8, run10, run13 and run14; the release program. R5, R7, R8 and the line numbers' contrast, as agreed.
+
+## Second fix round
+
+Date: 2026-12-27. F1, F2, F3, F5 and F6 of "Review of the fixes", all in commit `c8073d5`. The version stays 0.1.0-rc.14.
+
+- **F1.** The check writes on to the next `<`, so a long text goes in at once, and it empties each text it has read. Cleaning
+  5 MB in one `<p>` now takes 65 ms; the rest of the time below is ProseMirror inserting the text, about 0.4 to 0.5 s for 1 MB. Before
+  M19 0.5 MB took 0.25 s in all, the same rate.
+- **F2 (a).** The tables of a paste share one allowance: 10,000 empty cells, or as many as they all have. The first tables use it;
+  when it is spent, a later uneven table is made narrower, down to one column. No text is lost.
+- **F2 (b), F3.** The scan of the text for delimiter rows is gone. The text is parsed, and the empty cells the parser added are
+  counted in its result: cells, less one for each `|` and each row. Above the bound the text is inserted literally, as before.
+  So blank lines, code blocks and header rows are what the parser says they are. Empty cells that are written do not count. The price: such
+  a table is parsed first (500 x 500: 1.5 s in all, 0.04 s of it in the paste event; 0.15 s with the scan).
+- **F5.** The text-only form reads comments, quoted attributes, `<style>` and `<script>` as the browser does. Text of comments and
+  attributes, which could appear before, no longer does.
+- **F6.** White space, comments, `<style>`, `<link>`, `<meta>` and `<o:p>` tags are left out when rows or cells follow them at
+  the start of the HTML.
+
+No new heuristic. Not covered: loose rows after real content are no table, as in rc.13.
+
+**Tests.** `pastetext.test.ts` has 26 tests (3 new, 2 rewritten or extended); the five for these findings failed on the old code. The F6
+test also failed there for rows with nothing before them, in jsdom only: in the browser that case passed. The run7 section
+`reviewed` has 33 checks, 11 new. On the old build 8 failed, all of F2, F3, F5 and F6; the two of F1 passed there at 11.0 and 8.6 s, so their
+limit is now 5 s.
+
+Times until the page has drawn, in ms, one run each, e2e build; more in `evidence/M19/review2-paste-times-before.txt` and `-after.txt`.
+
+| Paste | Sizes | Before | After |
+|---|---|---|---|
+| One `<p>` | 2.4, 4.8, 9.5 MB | 3394, 11,368, over 40,000 | 1275, 2267, 4546 |
+| One `<pre>` | 2.4, 4.8, 9.5 MB | 4190, 13,226, over 40,000 | 1981, 3869, 6869 |
+| Tables of 100 columns, short rows | 30, 60, 120 | 11,725, 14,573, 20,080 | 1211, 1817, 2707 |
+| Markdown, U+00A0 after the delimiter row | 250, 500, 1000 | 3171, 9984, 9729 | 504, 1516, 1868 |
+
+| Gate, on `c8073d5` | Result |
+|---|---|
+| `npm test`; `npm run check` | 332/332; passed |
+| Runner, suite and holdout | 460/460, must 0/970, should 0/184 |
+| `tauri:build` | built; the release program was not started |
+| run7 | **147/148**: cmark-gfm is not installed |
+| run11 | 68/68 |
+
+Not rerun: `cargo test` (no Rust file changed), fuzz and the other suites. Left alone: BUG-015, BUG-016, BUG-017, the line numbers' colour.
