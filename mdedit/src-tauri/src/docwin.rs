@@ -38,9 +38,24 @@ fn data_dir() -> Option<PathBuf> {
 /// WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS, which WebView2 applies as well.)
 const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection";
 
-/// Navigation stays inside the app's own pages (§9.4); the Vite dev server only in a debug build.
+/// Navigation stays on the app's own pages (§9.4). Tauri serves them on Windows from
+/// `http://tauri.localhost` (`tauri::protocol::origin`; https only with `use_https_scheme`, which no
+/// window sets). Scheme and host are both compared: `file://tauri.localhost/C:/x` names a file
+/// (BUG-010). The Vite dev server, exactly as `devUrl` names it, only in a debug build.
+/// Tauri does not ask about a URL its parser refuses, and lets it through.
 fn may_navigate(url: &tauri::Url) -> bool {
-    url.host_str() == Some("tauri.localhost") || url.scheme() == "tauri" || (cfg!(debug_assertions) && url.host_str() == Some("localhost"))
+    may_navigate_in(url, cfg!(debug_assertions))
+}
+
+fn may_navigate_in(url: &tauri::Url, debug: bool) -> bool {
+    let plain = url.scheme() == "http" && url.username().is_empty() && url.password().is_none();
+    // A port that is the scheme's own (80) is `None`.
+    plain
+        && match (url.host_str(), url.port()) {
+            (Some("tauri.localhost"), None) => true,
+            (Some("localhost"), Some(1420)) => debug,
+            _ => false,
+        }
 }
 
 /// The session for `what` (on a worker thread for files). A panic while loading (a defect in the
@@ -496,6 +511,60 @@ pub fn open(app: &AppHandle, caller: Option<&str>, what: Opening) -> tauri::Resu
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// BUG-010 (NF-3): only the app's own origin, and the dev server only in a development build.
+    #[test]
+    fn navigation_stays_on_the_apps_own_origin() {
+        let may = |s: &str, dev: bool| may_navigate_in(&s.parse().unwrap_or_else(|e| panic!("{s}: {e}")), dev);
+        for own in ["http://tauri.localhost", "http://tauri.localhost/", "http://tauri.localhost/index.html", "http://tauri.localhost/index.html?x=1#note", "http://tauri.localhost:80/", "HTTP://TAURI.LOCALHOST/index.html"] {
+            assert!(may(own, false) && may(own, true), "{own}");
+        }
+        let foreign = [
+            // The item's: a file on this PC, and through the host name a share.
+            "file://tauri.localhost/x.html",
+            "file://tauri.localhost/C:/x.html",
+            "file:///C:/x.html",
+            "file://localhost/C:/x.html",
+            // Another scheme with the app's host name.
+            "https://tauri.localhost/",
+            "ftp://tauri.localhost/x",
+            "ws://tauri.localhost/",
+            "foo://tauri.localhost/x",
+            "tauri://localhost/",
+            "tauri://example.com/x",
+            "ms-settings://tauri.localhost/x",
+            // Ports and user information.
+            "http://tauri.localhost:8080/",
+            "http://tauri.localhost:443/",
+            "http://user@tauri.localhost/",
+            "http://user:word@tauri.localhost/",
+            "http://:word@tauri.localhost/",
+            "http://tauri.localhost@example.com/",
+            // Other hosts.
+            "http://tauri.localhost.example.com/",
+            "http://tauri.localhost./",
+            "http://x.tauri.localhost/",
+            "http://example.com/tauri.localhost",
+            "http://ipc.localhost/",
+            "http://127.0.0.1/",
+            // No host.
+            "about:blank",
+            "data:text/html,x",
+            "javascript:alert(1)",
+            "blob:http://tauri.localhost/0",
+            // The dev server's host with another scheme, port or user.
+            "http://localhost/",
+            "http://localhost:1421/",
+            "https://localhost:1420/",
+            "ftp://localhost:1420/",
+            "http://user@localhost:1420/",
+            "http://127.0.0.1:1420/",
+        ];
+        let let_through: Vec<_> = foreign.iter().flat_map(|u| [(u, false), (u, true)]).filter(|(u, dev)| may(u, *dev)).collect();
+        assert!(let_through.is_empty(), "{let_through:?}");
+        assert!(may("http://localhost:1420/", true) && may("http://localhost:1420/index.html", true));
+        assert!(!may("http://localhost:1420/", false));
+    }
 
     /// DI-7: a panic while loading fills the slot with a session that reports the error, so the
     /// window and later commands do not wait for ever.
