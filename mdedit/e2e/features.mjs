@@ -1306,6 +1306,9 @@ const COSTLY = [
   ["1,000 unclosed <font> tags, each with a paragraph", "({ html: Array.from({ length: 1000 }, (_, i) => `<font id=a${i}><p>`).join('') + 'KEPT' })"],
   ["40,000 unclosed <span> tags", "({ html: '<span>'.repeat(40000) + 'KEPT' })"],
   ["40,000 unclosed <span> tags in a template", "({ html: '<p>KEPT</p><template>' + '<span>'.repeat(40000) })"],
+  ["40,000 unclosed <span> tags after a <frameset>", "({ html: '<frameset>' + '<span>'.repeat(40000) + 'KEPT' })"],
+  ["40,000 unclosed <span> tags in a template in a <select>", "({ html: '<p>KEPT</p><select><template>' + '<span>'.repeat(40000) })"],
+  ["40,000 unclosed <span> tags in a template in a <colgroup>", "({ html: '<p>KEPT</p><table><colgroup><template>' + '<span>'.repeat(40000) })"],
   ["200 nested alerts around 5,000 paragraphs", "({ html: '<div class=\"markdown-alert markdown-alert-note\">'.repeat(200) + '<p>a</p>'.repeat(5000) + '<p>KEPT</p>' })"],
   ["Markdown: a header of 1000 cells and 1000 short rows", "({ text: '|' + 'a|'.repeat(1000) + '\\n|' + '-|'.repeat(1000) + '\\n' + '|b|\\n'.repeat(1000) + '|KEPT|' })"],
 ];

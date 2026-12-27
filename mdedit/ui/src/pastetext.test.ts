@@ -285,6 +285,11 @@ describe("the time a paste takes (review R3)", () => {
       expect(doc.textContent).toBe(`${words}w`);
       expect(doc.firstChild!.textContent).toBe(words);
     }
+    // What a whole document reads differently from a part of one, or leaves out, does not hide the rest.
+    for (const before of ["<frameset>", "<html><head><frameset>", "<!-- --><frameset></frameset>", "<select><template>", "<tr><td>", "<svg><template>"]) {
+      const html = cleanPastedHTML(`${before}${"<span>".repeat(3000)}w`);
+      expect([before, html]).toEqual([before, "<p>w</p>"]);
+    }
     // Deep, but not that deep: read as always.
     const doc = pasted(`${"<div>".repeat(150)}<p><b>x</b></p>${"<p>filler</p>".repeat(300)}`);
     expect(doc.firstChild!.firstChild!.marks).toHaveLength(1);

@@ -58,7 +58,7 @@ export function pastePlainNext(): void {
 // it loads nothing, applies no styles, and keeps a row or a cell that stands outside a table.
 
 /** A document without a window: nothing in it loads or runs. */
-const inert = (): Document => new DOMParser().parseFromString("", "text/html");
+const inert = (): Document => new DOMParser().parseFromString("<!DOCTYPE html>", "text/html");
 
 /** Levels of elements pasted HTML may have, and elements its parser may add to those it names, before only its text is read. */
 const MAX_ELEMENT_DEPTH = 256;
@@ -74,9 +74,12 @@ function readable(html: string): boolean {
   if (html.length < 2048) return true;
   const doc = document.implementation.createHTMLDocument("");
   const seen = new MutationObserver(() => undefined);
-  // (A template's content is a tree the observer does not see: here it is an element like others.)
-  html = html.replace(/<(\/?)template/gi, "<$1x-template");
+  // (A template's content is a tree the observer does not see, and a <select> may leave out what is
+  // not in a template: here both are elements like others.)
+  html = html.replace(/<(\/?)(template|select)/gi, "<$1x-$2");
   doc.open();
+  // In the body, as the HTML is read later: before it, a <frameset> would end what is read.
+  doc.write("<!DOCTYPE html><body>");
   seen.observe(doc, { childList: true, subtree: true });
   let count = 0;
   let last: Node | null = null;
