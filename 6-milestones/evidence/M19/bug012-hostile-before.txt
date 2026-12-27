@@ -1,0 +1,35 @@
+BUG-012: no paste stops a save or a recovery copy, whatever its HTML claims
+  FAIL an attribute nested 129 deep (258 bytes): pasted, and the recovery copy is written — {"pasted":true,"copies":0}
+  FAIL an attribute nested 129 deep (258 bytes): the document is saved — The file was not saved: e.trim is not a function×
+  FAIL two nested RawValue layers: pasted, and the recovery copy is written — {"pasted":true,"copies":0}
+  FAIL two nested RawValue layers: the document is saved — The file was not saved: unsupported nesting of RawValue at line 1 column 2×
+  FAIL half a surrogate pair in an attribute: pasted, and the recovery copy is written — {"pasted":true,"copies":0}
+  FAIL half a surrogate pair in an attribute: the document is saved — The file was not saved: unexpected end of hex escape at line 1 column 419×
+  ok   an unknown attribute, nested deep: pasted, and the recovery copy is written
+  ok   an unknown attribute, nested deep: the document is saved
+  ok   __proto__ as a key: pasted, and the recovery copy is written
+  ok   __proto__ as a key: the document is saved
+  FAIL an image with every attribute of a wrong type: pasted, and the recovery copy is written — {"pasted":true,"copies":0}
+  FAIL an image with every attribute of a wrong type: the document is saved — Saved. Some content could not be written exactly (1 block(s)).× | The file was not saved: e.trim is not a function×
+  ok   ProseMirror's context with a deep attribute: pasted, and the recovery copy is written
+  ok   ProseMirror's context with a deep attribute: the document is saved
+  FAIL ProseMirror's context that is not a list: pasted, and the recovery copy is written — {"pasted":false,"copies":1}
+  ok   ProseMirror's context that is not a list: the document is saved
+  FAIL 200 quotes inside each other: pasted, and the recovery copy is written — {"pasted":true,"copies":0}
+  FAIL 200 quotes inside each other: the document is saved — The file was not saved: recursion limit exceeded at line 1 column 4174×
+  FAIL 100 quotes inside each other, by ProseMirror's context: pasted, and the recovery copy is written — {"pasted":true,"copies":0}
+  FAIL 100 quotes inside each other, by ProseMirror's context: the document is saved — The file was not saved: recursion limit exceeded at line 1 column 4159×
+  FAIL 100 lists inside each other: pasted, and the recovery copy is written — {"pasted":true,"copies":0}
+  FAIL 100 lists inside each other: the document is saved — The file was not saved: recursion limit exceeded at line 1 column 8086×
+  ok   100 quotes inside each other, as Markdown text: pasted, and the recovery copy is written
+  ok   100 quotes inside each other, as Markdown text: the document is saved
+  FAIL half a surrogate pair in pasted HTML: pasted, and the recovery copy is written — {"pasted":true,"copies":0}
+  FAIL half a surrogate pair in pasted HTML: the document is saved — The file was not saved: unexpected end of hex escape at line 1 column 356×
+  FAIL half a surrogate pair in plain text: pasted, and the recovery copy is written — {"pasted":true,"copies":0}
+  FAIL half a surrogate pair in plain text: the document is saved — The file was not saved: unexpected end of hex escape at line 1 column 347×
+  FAIL ProseMirror's context: a code block with a fence of 9,007,199,254,740,991: pasted, and the recovery copy is written — {"pasted":false,"copies":1}
+  ok   ProseMirror's context: a code block with a fence of 9,007,199,254,740,991: the document is saved
+  FAIL raw view, half a surrogate pair pasted: the recovery copy is written — 
+  FAIL raw view, half a surrogate pair pasted: the document is saved — The file was not saved: unexpected end of hex escape at line 1 column 87×
+  FAIL no errors in the page — ["Uncaught TypeError: Cannot read properties of null (reading 'append')"]
+23 of 33 end-to-end check(s) failed

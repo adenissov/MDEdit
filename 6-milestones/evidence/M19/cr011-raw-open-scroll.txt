@@ -1,0 +1,8 @@
+prose-500k.md before { shown: 2453, p50: 33.3, p95: 33.5, jump50: 33.3, jumpMax: 117.2 } numbers false
+prose-500k.md after { shown: 2131, p50: 33.3, p95: 33.8, jump50: 33.3, jumpMax: 96.6 } numbers true
+tables-lists-500k.md before { shown: 2127, p50: 33.3, p95: 33.5, jump50: 33.4, jumpMax: 125.9 } numbers false
+tables-lists-500k.md after { shown: 2189, p50: 33.3, p95: 35.9, jump50: 33.3, jumpMax: 115.7 } numbers true
+one-paragraph-500k.md before { shown: 2042, p50: 33.3, p95: 41.8, jump50: 33.3, jumpMax: 35.7 } numbers false
+one-paragraph-500k.md after { shown: 2085, p50: 33.3, p95: 48.2, jump50: 33.1, jumpMax: 40.7 } numbers true
+prose-2m.md before { shown: 2181, p50: 33.3, p95: 33.8, jump50: 33.3, jumpMax: 120.8 } numbers false
+prose-2m.md after { shown: 2211, p50: 33.3, p95: 33.6, jump50: 33.3, jumpMax: 120.9 } numbers true
