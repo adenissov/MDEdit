@@ -144,6 +144,23 @@ function pastedLanguage(pre: HTMLElement): string {
 /** The `start` of a pasted list as HTML reads it: a whole number, else 1; within what Markdown can write. */
 const startOf = (v: string | null): number => (/^\s*[+-]?\d+/.test(v ?? "") ? Math.max(0, Math.min(999_999_999, parseInt(v!, 10))) : 1);
 
+/** The type of a pasted alert (`div.markdown-alert`), from its class. */
+const alertKind = (d: HTMLElement | null): string | undefined => (d?.nodeName === "DIV" && d.classList.contains("markdown-alert") ? /markdown-alert-(note|tip|important|warning|caution)/.exec(d.className)?.[1] : undefined);
+/** The first child element that has the class. (Not `querySelector(":scope > …")`, which visits every descendant: review R3.) */
+function childWith(d: HTMLElement, cls: string): HTMLElement | null {
+  for (let c = d.firstElementChild; c; c = c.nextElementSibling) if (c.classList.contains(cls)) return c as HTMLElement;
+  return null;
+}
+/** The box of a pasted task item: its own child, or the first element of its first paragraph. */
+function taskBox(li: HTMLElement): HTMLInputElement | null {
+  const isBox = (e: Element | null) => e?.nodeName === "INPUT" && e.getAttribute("type")?.toLowerCase() === "checkbox";
+  for (let c = li.firstElementChild; c; c = c.nextElementSibling) {
+    const box = isBox(c) ? c : c === li.firstElementChild && c.nodeName === "P" && isBox(c.firstElementChild) ? c.firstElementChild : null;
+    if (box) return box as HTMLInputElement;
+  }
+  return null;
+}
+
 const render: Record<string, Pick<NodeSpec, "toDOM" | "parseDOM">> = {
   paragraph: { toDOM: () => ["p", 0], parseDOM: [{ tag: "p" }] },
   heading: {
@@ -159,19 +176,19 @@ const render: Record<string, Pick<NodeSpec, "toDOM" | "parseDOM">> = {
     // GitHub's alert HTML and MDEdit's own: the type from the class, the title left out.
     parseDOM: [
       {
+        tag: ".markdown-alert-title",
+        priority: 70,
+        ignore: true,
+        getAttrs: (d) => (alertKind(d.parentElement) && childWith(d.parentElement!, "markdown-alert-title") === d ? null : false),
+      },
+      {
         tag: "div.markdown-alert",
         priority: 60,
         getAttrs: (d) => {
-          const kind = /markdown-alert-(note|tip|important|warning|caution)/.exec((d as HTMLElement).className)?.[1];
+          const kind = alertKind(d as HTMLElement);
           return kind ? { kind } : false;
         },
-        contentElement: (d) => {
-          const body = (d as HTMLElement).querySelector(":scope > .md-alert-body");
-          if (body) return body as HTMLElement;
-          const copy = d.cloneNode(true) as HTMLElement;
-          copy.querySelector(":scope > .markdown-alert-title")?.remove();
-          return copy;
-        },
+        contentElement: (d) => childWith(d as HTMLElement, "md-alert-body") ?? (d as HTMLElement),
       },
     ],
   },
@@ -190,8 +207,8 @@ const render: Record<string, Pick<NodeSpec, "toDOM" | "parseDOM">> = {
       {
         tag: "li",
         getAttrs: (d) => {
-          const box = (d as HTMLElement).querySelector(":scope > input[type=checkbox], :scope > p:first-child > input[type=checkbox]:first-child");
-          return { checked: box ? box.hasAttribute("checked") || (box as HTMLInputElement).checked : null };
+          const box = taskBox(d as HTMLElement);
+          return { checked: box ? box.hasAttribute("checked") || box.checked : null };
         },
       },
       { tag: "input", ignore: true },

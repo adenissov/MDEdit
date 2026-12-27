@@ -275,14 +275,14 @@ describe("nesting", () => {
     fragment = async () => [];
   });
 
-  it("a deeper change by any other way (a drop far down) is refused, with a message", () => {
+  it("a drop far down that nests too deep is refused, with a message", () => {
     let inner: PMNode = p("x");
     for (let i = 0; i < 45; i++) inner = nodes.blockquote.create(null, inner);
     const { view } = open(nodes.doc.create(null, [inner]));
     const before = view.state.doc;
     let more: PMNode = p("y");
     for (let i = 0; i < 20; i++) more = nodes.blockquote.create(null, more);
-    view.dispatch(view.state.tr.insert(45, more));
+    view.dispatch(view.state.tr.insert(45, more).setMeta("uiEvent", "drop"));
     expect(view.state.doc).toBe(before);
     expect(said).toEqual(["This content could not be inserted."]);
     view.dispatch(view.state.tr.insertText("typed", 47));

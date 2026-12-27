@@ -1291,3 +1291,105 @@ export async function sequences(work, log) {
   }
   return results;
 }
+
+// ---- the M19 review (R1, R2, R3, R6) and BUG-013 -------------------------------------------------------
+
+/** Pastes that froze or ended the page. The page makes them (`n`: how many); each keeps the word KEPT. */
+const COSTLY = [
+  ["a row of 1000 cells and 1000 rows of one", "({ html: '<table><tr>' + '<td>a'.repeat(1000) + '</tr>' + '<tr><td>b</tr>'.repeat(999) + '<tr><td>KEPT</table>' })"],
+  ["160,000 unclosed conditional comments (1.3 MB)", "({ html: '<p>KEPT</p>' + '<!--[if '.repeat(160000) })"],
+  ["90,000 unclosed style blocks", "({ html: '<p>KEPT</p>' + '<style '.repeat(90000) })"],
+  ["100,000 unclosed Office tags", "({ html: '<p>KEPT</p>' + '<o:p '.repeat(100000) })"],
+  ["20,000 lines beside one block", "({ html: 'x<br>'.repeat(20000) + '<p>KEPT</p>' })"],
+  ["20,000 loose list items", "({ html: '<li>a'.repeat(20000) + '<li>KEPT' })"],
+  ["2,000 images that cannot be read", "({ html: '<p>' + '<img src=\"data:image/x\">'.repeat(2000) + 'KEPT</p>' })"],
+  ["1,000 unclosed <font> tags, each with a paragraph", "({ html: Array.from({ length: 1000 }, (_, i) => `<font id=a${i}><p>`).join('') + 'KEPT' })"],
+  ["40,000 unclosed <span> tags", "({ html: '<span>'.repeat(40000) + 'KEPT' })"],
+  ["40,000 unclosed <span> tags in a template", "({ html: '<p>KEPT</p><template>' + '<span>'.repeat(40000) })"],
+  ["200 nested alerts around 5,000 paragraphs", "({ html: '<div class=\"markdown-alert markdown-alert-note\">'.repeat(200) + '<p>a</p>'.repeat(5000) + '<p>KEPT</p>' })"],
+  ["Markdown: a header of 1000 cells and 1000 short rows", "({ text: '|' + 'a|'.repeat(1000) + '\\n|' + '-|'.repeat(1000) + '\\n' + '|b|\\n'.repeat(1000) + '|KEPT|' })"],
+];
+/** Far above what each takes now on a slow computer, far below what most took before. */
+const COSTLY_MS = 12000;
+
+export async function reviewedPaste(work, log) {
+  live = log;
+  const results = [];
+  let { app, file } = await startWith(work, "reviewed", "# Review\n\nSTART\n");
+  const at = async (word) => {
+    await caretAfter(app, word, true);
+    await keys(app, ["Enter"]);
+  };
+  try {
+    await at("START");
+    await pasteEvent(app, { html: "<p>about data-pm-slice here</p>" });
+    check(results, "R1: the words data-pm-slice in pasted text stay, on screen and in the file", (await saveNow(app, file)).includes("about data-pm-slice here"));
+
+    // Cut and paste, all of the document, of the reviewer's words; a copy loads nothing.
+    const words = ['use data-pm-slice and `<img data-src="a.png">` and `<a data-href="b">`', "", "```html", '<p data-pm-slice="0 0 []"><img data-src="a.png"><a data-href="b">', "```", "", '![pic](https://mdedit.invalid/pic.png) and [a link](https://mdedit.invalid/x?a=1&b=2 "t")', ""].join("\n");
+    await app.close();
+    ({ app, file } = await startWith(work, "reviewed-cut", words));
+    const cut = await app.eval(`(async () => {
+      const v = window.mdedit.pmView;
+      const tried = []; const note = (e) => tried.push(e.blockedURI); document.addEventListener("securitypolicyviolation", note);
+      const loaded = () => performance.getEntriesByType("resource").filter((e) => /pic\\.png/.test(e.name)).length;
+      const n = loaded();
+      const event = (type, dt) => v.dom.dispatchEvent(new ClipboardEvent(type, { clipboardData: dt, bubbles: true, cancelable: true }));
+      const all = () => v.dispatch(v.state.tr.setSelection(v.state.selection.constructor.create(v.state.doc, 1, v.state.doc.content.size - 1)));
+      all(); const dt = new DataTransfer(); event("copy", dt); const html = dt.getData("text/html");
+      await new Promise((r) => setTimeout(r, 500));
+      const copyLoads = loaded() - n;
+      all(); event("cut", dt); const empty = v.state.doc.textContent === "";
+      event("paste", dt);
+      document.removeEventListener("securitypolicyviolation", note);
+      return { html, tried, copyLoads, empty };
+    })()`);
+    const saved = (await saveNow(app, file)).replace(/\r\n/g, "\n");
+    check(results, "R1, BUG-013: cut and pasted, text and code that name the clipboard's attributes are as before, in the file too", cut.empty && saved.trimEnd() === words.trimEnd(), JSON.stringify({ empty: cut.empty, saved }));
+    check(results, "BUG-013: other programs still get real links and image sources", cut.html.includes(' src="https://mdedit.invalid/pic.png"') && cut.html.includes(' href="https://mdedit.invalid/x?a=1&amp;b=2"'), cut.html);
+    check(results, "BUG-013: the page loads nothing for a copy", cut.copyLoads === 0 && cut.tried.length === 0, JSON.stringify([cut.copyLoads, cut.tried]));
+
+    // R6: a picture beside its HTML.
+    await app.close();
+    ({ app, file } = await startWith(work, "reviewed-image", "START\n"));
+    await at("START");
+    await pasteEvent(app, { html: '<img src="https://mdedit.invalid/pic.png" data-pm-slice="0 0 []">', png64: png(20, 10, [255, 128, 0]).toString("base64") });
+    await waitFor(async () => (await docJSON(app)).includes('"image"'), 5000);
+    await sleep(800);
+    const images = (await docJSON(app)).split('"type":"image"').length - 1;
+    check(results, "R6: an image file beside HTML with ProseMirror's mark is inserted once", images === 1, images);
+
+    // R2: the reviewer's way to more than 58 levels, then Delete and Ctrl+Z.
+    await app.close();
+    const list = (word) => Array.from({ length: 16 }, (_, i) => `${"  ".repeat(i)}- ${word}${i}x`).join("\n");
+    ({ app, file } = await startWith(work, "reviewed-undo", `${list("one")}\n\n<!-- -->\n\n${list("two")}\n`));
+    const levels = () => app.eval("(() => { let most = 0; const d = window.mdedit.pmView.state.doc; d.descendants((n, p) => { most = Math.max(most, d.resolve(p).depth + 1); }); return most; })()");
+    await app.eval("(() => { const v = window.mdedit.pmView; let a = -1, b = 0; v.state.doc.descendants((n, p, parent) => { if (parent === v.state.doc && n.type.name === 'html_block') { a = p; b = p + n.nodeSize; } }); if (a >= 0) v.dispatch(v.state.tr.delete(a, b).join(a)); return true; })()");
+    await caretAfter(app, "two0x", true);
+    for (let i = 0; i < 16 && (await levels()) < 60; i++) await keys(app, ["Tab"], 60);
+    const deep = await levels();
+    await sleep(800); // (An undo entry of its own.)
+    const before = await app.eval("JSON.stringify(window.mdedit.pmView.state.doc)");
+    await app.eval("(() => { const v = window.mdedit.pmView; v.dispatch(v.state.tr.delete(0, v.state.doc.firstChild.nodeSize).setMeta('addToHistory', true)); return true; })()");
+    const gone = await app.eval("window.mdedit.pmView.state.doc.textContent.length");
+    for (let i = 0; i < 3 && (await app.eval("JSON.stringify(window.mdedit.pmView.state.doc)")) !== before; i++) await keys(app, chord("Ctrl+Z"), 200);
+    check(results, `R2: a list ${deep} levels deep, deleted, comes back with Ctrl+Z`, deep > 58 && gone < 50 && (await app.eval("JSON.stringify(window.mdedit.pmView.state.doc)")) === before, JSON.stringify({ deep, gone }));
+
+    // R3: each in a document of its own, so that one does not slow the next.
+    for (const [what, make] of COSTLY) {
+      await app.close();
+      ({ app, file } = await startWith(work, `costly${results.length}`, "START\n"));
+      await at("START");
+      const ms = await Promise.race([
+        app.eval(`(async () => { const d = ${make}; const v = window.mdedit.pmView; const dt = new DataTransfer(); if (d.html) dt.setData("text/html", d.html); else dt.setData("text/plain", d.text); const t0 = performance.now(); v.dom.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true })); for (let i = 0; i < 1000 && !v.state.doc.textContent.includes("KEPT"); i++) await new Promise((r) => setTimeout(r, 20)); const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))); await frame(); await frame(); return Math.round(performance.now() - t0); })()`).catch((e) => String(e.message).slice(0, 80)),
+        sleep(60000).then(() => "no answer after 60 s"),
+      ]);
+      const kept = typeof ms === "number" && (await saveNow(app, file).then((t) => t.includes("KEPT"), () => false));
+      check(results, `R3: ${what}: pasted in ${ms} ms, and saved`, kept && ms < COSTLY_MS, JSON.stringify({ ms, kept }));
+    }
+    check(results, "no errors in the page", (await errors(app)).length === 0, JSON.stringify(await errors(app)));
+  } finally {
+    await app.close();
+  }
+  return results;
+}

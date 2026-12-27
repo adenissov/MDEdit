@@ -15,7 +15,8 @@
 // - Copy and cut put the editor's HTML and, through Rust, the selection as Markdown on the clipboard
 //   (`clipboard_write`), so a plain-text program receives Markdown.
 
-import { Fragment, Node as PMNode, Slice } from "prosemirror-model";
+import { DOMParser as SchemaParser, Fragment, Node as PMNode, Slice } from "prosemirror-model";
+import type { ContentMatch, NodeType, ParseOptions, ResolvedPos } from "prosemirror-model";
 import { Plugin, TextSelection } from "prosemirror-state";
 import type { Command, EditorState, Transaction } from "prosemirror-state";
 import { ReplaceStep } from "prosemirror-transform";
@@ -51,25 +52,157 @@ export function pastePlainNext(): void {
 
 // ---- rich content ---------------------------------------------------------------
 
-/** Word's and Google Docs' HTML, made readable by the schema's parse rules (§6.7). */
+//
+// The HTML is changed as a tree, never as a string: a pattern over the string also meets the document's
+// own words (review R1, BUG-013) and may take quadratic time (review R3). The tree is a `<template>`'s:
+// it loads nothing, applies no styles, and keeps a row or a cell that stands outside a table.
+
+/** A document without a window: nothing in it loads or runs. */
+const inert = (): Document => new DOMParser().parseFromString("", "text/html");
+
+/** Levels of elements pasted HTML may have, and elements its parser may add to those it names, before only its text is read. */
+const MAX_ELEMENT_DEPTH = 256;
+const MAX_ADDED_ELEMENTS = 5000;
+
+/**
+ * Whether the browser can read the HTML in a time that suits its length. Its parser takes quadratic
+ * time, or more, when many elements stay open, and may end the page (40,000 `<span>`): so the HTML is
+ * read piece by piece in a document without a window, which loads and runs nothing, up to the piece
+ * that goes too deep.
+ */
+function readable(html: string): boolean {
+  if (html.length < 2048) return true;
+  const doc = document.implementation.createHTMLDocument("");
+  const seen = new MutationObserver(() => undefined);
+  // (A template's content is a tree the observer does not see: here it is an element like others.)
+  html = html.replace(/<(\/?)template/gi, "<$1x-template");
+  doc.open();
+  seen.observe(doc, { childList: true, subtree: true });
+  let count = 0;
+  let last: Node | null = null;
+  try {
+    for (let at = 0; at < html.length; at += 1024) {
+      doc.write(html.slice(at, at + 1024));
+      for (const r of seen.takeRecords())
+        for (const n of r.addedNodes)
+          if (n.nodeType === 1) {
+            count++;
+            last = n;
+          }
+      let depth = 0;
+      for (let n = last; n; n = n.parentNode) depth++;
+      if (depth > MAX_ELEMENT_DEPTH || count > (at + 1024) / 3 + MAX_ADDED_ELEMENTS) return false;
+    }
+    return true;
+  } finally {
+    seen.disconnect();
+  }
+}
+
+/** The text of HTML that is not read as a tree, a paragraph for each line. No word is lost; some of a comment or an attribute may be left. */
+function textOnly(html: string): string {
+  const parts = html.split("<");
+  let text = parts[0];
+  let skip: RegExp | null = null;
+  for (const part of parts.slice(1)) {
+    if (skip && !skip.test(part)) continue;
+    skip = null;
+    const name: string = /^\/?[a-z][a-z0-9]{0,15}/i.exec(part)?.[0].toLowerCase() ?? "";
+    if (name === "style" || name === "script") skip = name === "style" ? /^\/style/i : /^\/script/i;
+    // (`<` before anything but a name is text.)
+    if (!name && !/^[!?/]/.test(part)) text += `&lt;${part}`;
+    else {
+      if (/^\/?(p|div|br|li|tr|h[1-6]|table|ul|ol|dl|dt|dd|blockquote|pre|section|article|hr)$/.test(name)) text += "\n";
+      const end = part.indexOf(">");
+      if (end >= 0 && !skip) text += part.slice(end + 1);
+    }
+  }
+  return text
+    .split(/\s*\n\s*/)
+    .filter((l) => l.trim())
+    .map((l) => `<p>${l}</p>`)
+    .join("");
+}
+
+/** Something in the HTML may have to be changed; without it the HTML is used as it is. */
+const TO_CLEAN = /<style|data-pm-slice|mso-list|docs-internal-guid/i;
+
+/** The next HTML is read without ProseMirror's mark (`pasteHTML`, a drop from another program). */
+let ignoreContext = false;
+
+/** Pasted HTML, made readable by the schema's parse rules (§6.7), without a mark of ProseMirror's that does not fit. */
 export function cleanPastedHTML(html: string): string {
-  // Conditional comments, Office namespaces and style blocks carry no content.
-  html = html
-    .replace(/<!--\[if[\s\S]*?<!\[endif\]-->/gi, "")
-    .replace(/<\/?o:p[^>]*>/gi, "")
-    .replace(/<style[\s\S]*?<\/style>/gi, "")
-    .replace(/<(meta|link)\b[^>]*>/gi, "");
-  if (!/mso-list|docs-internal-guid/i.test(html)) return html;
-  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
+  if (!readable(html)) return textOnly(html);
+  if (!TO_CLEAN.test(html)) return html;
+  const box = inert().createElement("template");
+  // HTML written from a tree is read once more, as ProseMirror will: it can be made to come out
+  // differently. Ordinary HTML is clean the second time.
+  for (let pass = 0; pass < 4; pass++) {
+    box.innerHTML = html;
+    if (!cleanTree(box)) return html;
+    html = serialized(box);
+  }
+  const text = inert().createElement("p");
+  text.textContent = box.content.textContent;
+  return text.outerHTML;
+}
+
+/** The elements that match, also inside `<template>` elements, whose content is a tree of its own. */
+function everywhere(box: HTMLTemplateElement, selector: string): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  const boxes = [box];
+  for (let b = boxes.pop(); b; b = boxes.pop()) {
+    for (const e of b.content.querySelectorAll<HTMLElement>(selector)) out.push(e);
+    for (const e of b.content.querySelectorAll("template")) boxes.push(e);
+  }
+  return out;
+}
+
+/** The template's content as HTML. The parser drops a line break at the start of a `<pre>`, so one that is content is written twice. */
+function serialized(box: HTMLTemplateElement): string {
+  for (const e of everywhere(box, "pre, textarea, listing")) {
+    const first = e.firstChild;
+    if (first?.nodeType === 3 && first.nodeValue!.startsWith("\n")) first.nodeValue = `\n${first.nodeValue}`;
+  }
+  return box.innerHTML;
+}
+
+/** Puts the children of `from` where `put` says, one by one (a call with 100,000 arguments fails). */
+function moveChildren(from: Element, put: (n: Node) => void): void {
+  while (from.firstChild) put(from.firstChild);
+}
+
+/** True when something was changed. (Conditional comments are comments to the parser; `<o:p>`, `<meta>` and `<link>` mean nothing to the rules.) */
+function cleanTree(box: HTMLTemplateElement): boolean {
+  let changed = false;
+  // ProseMirror would apply the styles to the content (§6.7: classes and styles are dropped).
+  for (const e of everywhere(box, "style")) {
+    e.remove();
+    changed = true;
+  }
+  const marked = everywhere(box, "[data-pm-slice]");
+  if (ignoreContext || !marked.every((e) => contextFits(e.getAttribute("data-pm-slice")!))) {
+    for (const e of marked) {
+      e.removeAttribute("data-pm-slice");
+      changed = true;
+    }
+  }
+  const root = box.content;
+  const doc = root.ownerDocument;
   // Google Docs wraps everything in a <b style="font-weight:normal">.
-  for (const b of doc.querySelectorAll('b[id^="docs-internal-guid"]')) b.replaceWith(...b.childNodes);
+  for (const b of root.querySelectorAll('b[id^="docs-internal-guid"]')) {
+    moveChildren(b, (n) => b.before(n));
+    b.remove();
+    changed = true;
+  }
   // Word: list paragraphs (`mso-list: l0 level2 lfo1`) with their number in a `mso-list: Ignore` span.
-  const paras = [...doc.querySelectorAll("p")].filter((p) => /mso-list:\s*l\d+\s+level\d+/i.test(p.getAttribute("style") ?? ""));
+  const paras = [...root.querySelectorAll("p[style]")].filter((p) => /mso-list:\s*l\d+\s+level\d+/i.test(p.getAttribute("style")!));
   let stack: { level: number; list: HTMLElement }[] = [];
   let last: Element | null = null;
   for (const p of paras) {
-    const level = Number(/level(\d+)/i.exec(p.getAttribute("style") ?? "")?.[1] ?? 1);
-    const marker = [...p.querySelectorAll("span")].find((s) => /mso-list:\s*Ignore/i.test(s.getAttribute("style") ?? ""));
+    // (Word has nine levels.)
+    const level = Math.min(9, Number(/level(\d+)/i.exec(p.getAttribute("style")!)?.[1] ?? 1));
+    const marker = [...p.querySelectorAll("span[style]")].find((s) => /mso-list:\s*Ignore/i.test(s.getAttribute("style")!));
     const ordered = /^\s*[\dA-Za-z]{1,4}[.)]/.test(marker?.textContent ?? "");
     marker?.remove();
     if (last !== p.previousElementSibling) stack = [];
@@ -82,29 +215,93 @@ export function cleanPastedHTML(html: string): string {
       stack.push((top = { level, list }));
     }
     const li = doc.createElement("li");
-    li.append(...p.childNodes);
+    moveChildren(p, (n) => li.append(n));
     top.list.append(li);
-    last = p;
     p.remove();
     last = stack[0].list;
+    changed = true;
   }
-  return doc.body.innerHTML;
+  return changed;
 }
 
-/** A pasted table is a GFM grid: the first row is the header, every row has its cells (§6.7). */
+/**
+ * Empty cells a table may get to become a grid, besides as many as it has (review R3: one row of 1000
+ * cells and 1000 rows of one would become a million).
+ */
+export const MAX_PADDING = 10_000;
+
+/** The width of the grid: the widest row's, or, when that takes too many empty cells, the largest half, quarter … that does not. */
+function gridWidth(rows: PMNode[]): number {
+  let width = 1;
+  let cells = 0;
+  for (const r of rows) {
+    width = Math.max(width, r.childCount);
+    cells += r.childCount;
+  }
+  const padding = (w: number) => rows.reduce((n, r) => n + Math.max(1, Math.ceil(r.childCount / w)) * w - r.childCount, 0);
+  while (width > 1 && padding(width) > Math.max(MAX_PADDING, cells)) width = Math.ceil(width / 2);
+  return width;
+}
+
+/**
+ * A pasted table is a GFM grid: the first row is the header, every row has its cells (§6.7). A row
+ * wider than the grid goes on in the next one, so no text is lost.
+ */
 function gridTable(table: PMNode): PMNode {
   const rows: PMNode[] = [];
   table.forEach((r) => rows.push(r));
-  const width = Math.max(1, ...rows.map((r) => r.childCount));
-  const fixed = rows.map((row, i) => {
-    const type = i === 0 ? nodes.table_header : nodes.table_cell;
-    const cells: PMNode[] = [];
-    row.forEach((c) => cells.push(type.create(null, c.content)));
-    while (cells.length < width) cells.push(type.create());
-    return nodes.table_row.create(null, cells.slice(0, width));
-  });
+  const width = gridWidth(rows);
+  const fixed: PMNode[] = [];
+  for (const row of rows) {
+    for (let at = 0; at === 0 || at < row.childCount; at += width) {
+      const type = fixed.length === 0 ? nodes.table_header : nodes.table_cell;
+      const cells: PMNode[] = [];
+      for (let i = at; i < at + width; i++) cells.push(type.create(null, i < row.childCount ? row.child(i).content : null));
+      fixed.push(nodes.table_row.create(null, cells));
+    }
+  }
   const aligns = Array.from({ length: width }, (_, i) => (table.attrs.aligns as (string | null)[])[i] ?? null);
   return nodes.table.create({ aligns }, fixed);
+}
+
+/** Siblings from which pasted ones are put together here (`PasteParser`); fewer are left to ProseMirror. */
+const MANY = 200;
+
+/**
+ * Reads pasted HTML. ProseMirror wraps siblings that cannot stand side by side (text beside blocks,
+ * loose list items) one at a time, copying those before (`normalizeSiblings`), so 100 KB of lines
+ * beside one block took 23 s. Long runs are wrapped here at once, in the same nodes.
+ */
+class PasteParser extends SchemaParser {
+  parseSlice(dom: Node, options: ParseOptions = {}): Slice {
+    const slice = super.parseSlice(dom, options);
+    // (White space is kept for ProseMirror's own HTML and for plain text, whose siblings fit.)
+    if (options.preserveWhitespace || !options.context || slice.content.childCount < MANY) return slice;
+    const content = together(slice.content, options.context);
+    return content === slice.content ? slice : new Slice(content, 0, 0);
+  }
+}
+const pasteParser = new PasteParser(schema, SchemaParser.fromSchema(schema).rules);
+
+function together(fragment: Fragment, $context: ResolvedPos): Fragment {
+  for (let d = $context.depth; d >= 0; d--) {
+    let match: ContentMatch | null = $context.node(d).contentMatchAt($context.index(d));
+    const runs: { wrap: readonly NodeType[]; content: PMNode[] }[] = [];
+    for (let i = 0; match && i < fragment.childCount; i++) {
+      const node = fragment.child(i);
+      const last = runs[runs.length - 1];
+      const wrap = match.findWrapping(node.type);
+      if (wrap?.length && last && last.wrap.length === wrap.length && wrap.every((t, k) => t === last.wrap[k])) last.content.push(node);
+      else if (wrap) {
+        runs.push({ wrap, content: [node] });
+        match = match.matchType(wrap[0] ?? node.type);
+      } else match = null;
+    }
+    if (!match) continue;
+    if (runs.length === fragment.childCount) return fragment;
+    return Fragment.from(runs.map((r) => r.wrap.reduceRight<PMNode[]>((content, type) => [type.create(null, content)], r.content)).flat());
+  }
+  return fragment;
 }
 
 /** Pasted nodes carry no sid (Rust writes them as new Markdown); tables are made grids. */
@@ -181,7 +378,7 @@ export function limitDepth(fragment: Fragment, room: number): Fragment {
   fragment.forEach((n) => {
     if (n.isTextblock || height(n) <= room) out.push(n);
     // A list and its item take two levels, a paragraph and its text two more. (A table is cut whole.)
-    else if (room < 4 || n.type === nodes.table) out.push(...(n.type === nodes.list_item ? [n.copy(Fragment.from(plainBlocks(n)))] : plainBlocks(n)));
+    else if (room < 4 || n.type === nodes.table) for (const b of n.type === nodes.list_item ? [n.copy(Fragment.from(plainBlocks(n)))] : plainBlocks(n)) out.push(b);
     else out.push(n.copy(limitDepth(n.content, room - 1)));
   });
   return Fragment.from(out);
@@ -210,23 +407,13 @@ function contextFits(value: string): boolean {
   return types.every((t, i) => t && !t.isLeaf && !t.isTextblock && t !== nodes.doc && (i === 0 || !!types[i - 1]?.contentMatch.matchType(t)));
 }
 
-const CONTEXT = /data-pm-slice/gi;
-/** The next HTML is read without ProseMirror's mark (`pasteHTML`, a drop from another program). */
-let ignoreContext = false;
-/** The HTML without ProseMirror's mark, unless every one of them is what ProseMirror writes. */
-function checkedContext(html: string): string {
-  const count = html.match(CONTEXT)?.length ?? 0;
-  if (!count) return html;
-  const marked = [...new DOMParser().parseFromString(html, "text/html").querySelectorAll("[data-pm-slice]")];
-  return !ignoreContext && marked.length === count && marked.every((e) => contextFits(e.getAttribute("data-pm-slice") ?? "")) ? html : html.replace(CONTEXT, "data-x");
-}
-
-/** The change would put nodes deeper than Rust can read, or (a paste or a drop) in a place the schema does not allow. */
+/**
+ * A paste or a drop would put nodes deeper than Rust can read, or in a place the schema does not
+ * allow. Nothing else is ever refused: undo, redo, typing and commands change what the document has.
+ */
 function refused(tr: Transaction): boolean {
-  if (!tr.docChanged) return false;
-  const deep = tr.steps.some((step, i) => step instanceof ReplaceStep && step.slice.size > 0 && tr.docs[i].resolve(step.from).depth - step.slice.openStart + heightOf(step.slice.content) > MAX_DEPTH);
-  if (deep) return true;
-  if (!tr.getMeta("paste") && tr.getMeta("uiEvent") !== "drop") return false;
+  if (!tr.docChanged || (!tr.getMeta("paste") && tr.getMeta("uiEvent") !== "drop")) return false;
+  if (tr.steps.some((step, i) => step instanceof ReplaceStep && step.slice.size > 0 && tr.docs[i].resolve(step.from).depth - step.slice.openStart + heightOf(step.slice.content) > MAX_DEPTH)) return true;
   try {
     tr.doc.check();
     return false;
@@ -235,19 +422,27 @@ function refused(tr: Transaction): boolean {
   }
 }
 
+/** The HTML may carry ProseMirror's mark (or only name it in its text). */
+const MARK = /data-pm-slice/i;
 /** A paste that is tried once more says nothing when it is refused. */
 let lastTry = true;
+/** The last paste or drop was refused. */
+let wasRefused = false;
 /**
  * Pastes HTML. ProseMirror's mark may not match its content, which makes ProseMirror throw: then,
  * and when the result is refused, the content is pasted without the mark.
  */
 export function pasteHTML(view: EditorView, html: string, e?: ClipboardEvent): void {
-  const tries = html.match(CONTEXT) ? [false, true] : [true];
+  const tries = MARK.test(html) ? [false, true] : [true];
   for (const last of tries) {
     ignoreContext = lastTry = last;
     try {
-      const before = view.state;
-      if (view.pasteHTML(html, e) && view.state !== before) return;
+      wasRefused = false;
+      // Taken, also when the document changes later (an image file, review R6).
+      const held = pendingSeq;
+      if (view.pasteHTML(html, e) && !wasRefused) return;
+      // Its images are not in the document: the next try holds its own.
+      for (let k = held + 1; k <= pendingSeq; k++) pending.delete(pendingKey(k));
     } catch (err) {
       console.warn("paste failed", err);
     } finally {
@@ -260,6 +455,7 @@ export function pasteHTML(view: EditorView, html: string, e?: ClipboardEvent): v
 /** Images held as `data:` URLs in pasted HTML, waiting to be saved as files. */
 const pending = new Map<string, string>();
 let pendingSeq = 0;
+const pendingKey = (n: number) => `mdedit-pending:${n}`;
 
 function holdDataImages(fragment: Fragment): Fragment {
   const out: PMNode[] = [];
@@ -267,7 +463,7 @@ function holdDataImages(fragment: Fragment): Fragment {
     // `data:` images, and local files: Word pastes its pictures as files of its temporary folder,
     // which it deletes later (review F8); Rust copies them into the images folder or refuses.
     if (n.type === nodes.image && (/^data:image\//i.test(n.attrs.src) || /^file:/i.test(n.attrs.src))) {
-      const key = `mdedit-pending:${++pendingSeq}`;
+      const key = pendingKey(++pendingSeq);
       pending.set(key, n.attrs.src);
       out.push(nodes.image.create({ ...n.attrs, src: key }, null, n.marks));
     } else out.push(n.isLeaf ? n : n.copy(holdDataImages(n.content)));
@@ -286,15 +482,36 @@ function dataBytes(url: string): Uint8Array | null {
   }
 }
 
-/** Saves the `data:` images of a paste and points their nodes at the files. */
-async function savePending(view: EditorView, host: ClipHost): Promise<void> {
+/** Points the images that wait at their files, and takes out those without one: one undo entry. */
+function settleImages(sources: Map<string, string>): Command {
+  return (state, dispatch) => {
+    const found: { pos: number; node: PMNode; src: string }[] = [];
+    state.doc.descendants((node, pos) => {
+      const src = node.type === nodes.image ? sources.get(node.attrs.src) : undefined;
+      if (src !== undefined) found.push({ pos, node, src });
+      return true;
+    });
+    if (!found.length) return false;
+    const tr = state.tr;
+    for (const { pos, node, src } of found.reverse()) {
+      if (src) tr.setNodeMarkup(pos, null, { ...node.attrs, src, form: node.attrs.form === "ref" ? "md" : node.attrs.form });
+      else tr.delete(pos, pos + node.nodeSize);
+    }
+    dispatch?.(tr);
+    return true;
+  };
+}
+
+/** Saves the `data:` images of a paste and points their nodes at the files, those ready together a few times a second. */
+async function savePending(host: ClipHost): Promise<void> {
   if (pending.size === 0) return;
-  const keys = [...pending.keys()];
+  const waiting = [...pending];
+  pending.clear();
   const saved = await host.ensureSaved();
+  const sources = new Map<string, string>();
+  let shown = performance.now();
   let dropped = 0;
-  for (const key of keys) {
-    const url = pending.get(key)!;
-    pending.delete(key);
+  for (const [key, url] of waiting) {
     const bytes = dataBytes(url);
     let src = "";
     if (saved && /^file:/i.test(url)) src = (await host.importPastedFile(url).catch(() => null)) ?? "";
@@ -305,14 +522,15 @@ async function savePending(view: EditorView, host: ClipHost): Promise<void> {
         host.message(String((e as { code?: string })?.code ?? e));
       }
     }
-    let at = -1;
-    view.state.doc.descendants((n, pos) => {
-      if (at < 0 && n.type === nodes.image && n.attrs.src === key) at = pos;
-      return at < 0;
-    });
-    if (at >= 0) host.run(src ? cmd.setImage(at, { src }) : cmd.deleteInline(at));
+    sources.set(key, src);
     if (!src) dropped++;
+    if (performance.now() - shown > 250) {
+      host.run(settleImages(sources));
+      sources.clear();
+      shown = performance.now();
+    }
   }
+  host.run(settleImages(sources));
   if (dropped) host.message(t("paste.imagesDropped", { count: dropped }));
 }
 
@@ -336,6 +554,29 @@ function sameState(view: EditorView, start: EditorState): boolean {
 }
 
 /**
+ * A table in the Markdown would get far more empty cells than it has (`MAX_PADDING`; review R3): the
+ * parser gives every row as many cells as the delimiter row (`|-|-|`) has.
+ */
+function padsTooMuch(text: string): boolean {
+  let width = 0;
+  let cells = 0;
+  let padding = 0;
+  for (const line of text.split(/\r\n?|\n/)) {
+    if (/^[\s>]*$/.test(line)) {
+      width = 0;
+      continue;
+    }
+    if (width) {
+      const own = Math.max(1, line.split("|").length - 1);
+      cells += own;
+      padding += Math.max(0, width - own);
+    }
+    if (/^[\s>|:*+\d.)-]*$/.test(line)) width = Math.max(width, line.split(/-+/).length - 1);
+  }
+  return padding > Math.max(MAX_PADDING, cells);
+}
+
+/**
  * Paste of plain text as Markdown (§6.7): parsed by Rust and inserted as one undo entry. A single
  * URL over a selection makes it a link (GitHub's behaviour).
  */
@@ -349,12 +590,15 @@ export async function pasteMarkdown(view: EditorView, text: string, host: ClipHo
   }
   // Front matter exists only at the start of a file (B14): pasted elsewhere, a `---` pair is not one.
   const atStart = start.doc.childCount === 1 && start.doc.firstChild!.type === nodes.paragraph && start.doc.firstChild!.childCount === 0;
-  let parsed: PMNode[];
-  try {
-    const json = await host.parseFragment(atStart ? text : `\n${text}`, linkDefs(start.doc));
-    parsed = json.map((j) => PMNode.fromJSON(schema, j)).filter((n) => n.type !== nodes.front_matter);
-  } catch {
-    parsed = [];
+  let parsed: PMNode[] = [];
+  // (A table that would grow too large is inserted as its text.)
+  if (!padsTooMuch(text)) {
+    try {
+      const json = await host.parseFragment(atStart ? text : `\n${text}`, linkDefs(start.doc));
+      parsed = json.map((j) => PMNode.fromJSON(schema, j)).filter((n) => n.type !== nodes.front_matter);
+    } catch {
+      parsed = [];
+    }
   }
   if (!sameState(view, start)) return false;
   if (parsed.length === 0) {
@@ -386,8 +630,10 @@ function imageFile(data: DataTransfer): File | null {
   const file = [...data.files].find((f) => /^image\//.test(f.type)) ?? null;
   if (!file) return null;
   const html = data.getData("text/html");
-  if (html && new DOMParser().parseFromString(html, "text/html").body.textContent?.trim()) return null;
-  return file;
+  if (!html) return file;
+  const box = inert().createElement("template");
+  box.innerHTML = cleanPastedHTML(html);
+  return box.content.textContent?.trim() ? null : file;
 }
 
 // ---- copy as Markdown ------------------------------------------------------------------
@@ -448,10 +694,18 @@ function onCopy(view: EditorView, e: ClipboardEvent, cut: boolean, host: ClipHos
   if (sel.empty || !e.clipboardData) return false;
   const slice = sel.content();
   const { dom, text } = view.serializeForClipboard(slice);
+  // The attributes are set on the elements, never in the text (BUG-013), and in a document without a
+  // window, so the page loads nothing.
+  document.implementation.createHTMLDocument("").adoptNode(dom);
   // MDEdit's own HTML: pasted back, its formulas, footnotes and source blocks are read whole.
   for (const child of dom.children) child.setAttribute("data-mdedit", "1");
-  // Other programs get real links and image sources; as text only, so the page loads nothing.
-  const html = dom.innerHTML.replace(/ data-src="/g, " src=\"").replace(/ data-href="([^"]*)"/g, " href=\"$1\" data-href=\"$1\"");
+  // Other programs get real links and image sources.
+  for (const el of dom.querySelectorAll("[data-src]")) {
+    el.setAttribute("src", el.getAttribute("data-src")!);
+    el.removeAttribute("data-src");
+  }
+  for (const el of dom.querySelectorAll("[data-href]")) el.setAttribute("href", el.getAttribute("data-href")!);
+  const html = dom.innerHTML;
   e.preventDefault();
   e.clipboardData.clearData();
   e.clipboardData.setData("text/html", html);
@@ -467,11 +721,13 @@ export function clipboardPlugin(host: ClipHost): Plugin {
   return new Plugin({
     filterTransaction: (tr) => {
       if (!refused(tr)) return true;
+      wasRefused = true;
       if (lastTry) host.message(t("paste.refused"));
       return false;
     },
     props: {
-      transformPastedHTML: (html) => checkedContext(cleanPastedHTML(html)),
+      transformPastedHTML: cleanPastedHTML,
+      clipboardParser: pasteParser,
       transformPasted: (slice, view) => {
         const safe = safeSlice(slice, view.state.selection.$from.depth);
         return new Slice(holdDataImages(safe.content), safe.openStart, safe.openEnd);
@@ -491,7 +747,7 @@ export function clipboardPlugin(host: ClipHost): Plugin {
         if (plain || view.state.selection.$from.parent.type.spec.code) return false;
         if (html) {
           // ProseMirror parses it with the schema's rules; then the `data:` images are saved.
-          setTimeout(() => void savePending(view, host), 0);
+          setTimeout(() => void savePending(host), 0);
           return false;
         }
         const text = data.getData("text/plain");
@@ -506,7 +762,7 @@ export function clipboardPlugin(host: ClipHost): Plugin {
         paste(view, event) {
           const e = event as ClipboardEvent;
           const html = e.clipboardData?.getData("text/html") ?? "";
-          if (plainNext || view.composing || !html.match(CONTEXT) || view.state.selection.$from.parent.type.spec.code) return false;
+          if (plainNext || view.composing || !MARK.test(html) || view.state.selection.$from.parent.type.spec.code) return false;
           e.preventDefault();
           pasteHTML(view, html, e);
           return true;
