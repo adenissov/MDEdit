@@ -63,7 +63,7 @@ The guard compared the host alone. In the locked sources (`tauri` 2.12.5, `proto
 no user information. `http://localhost:1420` passes in a debug build only. The `tauri:` scheme, not
 served on Windows, no longer passes.
 
-The unit test (32 foreign URLs, each as release and as debug, and the application's own forms) was run
+The unit test (33 foreign URLs; the commit message says 32; each as release and as debug, and the application's own forms) was run
 against the old rule first and failed. That windows still open with content is shown by every e2e
 suite, which starts the application with the new guard.
 
