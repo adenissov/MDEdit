@@ -542,8 +542,9 @@ run5, run6, run8, run10, run13 and run14; the release program. R5, R7, R8 and th
 Date: 2026-12-27. F1, F2, F3, F5 and F6 of "Review of the fixes", all in commit `c8073d5`. The version stays 0.1.0-rc.14.
 
 - **F1.** The check writes on to the next `<`, so a long text goes in at once, and it empties each text it has read. Cleaning
-  5 MB in one `<p>` now takes 65 ms; the rest of the time below is ProseMirror inserting the text, about 0.4 to 0.5 s for 1 MB. Before
-  M19 0.5 MB took 0.25 s in all, the same rate.
+  2.5, 5 and 10 MB now takes 39, 70 and 130 ms in one `<p>`, and 35, 67 and 134 ms in one `<pre>`. The rest of the time below is
+  ProseMirror inserting the text, about 0.5 to 0.7 s for 1 MB. rc.13 was not run here; the first rc.14 build (`46e8601`), which had no
+  such check, took 0.25 s for 0.5 MB, the same rate.
 - **F2 (a).** The tables of a paste share one allowance: 10,000 empty cells, or as many as they all have. The first tables use it;
   when it is spent, a later uneven table is made narrower, down to one column. No text is lost.
 - **F2 (b), F3.** The scan of the text for delimiter rows is gone. The text is parsed, and the empty cells the parser added are
@@ -555,9 +556,18 @@ Date: 2026-12-27. F1, F2, F3, F5 and F6 of "Review of the fixes", all in commit 
 - **F6.** White space, comments, `<style>`, `<link>`, `<meta>` and `<o:p>` tags are left out when rows or cells follow them at
   the start of the HTML.
 
-No new heuristic. Not covered: loose rows after real content are no table, as in rc.13.
+**Not solved.**
 
-**Tests.** `pastetext.test.ts` has 26 tests (3 new, 2 rewritten or extended); the five for these findings failed on the old code. The F6
+- **Many wide tables in one Markdown paste are slow again.** The parser's limit on added cells holds for one table, and all
+  tables are parsed before the count. 1, 2 and 4 tables of 500 columns and 500 lines `x` (3 KB each) take 1.2, 2.4 and 4.4 s;
+  8 take 11.5 s; 16 (47 KB) had not finished after 25 s. The window answers meanwhile (longest block 1.0 s), and the result is
+  literal text. The memory used was not measured and grows with the number of tables. The old scan refused this at once. A cure in the
+  page needs a guess from the text again; a limit for the whole parse in Rust would cure it, and BUG-015 with it.
+- The count of written cells is an estimate: `|` outside a table counts too. 130,000 of them in a code block before one such table
+  (130 KB) let it in as a table of 250,500 cells, in 2.8 s. The text must be as long as what it lets in.
+- Loose rows after real content are no table, as in rc.13.
+
+**Tests.** `pastetext.test.ts` has 26 tests (3 more than before); the five for these findings failed on the old code. The F6
 test also failed there for rows with nothing before them, in jsdom only: in the browser that case passed. The run7 section
 `reviewed` has 33 checks, 11 new. On the old build 8 failed, all of F2, F3, F5 and F6; the two of F1 passed there at 11.0 and 8.6 s, so their
 limit is now 5 s.
