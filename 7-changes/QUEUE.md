@@ -1,17 +1,19 @@
 # Queue
 
 The working order of the items in this folder. The coordinator proposes it; the user decides it.
-How it works: `README.md`. Last changed 2026-12-12.
+How it works: `README.md`. Last changed 2026-12-27.
 
 ## Now
 
 The batch in work. One at a time.
 
-**M18**, a hotfix, alone (target 0.1.0-rc.13):
+**M19** (target 0.1.0-rc.14; brief: `6-milestones/M19-BRIEF.md`):
 
 | # | Item | Kind | Severity | Lane | Title |
 |---|---|---|---|---|---|
-| 1 | [BUG-011](BUG-011.md) | bug | security | Hotfix | New advisories for serde_json 1.0.154 and DOMPurify 3.4.17 |
+| 1 | [BUG-012](BUG-012.md) | bug | major | Small | Pasted HTML marked as MDEdit's own can carry attributes of any type; a crafted one makes every save and recovery checkpoint fail |
+| 2 | [BUG-010](BUG-010.md) | bug | minor | Small | The navigation guard checks the host but not the scheme |
+| 3 | [CR-011](CR-011.md) | change request | wish | Feature | A light-grey left-edge line and grey line numbers in the raw view |
 
 ## Fixed, waiting for the user's check
 
@@ -104,9 +106,6 @@ In order. The next batch is taken from the top.
 
 | Item | Kind | Severity | Lane | Title | Open point |
 |---|---|---|---|---|---|
-| [BUG-012](BUG-012.md) | bug | major | Small | Pasted HTML marked as MDEdit's own can carry attributes of any type; a crafted one makes every save and recovery checkpoint fail | Proposed for batch M19 with CR-011 and BUG-010 (from the M18 review) |
-| [BUG-010](BUG-010.md) | bug | minor | Small | The navigation guard checks the host but not the scheme; Tauri lets an unparseable URL through | Proposed for batch M19 with CR-011 (not reachable from a document) |
-| [CR-011](CR-011.md) | change request | wish | Feature | A light-grey left-edge line and grey line numbers in the raw view | The V-2 text and three points (default on; line without numbers; no current-line highlight). Proposed as batch M19, after the BUG-011 hotfix |
 
 ## Later
 
