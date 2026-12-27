@@ -257,7 +257,7 @@ export class AppEditor {
     this.showStatus();
   }
 
-  private rawLook = { lineNumbers: false, wordWrap: true };
+  private rawLook = { lineNumbers: true, wordWrap: true };
 
   /** View > Line Numbers and Word Wrap (settings `raw`). */
   setRawLook(lineNumbers: boolean, wordWrap: boolean): void {

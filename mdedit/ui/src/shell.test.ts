@@ -246,7 +246,7 @@ describe("find (CMD-9)", () => {
 
 describe("the Settings dialog writes back only what it changed (review CF4)", () => {
   const before = {
-    theme: "system", zoom: 1, showToolbar: true, showStatusBar: true, raw: { lineNumbers: false, wordWrap: true },
+    theme: "system", zoom: 1, showToolbar: true, showStatusBar: true, raw: { lineNumbers: true, wordWrap: true },
     convertTyping: true, imagesFolder: "images", alwaysLoadRemote: false,
     pageSetup: { size: "a4", landscape: false, margins: [20, 20, 20, 20], header: false, footer: false },
   } as const;
@@ -255,6 +255,6 @@ describe("the Settings dialog writes back only what it changed (review CF4)", ()
     expect(changedSettings(structuredClone(before) as never, unchanged as never)).toEqual({});
   });
   it("one field and one raw-view field changed: only those", () => {
-    expect(changedSettings(structuredClone(before) as never, { ...unchanged, showToolbar: false, raw: { lineNumbers: true, wordWrap: true } } as never)).toEqual({ showToolbar: false, raw: { lineNumbers: true } });
+    expect(changedSettings(structuredClone(before) as never, { ...unchanged, showToolbar: false, raw: { lineNumbers: false, wordWrap: true } } as never)).toEqual({ showToolbar: false, raw: { lineNumbers: false } });
   });
 });

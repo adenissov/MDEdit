@@ -281,7 +281,7 @@ export async function keyboard(work, log, shots) {
     await settle(app);
     if ((await app.eval("window.mdedit.controller.active")) === "cm") await keys(app, chord("Ctrl+/"), 800);
     // Restore what the walk switched (theme, toolbar, status bar, line numbers, word wrap, zoom).
-    await app.eval(`window.mdedit.shell.setSettings({ theme: "system", zoom: 1, showToolbar: true, showStatusBar: true, raw: { lineNumbers: false, wordWrap: true } }).then(() => true)`);
+    await app.eval(`window.mdedit.shell.setSettings({ theme: "system", zoom: 1, showToolbar: true, showStatusBar: true, raw: { lineNumbers: true, wordWrap: true } }).then(() => true)`);
     await sleep(300);
 
     // Shortcuts (§5.5): each shortcut of the registry runs its command.
@@ -833,7 +833,7 @@ export async function settings(work, log, shots) {
     const heading = await app.eval("document.querySelector('.heading-list').textContent");
     const notPressed = await app.eval("document.querySelector('[data-command=\"format.bold\"]').getAttribute('aria-pressed')");
     check(results, "UI-5: Bold is pressed in bold text; the heading list says Heading 1 in the title", pressed === "true" && notPressed === "false" && heading === "Heading 1", `${pressed} ${notPressed} ${heading}`);
-    // File > Settings by keyboard: hide toolbar and status bar, line numbers on, word wrap off.
+    // File > Settings by keyboard: hide toolbar and status bar, line numbers off (on by default since V-2 v0.16), word wrap off.
     await keys(app, ["+Alt", "f", "-Alt", "g"], 400);
     await keys(app, ["+Alt", "b", "-Alt", "+Alt", "s", "-Alt", "+Alt", "n", "-Alt", "+Alt", "w", "-Alt"], 200);
     if (shots) writeFileSync(join(shots, "settings-dialog.png"), await app.screenshot());
@@ -843,15 +843,15 @@ export async function settings(work, log, shots) {
     await app.idle();
     const look = await app.eval("[!!document.querySelector('.cm-gutters .cm-lineNumbers'), !!document.querySelector('.cm-lineWrapping')]");
     const stored = JSON.parse(readFileSync(join(env.MDEDIT_SETTINGS_DIR, "mdedit-settings.json"), "utf8"));
-    check(results, "Settings (keyboard): toolbar and status bar hidden, raw view with line numbers and without wrap; saved", hidden[0] && hidden[1] && look[0] && !look[1] && stored.showToolbar === false && stored.showStatusBar === false && stored.raw?.lineNumbers === true && stored.raw?.wordWrap === false, JSON.stringify({ hidden, look, stored }));
-    if (shots) writeFileSync(join(shots, "settings-raw-line-numbers.png"), await app.screenshot());
+    check(results, "Settings (keyboard): toolbar and status bar hidden, raw view without line numbers and without wrap; saved", hidden[0] && hidden[1] && !look[0] && !look[1] && stored.showToolbar === false && stored.showStatusBar === false && stored.raw?.lineNumbers === false && stored.raw?.wordWrap === false, JSON.stringify({ hidden, look, stored }));
+    if (shots) writeFileSync(join(shots, "settings-raw-no-line-numbers.png"), await app.screenshot());
     // Back through the View menu.
     await keys(app, ["+Alt", "v", "-Alt", "b"], 300);
     await keys(app, ["+Alt", "v", "-Alt", "s"], 300);
     await keys(app, ["+Alt", "v", "-Alt", "n"], 300);
     await keys(app, ["+Alt", "v", "-Alt", "w"], 300);
     const back = await app.eval("[document.querySelector('.toolbar').hidden, document.querySelector('.status').hidden, !!document.querySelector('.cm-gutters .cm-lineNumbers'), !!document.querySelector('.cm-lineWrapping')]");
-    check(results, "View > Toolbar, Status Bar, Line Numbers, Word Wrap switch them back", !back[0] && !back[1] && !back[2] && back[3], JSON.stringify(back));
+    check(results, "View > Toolbar, Status Bar, Line Numbers, Word Wrap switch them back", !back[0] && !back[1] && back[2] && back[3], JSON.stringify(back));
     // Raw view: the same keys and buttons write the Markdown syntax (§6.6, §11.2).
     const rawSel = (word) => app.call((w) => { const v = window.mdedit.cmView; const at = v.state.doc.toString().indexOf(w); v.dispatch({ selection: { anchor: at, head: at + w.length } }); return at; }, word);
     const line3 = () => app.eval("window.mdedit.controller.cm.doc.line(3).text");

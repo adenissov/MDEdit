@@ -15,7 +15,7 @@ import type { TagStyle } from "@codemirror/language";
 import { defaultKeymap } from "@codemirror/commands";
 import { Compartment, Prec, RangeSetBuilder, StateEffect, StateField } from "@codemirror/state";
 import type { EditorState, Extension, Text, Transaction } from "@codemirror/state";
-import { Decoration, drawSelection, EditorView, highlightActiveLineGutter, highlightSpecialChars, keymap, lineNumbers, ViewPlugin } from "@codemirror/view";
+import { Decoration, drawSelection, EditorView, gutter as cmGutter, highlightSpecialChars, keymap, lineNumbers, ViewPlugin } from "@codemirror/view";
 import type { DecorationSet, ViewUpdate } from "@codemirror/view";
 import { classHighlighter, highlightTree, tagHighlighter, tags as t } from "@lezer/highlight";
 import { languageFor as codeParser, loadLanguage } from "../render/highlight.ts";
@@ -106,9 +106,15 @@ const theme = EditorView.theme({
   "&": { height: "100%", backgroundColor: "var(--cm-bg)", color: "var(--cm-fg)" },
   "&.cm-focused": { outline: "none" },
   ".cm-scroller": { fontFamily: "ui-monospace, 'Cascadia Mono', Consolas, 'Liberation Mono', monospace", fontSize: "14px", lineHeight: "1.5" },
-  ".cm-content": { padding: "16px 0", maxWidth: "980px", margin: "0 auto", caretColor: "var(--cm-fg)" },
-  ".cm-line": { padding: "0 32px" },
-  ".cm-gutters": { backgroundColor: "var(--cm-bg)", color: "var(--cm-comment)", border: "none" },
+  // V-2 (v0.16, CR-011): the numbers, the line and the text are centred together in a wide window, so
+  // the line is at the text at every width. The gutters are as high as the pane or the text, whichever
+  // is higher, and stay in place when a long line is scrolled sideways (their background covers it).
+  // Their margin is whole pixels (1000px: the text and gutters of a usual file), so the digits look the
+  // same wherever they stand.
+  ".cm-content": { padding: "16px 0", maxWidth: "960px", margin: "0 auto 0 0", caretColor: "var(--cm-fg)" },
+  ".cm-line": { padding: "0 32px 0 12px" },
+  ".cm-gutters": { backgroundColor: "var(--cm-bg)", color: "var(--cm-edge)", border: "none", borderRight: "1px solid var(--cm-edge)", marginLeft: "max(0px, round(down, (100% - 1000px) / 2, 1px))", paddingLeft: "12px", userSelect: "none" },
+  ".cm-lineNumbers .cm-gutterElement": { padding: "0 12px 0 0" },
   ".find-match": { backgroundColor: "var(--find-bg)" },
   ".find-match.current": { backgroundColor: "var(--find-current-bg)", outline: "1px solid var(--find-current-border)" },
   "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": { backgroundColor: "var(--cm-selection) !important" },
@@ -170,14 +176,45 @@ export function languageFor(doc: Text, lang: FileLanguage = "markdown", plainNow
   return [parser.extension, syntaxHighlighting(codeStyle), syntaxHighlighting(classHighlighter), codeSpellcheckScope, attrs];
 }
 
-/** Line numbers and word wrap (View menu, settings `raw`; §6.9). */
+/** The left edge of the text (V-2): a gutter without content, there with the numbers or without; the gutters' border is the line. */
+const leftEdge = cmGutter({ class: "cm-edge" });
+
+/**
+ * CodeMirror measures wrapped lines again when the document or the window changes, not when the
+ * gutters alone make the text narrower (numbers switched on, or one more digit): the numbers would
+ * stand beside the wrong rows. A changed theme makes it measure, so two equal, empty ones take turns.
+ */
+const measured = new Compartment();
+const TURNS = [EditorView.theme({}), EditorView.theme({})];
+const measureOnWidth = ViewPlugin.fromClass(
+  class {
+    private width = 0;
+    private readonly observer: ResizeObserver | null;
+    constructor(view: EditorView) {
+      this.observer = typeof ResizeObserver === "function" ? new ResizeObserver(() => this.resized(view)) : null;
+      this.observer?.observe(view.contentDOM);
+    }
+    private resized(view: EditorView): void {
+      const width = view.contentDOM.clientWidth;
+      const before = this.width;
+      if (!width || width === before) return;
+      this.width = width;
+      if (before && view.lineWrapping) view.dispatch({ effects: measured.reconfigure(TURNS[measured.get(view.state) === TURNS[0] ? 1 : 0]) });
+    }
+    destroy(): void {
+      this.observer?.disconnect();
+    }
+  },
+);
+
+/** Line numbers and word wrap (View menu, settings `raw`; §6.9). The caret's line has no mark of its own in the gutter (V-2). */
 export const gutter = new Compartment();
 export const wrapping = new Compartment();
-export const gutterExt = (on: boolean): Extension => (on ? [lineNumbers(), highlightActiveLineGutter()] : []);
+export const gutterExt = (on: boolean): Extension => (on ? lineNumbers() : []);
 export const wrapExt = (on: boolean): Extension => (on ? EditorView.lineWrapping : []);
 
 /** The view's look options, set from the settings. */
-export const rawLook = { lineNumbers: false, wordWrap: true };
+export const rawLook = { lineNumbers: true, wordWrap: true };
 
 // ---- find highlights (§6.8) ----------------------------------------------------------------------
 
@@ -208,6 +245,9 @@ export function rawViewExtensions(keys: Extension, doc: Text, lang: FileLanguage
     drawSelection(),
     lineEndSelection,
     gutter.of(gutterExt(rawLook.lineNumbers)),
+    leftEdge,
+    measured.of(TURNS[0]),
+    measureOnWidth,
     wrapping.of(wrapExt(rawLook.wordWrap)),
     findField,
     theme,

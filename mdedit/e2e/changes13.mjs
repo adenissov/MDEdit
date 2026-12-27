@@ -643,11 +643,11 @@ export async function selectionEnds(work, log, shots, { record = null } = {}) {
       }
     }
     // Raw view with word wrap off.
-    await app.eval(`window.mdedit.shell.setSettings({ raw: { lineNumbers: false, wordWrap: false } }).then(() => true)`);
+    await app.eval(`window.mdedit.shell.setSettings({ raw: { wordWrap: false } }).then(() => true)`);
     const off = await run("raw-nowrap-ctrl-a", ctrlA);
     const jo = judge(off);
     check(results, `raw view, word wrap off, Ctrl+A: every line painted up to its end and not past it; empty lines marked`, jo.painted >= 8 && jo.ok, JSON.stringify({ past: jo.past.slice(0, 6), short: jo.short.slice(0, 6), unmarked: jo.unmarked, wide: jo.wide }));
-    await app.eval(`window.mdedit.shell.setSettings({ raw: { lineNumbers: false, wordWrap: true } }).then(() => true)`);
+    await app.eval(`window.mdedit.shell.setSettings({ raw: { wordWrap: true } }).then(() => true)`);
     // The colours: light, dark and forced colours keep their selection colour.
     const colourOf = (m) => {
       const n = new Map();

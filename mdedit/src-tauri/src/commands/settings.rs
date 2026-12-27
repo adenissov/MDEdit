@@ -24,7 +24,7 @@ pub fn ui_settings(s: &Settings) -> Value {
         "zoom": clamp_zoom(s.get("zoom").and_then(Value::as_f64).unwrap_or(1.0)),
         "showToolbar": flag(s.get("showToolbar"), true),
         "showStatusBar": flag(s.get("showStatusBar"), true),
-        "raw": {"lineNumbers": flag(raw.get("lineNumbers"), false), "wordWrap": flag(raw.get("wordWrap"), true)},
+        "raw": {"lineNumbers": flag(raw.get("lineNumbers"), true), "wordWrap": flag(raw.get("wordWrap"), true)},
         "convertTyping": flag(s.get("convertTyping"), true),
         "imagesFolder": s.get("imagesFolder").and_then(Value::as_str).and_then(crate::images::valid_images_folder).unwrap_or_else(|| "images".into()),
         "alwaysLoadRemote": flag(s.get("alwaysLoadRemote"), false),
@@ -200,9 +200,25 @@ mod tests {
 
     #[test]
     fn defaults_and_stored_values() {
+        // V-2 (v0.16, CR-011): the raw view's line numbers are on unless the file says otherwise.
+        for (stored, numbers, wrap) in [
+            (json!({}), true, true),
+            (json!({"raw": {}}), true, true),
+            (json!({"raw": {"wordWrap": false}}), true, false),
+            (json!({"raw": {"lineNumbers": false}}), false, true),
+            (json!({"raw": {"lineNumbers": true, "wordWrap": false}}), true, false),
+            (json!({"raw": {"lineNumbers": "no"}}), true, true),
+            (json!({"raw": 3}), true, true),
+        ] {
+            let mut s = Settings::load(None);
+            for (k, v) in stored.as_object().unwrap() {
+                s.set(k, v.clone());
+            }
+            assert_eq!(ui_settings(&s)["raw"], json!({"lineNumbers": numbers, "wordWrap": wrap}), "{stored}");
+        }
         let s = Settings::load(None);
         let page = json!({"size": default_paper(), "landscape": false, "margins": [20.0, 20.0, 20.0, 20.0], "header": false, "footer": true});
-        assert_eq!(ui_settings(&s), json!({"theme": "system", "zoom": 1.0, "showToolbar": true, "showStatusBar": true, "raw": {"lineNumbers": false, "wordWrap": true}, "convertTyping": true, "imagesFolder": "images", "alwaysLoadRemote": false, "pageSetup": page}));
+        assert_eq!(ui_settings(&s), json!({"theme": "system", "zoom": 1.0, "showToolbar": true, "showStatusBar": true, "raw": {"lineNumbers": true, "wordWrap": true}, "convertTyping": true, "imagesFolder": "images", "alwaysLoadRemote": false, "pageSetup": page}));
     }
 
     #[test]
