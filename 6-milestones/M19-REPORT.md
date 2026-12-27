@@ -414,3 +414,125 @@ siblings" took 18.7 s against 10 s in one full run, so it now uses 2,000 sibling
 - Opening a wide table, above.
 - Older, found by reading the code and not tested: dropped HTML with `data:` or `file:` images gets placeholder sources, but only
   a paste starts saving the pictures.
+
+## Review of the fixes
+
+Date: 2026-12-27. By the reviewer of the section "Review", on `dd48935` in a fresh e2e build. The app was not changed.
+
+**Verdict: rc.14 may be built.** R1, R2, R4 (BUG-013) and R6 are fixed. R3 is fixed for every input reported, but not as a
+class (F1, F2). No security or data-loss finding. F1 and F3 are new in this round and small: better fixed before the build,
+else filed as bugs.
+
+### The original reproductions
+
+| Finding | Result now |
+|---|---|
+| R1, R4 | Cut and paste, and a paste, of text naming `data-pm-slice`, `data-src` and `data-href`, also in code and raw HTML: saved unchanged |
+| R2 | Delete, then Ctrl+Z at 55, 57 and 59 levels: all text back |
+| R3 | `<!--[if ` 1.3 MB: 54 ms (was 88 s); `<style ` 630 KB: 200 ms (was 29 s); table 500x500: 0.3 to 0.4 s (was 7.4 s); 1000x1000: 0.4 to 0.5 s (was over 120 s) |
+| R6 | One picture for one paste, with and without ProseMirror's mark |
+
+The hostile pastes of the first review pass, except that "5 MB paragraph" crashed the page at the end of the long run. It
+crashed there once in the first review too. Run alone it passes (twice), but slowly: F1; the two after it in the list pass alone. `e2e/withheld16.mjs`: 107/107.
+
+### Findings, all minor
+
+All in `mdedit/ui/src/pm/paste/index.ts`. "Old" is rc.13's code (`0eb7123`) on the same input, both in the same page.
+
+- **F1. New: a long piece of text makes the check of pasted HTML quadratic.** `readable` (line 88) writes 1 KB at a time, and
+  each write adds to the same text node. Input: `'<p>' + 'word '.repeat(n) + '</p>'`, or log lines in one `<pre>`, as a raw log
+  copied from a browser may be. 1.25 MB: 0.3 s (old 0.02); 2.5 MB: 2.1 to 2.3 s (old 0.06); 5 MB: 9 to 10 s (old 0.05 to 0.5); 10 MB: no
+  answer within the 30 s script limit (old 0.5 s). Expected: linear. The same 5 MB in 10,000 paragraphs takes 0.5 s, and a
+  `data:` image of 8 MB 0.2 s.
+- **F2. R3 remains with many tables or an odd blank line.** The 10,000 empty cells are allowed for each table
+  (`gridWidth`, line 237), not for a paste:
+  `('<table><tr>' + '<td>'.repeat(100) + '</tr>' + '<tr><td>x'.repeat(100) + '</table>').repeat(60)`, 79 KB, becomes 606,000
+  cells and holds the page for about 16 s; 120 times (159 KB) about 27 s. The old code has the same fault. For Markdown,
+  `padsTooMuch` (line 568) takes a line with only a no-break space for a blank line, the parser does not: a header of 500 cells,
+  its delimiter row, U+00A0, then 500 lines `x` (3 KB) becomes 251,000 cells, 7 s. Expected: one allowance for each paste, and
+  the parser's idea of a blank line.
+- **F3. New: ordinary Markdown can be taken for a wide table.** `padsTooMuch` (line 577) takes any line of digits, points and
+  hyphens for a delimiter row, also in a code block. Input: a heading, bold text, a code block of 1,500 lines
+  `-0.5 -1.2 -3.4 -4.5 -5.6 -6.7 -7.8 -8.9`, a list. Expected: formatted, as in the old code. Actual: all of it literal: the marks are
+  escaped on save (`\*\*bold\*\*`), and each line of code is a paragraph. 1,300 lines are formatted. A list with an item `2024-01-15-10` and
+  6,000 items after it does the same. Way round: undo, and paste in the raw view.
+- **F4. New: the user is not told.** Wrapped rows, literal Markdown and text-only HTML give no message (checked for each). The
+  result is visible and can be undone, but in a long paste it is easily missed.
+- **F5. New: the text-only form can lose text.** The words `<style` or `<script` in a comment or an attribute make `textOnly`
+  (line 111) skip all that follows: `'<b>'.repeat(300) + 'BEFORE<!-- <style --><p>AFTER</p>' + ' '.repeat(2100)` gives only `BEFORE`; the old
+  code gives both. It needs HTML that is both unreadable and odd, so it is unlikely; but "only its text is inserted" is not
+  always true.
+- **F6. New: loose rows after a comment, `<link>` or `<o:p>` are no table.** `<link rel=x><tr><td>a</td><td>b</td></tr>`
+  gives the text `ab`; the old code gave a table. A `<meta>` or `<style>` before the rows works. No program is known to write this.
+
+### Old and new cleaning compared
+
+- 64 written inputs, each in an empty document, in text and in a list item (192 comparisons): Word paragraphs, lists, tables,
+  pictures, footnotes and tracked changes, with both forms of conditional comments and `<o:p>`; Outlook lists; Google Docs;
+  Excel; web and GitHub pages; code blocks with escaped HTML; runs of 150 to 350 siblings. 12 differ, from 4 inputs: F6 (3), and
+  `<!--[if !IE]><!-->x<!--<![endif]-->`, whose content was lost and is now kept, as browsers do.
+- 2,000 random pieces of HTML with the same constructs, in the same three places: **no text lost or added** in any, white space apart. The other
+  differences seen are styles on `<o:p>` now honoured, as on other elements; white space beside removed elements; a second line
+  break at the start of a `<pre>`, now kept; and the place of a table inside a list paragraph.
+- An earlier random set, with stray `<tr>` and `<td>` outside tables, did lose a word in some (`<tr>` holding a list paragraph
+  outside any cell). That is not HTML a program writes.
+
+The Word, Excel and Google Docs inputs were written by hand after the forms those programs use, not copied from them.
+
+### The bounds and real documents
+
+- Word: 20,000 formatted paragraphs (1.9 MB) and 3,000 list paragraphs keep their formatting. Nothing realistic reached 256
+  levels or 5,000 added elements: each tag in the HTML allows for one element.
+- Excel: 5,000 x 20 full cells, and 1,000 rows x 20 with every empty cell written, keep their grid. **A sparse range can hit the
+  bound if Excel writes a run of empty cells as one cell with `colspan`** (`mso-ignore:colspan`; from memory, not checked
+  against Excel): 1,000 rows of 2 values under 20 headings become 1002 x 10, so the headings 11 to 20 become a row of data. 550
+  rows stay 20 wide. All text stays, in order. Cells after a `colspan` were already in the wrong column in rc.13.
+- Text that appears in the text-only form (from a comment or an attribute with `>`) stays text: escaped tags in it do not
+  become elements. Such text can hold something the user did not see on the page, such as a part of a link. Small risk; F4's
+  message would cover it.
+
+### Security
+
+- Paste: six forms (short, long, text-only, with a forged mark, and others) of scripts, event handlers, frames, objects, media, SVG,
+  `@import`, `<base>`, refresh and `javascript:` links, against a local server, with the page's network log on. Nothing ran, nothing was
+  requested, no `javascript:` link stayed. `<base>` in the inert document is reported by the CSP and blocked; harmless.
+- Copy: the handler, with its clipboard call replaced, and the serializer, on a document of hostile raw HTML: nothing ran or loaded.
+- The attacks of BUG-012 still fail (above). Hangs were tried with about 30 more inputs around the bounds: attributes, templates, `<select>`,
+  SVG, `<plaintext>`, `<frameset>`, `<noscript>`, 240 nested quotes 300 times, nested tables, lists. Only F1 and F2 were found.
+  200,000 empty rows (800 KB) take 9 s, without padding.
+
+### Refused transactions (R2)
+
+`refused` acts only on the meta `paste` or on `uiEvent` `drop`. Undo and redo make a transaction with the history's own meta only.
+Tested: undo and redo of a paste nested 8 lists deep under 40 quotes, then three of each after a second paste: the same document
+each time, no message.
+
+### The two open points
+
+- **(a) Opening a wide table: confirmed. Proposed: minor, a bug of its own.** The 500 x 500 file (4 KB) becomes 250,500 cells. Ready
+  after 9.8 to 11.8 s here, against 2.8 s with `--raw`, start included. The window's frame answers Windows all the time and is never
+  marked as hung, but the page does not answer until the end. Then typing is normal (45 ms). `--raw` avoids it. The file is not
+  changed.
+- **(b) Dropped pictures: the code is wrong, but a user can probably not reach it. Proposed: minor.** With a synthetic drop of
+  `<p>DROPPED <img src="data:image/png;base64,…" alt="pic"> tail</p>`, the file is saved with `![pic](mdedit-pending:1)`,
+  no picture and no message. A later paste settles it: the `data:` picture is then saved; the `file:` one is removed, with the usual
+  message. If the app is closed first, the picture is lost. But Tauri's own drop handler is on (the app uses it for files), and wry 0.57.2
+  refuses a drag without files (`webview2/drag_drop.rs`; read, not tried with a real drag). If that handler is ever turned
+  off, this is data-loss.
+
+### Gates
+
+On `dd48935`, one at a time. None was stopped for low memory.
+
+| Gate | Result |
+|---|---|
+| `npm test` | 329/329 |
+| Runner, suite and holdout | 460/460, must 0/970, should 0/184 |
+| run7 | 136/137: cmark-gfm is not installed |
+| run11, run16 | 68/68, 127/127 |
+| run15, once | 89/89; typing in a 500 KB document p95 48 ms against 50: it passes with almost no margin |
+
+### Not checked
+
+Real Word, Excel, Google Docs and Outlook clipboards; a real drag; the system clipboard; `cargo test` (no Rust file changed), fuzz,
+run5, run6, run8, run10, run13 and run14; the release program. R5, R7, R8 and the line numbers' contrast, as agreed.
