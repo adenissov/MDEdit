@@ -1,8 +1,10 @@
-# MDEdit — Requirements Specification (Draft v0.16)
+# MDEdit — Requirements Specification (Draft v0.17)
 
-Date: 2026-12-27
+Date: 2026-12-28
 Status: Draft, for review
 Sources: initial request, three question rounds and three interviews (the interview files were removed from the repository on 2026-11-25)
+
+**Changes in v0.17** (2026-12-28; the user's request): V-2, the raw view's edge line stands close to the text, without a gap of a space (CR-013).
 
 **Changes in v0.16** (2026-12-27; the user's decision): V-2, the raw view shows its left edge as a light-grey line, with line numbers in the same grey, on by default (CR-011).
 
@@ -65,7 +67,7 @@ MDEdit (working name; may change) is a desktop application for Windows, for priv
 | ID | Requirement |
 |----|-------------|
 | V-1 | **Formatted (WYSIWYG) view** is the default for a new document and for an existing `.md` or `.markdown` file; other files open in raw view (F-1, v0.8). Text is shown fully rendered (headings, emphasis, lists, tables, images, math, diagrams…) and you edit it in place. |
-| V-2 | **Raw view** shows the exact source of the file with syntax colours and a monospace font. The colours follow the file's language (V-10). A **light-grey vertical line** marks the left edge of the text. **Line numbers** are shown to the left of that line, in the same light grey, one per line of the file (a wrapped line has one number, on its first row). Line numbers are on by default and can be turned off (View > Line Numbers, Settings); the line stays. In the dark theme the grey is a dark grey of the same weight; in a Windows contrast theme the system colours are used. The formatted view has neither. *(v0.16, CR-011)* |
+| V-2 | **Raw view** shows the exact source of the file with syntax colours and a monospace font. The colours follow the file's language (V-10). A **light-grey vertical line** marks the left edge of the text, close to it: the gap is clearly less than one space. **Line numbers** are shown to the left of that line, in the same light grey, one per line of the file (a wrapped line has one number, on its first row). Line numbers are on by default and can be turned off (View > Line Numbers, Settings); the line stays. In the dark theme the grey is a dark grey of the same weight; in a Windows contrast theme the system colours are used. The formatted view has neither. *(v0.16, CR-011; v0.17, CR-013)* |
 | V-3 | **Ctrl+/** toggles between the two views. The toggle is also in the View menu, on the toolbar and on the status bar. This is Typora's shortcut for the same function. |
 | V-4 | Toggling keeps the caret/selection and the scroll position at the same logical spot in the document. |
 | V-5 | No edits are lost on a toggle, and undo/redo works in both views across toggles. |

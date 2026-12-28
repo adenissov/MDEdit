@@ -15,6 +15,7 @@ The batch in work. One at a time.
 | 2 | [BUG-010](BUG-010.md) | bug | minor | Small | The navigation guard checks the host but not the scheme |
 | 3 | [CR-011](CR-011.md) | change request | wish | Feature | A light-grey left-edge line and grey line numbers in the raw view |
 | 4 | [BUG-013](BUG-013.md) | bug | data-loss | Hotfix | Copying text that contains data-src=" or data-href=" and pasting it inside MDEdit changes the text (from the M19 review) |
+| 5 | [CR-013](CR-013.md) | change request | wish | Small | The raw view's edge line stands close to the text |
 
 ## Fixed, waiting for the user's check
 
@@ -96,7 +97,7 @@ In order. The next batch is taken from the top.
 
 | Item | Kind | Severity | Lane | Title | Batch |
 |---|---|---|---|---|---|
-| [CR-012](CR-012.md) | change request | wish | Feature | Copy depends on the view: raw copies the source; formatted copies the Word export's look (Word, Outlook, Excel) and plain text without Markdown marks | M20, after M19 (approved 2026-12-12: CMD-10 v0.17 and points 1–6) |
+| [CR-012](CR-012.md) | change request | wish | Feature | Copy depends on the view: raw copies the source; formatted copies the Word export's look (Word, Outlook, Excel) and plain text without Markdown marks | M20, after M19 (approved 2026-12-12: CMD-10 v0.18 and points 1–6) |
 
 ## New, not yet triaged
 
