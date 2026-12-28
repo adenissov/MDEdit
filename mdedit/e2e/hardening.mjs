@@ -317,8 +317,10 @@ $$
  *   document's business; the window has none of its own (it is an editor, not a page).
  * - `scrollable-region-focusable` on CodeMirror's `.cm-scroller`: its child is the raw view's textbox,
  *   which takes the keyboard focus (F6, a click) and scrolls the region with the caret.
+ * - `color-contrast` on the raw view's line numbers: they are light grey by the user's decision (V-2,
+ *   CR-011); they can be switched off, and the status bar names the caret's line.
  */
-const ALLOWED_ON = { "page-has-heading-one": (n) => /^html\b/.test(n.target), "scrollable-region-focusable": (n) => /^\.cm-scroller\b/.test(n.target), region: (n) => n.role === "menu" };
+const ALLOWED_ON = { "page-has-heading-one": (n) => /^html\b/.test(n.target), "scrollable-region-focusable": (n) => /^\.cm-scroller\b/.test(n.target), region: (n) => n.role === "menu", "color-contrast": (n) => n.lineNumber };
 const allowedHere = (x) => !!ALLOWED_ON[x.id] && x.all.every((n) => ALLOWED_ON[x.id](n));
 
 async function injectAxe(app) {
@@ -329,7 +331,7 @@ async function injectAxe(app) {
 
 async function audit(app, state, results, { context = "document" } = {}) {
   await injectAxe(app);
-  const v = await app.eval(`axe.run(${context}, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] }, resultTypes: ["violations"] }).then((r) => r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, all: v.nodes.map((n) => ({ target: n.target.join(" "), role: document.querySelector(n.target.join(" "))?.getAttribute("role") ?? null })), nodes: v.nodes.slice(0, 5).map((n) => n.target.join(" ") + " :: " + (n.failureSummary || "").replace(/\\s+/g, " ").slice(0, 200)) })))`);
+  const v = await app.eval(`axe.run(${context}, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] }, resultTypes: ["violations"] }).then((r) => r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, all: v.nodes.map((n) => ({ target: n.target.join(" "), role: document.querySelector(n.target.join(" "))?.getAttribute("role") ?? null, lineNumber: !!document.querySelector(n.target.join(" "))?.closest(".cm-lineNumbers") })), nodes: v.nodes.slice(0, 5).map((n) => n.target.join(" ") + " :: " + (n.failureSummary || "").replace(/\\s+/g, " ").slice(0, 200)) })))`);
   const bad = v.filter((x) => !allowedHere(x));
   const allowed = v.filter((x) => allowedHere(x)).map((x) => x.id);
   check(results, `axe: ${state}${allowed.length ? ` (left: ${allowed.join(", ")})` : ""}`, bad.length === 0, JSON.stringify(bad), { axe: v });
