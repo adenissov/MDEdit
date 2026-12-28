@@ -111,9 +111,10 @@ const theme = EditorView.theme({
   // is higher, and stay in place when a long line is scrolled sideways (their background covers it).
   // Their margin is whole pixels (1000px: the text and gutters of a usual file), so the digits look the
   // same wherever they stand.
+  // The line stands 3px from the text, less than half a space (V-2 v0.17, CR-013).
   ".cm-content": { padding: "16px 0", maxWidth: "960px", margin: "0 auto 0 0", caretColor: "var(--cm-fg)" },
-  ".cm-line": { padding: "0 32px 0 12px" },
-  ".cm-gutters": { backgroundColor: "var(--cm-bg)", color: "var(--cm-edge)", border: "none", borderRight: "1px solid var(--cm-edge)", marginLeft: "max(0px, round(down, (100% - 1000px) / 2, 1px))", paddingLeft: "12px", userSelect: "none" },
+  ".cm-line": { padding: "0 32px 0 3px" },
+  ".cm-gutters": { backgroundColor: "var(--cm-bg)", color: "var(--cm-edge)", border: "none", borderRight: "1px solid var(--cm-edge)", marginLeft: "max(0px, round(down, (100% - 1000px) / 2, 1px))", paddingLeft: "21px", userSelect: "none" },
   ".cm-lineNumbers .cm-gutterElement": { padding: "0 12px 0 0" },
   ".find-match": { backgroundColor: "var(--find-bg)" },
   ".find-match.current": { backgroundColor: "var(--find-current-bg)", outline: "1px solid var(--find-current-border)" },

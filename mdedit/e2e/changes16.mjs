@@ -14,6 +14,7 @@
 // V-2 gives no figures. The tolerances below are loose on purpose, and are the only figures asserted:
 const MAX_LINE = 4; // CSS px: wider than this is a band, not a line
 const MIN_RUN = 60; // CSS px
+const MAX_TEXT_GAP = 5; // CSS px: line to text, clearly less than a space of about 8 (V-2 v0.17, CR-013)
 const MAX_GAP = 40; // CSS px: line to text, and numbers to line (about five characters)
 const SAME_GAP = 1.5; // CSS px: "at the text" at every width means the same distance
 const END = 2; // CSS px the line may miss at the pane's top and bottom edges
@@ -272,7 +273,7 @@ const gapOf = (s) => (s.line ? r1(s.textLeft - s.line.right) : null);
 function lineFaults(s) {
   if (!s.line) return ["no line"];
   const out = [];
-  if (gapOf(s) < 0 || gapOf(s) > MAX_GAP) out.push(`${gapOf(s)} px from the text`);
+  if (gapOf(s) < 0 || gapOf(s) > MAX_TEXT_GAP) out.push(`${gapOf(s)} px from the text`);
   if (s.line.top > s.pane.top + END || s.line.bottom < s.pane.bottom - END || s.line.cover < 0.97) out.push(`not the full height (${Math.round(s.line.cover * 100)} %)`);
   return out;
 }
