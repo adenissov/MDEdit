@@ -12,8 +12,8 @@ Brief: `M19-BRIEF.md`. Items: `../7-changes/BUG-012.md`, `BUG-010.md`, `CR-011.m
 This report and its evidence (`evidence/M19/`) are committed after them and touch only
 `6-milestones/`. **The release build should be made from `46e8601`.**
 
-**One gate fails and needs a decision:** run10's axe check of the raw view (colour contrast of the
-line numbers), see §3.5.
+**Decided since:** run10's axe check of the raw view failed on the colour contrast of the line numbers (§3.5). The
+user keeps the light grey, see "After the final check", which also has the commits after this table.
 
 ## 1. BUG-012: no paste stops a save or a recovery copy
 
@@ -111,7 +111,7 @@ new build: numbers on.
 
 A step is two frames. With three runs, only one-paragraph-500k hints at a small cost.
 
-### 3.5 Needs a decision: contrast of the numbers
+### 3.5 Contrast of the numbers (decided 2026-12-28: the light grey stays)
 
 axe (run10) asks for 4.5:1 for text and finds the numbers at about 2:1. V-2 asks for *light* grey. I
 kept the brief's colours, and did not add an exception to the check. Either accept it (an exception
@@ -668,3 +668,48 @@ than the time.
 
 Real clipboards of Word, Excel or a browser; the system clipboard; a real drag; more than 8 wide tables; the runner, run7, run11, run15,
 the other suites, `cargo test` and fuzz (the coordinator runs them); the release program. BUG-014 to BUG-017 stay open as agreed.
+
+## After the final check
+
+Dates: 2026-12-28 and 29. By the coordinator, each change approved by the independent reviewer.
+
+| Commit | What |
+|---|---|
+| `17d90fa` | The user's decision on §3.5: the numbers keep the light grey. run10's contrast rule leaves out the raw view's line numbers and nothing else |
+| `ca8a87f` | CR-013 (V-2 v0.17): the edge line stands 3 px from the text instead of 12 |
+| `af24892` | BUG-018: the raw view's caret was black in the dark theme (contrast 1.1); it now has the text's colour |
+
+- **CR-013.** The text's left edge stays; the line and the numbers moved 9 px to the right. The reviewer measured
+  2.2 to 3.7 px between line and text (themes, zoom 50 to 300 %, display scales, 123,456 lines, an
+  empty document). run16 now allows at most 5 px; with the old gap put back in the running page, 18 of 35
+  checks fail.
+- **BUG-018** was found in the review of CR-013. run16 checks the painted caret in the light, dark and (emulated)
+  contrast themes. The first version of this check could lose the window's focus and then failed for the wrong
+  reason ("no caret"); the focus is now emulated. With the old black put back in the running page, only
+  the dark theme's check fails (`rgb(0, 0, 0)` on `rgb(13, 17, 23)`, 1.11). Picture:
+  `evidence/M19/bug018-caret-dark.png`.
+
+### Gates
+
+"After CR-013" is `17d90fa`; "after BUG-018" is `af24892`. BUG-018 changes one colour, so only the suites it can touch ran again.
+
+| Gate | After CR-013 | After BUG-018 |
+|---|---|---|
+| `npm test`, `npm run check` | 332/332, clean | 332/332, clean |
+| Runner; fuzz seeds 1–3 | passed; 1, 0, 2 known fidelity warnings | not run again |
+| `cargo test --workspace` | 243 passed, 2 ignored | not run again |
+| run16 | 127/127 | 131/131 |
+| run10 | 136/136 | 135/136, then 136/136 |
+| run13, run14 | 47/47, 137/137 | 47/47, 137/137 |
+| run, run5, run6, run9, run11, run12, run15 | all passed (run5 218, run6 186, run9 52, run11 68, run12 32, run15 89) | not run again |
+| run7 | 147/148: cmark-gfm is not installed (opt-in) | not run again |
+| run8 | in two parts, no failure: stopped for low memory in its seventh section, the last two sections then 11/11 | not run again |
+| `e2e/withheld16.mjs` | 107/107 | not run again |
+
+Checks that failed once and passed when repeated: run16 126/127 (a line number "not painted"), run6 185/186
+(Ctrl+Shift+S), run10 135/136 (one control of the Settings dialog without a focus outline). None came back; the
+causes were not found. The runs share the PC's screen and focus with other programs.
+
+### Not checked
+
+A real Windows contrast theme and real display scaling (both emulated), right-to-left text, a real drag of text over the raw view.
