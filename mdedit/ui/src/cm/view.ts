@@ -116,6 +116,8 @@ const theme = EditorView.theme({
   ".cm-line": { padding: "0 32px 0 3px" },
   ".cm-gutters": { backgroundColor: "var(--cm-bg)", color: "var(--cm-edge)", border: "none", borderRight: "1px solid var(--cm-edge)", marginLeft: "max(0px, round(down, (100% - 1000px) / 2, 1px))", paddingLeft: "21px", userSelect: "none" },
   ".cm-lineNumbers .cm-gutterElement": { padding: "0 12px 0 0" },
+  // The caret is drawn by `drawSelection()`, black by default, not by the browser (BUG-018).
+  ".cm-cursor": { borderLeftColor: "var(--cm-fg)" },
   ".find-match": { backgroundColor: "var(--find-bg)" },
   ".find-match.current": { backgroundColor: "var(--find-current-bg)", outline: "1px solid var(--find-current-border)" },
   "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": { backgroundColor: "var(--cm-selection) !important" },

@@ -11,11 +11,11 @@
 //   - The line numbers are CodeMirror's own (`.cm-lineNumbers .cm-gutterElement`, its documented classes);
 //     where they are and what they look like is taken from their glyphs, not from their boxes.
 //   - The text's left edge is the left edge of the first letters of the visible lines.
-// V-2 gives no figures. The tolerances below are loose on purpose, and are the only figures asserted:
+// V-2's only figure is "clearly less than one space". The other tolerances are loose on purpose:
 const MAX_LINE = 4; // CSS px: wider than this is a band, not a line
 const MIN_RUN = 60; // CSS px
 const MAX_TEXT_GAP = 5; // CSS px: line to text, clearly less than a space of about 8 (V-2 v0.17, CR-013)
-const MAX_GAP = 40; // CSS px: line to text, and numbers to line (about five characters)
+const MAX_GAP = 40; // CSS px: numbers to line (about five characters)
 const SAME_GAP = 1.5; // CSS px: "at the text" at every width means the same distance
 const END = 2; // CSS px the line may miss at the pane's top and bottom edges
 const SAME_COLOUR = 8; // per channel, for two painted colours that are meant to be the same
@@ -526,6 +526,22 @@ const numberColours = (v) =>
     return { text: n.text, bg, colour: ink(v.img, v.k, { ...n }, bg).colour };
   });
 
+/**
+ * BUG-018: the painted colour of the raw view's caret, and its contrast with the background. The caret
+ * stands on the empty line 4, with nothing but the edge line near it. It blinks, so its animation is held for the picture.
+ */
+async function caretColour(app, save) {
+  await app.eval(`(() => { const e = window.mdedit.cmView; e.focus(); e.dispatch({ selection: { anchor: e.state.doc.line(4).from } }); e.dom.querySelector(".cm-cursorLayer").style.animation = "none"; return true; })()`);
+  await sleep(300);
+  const r = await app.eval(`(() => { const b = window.mdedit.cmView.dom.querySelector(".cm-cursor-primary")?.getBoundingClientRect(); return b ? { left: b.left, right: b.right, top: b.top, bottom: b.bottom } : null; })()`);
+  const v = await look(app, { save });
+  await app.eval(`(window.mdedit.cmView.dom.querySelector(".cm-cursorLayer").style.animation = "", true)`);
+  if (!r) return { colour: null, contrast: 0, bg: v.bg };
+  const colour = ink(v.img, v.k, { left: r.left - 1, right: r.right + 1, top: r.top + 2, bottom: r.bottom - 2 }, v.bg).colour;
+  return { colour, contrast: colour ? contrastOf(colour, v.bg) : 0, bg: v.bg };
+}
+const caretText = (c) => `${rgb(c.colour)} on ${rgb(c.bg)}, contrast ${c.contrast}`;
+
 /** Line and numbers in one grey, light and dark; system colours in (emulated) contrast themes; the caret's line not highlighted. */
 export async function colours(work, log, evidence) {
   live = log;
@@ -545,6 +561,12 @@ export async function colours(work, log, evidence) {
       // "Grey": the channels are close together (GitHub's greys have a blue tint). "Light" (dark in the
       // dark theme): it stands out from the background less than half as much as the text, but can be seen.
       check(results, `${theme}: that colour is a grey, much weaker than the text (contrast ${seen[theme].weight} against ${contrastOf(text, v.bg)})`, c && Math.max(...c) - Math.min(...c) <= 40 && seen[theme].weight >= 1.2 && seen[theme].weight < contrastOf(text, v.bg) / 2, `${rgb(c)} on ${rgb(v.bg)}, text ${rgb(text)}`);
+    }
+    // BUG-018: 3 is the usual least contrast of a mark that is not text (WCAG 1.4.11).
+    for (const theme of ["light", "dark"]) {
+      await set(s.app, { theme });
+      const c = await caretColour(s.app, evidence && join(evidence, `caret-colour-${theme}.png`));
+      check(results, `${theme}: the caret can be seen (contrast at least 3)`, c.contrast >= 3, caretText(c));
     }
     const [l, d] = [seen.light, seen.dark];
     // "Of the same weight": about the same contrast with the background, within a factor of two.
@@ -573,6 +595,8 @@ export async function colours(work, log, evidence) {
       check(results, `forced colours (emulated, ${scheme}): the line is painted in a system colour other than the background`, is(v.line?.colour), `${where(v)}; background ${rgb(v.bg)}; ${JSON.stringify(sys)}`);
       const nums = numberColours(v);
       check(results, `forced colours (emulated, ${scheme}): the numbers are painted in a system colour other than the background`, nums.length >= 5 && nums.every((n) => is(n.colour)), JSON.stringify(nums.map((n) => [n.text, rgb(n.colour)])));
+      const caret = await caretColour(s.app);
+      check(results, `forced colours (emulated, ${scheme}): the caret can be seen (contrast at least 3)`, caret.contrast >= 3, caretText(caret));
       const nf = numberFaults(v);
       check(results, `forced colours (emulated, ${scheme}): every line has its number`, !nf.length, nf.join("; "));
     }

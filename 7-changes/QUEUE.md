@@ -1,7 +1,7 @@
 # Queue
 
 The working order of the items in this folder. The coordinator proposes it; the user decides it.
-How it works: `README.md`. Last changed 2026-12-27.
+How it works: `README.md`. Last changed 2026-12-28.
 
 ## Now
 
@@ -16,6 +16,7 @@ The batch in work. One at a time.
 | 3 | [CR-011](CR-011.md) | change request | wish | Feature | A light-grey left-edge line and grey line numbers in the raw view |
 | 4 | [BUG-013](BUG-013.md) | bug | data-loss | Hotfix | Copying text that contains data-src=" or data-href=" and pasting it inside MDEdit changes the text (from the M19 review) |
 | 5 | [CR-013](CR-013.md) | change request | wish | Small | The raw view's edge line stands close to the text |
+| 6 | [BUG-018](BUG-018.md) | bug | major | Small | The raw view's caret is black on near-black in the dark theme (from the review of CR-013) |
 
 ## Fixed, waiting for the user's check
 
