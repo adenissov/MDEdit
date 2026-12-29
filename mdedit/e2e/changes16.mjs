@@ -529,18 +529,20 @@ const numberColours = (v) =>
 /**
  * BUG-018: the painted colour of the raw view's caret, and its contrast with the background. The caret
  * stands on the empty line 4, with nothing but the edge line near it. It blinks, so its animation is held for the picture.
+ * It is shown only while the page has the focus, so the focus is emulated: another window in front changes nothing.
  */
-async function caretColour(app, save) {
+async function caretColour({ app, cdp }, save) {
+  await cdp.send("Emulation.setFocusEmulationEnabled", { enabled: true });
   await app.eval(`(() => { const e = window.mdedit.cmView; e.focus(); e.dispatch({ selection: { anchor: e.state.doc.line(4).from } }); e.dom.querySelector(".cm-cursorLayer").style.animation = "none"; return true; })()`);
   await sleep(300);
-  const r = await app.eval(`(() => { const b = window.mdedit.cmView.dom.querySelector(".cm-cursor-primary")?.getBoundingClientRect(); return b ? { left: b.left, right: b.right, top: b.top, bottom: b.bottom } : null; })()`);
+  const r = await waitFor(() => app.eval(`(() => { const b = window.mdedit.cmView.dom.querySelector(".cm-cursor-primary")?.getBoundingClientRect(); return b?.height ? { left: b.left, right: b.right, top: b.top, bottom: b.bottom } : null; })()`));
   const v = await look(app, { save });
   await app.eval(`(window.mdedit.cmView.dom.querySelector(".cm-cursorLayer").style.animation = "", true)`);
-  if (!r) return { colour: null, contrast: 0, bg: v.bg };
+  if (!r) return { colour: null, contrast: 0, bg: v.bg, missing: true };
   const colour = ink(v.img, v.k, { left: r.left - 1, right: r.right + 1, top: r.top + 2, bottom: r.bottom - 2 }, v.bg).colour;
   return { colour, contrast: colour ? contrastOf(colour, v.bg) : 0, bg: v.bg };
 }
-const caretText = (c) => `${rgb(c.colour)} on ${rgb(c.bg)}, contrast ${c.contrast}`;
+const caretText = (c) => `${c.missing ? "the caret is not shown at all; " : ""}${rgb(c.colour)} on ${rgb(c.bg)}, contrast ${c.contrast}`;
 
 /** Line and numbers in one grey, light and dark; system colours in (emulated) contrast themes; the caret's line not highlighted. */
 export async function colours(work, log, evidence) {
@@ -565,7 +567,7 @@ export async function colours(work, log, evidence) {
     // BUG-018: 3 is the usual least contrast of a mark that is not text (WCAG 1.4.11).
     for (const theme of ["light", "dark"]) {
       await set(s.app, { theme });
-      const c = await caretColour(s.app, evidence && join(evidence, `caret-colour-${theme}.png`));
+      const c = await caretColour(s, evidence && join(evidence, `caret-colour-${theme}.png`));
       check(results, `${theme}: the caret can be seen (contrast at least 3)`, c.contrast >= 3, caretText(c));
     }
     const [l, d] = [seen.light, seen.dark];
@@ -595,7 +597,7 @@ export async function colours(work, log, evidence) {
       check(results, `forced colours (emulated, ${scheme}): the line is painted in a system colour other than the background`, is(v.line?.colour), `${where(v)}; background ${rgb(v.bg)}; ${JSON.stringify(sys)}`);
       const nums = numberColours(v);
       check(results, `forced colours (emulated, ${scheme}): the numbers are painted in a system colour other than the background`, nums.length >= 5 && nums.every((n) => is(n.colour)), JSON.stringify(nums.map((n) => [n.text, rgb(n.colour)])));
-      const caret = await caretColour(s.app);
+      const caret = await caretColour(s);
       check(results, `forced colours (emulated, ${scheme}): the caret can be seen (contrast at least 3)`, caret.contrast >= 3, caretText(caret));
       const nf = numberFaults(v);
       check(results, `forced colours (emulated, ${scheme}): every line has its number`, !nf.length, nf.join("; "));
