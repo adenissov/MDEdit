@@ -1357,7 +1357,7 @@ All UI text is in `ui/src/strings/en.json` (flat keys; `&` marks access keys; `{
 
 ### 11.9 Accessibility (NF-5)
 
-The formatted view is real semantic HTML (headings, lists, tables, links) inside `role="textbox" aria-multiline="true"`, so screen readers get structure; node views label their controls ("Formula", "Diagram", "Image: *alt*"); CodeMirror 6 provides its own screen-reader support. Menus, toolbar, dialogs and bars follow the ARIA patterns named above; dialogs trap focus and restore it. Every command has a menu item, and F6 moves between the panes, so everything is reachable by keyboard.
+The formatted view is real semantic HTML (headings, lists, tables, links) inside `role="textbox" aria-multiline="true"`, so screen readers get structure; node views label their controls ("Formula", "Diagram", "Image: *alt*"); CodeMirror 6 provides its own screen-reader support. Menus, toolbar, dialogs and bars follow the ARIA patterns named above; dialogs trap focus and restore it. Every command has a menu item, and F6 moves between the panes, so everything is reachable by keyboard. One exception to the contrast rules, by the user's decision (V-2, CR-011): the raw view's line numbers are light grey, below 4.5:1; the end-to-end contrast check leaves out these numbers and nothing else.
 
 ## 12. Windows integration and platform layer
 

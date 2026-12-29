@@ -76,7 +76,7 @@ example `ms-settings://h:1\x` (`tauri-runtime-wry` 2.12.3, `unwrap_or(true)`). T
 
 - The line is the right border of CodeMirror's gutter area. A gutter without content, outside the
   numbers' setting, keeps it there when the numbers are off.
-- Numbers, line and text are placed together, 12 px each side of the line. The width of the text in a
+- (Changed later by CR-013, see "After the final check".) Numbers, line and text are placed together, 12 px each side of the line. The width of the text in a
   wide window is as before (916 px).
 - Line and numbers share a new variable, `--cm-edge`. The caret's line has no mark in the gutter.
 - `raw.lineNumbers` defaults to true in the three places the brief names. A stored value wins.
@@ -176,7 +176,7 @@ the user's own settings.
 
 ## 8. Blocking issues
 
-None in the code. The release waits for the decision in §3.5.
+None in the code. The decision in §3.5 is made: the numbers keep the light grey (user, 2026-12-28).
 
 ## Review
 
