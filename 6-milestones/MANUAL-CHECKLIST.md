@@ -1312,7 +1312,7 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
   - Do: on the other PC, put `mdedit.exe` in a folder of its own (for example `C:\Apps\MDEdit\`). In
     PowerShell: `Get-FileHash C:\Apps\MDEdit\mdedit.exe` (or in cmd:
     `certutil -hashfile C:\Apps\MDEdit\mdedit.exe SHA256`). Double-click `mdedit.exe`.
-  - Expected: the hash is `946D6381B225483DD0A033927BC94432B001D636935FF47EB9D41E48DA283990` (0.1.0-rc.13, batch M18, commit `7353f6c`, 2026-12-12; 21,289,472 bytes). The exe shows the third logo, a blue page with a folded corner and a white `M` and a down arrow drawn with light and shadow, in Explorer and the taskbar; Help > About says `0.1.0-rc.13 (7353f6c)`.
+  - Expected: the hash is `4D26D84EAB864FAB249B26FC1044900ED74B75F57CAC08E81617485A708794B9` (0.1.0-rc.14, batch M19, commit `81266d1`, 2026-12-30; 21,293,568 bytes). The exe shows the third logo, a blue page with a folded corner and a white `M` and a down arrow drawn with light and shadow, in Explorer and the taskbar; Help > About says `0.1.0-rc.14 (81266d1)`.
     Windows SmartScreen may say "Windows protected your PC" (the file is not signed): *More info >
     Run anyway*. The window opens with an empty document within about 2–3 s the first time, faster
     afterwards. No message about a missing DLL or Visual C++. If a box says the WebView2 Runtime is
@@ -1365,7 +1365,7 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
 
 ## S. Changes in 0.1.0-rc.3 (batch M11, added 2026-11-23)
 
-Each step checks one item of `7-changes/`. They were built into rc.3; check them on the current build (rc.13), where S1 reads `0.1.0-rc.13 (7353f6c)`. An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.3; check them on the current build (rc.14), where S1 reads `0.1.0-rc.14 (81266d1)`. An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **S1. Help > About (CR-001)**
@@ -1427,7 +1427,7 @@ checked it here. Use made-up files in a test folder.
 
 ## T. Changes in 0.1.0-rc.4 (batch M12, added 2026-11-23)
 
-Each step checks one item of `7-changes/`. They were built into rc.4; check them on the current build (rc.13). An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.4; check them on the current build (rc.14). An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **T1. A double-clicked file opens in front (BUG-004)**
@@ -1450,7 +1450,7 @@ checked it here. Use made-up files in a test folder.
 
 - [ ] **T3. Help > About names the author (CR-005)**
   - Do: Help > About.
-  - Expected: `MDEdit 0.1.0-rc.13 (7353f6c)`, then "A Markdown editor for Windows.", then
+  - Expected: `MDEdit 0.1.0-rc.14 (81266d1)`, then "A Markdown editor for Windows.", then
     "Author: Alexander Denissov", then the WebView2 line. Nothing else personal.
   - Notes / result:
 
@@ -1465,7 +1465,7 @@ checked it here. Use made-up files in a test folder.
 
 ## U. Changes in 0.1.0-rc.7 (batch M13, added 2026-11-24)
 
-Each step checks one item of `7-changes/`. They were built into rc.7; check them on the current build (rc.13). An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.7; check them on the current build (rc.14). An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **U1. Find starts where you clicked, and wraps (CR-007)**
@@ -1496,7 +1496,7 @@ checked it here. Use made-up files in a test folder.
 
 ## V. Changes in 0.1.0-rc.8 (batch M14, added 2026-11-24)
 
-Each step checks one item of `7-changes/`. They were built into rc.8; check them on the current build (rc.13). An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.8; check them on the current build (rc.14). An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **V1. Syntax colours by file type (CR-009)**
@@ -1529,7 +1529,7 @@ checked it here. Use made-up files in a test folder.
 
 ## W. Changes in 0.1.0-rc.9 (batch M15, added 2026-11-25)
 
-Each step checks one item of `7-changes/`. They were built into rc.9; check them on the current build (rc.13). An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.9; check them on the current build (rc.14). An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **W1. A `<details>` section folds like GitHub's (BUG-008)**
@@ -1557,7 +1557,7 @@ checked it here. Use made-up files in a test folder.
 
 ## X. Changes in 0.1.0-rc.10 and rc.11 (batch M16, added 2026-11-25)
 
-Each step checks one item of `7-changes/`. They were built into rc.10 and rc.11; check them on the current build (rc.13). An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.10 and rc.11; check them on the current build (rc.14). An item is closed only when you have
 checked it here.
 
 - [ ] **X1. The app icon from the third logo (CR-010)**
@@ -1582,14 +1582,14 @@ checked it here.
 ## Y. Changes in 0.1.0-rc.12 (batch M17, added 2026-12-08)
 
 A security hotfix: two Rust libraries updated to their patched versions (`url` 2.5.9, `cookie`
-0.18.3). Nothing visible changed. It was built into rc.12; check it on the current build (rc.13). An item is closed only when you have
+0.18.3). Nothing visible changed. It was built into rc.12; check it on the current build (rc.14). An item is closed only when you have
 checked it here.
 
 - [ ] **Y1. The hotfix build works as before (BUG-009)**
   - Do: Help > About. Then open a Markdown file with links and a remote image; click "Allow" on the
     remote-image bar; open a link with its context menu > Open; File > Export as HTML and open it in
     a browser.
-  - Expected: About says `0.1.0-rc.13 (7353f6c)`. The remote image loads only after "Allow"; the
+  - Expected: About says `0.1.0-rc.14 (81266d1)`. The remote image loads only after "Allow"; the
     link opens in your browser; the HTML export looks as before. No error message.
   - Notes / result:
 
@@ -1597,16 +1597,61 @@ checked it here.
 
 A security hotfix: a Rust library and a UI library updated to their patched versions
 (`serde_json` 1.0.157, `DOMPurify` 3.5.0, the library that cleans HTML in documents). Nothing
-visible changed. Check it on the rc.13 build. An item is closed only when you have checked it here.
+visible changed. It was built into rc.13; check it on the current build (rc.14). An item is closed only when you have checked it here.
 
 - [ ] **Z1. The hotfix build works as before (BUG-011)**
   - Do: Help > About. Then open a made-up Markdown file with an HTML block (for example
     `<details><summary>More</summary>Text</details>` and `<b>bold</b>`), a Mermaid diagram and a
     table. Change a word and save (Ctrl+S); close and reopen it. Copy a paragraph and paste it back.
     File > Export as HTML and open it in a browser.
-  - Expected: About says `0.1.0-rc.13 (7353f6c)`. The HTML block, the diagram and the table show as
+  - Expected: About says `0.1.0-rc.14 (81266d1)`. The HTML block, the diagram and the table show as
     before; the save, the reopen and the paste work; the HTML export looks as before. No error
     message.
+  - Notes / result:
+
+## AA. Changes in 0.1.0-rc.14 (batch M19, added 2026-12-30)
+
+Safer and more exact pasting, and the raw view's left edge with line numbers. An item is closed only when
+you have checked it here. Use made-up files in a test folder. AA3 to AA5 use your clipboard.
+
+- [ ] **AA1. The raw view's edge line and line numbers (CR-011, CR-013)**
+  - Do: open a Markdown file with a long wrapped line in the raw view. Make the window wide, then narrow. View >
+    Line Numbers off and on again. Repeat in the dark theme.
+  - Expected: a light-grey line stands close to the text, with clearly less than a space between them, over the full height at
+    every width. The numbers left of it have the same light grey; a wrapped line has one number. Without
+    numbers the line stays. The choice is kept after a restart.
+  - Notes / result:
+
+- [ ] **AA2. The caret in the dark theme (BUG-018)**
+  - Do: File > Settings, theme Dark; raw view; click in the text, also on an empty line. Then the same with
+    theme Follow System while Windows is dark, if you use that.
+  - Expected: a light blinking caret, easy to see. In the light theme it is dark, as before.
+  - Notes / result:
+
+- [ ] **AA3. A real paste from Word and Excel (BUG-012)**
+  - Do: in Word, copy a heading, a paragraph with bold text and a link, a bulleted list with a second level, and a small table;
+    paste into the formatted view. In Excel, copy a range of about 5 by 4 cells with one empty cell; paste. Save (Ctrl+S),
+    close, reopen. Then undo a paste with Ctrl+Z.
+  - Expected: heading, bold, link, list levels and tables arrive as such, and nothing is lost; the save works without
+    a message; the reopened file shows the same; one Ctrl+Z removes one paste.
+  - Notes / result:
+
+- [ ] **AA4. Copy and paste inside MDEdit (BUG-013)**
+  - Do: type the text `data-src="x" data-href="y"` into a paragraph, and add an image and a link. Copy all of it
+    and paste it at the end, in the same window and in a second one.
+  - Expected: the text, the image and the link are the same as the originals.
+  - Notes / result:
+
+- [ ] **AA5. A real copy and a real drag from a browser (BUG-012)**
+  - Do: copy part of a web page with a list and a table, and paste it. Then drag selected text from the browser
+    into the document. Save.
+  - Expected: both arrive with their formatting; the window does not leave the document; the save works. A
+    drag that cannot be inserted shows "This content could not be inserted."
+  - Notes / result:
+
+- [ ] **AA6. Links still open (BUG-010)**
+  - Do: open a web link of a document with its context menu > Open.
+  - Expected: it opens in your browser; MDEdit's window keeps the document.
   - Notes / result:
 
 ## P. Cleanup

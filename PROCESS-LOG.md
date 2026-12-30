@@ -660,6 +660,16 @@ See §4. The publishing decisions:
   `7353f6c`: SHA-256 `946D6381…DA283990`; path check clean, reproducible PE header. Gates: runner
   460/460, cargo 242, npm 283, every e2e suite (run7 except the opt-in cmark-gfm check). Checklist
   R1 has the new hash; new section Z.
+- **12-26 – 12-30.** M19 at the user's word: BUG-012, BUG-010 and CR-011 (requirements v0.16), with an independent
+  test author, a coder and an independent reviewer. The review led to two fix rounds and to BUG-013 (data loss,
+  fixed in the batch) and BUG-014 to BUG-017 (minor, open). The user kept the light-grey line numbers, below the usual contrast,
+  and asked for the edge line closer to the text (CR-013, v0.17). Its review found BUG-018, a black caret in the dark
+  theme, in rc.13's code too; fixed at the user's word. The check for it first failed for a wrong reason (lost window focus);
+  this was noticed from its message, and the check was repaired and proven again. Low memory stopped several test
+  runs; the rest ran one at a time at the user's word. Three commits had gone to another local branch; `main` was
+  moved forward to them at the user's word. Release build **0.1.0-rc.14** from `81266d1`: SHA-256
+  `4D26D84E…708794B9`; path check clean, reproducible PE header. Gates: runner 460/460, cargo 243, npm 332, every
+  e2e suite (run7 except the opt-in cmark-gfm check). Checklist R1 has the new hash; new section AA.
 
 ---
 

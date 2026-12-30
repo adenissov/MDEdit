@@ -1,13 +1,17 @@
 # Queue
 
 The working order of the items in this folder. The coordinator proposes it; the user decides it.
-How it works: `README.md`. Last changed 2026-12-28.
+How it works: `README.md`. Last changed 2026-12-30.
 
 ## Now
 
 The batch in work. One at a time.
 
-**M19** (target 0.1.0-rc.14; brief: `6-milestones/M19-BRIEF.md`):
+*(nothing; M20 is next)*
+
+## Fixed, waiting for the user's check
+
+**M19**, built 2026-12-30 as 0.1.0-rc.14 (`6-milestones/M19-REPORT.md`); manual checklist section AA:
 
 | # | Item | Kind | Severity | Lane | Title |
 |---|---|---|---|---|---|
@@ -17,8 +21,6 @@ The batch in work. One at a time.
 | 4 | [BUG-013](BUG-013.md) | bug | data-loss | Hotfix | Copying text that contains data-src=" or data-href=" and pasting it inside MDEdit changes the text (from the M19 review) |
 | 5 | [CR-013](CR-013.md) | change request | wish | Small | The raw view's edge line stands close to the text |
 | 6 | [BUG-018](BUG-018.md) | bug | major | Small | The raw view's caret is black on near-black in the dark theme (from the review of CR-013) |
-
-## Fixed, waiting for the user's check
 
 **M18**, a hotfix, built 2026-12-12 as 0.1.0-rc.13 (`6-milestones/M18-REPORT.md`); manual checklist section Z:
 

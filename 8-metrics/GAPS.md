@@ -31,6 +31,10 @@ Since rc.12 (2026-12-09 to 12-12): BUG-011 (`security`, new advisories for `serd
 found by `ci-gate`, the second by a tool that is not an LLM; BUG-012 (`major`, pasted attributes not
 type-checked) by `agent-review`, in the second hotfix's security review.
 
+Since rc.13 (2026-12-26 to 12-29), all by `agent-review` in the reviews of M19: BUG-013 (`data-loss`), BUG-014 to BUG-017
+(`minor`) and BUG-018 (`major`, the caret in the dark theme). BUG-013 and BUG-018 had passed every earlier gate and
+are fixed in rc.14. The owner's use brought one change request, CR-013.
+
 Source: the `found-by` field in `../7-changes/`.
 
 ## Contest value (MDEdit)
