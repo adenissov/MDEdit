@@ -104,6 +104,9 @@ In order. The next batch is taken from the top.
 
 | Item | Kind | Severity | Lane | Title | Batch |
 |---|---|---|---|---|---|
+| [BUG-015](BUG-015.md) | bug | minor | Small | A small Markdown file with a very wide table takes about 10 seconds to open | M21 (approved 2026-12-30) |
+| [CR-014](CR-014.md) | change request | wish | Feature | Paste cells from Excel: keep the formatting Markdown can hold, and four faults of pasted tables | M21 (approved 2026-12-30) |
+| [CR-015](CR-015.md) | change request | wish | Feature | Paste tab-separated text (query results from SQL Server Management Studio) as a table; Paste as Table | M21 (approved 2026-12-30) |
 | [CR-012](CR-012.md) | change request | wish | Feature | Copy depends on the view: raw copies the source; formatted copies the Word export's look (Word, Outlook, Excel) and plain text without Markdown marks | M21, after the hotfix M20 (approved 2026-12-12: CMD-10 v0.18 and points 1–6) |
 
 ## New, not yet triaged
@@ -115,9 +118,7 @@ In order. The next batch is taken from the top.
 
 | Item | Kind | Severity | Lane | Title | Open point |
 |---|---|---|---|---|---|
-| [CR-014](CR-014.md) | change request | wish | Feature | Paste a range of cells from Excel into the formatted view as a table, with the formatting Markdown can hold | The text of CMD-10 and points 1–5; proposed for M21 |
 | [BUG-014](BUG-014.md) | bug | minor | Small | A list nested about 60 levels deep with Tab cannot be saved, and has no recovery copy | Which batch |
-| [BUG-015](BUG-015.md) | bug | minor | Small | A small Markdown file with a very wide table takes about 10 seconds to open | Which batch |
 | [BUG-016](BUG-016.md) | bug | minor | Small | HTML with embedded or local pictures, if dropped into the document, would save placeholder links without the pictures | Which batch |
 | [BUG-017](BUG-017.md) | bug | minor | Small | A paste that loses its layout or formatting because of the size limits says nothing | Which batch |
 
