@@ -4,9 +4,12 @@
    and all the chrome switch together. The chrome carries the inverse of the document's zoom. */
 :root {
   --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --border: #d1d9e0; --bar-bg: #fff8c5; --bar-border: #d4a72c;
-  --cm-bg: #ffffff; --cm-fg: #1f2328; --cm-heading: #0550ae; --cm-link: #0969da; --cm-code: #953800; --cm-quote: #59636e;
-  --cm-syntax: #6e7781; --cm-keyword: #cf222e; --cm-string: #0a3069; --cm-number: #0550ae; --cm-comment: #6e7781;
-  --cm-entity: #8250df; --cm-tag: #116329; --cm-selection: #b6d7ff; --cm-property: #0550ae; --cm-edge: #afb8c1;
+  --cm-bg: #ffffff; --cm-fg: #1f2328; --cm-selection: #b6d7ff; --cm-edge: #afb8c1;
+  /* The raw view's syntax colours: VS Code's Light+ (dark: Dark+), CR-016; checked in palette.test.ts. */
+  --cm-heading: #800000; --cm-strong: #000080; --cm-emphasis: #800080; --cm-code: #800000; --cm-link: #a31515; --cm-url: #1f2328; --cm-quote: #1f2328;
+  --cm-syntax: #0451a5; --cm-keyword: #0000ff; --cm-control: #af00db; --cm-string: #a31515; --cm-scalar: #0000ff; --cm-regexp: #811f3f; --cm-escape: #ee0000;
+  --cm-number: #098658; --cm-atom: #0000ff; --cm-comment: #008000; --cm-entity: #795e26; --cm-type: #267f99; --cm-variable: #001080; --cm-property: #001080;
+  --cm-json-key: #0451a5; --cm-tag: #800000; --cm-bracket: #800000; --cm-attribute: #e50000; --cm-attribute-value: #0000ff;
   --panel: #f6f8fa; --hover: #eaeef2; --accent: #0969da; --accent-fg: #ffffff; --warn-bg: #fff1e5; --warn-border: #fb8f44; --shadow: rgba(31, 35, 40, 0.15);
   --pressed: #ddf4ff; --pressed-fg: #0969da; --find-bg: #fff8c5; --find-current-bg: #f2cc60; --find-current-border: #bf8700;
   color-scheme: light dark;
@@ -14,9 +17,11 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0d1117; --fg: #f0f6fc; --muted: #9198a1; --border: #3d444d; --bar-bg: #2e2a1f; --bar-border: #9e6a03;
-    --cm-bg: #0d1117; --cm-fg: #f0f6fc; --cm-heading: #79c0ff; --cm-link: #4493f8; --cm-code: #ffa657; --cm-quote: #9198a1;
-    --cm-syntax: #8b949e; --cm-keyword: #ff7b72; --cm-string: #a5d6ff; --cm-number: #79c0ff; --cm-comment: #8b949e;
-    --cm-entity: #d2a8ff; --cm-tag: #7ee787; --cm-selection: #264f78; --cm-property: #79c0ff; --cm-edge: #484f58;
+    --cm-bg: #0d1117; --cm-fg: #f0f6fc; --cm-selection: #264f78; --cm-edge: #484f58;
+    --cm-heading: #569cd6; --cm-strong: #569cd6; --cm-emphasis: #c586c0; --cm-code: #ce9178; --cm-link: #ce9178; --cm-url: #f0f6fc; --cm-quote: #f0f6fc;
+    --cm-syntax: #6796e6; --cm-keyword: #569cd6; --cm-control: #c586c0; --cm-string: #ce9178; --cm-scalar: #ce9178; --cm-regexp: #d16969; --cm-escape: #d7ba7d;
+    --cm-number: #b5cea8; --cm-atom: #569cd6; --cm-comment: #6a9955; --cm-entity: #dcdcaa; --cm-type: #4ec9b0; --cm-variable: #9cdcfe; --cm-property: #9cdcfe;
+    --cm-json-key: #9cdcfe; --cm-tag: #569cd6; --cm-bracket: #808080; --cm-attribute: #9cdcfe; --cm-attribute-value: #ce9178;
     --panel: #151b23; --hover: #262c36; --accent: #1f6feb; --accent-fg: #ffffff; --warn-bg: #2b1d12; --warn-border: #bd561d; --shadow: rgba(1, 4, 9, 0.6);
     --pressed: #121d2f; --pressed-fg: #4493f8; --find-bg: #4d3f0b; --find-current-bg: #9e6a03; --find-current-border: #d29922;
   }

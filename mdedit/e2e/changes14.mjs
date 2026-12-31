@@ -6,7 +6,8 @@
 //     classes and colours, in the light, dark and (emulated) high-contrast themes, with contrast
 //     >= 4.5:1; the status bar and the editor's label name the language; spell check only in
 //     comments and strings.
-//   - markdown: a .md file is coloured as before (Markdown's own colours, code blocks inside it).
+//   - markdown: a .md file has Markdown's own colours, code blocks inside it their language's.
+//   The colours themselves (VS Code's Light+ and Dark+, CR-016) are checked in ui/src/palette.test.ts.
 //   - saveas: Save As to .py changes the colours, back to .md restores them; the bytes on disk are
 //     the file's; the formatted view still renders the file as Markdown; an untitled document is Markdown.
 //   - firstline: no extension, with a #! line or an <?xml declaration (after a byte order mark).
@@ -75,22 +76,25 @@ export const SAMPLES = [
     file: "garden.json",
     text: '{\n  "title": "Made-up notes about a garden",\n  "count": 42,\n  "done": true\n}\n',
     probes: [
-      { text: '"title"', tok: "propertyName", colour: "--cm-property", spell: false },
+      { text: '"title"', tok: "propertyName", colour: "--cm-json-key", spell: false },
       { text: '"Made-up notes about a garden"', tok: "string", colour: "--cm-string", spell: true },
       { text: "42", tok: "number", colour: "--cm-number", spell: false },
-      { text: "true", tok: "bool", colour: "--cm-number", spell: false },
+      { text: "true", tok: "bool", colour: "--cm-atom", spell: false },
     ],
   },
   {
     lang: "yaml",
     name: "YAML",
     file: "diary.yaml",
-    text: '# Made-up settings for a garden diary\ntitle: Garden diary\nquoted: "Water the roses"\nitems:\n  - tomatoes\n',
+    text: '# Made-up settings for a garden diary\ntitle: Garden diary\nquoted: "Water the roses"\nbeds: 12\nopen: true\nitems:\n  - tomatoes\n',
     probes: [
       { text: "# Made-up settings for a garden diary", tok: "comment", colour: "--cm-comment", spell: true },
-      { text: "title", tok: "propertyName", colour: "--cm-property", spell: false },
+      { text: "title", tok: "propertyName", colour: "--cm-tag", spell: false },
       { text: '"Water the roses"', tok: "string", colour: "--cm-string", spell: true },
-      { text: "Garden diary", tok: null, colour: "fg", spell: false },
+      { text: "Garden diary", tok: null, colour: "--cm-scalar", spell: false },
+      { text: "12", tok: null, colour: "--cm-number", spell: false },
+      { text: "true", tok: null, colour: "--cm-atom", spell: false },
+      { text: "tomatoes", tok: null, colour: "--cm-scalar", spell: false },
     ],
   },
   {
@@ -126,11 +130,11 @@ export const SAMPLES = [
     file: "plants.xml",
     text: '<?xml version="1.0" encoding="UTF-8"?>\n<!-- Made-up list of garden plants -->\n<garden season="spring">\n  <plant>Tomato</plant>\n</garden>\n',
     probes: [
-      { text: '<?xml version="1.0" encoding="UTF-8"?>', tok: "meta", colour: "--cm-syntax", spell: false },
+      { text: '<?xml version="1.0" encoding="UTF-8"?>', tok: "meta", colour: "--cm-tag", spell: false },
       { text: "<!-- Made-up list of garden plants -->", tok: "comment", colour: "--cm-comment", spell: true },
       { text: "garden", tok: "typeName", colour: "--cm-tag", spell: false },
-      { text: "season", tok: "propertyName", colour: "--cm-tag", spell: false },
-      { text: '"spring"', tok: "string", colour: "--cm-string", spell: true },
+      { text: "season", tok: "propertyName", colour: "--cm-attribute", spell: false },
+      { text: '"spring"', tok: "string", colour: "--cm-attribute-value", spell: true },
     ],
   },
   {
@@ -144,7 +148,8 @@ export const SAMPLES = [
       { text: "2", tok: "number", colour: "--cm-number", spell: false },
       { text: '"""Water the plant with fresh rain."""', tok: "string", colour: "--cm-string", spell: true },
       { text: "water", tok: "definition", colour: "--cm-entity", spell: false },
-      { text: "Garden", tok: "className", colour: "--cm-entity", spell: false },
+      { text: "return", tok: "keyword", colour: "--cm-control", spell: false },
+      { text: "Garden", tok: "className", colour: "--cm-type", spell: false },
     ],
   },
   {
@@ -158,7 +163,7 @@ export const SAMPLES = [
       { text: "42", tok: "number", colour: "--cm-number", spell: false },
       { text: '"Water the {} roses"', tok: "string", colour: "--cm-string", spell: true },
       { text: "println", tok: "macroName", colour: "--cm-entity", spell: false },
-      { text: "u32", tok: "typeName", colour: "--cm-entity", spell: false },
+      { text: "u32", tok: "typeName", colour: "--cm-type", spell: false },
     ],
   },
 ];
@@ -354,26 +359,27 @@ export const MD_SAMPLE = [
   "",
 ].join("\n");
 
-/** What a .md file looks like in the raw view, as before M14 (measured on the build of M13's code). */
+/** What a .md file looks like in the raw view: VS Code's Markdown colours, and its code colours in code blocks (V-2 v0.18, CR-016). */
 const MD_PROBES = [
-  // A level-one heading has only the larger font (its own rule wins over the heading colour): as before.
-  { text: "Made-up garden notes", colour: "fg" },
-  { text: "#", colour: "--cm-syntax" },
+  { text: "Made-up garden notes", colour: "--cm-heading" },
+  { text: "#", colour: "--cm-heading" },
+  { text: "emphasis", colour: "--cm-emphasis" },
+  { text: "strong", colour: "--cm-strong" },
+  { text: ">", colour: "--cm-syntax" },
   { text: "inline code", colour: "--cm-code" },
   { text: "link", colour: "--cm-link" },
-  { text: "https://example.com/", colour: "--cm-link" },
+  { text: "https://example.com/", colour: "--cm-url" },
   { text: "div", colour: "--cm-tag" },
-  { text: "align", colour: "--cm-tag" },
-  { text: '"center"', colour: "--cm-string" },
+  { text: "align", colour: "--cm-attribute" },
+  { text: '"center"', colour: "--cm-attribute-value" },
   { text: "const", colour: "--cm-keyword" },
-  { text: "total", colour: "--cm-entity" },
+  { text: "total", colour: "--cm-variable" },
   { text: "42", colour: "--cm-number" },
   { text: "// a comment", colour: "--cm-comment" },
-  // A JSON block's keys have no colour of their own inside Markdown (the code file's property colour is not used there).
-  { text: '{ "name":', colour: "fg" },
+  { text: '"name"', colour: "--cm-property" },
   { text: '"rose"', colour: "--cm-string" },
   { text: "def", colour: "--cm-keyword" },
-  { text: "plant.name", colour: "fg" },
+  { text: "return", colour: "--cm-control" },
   { text: "A quote.", colour: "--cm-quote" },
 ];
 
@@ -416,7 +422,7 @@ export async function markdownUnchanged(work, log, evidence) {
     const st = await status(app);
     const got = await app.call(mdInspect, MD_PROBES);
     const bad = got.filter((g) => !g.found || g.colour !== g.want);
-    check(results, `garden.md: raw view, Markdown's own colours and its code blocks' colours as before (${MD_PROBES.length} pieces)`, bad.length === 0, JSON.stringify(bad));
+    check(results, `garden.md: raw view, Markdown's own colours and its code blocks' colours (${MD_PROBES.length} pieces)`, bad.length === 0, JSON.stringify(bad));
     const tok = await app.eval(`document.querySelectorAll(".cm-content [class*='tok-']").length`);
     check(results, `garden.md: no code-file classes; the status bar says Markdown; label "Markdown source"; spell check on`, tok === 0 && st.language === "Markdown" && st.label === "Markdown source" && st.spell === "true" && st.mode === "Raw", JSON.stringify({ tok, st }));
     const snap = { light: await app.call(snapshot) };

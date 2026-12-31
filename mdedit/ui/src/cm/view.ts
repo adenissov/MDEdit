@@ -1,5 +1,5 @@
 // Raw view in the application window (ARCHITECTURE §6.9): Markdown language with nested code
-// languages, a GitHub-like highlight style, monospace font, word wrap, spell check on the text and
+// languages, VS Code's Light+ and Dark+ colours (CR-016), monospace font, word wrap, spell check on the text and
 // off on code, URLs, HTML and front matter (best effort, SP-3). A document with a paragraph above
 // ~10 KB is shown as plain text (`plain.ts`). This module is loaded on demand.
 //
@@ -10,8 +10,7 @@
 
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { languages } from "@codemirror/language-data";
-import { HighlightStyle, syntaxHighlighting, syntaxTree } from "@codemirror/language";
-import type { TagStyle } from "@codemirror/language";
+import { HighlightStyle, languageDataProp, syntaxHighlighting, syntaxTree } from "@codemirror/language";
 import { defaultKeymap } from "@codemirror/commands";
 import { Compartment, Prec, RangeSetBuilder, StateEffect, StateField } from "@codemirror/state";
 import type { EditorState, Extension, Text, Transaction } from "@codemirror/state";
@@ -24,35 +23,59 @@ import { CODE_NAME } from "./filelang.ts";
 import type { FileLanguage } from "./filelang.ts";
 import { plainCodeFor, plainTextFor } from "./plain.ts";
 import { lineEndSelection } from "./selection.ts";
+import { YAML_TOP, yamlScalars } from "./yaml.ts";
 
-const baseSpecs: TagStyle[] = [
-  { tag: t.heading, fontWeight: "600", color: "var(--cm-heading)" },
-  { tag: t.heading1, fontSize: "1.15em" },
-  { tag: t.emphasis, fontStyle: "italic" },
-  { tag: t.strong, fontWeight: "600" },
-  { tag: t.strikethrough, textDecoration: "line-through" },
-  { tag: [t.link, t.url], color: "var(--cm-link)" },
-  { tag: t.monospace, color: "var(--cm-code)" },
+/**
+ * The raw view's colours, for Markdown and for code: those of VS Code's Light+ and Dark+ themes
+ * (V-2 v0.18, CR-016), as far as the parsers tell the kinds apart. The values are in `window.css`.
+ * A piece can have several classes (a mark inside a heading): the later rule wins.
+ */
+const style = HighlightStyle.define([
   { tag: t.quote, color: "var(--cm-quote)" },
   { tag: [t.processingInstruction, t.meta, t.contentSeparator], color: "var(--cm-syntax)" },
-  { tag: [t.keyword, t.modifier, t.operatorKeyword], color: "var(--cm-keyword)" },
-  { tag: [t.string, t.special(t.string), t.regexp], color: "var(--cm-string)" },
-  { tag: [t.number, t.bool, t.null, t.atom], color: "var(--cm-number)" },
+  { tag: t.link, color: "var(--cm-link)" },
+  { tag: t.url, color: "var(--cm-url)", textDecoration: "underline" },
+  { tag: t.emphasis, fontStyle: "italic", color: "var(--cm-emphasis)" },
+  { tag: t.strong, fontWeight: "600", color: "var(--cm-strong)" },
+  { tag: t.strikethrough, textDecoration: "line-through" },
+  { tag: t.heading, fontWeight: "600", color: "var(--cm-heading)" },
+  { tag: t.heading1, fontWeight: "600", color: "var(--cm-heading)", fontSize: "1.15em" },
+  { tag: t.monospace, color: "var(--cm-code)" },
+  { tag: [t.keyword, t.modifier, t.operatorKeyword, t.function(t.punctuation)], color: "var(--cm-keyword)" },
+  { tag: [t.controlKeyword, t.moduleKeyword], color: "var(--cm-control)" },
+  { tag: [t.string, t.special(t.string)], color: "var(--cm-string)" },
+  { tag: t.regexp, color: "var(--cm-regexp)" },
+  { tag: t.escape, color: "var(--cm-escape)" },
+  { tag: t.number, color: "var(--cm-number)" },
+  { tag: [t.bool, t.null, t.atom, t.self], color: "var(--cm-atom)" },
   { tag: [t.comment, t.lineComment, t.blockComment], color: "var(--cm-comment)", fontStyle: "italic" },
-  { tag: [t.typeName, t.className, t.definition(t.variableName), t.function(t.variableName)], color: "var(--cm-entity)" },
-  { tag: [t.tagName, t.angleBracket, t.attributeName], color: "var(--cm-tag)" },
-];
-/** The Markdown file's colours (unchanged by V-10). */
-const style = HighlightStyle.define(baseSpecs);
-/**
- * A code file's colours (V-10): the same rules, plus the tags code has and Markdown does not. One
- * style, so the most specific rule wins (an XML attribute name keeps the tag colour, not the property one).
- */
-const codeStyle = HighlightStyle.define([
-  ...baseSpecs,
+  { tag: [t.variableName, t.definition(t.variableName)], color: "var(--cm-variable)" },
   { tag: t.propertyName, color: "var(--cm-property)" },
-  { tag: [t.macroName, t.function(t.propertyName)], color: "var(--cm-entity)" },
+  { tag: [t.function(t.variableName), t.function(t.definition(t.variableName)), t.function(t.propertyName), t.macroName], color: "var(--cm-entity)" },
+  { tag: [t.typeName, t.className, t.namespace, t.special(t.variableName)], color: "var(--cm-type)" },
+  { tag: t.tagName, color: "var(--cm-tag)" },
+  { tag: t.angleBracket, color: "var(--cm-bracket)" },
+  { tag: t.attributeName, color: "var(--cm-attribute)" },
+  { tag: t.attributeValue, color: "var(--cm-attribute-value)" },
 ]);
+/**
+ * Kinds that VS Code colours differently in one language, by the top node of the language's tree. The
+ * classes are coloured in `theme`, whose rules win over the ones above.
+ */
+const ownColours = [
+  tagHighlighter([{ tag: t.propertyName, class: "cm-json-key" }], { scope: (top) => top.name === "JsonText" }),
+  tagHighlighter(
+    [
+      { tag: t.definition(t.propertyName), class: "cm-yaml-key" },
+      { tag: t.labelName, class: "cm-yaml-anchor" },
+      { tag: t.typeName, class: "cm-yaml-type" },
+    ],
+    { scope: (top) => top.name === YAML_TOP },
+  ),
+  // XML and HTML: the declaration and the doctype. (Markdown's top node has the same name; its marks are processing instructions too.)
+  tagHighlighter([{ tag: [t.processingInstruction, t.documentMeta], class: "cm-xml-declaration" }], { scope: (top) => top.name === "Document" && top.prop(languageDataProp) !== markdownLanguage.data }),
+];
+const colours: Extension = [syntaxHighlighting(style), ownColours.map((h) => syntaxHighlighting(h)), yamlScalars];
 
 /** Syntax-tree nodes whose text is not prose (SP-3). */
 const NOT_PROSE = new Set(["FencedCode", "CodeBlock", "InlineCode", "URL", "Autolink", "HTMLBlock", "HTMLTag", "CommentBlock", "Comment", "LinkReference", "ProcessingInstructionBlock"]);
@@ -118,6 +141,14 @@ const theme = EditorView.theme({
   ".cm-lineNumbers .cm-gutterElement": { padding: "0 12px 0 0" },
   // The caret is drawn by `drawSelection()`, black by default, not by the browser (BUG-018).
   ".cm-cursor": { borderLeftColor: "var(--cm-fg)" },
+  // One language's own colours (`ownColours`, `yaml.ts`).
+  ".cm-json-key": { color: "var(--cm-json-key)" },
+  ".cm-yaml-key, .cm-xml-declaration": { color: "var(--cm-tag)" },
+  ".cm-yaml-anchor": { color: "var(--cm-type)" },
+  ".cm-yaml-type": { color: "var(--cm-keyword)" },
+  ".cm-scalar-text": { color: "var(--cm-scalar)" },
+  ".cm-scalar-number": { color: "var(--cm-number)" },
+  ".cm-scalar-atom": { color: "var(--cm-atom)" },
   ".find-match": { backgroundColor: "var(--find-bg)" },
   ".find-match.current": { backgroundColor: "var(--find-current-bg)", outline: "1px solid var(--find-current-border)" },
   "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": { backgroundColor: "var(--cm-selection) !important" },
@@ -169,14 +200,14 @@ export const language = new Compartment();
 export function languageFor(doc: Text, lang: FileLanguage = "markdown", plainNow = false): Extension {
   if (lang === "markdown") {
     const attrs = EditorView.contentAttributes.of({ spellcheck: "true", "aria-label": plain("view.rawLabel") });
-    return plainTextFor(doc) ? [attrs, syntaxHighlighting(style)] : [markdown({ base: markdownLanguage, codeLanguages: languages }), spellcheckScope, syntaxHighlighting(style), attrs];
+    return plainTextFor(doc) ? [attrs, syntaxHighlighting(style)] : [markdown({ base: markdownLanguage, codeLanguages: languages }), spellcheckScope, colours, attrs];
   }
   // A code file: spell check off but in comments and strings; plain text while the parser loads,
   // when it cannot be loaded, or over the language's size limit.
   const attrs = EditorView.contentAttributes.of({ spellcheck: "false", "aria-label": plain("view.rawLabelCode", { language: plain(`language.${lang}`) }) });
   const parser = codeParser(CODE_NAME[lang]);
   if (!parser || plainCodeFor(doc, lang, plainNow)) return [attrs];
-  return [parser.extension, syntaxHighlighting(codeStyle), syntaxHighlighting(classHighlighter), codeSpellcheckScope, attrs];
+  return [parser.extension, colours, syntaxHighlighting(classHighlighter), codeSpellcheckScope, attrs];
 }
 
 /** The left edge of the text (V-2): a gutter without content, there with the numbers or without; the gutters' border is the line. */
