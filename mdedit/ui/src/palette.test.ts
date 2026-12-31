@@ -102,6 +102,17 @@ describe("the unquoted values of YAML in the raw view (V-10, CR-016)", () => {
     ]);
   });
 
+  it("a key behind an anchor or a tag is a key", async () => {
+    await loadFileLanguage("yaml");
+    expect(await pieces("&a name: x\n!!str key: 12\n&b !!str k: v\nmap: { &c f: 1 }\nval: &d 12\n", "yaml")).toEqual([
+      ["x", "text"],
+      ["12", "number"],
+      ["v", "text"],
+      ["1", "number"],
+      ["12", "number"],
+    ]);
+  });
+
   it("a YAML code block of a Markdown file has them too, and nothing else in it has", async () => {
     expect(await pieces("Beans: 12\n\n```yaml\nbeds: 12\ntags:\n- mint\n```\n\n- 12\n", "markdown", true)).toEqual([
       ["12", "number"],
@@ -119,5 +130,75 @@ describe("the unquoted values of YAML in the raw view (V-10, CR-016)", () => {
   it("the text of an XML file is not a YAML value", async () => {
     await loadFileLanguage("xml");
     expect(await pieces("<a>12</a>", "xml")).toEqual([]);
+  });
+});
+
+describe("each kind of token has the colour of its kind (V-2, CR-016)", () => {
+  /** The colour variable of the piece `text`, by the editor's own style rules: two classes win over one, a later rule over an earlier one. */
+  async function colourOf(source: string, lang: Parameters<typeof windowRawConfig>[1], text: string): Promise<string | null> {
+    await loadFileLanguage(lang ?? "markdown");
+    const doc = Text.of(source.split("\n"));
+    const parent = document.createElement("div");
+    document.body.append(parent);
+    const v = new EditorView({ parent, state: EditorState.create({ doc, extensions: windowRawConfig(doc, lang) }) });
+    forceParsing(v, doc.length, 5000);
+    const rules = [...v.state.facet(EditorView.styleModule)]
+      .reverse()
+      .flatMap((m) => m.getRules().split("\n"))
+      .flatMap((r) => {
+        const m = r.match(/^(.*?)\s*\{(?:.*?[;\s])?color: var\((--cm-[\w-]+)\)/);
+        return m ? m[1].split(/,\s*/).map((sel) => ({ sel, colour: m[2] })) : [];
+      });
+    // The innermost element that holds exactly the text and has a colour.
+    let found: string | null = null;
+    for (const el of [...v.contentDOM.querySelectorAll("span")].filter((e) => e.textContent === text)) {
+      let best = -1;
+      let own: string | null = null;
+      for (const { sel, colour } of rules) {
+        if (/[:*]/.test(sel) || !el.matches(sel)) continue;
+        const weight = sel.split(".").length;
+        if (weight >= best) [best, own] = [weight, colour];
+      }
+      if (own) found = own;
+    }
+    v.destroy();
+    return found;
+  }
+
+  const js = "import x from 'y';\nconst n = 42;\nfunction f(a) { return a.b(/r+/, true, \"s\\n\"); }\nclass C {}\n";
+  const yaml = "# c\nname: x\nq: \"s\"\nb: |\n  t\na: &an 1\nt: !!str y\n&k key: null\n---\nz: 2\n";
+  it.each([
+    ["javascript", js, "import", "--cm-control"],
+    ["javascript", js, "const", "--cm-keyword"],
+    ["javascript", js, "n", "--cm-variable"],
+    ["javascript", js, "f", "--cm-entity"],
+    ["javascript", js, "return", "--cm-control"],
+    ["javascript", js, "b", "--cm-entity"],
+    ["javascript", js, "/r+/", "--cm-regexp"],
+    ["javascript", js, "true", "--cm-atom"],
+    ["javascript", js, "\\n", "--cm-escape"],
+    ["javascript", js, "C", "--cm-type"],
+    ["json", '{ "k": "v" }', '"k"', "--cm-json-key"],
+    ["json", '{ "k": "v" }', '"v"', "--cm-string"],
+    ["yaml", yaml, "# c", "--cm-comment"],
+    ["yaml", yaml, "name", "--cm-tag"],
+    ["yaml", yaml, '"s"', "--cm-string"],
+    ["yaml", yaml, "|", "--cm-control"],
+    ["yaml", yaml, "&an", "--cm-type"],
+    ["yaml", yaml, "!!str", "--cm-keyword"],
+    ["yaml", yaml, "key", "--cm-tag"],
+    ["yaml", yaml, "null", "--cm-atom"],
+    ["yaml", yaml, "z", "--cm-tag"],
+    ["yaml", yaml, "2", "--cm-number"],
+    ["xml", '<a b="c"><![CDATA[d]]></a>', "<", "--cm-bracket"],
+    ["xml", '<a b="c"><![CDATA[d]]></a>', "a", "--cm-tag"],
+    ["xml", '<a b="c"><![CDATA[d]]></a>', "b", "--cm-attribute"],
+    ["xml", '<a b="c"><![CDATA[d]]></a>', "<![CDATA[d]]>", "--cm-attribute-value"],
+    ["markdown", "# H\n\n- a **b** *i*\n", "-", "--cm-syntax"],
+    ["markdown", "# H\n\n- a **b** *i*\n", "b", "--cm-strong"],
+    ["markdown", "# H\n\n- a **b** *i*\n", "i", "--cm-emphasis"],
+    ["markdown", "# H\n\n- a **b** *i*\n", "#", "--cm-heading"],
+  ] as const)("%s %#: %s", async (lang, source, text, colour) => {
+    expect(await colourOf(source, lang, text)).toBe(colour);
   });
 });

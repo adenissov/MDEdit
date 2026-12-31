@@ -69,11 +69,18 @@ const ownColours = [
       { tag: t.definition(t.propertyName), class: "cm-yaml-key" },
       { tag: t.labelName, class: "cm-yaml-anchor" },
       { tag: t.typeName, class: "cm-yaml-type" },
+      { tag: t.special(t.string), class: "cm-yaml-block" },
     ],
     { scope: (top) => top.name === YAML_TOP },
   ),
-  // XML and HTML: the declaration and the doctype. (Markdown's top node has the same name; its marks are processing instructions too.)
-  tagHighlighter([{ tag: [t.processingInstruction, t.documentMeta], class: "cm-xml-declaration" }], { scope: (top) => top.name === "Document" && top.prop(languageDataProp) !== markdownLanguage.data }),
+  // XML and HTML: the declaration and the doctype, and CDATA. (Markdown's top node has the same name; its marks are processing instructions too.)
+  tagHighlighter(
+    [
+      { tag: [t.processingInstruction, t.documentMeta], class: "cm-xml-declaration" },
+      { tag: t.special(t.string), class: "cm-xml-cdata" },
+    ],
+    { scope: (top) => top.name === "Document" && top.prop(languageDataProp) !== markdownLanguage.data },
+  ),
 ];
 const colours: Extension = [syntaxHighlighting(style), ownColours.map((h) => syntaxHighlighting(h)), yamlScalars];
 
@@ -146,11 +153,15 @@ const theme = EditorView.theme({
   ".cm-yaml-key, .cm-xml-declaration": { color: "var(--cm-tag)" },
   ".cm-yaml-anchor": { color: "var(--cm-type)" },
   ".cm-yaml-type": { color: "var(--cm-keyword)" },
+  ".cm-yaml-block": { color: "var(--cm-control)" },
+  ".cm-xml-cdata": { color: "var(--cm-attribute-value)" },
   ".cm-scalar-text": { color: "var(--cm-scalar)" },
   ".cm-scalar-number": { color: "var(--cm-number)" },
   ".cm-scalar-atom": { color: "var(--cm-atom)" },
   ".find-match": { backgroundColor: "var(--find-bg)" },
   ".find-match.current": { backgroundColor: "var(--find-current-bg)", outline: "1px solid var(--find-current-border)" },
+  // The current match's background is strong: its text is in the text colour, not in the syntax colours.
+  ".find-match.current, .find-match.current *": { color: "var(--cm-fg)" },
   "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": { backgroundColor: "var(--cm-selection) !important" },
   // V-9 (CR-008): the selection is painted by `lineEndSelection` (up to each line's end); CodeMirror's
   // own layer, which fills lines to the right edge, is not shown.

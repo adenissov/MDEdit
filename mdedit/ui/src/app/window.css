@@ -149,6 +149,7 @@ body { background: var(--bg); color: var(--fg); font-family: "Segoe UI", system-
   .markdown-body .find-match, .cm-editor .find-match { forced-color-adjust: none; background: Mark !important; color: MarkText !important; }
   /* Milestone 10: the current match stands out from the others; links keep the link colour inside the
      editor; code blocks, which lose their background, get a frame. */
+  .cm-editor .find-match * { color: inherit !important; }
   .markdown-body .find-match.current, .cm-editor .find-match.current { background: Highlight !important; color: HighlightText !important; outline: 2px solid CanvasText !important; }
   .markdown-body a, .markdown-body a * { forced-color-adjust: none; color: LinkText !important; }
   .markdown-body pre { border: 1px solid CanvasText; }
