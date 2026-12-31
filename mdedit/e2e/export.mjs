@@ -691,7 +691,7 @@ export async function drives(work, log) {
   const slash = (f) => join(dir, f).replace(/\\/g, "/");
   const lower = (f) => join(dir, f).replace(/^[A-Z]:/, (d) => d.toLowerCase());
   const file = join(dir, "drives.md");
-  writeFileSync(file, `# Drive paths\n\n<p><img src="${slash("a.png")}" alt="one"></p>\n\n<p><img src="${lower("a.png")}" srcset="a.png 1x, ${slash("b.png")} 2x" alt="two"></p>\n\n<picture><source srcset="${lower("b.png")}" media="(min-width: 1px)"><img src="a.png" alt="three"></picture>\n\n<p><a href="${slash("a.png")}">link</a></p>\n`);
+  writeFileSync(file, `# Drive paths\n\n<p><img src="${slash("a.png")}" alt="one"></p>\n\n<p><img src="${lower("a.png")}" srcset="a.png 1x, ${slash("b.png")} 2x" alt="two"></p>\n\n<p><picture><source srcset="${lower("b.png")}" media="(min-width: 1px)"><img src="a.png" alt="three"></picture></p>\n\n<p><a href="${slash("a.png")}">link</a></p>\n`);
   const { app } = await start(work, "drives", file);
   // The pictures of an exported file: their sources, and whether the page can decode them.
   const facts = (html) => app.call(async (h) => {
