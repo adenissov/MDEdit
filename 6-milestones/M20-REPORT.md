@@ -1,0 +1,285 @@
+# M20 report: hotfix BUG-019 (ammonia, zbus, zvariant, ws) and BUG-020 (drive paths in exports)
+
+Brief: `M20-BRIEF.md`, with §2a added after the first look. Items: `../7-changes/BUG-019.md`,
+`../7-changes/BUG-020.md`. Dates are UTC (2026-12-31). Tools: cargo-audit 0.23.0, kept outside the
+repository; npm 11.6.2 (`npx -y npm@11.6.2`).
+
+| Commit | What |
+|---|---|
+| `026f7d9` | ammonia 4.2.7 (BUG-019), the 26 drive letters in `sanitize.rs`, and all tests (BUG-020) |
+| `49ecf92` | zbus and zbus_macros 5.19.2, zvariant 5.15.2, zvariant_utils 4.2.1: `Cargo.lock` only |
+| `3026258` | ws 8.23.2 in the lock files of `ui` and `e2e` |
+| `5b7c39a` | `THIRD-PARTY-NOTICES.txt` regenerated |
+| `5d37544` | Version 0.1.0-rc.15 |
+| `144222b` | run8: the input document of the new check corrected (see §6) |
+
+This report follows them and touches only `6-milestones/`. The program is the same at `5d37544` and
+`144222b`: the later commit changes one line of `e2e/export.mjs`.
+
+## 1. Done
+
+### 1.1 Failing check first (code of rc.14)
+
+| Check | Before | After (at `144222b`) |
+|---|---|---|
+| `cargo audit`, 540 crates | **4 vulnerabilities**, exit 1; 12 allowed warnings | **0 vulnerabilities**, exit 0; 11 allowed warnings |
+| `npm audit --omit=dev`, `ui` / `e2e` | 0 / 0 | 0 / 0 (also with `--audit-level=moderate`) |
+| `npm audit`, `ui` | 4 high, exit 1 | 3 high, exit 1 |
+| `npm audit`, `e2e` | 17 (7 moderate, 10 high), exit 1 | 16 (7 moderate, 9 high), exit 1 |
+
+The four: RUSTSEC-2026-0716 (ammonia 4.2.5), -0724 and -0740 (zbus 5.19.0), -0741 (zvariant 5.15.1).
+Warnings that stay: chrono, proc-macro-error, zbus_names, zvariant, zvariant_derive (unmaintained), glib
+(unsound), and the yanked field-offset, pin-project-lite, serde, serde_core, serde_derive. The warning that went
+is the yanked ammonia 4.2.5.
+
+### 1.2 Lock files, package by package
+
+| Package | Before | After | Why |
+|---|---|---|---|
+| `ammonia` | 4.2.5 | 4.2.7 | RUSTSEC-2026-0716; also raised in `crates/mdedit-core/Cargo.toml` |
+| `zbus` | 5.19.0 | 5.19.2 | RUSTSEC-2026-0724, -0740 |
+| `zbus_macros` | 5.19.0 | 5.19.2 | required by zbus 5.19.2 |
+| `zvariant` | 5.15.1 | 5.15.2 | RUSTSEC-2026-0741 |
+| `zvariant_utils` | 4.2.0 | 4.2.1 | required by zvariant 5.15.2; a patch release |
+| `ws` (`ui`, `e2e`) | 8.23.0 | 8.23.2 | GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr; development only |
+
+No other package changed. **Side effects undone:** the `cargo update` runs for zbus and zvariant also pointed
+edges of unrelated crates (`windows-sys`, `getrandom`, `proc-macro-crate`) at other versions already in the lock
+file. Only the four package entries were taken over; `cargo metadata --locked` accepts the result, and no later
+build changed it. The checksums equal the SHA-256 of the crate files; the installed `ws` equals the
+registry's tarball in both folders.
+
+### 1.3 Lock-file diffs, in full (with the version commit)
+
+```diff
+--- a/mdedit/Cargo.lock
++++ b/mdedit/Cargo.lock
+@@ -34,9 +34,9 @@ dependencies = [
+
+ [[package]]
+ name = "ammonia"
+-version = "4.2.5"
++version = "4.2.7"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "b34ca49e407c06daac53f0c4debe8ff5df9cc2a4e9369d164a5d86ef8c219319"
++checksum = "46e8e86c5554732f3adf61fa85d9e5acd628c3399fce7211147b32a724532156"
+ dependencies = [
+  "cssparser 0.38.0",
+  "html5ever 0.40.1",
+@@ -2214,7 +2214,7 @@ dependencies = [
+
+ [[package]]
+ name = "mdedit"
+-version = "0.1.0-rc.14"
++version = "0.1.0-rc.15"
+ dependencies = [
+  "base64 0.22.1",
+  "encoding_rs",
+@@ -5495,9 +5495,9 @@ dependencies = [
+
+ [[package]]
+ name = "zbus"
+-version = "5.19.0"
++version = "5.19.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "5db4be7c075cb421e4b7ee645541604239bd243ba7c357511f4ff3a74b555907"
++checksum = "ab2f4ff70bd33dde7eeb4f4cc8d227d919fdbb45227c26ea72e4e343fb9ffd7b"
+ dependencies = [
+  "async-broadcast",
+  "async-executor",
+@@ -5530,9 +5530,9 @@ dependencies = [
+
+ [[package]]
+ name = "zbus_macros"
+-version = "5.19.0"
++version = "5.19.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "2990635d09ade6df1868f72f8cac69a876a90981e8bd3c40b1be413f8dc88f40"
++checksum = "c7c03dd632319a517712c52b4839b3ea69b4fe702dc4d695886db808dc5307bd"
+ dependencies = [
+  "proc-macro-crate 3.5.0",
+  "proc-macro2",
+@@ -5637,9 +5637,9 @@ checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+
+ [[package]]
+ name = "zvariant"
+-version = "5.15.1"
++version = "5.15.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "80bf6d6cd6a4b601acb64cfb8284cdc643fcfa75ef26ae3c46ec8aa4e8a1fbb7"
++checksum = "e00fd8728c81d48b67a05acc60dae50faeefd3e22affd54593d1012f6d766346"
+ dependencies = [
+  "endi",
+  "enumflags2",
+@@ -5665,9 +5665,9 @@ dependencies = [
+
+ [[package]]
+ name = "zvariant_utils"
+-version = "4.2.0"
++version = "4.2.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "bad0294361a320b694a328460dc73add56c306150f5cb6bfafc44446120008a3"
++checksum = "4ffb822eb6f6c1e6270fb5b36ed350e44ac6ae864ac333f9e055d72007b507da"
+ dependencies = [
+  "proc-macro2",
+  "quote",
+--- a/mdedit/e2e/package-lock.json
++++ b/mdedit/e2e/package-lock.json
+@@ -2114,9 +2114,9 @@
+       }
+     },
+     "node_modules/ws": {
+-      "version": "8.23.0",
+-      "resolved": "https://registry.npmjs.org/ws/-/ws-8.23.0.tgz",
+-      "integrity": "sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==",
++      "version": "8.23.2",
++      "resolved": "https://registry.npmjs.org/ws/-/ws-8.23.2.tgz",
++      "integrity": "sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==",
+       "dev": true,
+       "license": "MIT",
+       "engines": {
+--- a/mdedit/ui/package-lock.json
++++ b/mdedit/ui/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "mdedit-ui",
+-  "version": "0.1.0-rc.14",
++  "version": "0.1.0-rc.15",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "mdedit-ui",
+-      "version": "0.1.0-rc.14",
++      "version": "0.1.0-rc.15",
+       "dependencies": {
+         "@codemirror/commands": "^6.11.1",
+         "@codemirror/lang-markdown": "^6.5.2",
+@@ -4878,9 +4878,9 @@
+       }
+     },
+     "node_modules/ws": {
+-      "version": "8.23.0",
+-      "resolved": "https://registry.npmjs.org/ws/-/ws-8.23.0.tgz",
+-      "integrity": "sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==",
++      "version": "8.23.2",
++      "resolved": "https://registry.npmjs.org/ws/-/ws-8.23.2.tgz",
++      "integrity": "sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==",
+       "dev": true,
+       "license": "MIT",
+       "engines": {
+```
+
+### 1.4 Version and notices
+
+`0.1.0-rc.15` stands in the six files (7 lines) of the rc.14 commit `46e8601`; no `0.1.0-rc.14` is left in
+them. The notices: 234 crates, 182 npm packages, 230 distinct licence texts; three lines differ, each only
+in the version of ammonia. Generated again at the end: no change.
+
+## 2. What the ammonia update changes for MDEdit
+
+**4.2.7, not 4.2.8.** 4.2.8 cleans `ping`, `background` and CSS `image-set`. None is in the allow-list,
+and 4.2.8 gave the same output as 4.2.7 on all 227 inputs below.
+
+**The problem.** From 4.2.6 on, ammonia checks each source in `srcset`, and `cite`, against the allowed schemes before
+MDEdit's own filter runs. It reads `C:/a.png` as the scheme `c`. It always did so for `src`: that is BUG-020. The
+update alone would have extended it to `srcset`.
+
+**The change.** The single letters `a` to `z` pass ammonia's check. MDEdit's filter then decides as for every
+other scheme: links are refused, and the image rewrite takes only a drive path.
+
+**How it was compared.** A program outside the repository ran 227 inputs (the 41 old shared vectors and 186 more) through
+`sanitize.rs` with each version:
+
+| | Rows that differ from 4.2.5 |
+|---|---|
+| 4.2.7 without the letters | 38, none of them one of the 41 vectors |
+| 4.2.7 with the letters | `src` on a drive path now kept (BUG-020), and the accepted differences below |
+
+**Accepted differences (brief §2a.4):**
+- `cite` on `blockquote`, `q`, `ins`, `del` loses malformed http URLs and schemes that are not allowed (`javascript:`, `data:`, `urn:`,
+  `ftp:`, `tel:`). For the script and data ones the export now agrees with the view. For `ftp:`, `tel:` and
+  a malformed `http:` it now differs from the view, which keeps them. No browser follows `cite`.
+- `srcset` loses malformed http URLs, such as `http://[bad`. They never showed a picture.
+
+**The new tests fail without the change** (`cargo test -p mdedit-core --lib sanitize`, 9 tests):
+
+| Code | Passed | Failed |
+|---|---|---|
+| ammonia 4.2.5, no letters | 6 | 3: `a_drive_path_is_a_local_image_not_a_scheme`, `cite_keeps_only_the_schemes_ammonia_checks`, `the_shared_vectors_pass` |
+| ammonia 4.2.7, no letters | 6 | 3: `a_drive_path…`, `a_one_letter_scheme_opens_nothing_but_an_image`, `the_shared_vectors_pass` |
+| ammonia 4.2.7, letters | 9 | 0 |
+
+`srcset_sources_come_out_as_with_ammonia_4_2_5` and `a_one_letter_scheme…` pass with 4.2.5 and no letters: that is
+the proof that the ordinary `srcset` forms come out as before and that no link was opened. The
+output of the 41 old vectors is unchanged. No expected result of an existing test changed.
+
+**One-letter schemes elsewhere (brief §2a.3).** `href` is refused in every spelling tried, all 26 letters included.
+`cite`, `longdesc`, `usemap`, `itemtype`, and `action` on an ordinary element keep such a value in an
+export, as with 4.2.5; the view drops it. No browser follows them there, and `form`, `button` and `base` are not allowed.
+
+**In the real application (brief §2a.5).** run8 has a new section with 5 checks: in an exported HTML file the pictures named by drive
+paths in `src` and `srcset` are embedded and can be shown; a link to a drive path is not a link; the
+form with linked pictures holds relative sources only. It was not run against the rc.14 program.
+
+## 3. Upstream, read from the published sources
+
+- **ammonia 4.2.7:** SVG animation names only in the SVG namespace (the advisory); 4.2.6: `srcset` parser, `srcset` and
+  `cite` as URL attributes, the tree rewritten without recursion, nested CSS `url()`.
+- **zbus 5.19.2:** limits on the handshake and on lengths before memory is taken; invalid messages give errors, not
+  panics; EXTERNAL without credentials refused. **zbus_macros:** doc comments.
+- **zvariant 5.15.2:** shared signatures (new `unsafe` code, with its reasoning in comments), saturating lengths, errors in place of
+  panics. **zvariant_utils 4.2.1:** an error in place of a panic for too few fields.
+- **ws 8.23.2:** parts of a message no longer keep large buffers alive; stricter header values.
+
+Nothing unexpected was found.
+
+## 4. Exposure
+
+- **ammonia:** neither `math` nor `set` is in the allow-list, so the case of RUSTSEC-2026-0716 is not reachable.
+- **zbus, zvariant:** not in the Windows build (`cargo tree --target x86_64-pc-windows-msvc`: none); they serve Linux.
+- **ws:** only in the test tools (happy-dom, jsdom, webdriver); not shipped.
+
+## 5. Gates
+
+At `5d37544` unless said otherwise. The later commit changes only run8's input.
+
+| Gate | Result |
+|---|---|
+| `cargo test --workspace --locked` | 247 passed, 0 failed, 2 ignored |
+| `npm test` | **4 of 6 full runs: 337/337. The first two: 336/337**, see below |
+| `npm run check` | 1185 files, 0 errors, 0 warnings |
+| Runner, suite and holdout | 460/460, must 0/970, should 0/184; 15 properties ok, P-15 and P-16 not implemented (as before) |
+| Fuzz, seeds 1, 2, 3 | 1, 0, 2 failures of 488 saves each: the known fidelity warnings (counts as in M18 and M19) |
+| `node e2e/build.mjs` | built from `5d37544`; path check clean |
+| run8 | first 102/104, then **104/104** with the corrected input (§6) |
+| run10 | 136/136 |
+| Audits, notices | §1.1, §1.4 |
+
+**The failure of `npm test`.** Both times the same test of `pastetext.test.ts`, "loose rows are a table …", took longer
+than its limit of 8000 ms (8417 and 8531 ms). It is a time limit, not a wrong result. The test and the
+code it tests are not touched by M20. The code before M20, run in turn with the new code, failed the same way in 1 of 3
+timed runs (8139 ms). So the limit is too tight for this computer. It was left as it is; it can fail again in a
+later gate.
+
+## 6. Deviations
+
+- **run8, first run: 2 of 104 failed, both in the new section, by a mistake in its test document.** It had
+  `<picture>` outside any block. Markdown reads each tag there by itself, and the export closes `<picture>` before
+  its `<source>`. The input now has it in a paragraph; the expectations did not change.
+- The input was corrected after the version commit, so that is not the last code commit (brief §4).
+- `ws` was first changed in the lock files only: `npm install` said "up to date" and left the old files in place. `npm ci`
+  installed 8.23.2, before all gates.
+
+## 7. What stays open
+
+- **`ui`, 3 high (tests only):** `parse5` 7.3.0 through jsdom 26 and `@types/jsdom` 21. Fixed in 8.1.1, which
+  needs a new major version of both.
+- **`e2e`, 16 (tests only):** `parse5`, `domutils`, `css-what`, `css-select`, `cheerio-select`, `htmlparser2`, `glob`,
+  `minimatch` and what depends on them, all under webdriverio 10.1.0. npm offers only a downgrade to 8.46.0. webdriverio 10.2.0
+  exists; whether it helps was not checked. `readdir-glob` 3.0.1 is in range but still affected, so it was left.
+- **Existing, not filed:** the `<picture>` written outside any block (§6) loses its `<source>` choice in an export. The sanitizer
+  gives the same for these tags with ammonia 4.2.5, so M20 did not cause it. Whether the view shows it right was not checked.
+- **Existing, not filed:** the time limit in `pastetext.test.ts` (§5).
+- `ARCHITECTURE.md` still names older ammonia versions; outside this brief.
+- Not run, as the brief says: the other e2e suites, the release build, the security review.
