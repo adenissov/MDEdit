@@ -7,7 +7,7 @@ import { EditorState, Text } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { forceParsing } from "@codemirror/language";
 import { loadFileLanguage, windowRawConfig } from "./cm/view";
-import { scalarKind } from "./cm/yaml";
+import { LINE_MARKS, scalarKind } from "./cm/yaml";
 
 /** VS Code's `light_vs.json` with `light_plus.json`, and `dark_vs.json` with `dark_plus.json` (read 2026-12-31): [scope, light, dark]. */
 const VSCODE: Record<string, [string, string, string]> = {
@@ -102,6 +102,13 @@ describe("the unquoted values of YAML in the raw view (V-10, CR-016)", () => {
     ]);
   });
 
+  it("a line with very many values is marked only at its start; the next line is marked again", async () => {
+    await loadFileLanguage("yaml");
+    const got = await pieces(`a: [${"1,".repeat(LINE_MARKS + 50)}1]\nb: 2\n`, "yaml");
+    expect(got.length).toBe(LINE_MARKS + 1);
+    expect(got.at(-1)).toEqual(["2", "number"]);
+  });
+
   it("a key behind an anchor or a tag is a key", async () => {
     await loadFileLanguage("yaml");
     expect(await pieces("&a name: x\n!!str key: 12\n&b !!str k: v\nmap: { &c f: 1 }\nval: &d 12\n", "yaml")).toEqual([
@@ -149,13 +156,13 @@ describe("each kind of token has the colour of its kind (V-2, CR-016)", () => {
         const m = r.match(/^(.*?)\s*\{(?:.*?[;\s])?color: var\((--cm-[\w-]+)\)/);
         return m ? m[1].split(/,\s*/).map((sel) => ({ sel, colour: m[2] })) : [];
       });
-    // The innermost element that holds exactly the text and has a colour.
+    // The innermost element that holds exactly the text and has a colour (querySelectorAll: outer first).
     let found: string | null = null;
     for (const el of [...v.contentDOM.querySelectorAll("span")].filter((e) => e.textContent === text)) {
       let best = -1;
       let own: string | null = null;
       for (const { sel, colour } of rules) {
-        if (/[:*]/.test(sel) || !el.matches(sel)) continue;
+        if (sel.includes(":") || !el.matches(sel)) continue;
         const weight = sel.split(".").length;
         if (weight >= best) [best, own] = [weight, colour];
       }
@@ -166,7 +173,7 @@ describe("each kind of token has the colour of its kind (V-2, CR-016)", () => {
   }
 
   const js = "import x from 'y';\nconst n = 42;\nfunction f(a) { return a.b(/r+/, true, \"s\\n\"); }\nclass C {}\n";
-  const yaml = "# c\nname: x\nq: \"s\"\nb: |\n  t\na: &an 1\nt: !!str y\n&k key: null\n---\nz: 2\n";
+  const yaml = "# c\nname: x\nq: \"s\"\nb: |\n  t\na: &an 1\nt: !!str y\n&k key: null\n&q 'quoted': 1\n---\nz: 2\n";
   it.each([
     ["javascript", js, "import", "--cm-control"],
     ["javascript", js, "const", "--cm-keyword"],
@@ -187,13 +194,14 @@ describe("each kind of token has the colour of its kind (V-2, CR-016)", () => {
     ["yaml", yaml, "&an", "--cm-type"],
     ["yaml", yaml, "!!str", "--cm-keyword"],
     ["yaml", yaml, "key", "--cm-tag"],
+    ["yaml", yaml, "'quoted'", "--cm-tag"],
     ["yaml", yaml, "null", "--cm-atom"],
     ["yaml", yaml, "z", "--cm-tag"],
     ["yaml", yaml, "2", "--cm-number"],
     ["xml", '<a b="c"><![CDATA[d]]></a>', "<", "--cm-bracket"],
     ["xml", '<a b="c"><![CDATA[d]]></a>', "a", "--cm-tag"],
     ["xml", '<a b="c"><![CDATA[d]]></a>', "b", "--cm-attribute"],
-    ["xml", '<a b="c"><![CDATA[d]]></a>', "<![CDATA[d]]>", "--cm-attribute-value"],
+    ["xml", '<a b="c"><![CDATA[d]]></a>', "<![CDATA[d]]>", "--cm-string"],
     ["markdown", "# H\n\n- a **b** *i*\n", "-", "--cm-syntax"],
     ["markdown", "# H\n\n- a **b** *i*\n", "b", "--cm-strong"],
     ["markdown", "# H\n\n- a **b** *i*\n", "i", "--cm-emphasis"],

@@ -16,6 +16,11 @@ type Found = "value" | "block" | "key";
 
 /** A longer value is text: no number needs more, and the check stays cheap. */
 const NUMBER_LIMIT = 64;
+/**
+ * At most this many marks in one line; the rest of such a line stays in the text colour. The editor draws a
+ * line whole, and each mark costs time at every key (F-10): thousands of short values in one line took it to 1 s.
+ */
+export const LINE_MARKS = 250;
 const NUMBER = /^(?:[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)(?:[eE][-+]?[0-9]+)?|0o[0-7]+|0x[0-9a-fA-F]+|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$/;
 const ATOM = /^(?:true|True|TRUE|false|False|FALSE|null|Null|NULL|~)$/;
 
@@ -65,8 +70,15 @@ function scalars(view: EditorView): DecorationSet {
   const b = new RangeSetBuilder<Decoration>();
   const doc = view.state.doc;
   let last = 0;
+  let lineEnd = -1;
+  let inLine = 0;
   const add = (from: number, to: number, what: Found) => {
     if (from < last) return;
+    if (from > lineEnd) {
+      lineEnd = doc.lineAt(from).to;
+      inLine = 0;
+    }
+    if (++inLine > LINE_MARKS) return;
     b.add(from, to, what === "key" ? KEY : MARK[what === "value" && to - from <= NUMBER_LIMIT ? scalarKind(doc.sliceString(from, to)) : "text"]);
     last = to;
   };
