@@ -12,9 +12,11 @@ repository; npm 11.6.2 (`npx -y npm@11.6.2`).
 | `5b7c39a` | `THIRD-PARTY-NOTICES.txt` regenerated |
 | `5d37544` | Version 0.1.0-rc.15 |
 | `144222b` | run8: the input document of the new check corrected (see §6) |
+| `14e36c4` | A test for the folder rule with drive paths in raw HTML (§2) |
 
-This report follows them and touches only `6-milestones/`. The program is the same at `5d37544` and
-`144222b`: the later commit changes one line of `e2e/export.mjs`.
+This report follows them and touches only `6-milestones/`. **Build and test
+from `14e36c4` or later:** at `5d37544` run8 still has the wrong input. The two commits after `5d37544` change only test
+code, so the program is the same.
 
 ## 1. Done
 
@@ -194,12 +196,13 @@ other scheme: links are refused, and the image rewrite takes only a drive path.
 | | Rows that differ from 4.2.5 |
 |---|---|
 | 4.2.7 without the letters | 38, none of them one of the 41 vectors |
-| 4.2.7 with the letters | `src` on a drive path now kept (BUG-020), and the accepted differences below |
+| 4.2.7 with the letters | `src` on a drive path now kept (BUG-020), and the accepted differences below; these rows were not counted |
 
 **Accepted differences (brief §2a.4):**
 - `cite` on `blockquote`, `q`, `ins`, `del` loses malformed http URLs and schemes that are not allowed (`javascript:`, `data:`, `urn:`,
   `ftp:`, `tel:`). For the script and data ones the export now agrees with the view. For `ftp:`, `tel:` and
   a malformed `http:` it now differs from the view, which keeps them. No browser follows `cite`.
+  The brief names malformed URLs only for `srcset`; that `cite` loses them too is for the coordinator to accept.
 - `srcset` loses malformed http URLs, such as `http://[bad`. They never showed a picture.
 
 **The new tests fail without the change** (`cargo test -p mdedit-core --lib sanitize`, 9 tests):
@@ -217,6 +220,12 @@ output of the 41 old vectors is unchanged. No expected result of an existing tes
 **One-letter schemes elsewhere (brief §2a.3).** `href` is refused in every spelling tried, all 26 letters included.
 `cite`, `longdesc`, `usemap`, `itemtype`, and `action` on an ordinary element keep such a value in an
 export, as with 4.2.5; the view drops it. No browser follows them there, and `form`, `button` and `base` are not allowed.
+
+**Which files an export may now read (SP-1).** Before M20 an export never took a picture that raw HTML names by a drive
+path. Now it follows the rule of all local pictures: only files in the document's folder or below it go in,
+except in Print, which shows what the view shows. That rule (`export_images`) is unchanged. Its existing test had an absolute
+path only in Markdown; the new test `a_drive_path_in_raw_html_is_exported_only_from_the_documents_folder` gives it
+raw HTML with `src` and `srcset`: for HTML, PDF and DOCX the two pictures inside the folder are kept, the two outside are left out and counted.
 
 **In the real application (brief §2a.5).** run8 has a new section with 5 checks: in an exported HTML file the pictures named by drive
 paths in `src` and `srcset` are embedded and can be shown; a link to a drive path is not a link; the
@@ -242,11 +251,12 @@ Nothing unexpected was found.
 
 ## 5. Gates
 
-At `5d37544` unless said otherwise. The later commit changes only run8's input.
+At `5d37544` unless said otherwise. The later commits change only test code.
 
 | Gate | Result |
 |---|---|
 | `cargo test --workspace --locked` | 247 passed, 0 failed, 2 ignored |
+| `cargo test --locked -p mdedit` at `14e36c4` | 63 passed, 0 failed (62 before the new test) |
 | `npm test` | **4 of 6 full runs: 337/337. The first two: 336/337**, see below |
 | `npm run check` | 1185 files, 0 errors, 0 warnings |
 | Runner, suite and holdout | 460/460, must 0/970, should 0/184; 15 properties ok, P-15 and P-16 not implemented (as before) |
@@ -267,7 +277,7 @@ later gate.
 - **run8, first run: 2 of 104 failed, both in the new section, by a mistake in its test document.** It had
   `<picture>` outside any block. Markdown reads each tag there by itself, and the export closes `<picture>` before
   its `<source>`. The input now has it in a paragraph; the expectations did not change.
-- The input was corrected after the version commit, so that is not the last code commit (brief §4).
+- The corrected input and the folder-rule test came after the version commit, so that is not the last code commit (brief §4).
 - `ws` was first changed in the lock files only: `npm install` said "up to date" and left the old files in place. `npm ci`
   installed 8.23.2, before all gates.
 
@@ -277,9 +287,9 @@ later gate.
   needs a new major version of both.
 - **`e2e`, 16 (tests only):** `parse5`, `domutils`, `css-what`, `css-select`, `cheerio-select`, `htmlparser2`, `glob`,
   `minimatch` and what depends on them, all under webdriverio 10.1.0. npm offers only a downgrade to 8.46.0. webdriverio 10.2.0
-  exists; whether it helps was not checked. `readdir-glob` 3.0.1 is in range but still affected, so it was left.
+  exists; whether it helps was not checked. `readdir-glob` 3.0.0 is installed; 3.0.1 is in range but still affected, so it was left.
 - **Existing, not filed:** the `<picture>` written outside any block (§6) loses its `<source>` choice in an export. The sanitizer
   gives the same for these tags with ammonia 4.2.5, so M20 did not cause it. Whether the view shows it right was not checked.
 - **Existing, not filed:** the time limit in `pastetext.test.ts` (§5).
 - `ARCHITECTURE.md` still names older ammonia versions; outside this brief.
-- Not run, as the brief says: the other e2e suites, the release build, the security review.
+- Not run, as the brief leaves them to others: the other e2e suites, the release build, the security review.
