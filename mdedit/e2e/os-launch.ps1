@@ -5,7 +5,8 @@
 # foreground window and has stayed so for -HoldMs, or -WaitMs passes. Prints one JSON line: whether
 # this window had the foreground, the exit code and time of the second process, when the new window
 # appeared, was shown and came to the front (and whether it had the foreground while still hidden),
-# and what is in front at the end ("new", "launcher", "other-mdedit" or "other"; never a title).
+# and what is in front at the end ("new", "launcher", "other-mdedit" or "other"; never a title). When the new window lost the front again,
+# `after` lists what followed: the time, the program and the kind of its window ("none": no window).
 param([Parameter(Mandatory)] [string] $Exe, [Parameter(Mandatory)] [string] $File, [int] $WaitMs = 10000, [int] $HoldMs = 0)
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type @"
@@ -16,6 +17,14 @@ public static class La {
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  public static string Who(IntPtr h) {
+    if (h == IntPtr.Zero) return "none";
+    uint pid; GetWindowThreadProcessId(h, out pid); var sb = new StringBuilder(256); GetClassName(h, sb, 256);
+    string name = "?"; try { name = System.Diagnostics.Process.GetProcessById((int)pid).ProcessName; } catch {}
+    return name + "/" + sb;
+  }
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr h, uint cmd);
@@ -44,7 +53,7 @@ $sw = [System.Diagnostics.Stopwatch]::StartNew()
 $psi = New-Object System.Diagnostics.ProcessStartInfo
 $psi.FileName = $Exe; $psi.Arguments = '"' + $File + '"'; $psi.UseShellExecute = $false
 $p = [System.Diagnostics.Process]::Start($psi)
-$exitMs = $null; $code = $null; $created = $null; $shown = $null; $front = $null; $hiddenFront = $null; $h = [IntPtr]::Zero
+$exitMs = $null; $code = $null; $created = $null; $shown = $null; $front = $null; $hiddenFront = $null; $h = [IntPtr]::Zero; $after = @(); $last = "new"
 while ($sw.ElapsedMilliseconds -lt $WaitMs) {
   [System.Windows.Forms.Application]::DoEvents()
   if ($null -eq $exitMs -and $p.HasExited) { $exitMs = $sw.ElapsedMilliseconds; $code = $p.ExitCode }
@@ -55,6 +64,11 @@ while ($sw.ElapsedMilliseconds -lt $WaitMs) {
     # In front means what the user sees: the foreground window, and visible.
     if ($null -eq $front -and $isFront -and [La]::IsWindowVisible($h)) { $front = $sw.ElapsedMilliseconds }
     if ($null -eq $hiddenFront -and $isFront -and -not [La]::IsWindowVisible($h)) { $hiddenFront = $sw.ElapsedMilliseconds }
+  }
+  if ($null -ne $front) {
+    $now = [La]::GetForegroundWindow()
+    $who = $(if ($now -eq $h) { "new" } else { [La]::Who($now) })
+    if ($who -ne $last) { $after += "$($sw.ElapsedMilliseconds) ms $who"; $last = $who }
   }
   # Stays in front for -HoldMs after it got there.
   if ($null -ne $front -and $null -ne $exitMs -and $sw.ElapsedMilliseconds -ge $front + $HoldMs) { break }
@@ -67,6 +81,7 @@ $out = [ordered]@{
   visible = ($h -ne [IntPtr]::Zero -and [La]::IsWindowVisible($h)); minimized = ($h -ne [IntPtr]::Zero -and [La]::IsIconic($h))
   aboveLauncher = ($h -ne [IntPtr]::Zero -and [La]::Above($h, $f.Handle))
   foreground = $(if ($fg -eq $f.Handle) { "launcher" } elseif ($fg -eq $h -and $h -ne [IntPtr]::Zero) { "new" } elseif ([La]::Title($fg).EndsWith(" - MDEdit")) { "other-mdedit" } else { "other" })
+  after = ($after -join "; ")
 }
 $f.Close()
 $out | ConvertTo-Json -Compress

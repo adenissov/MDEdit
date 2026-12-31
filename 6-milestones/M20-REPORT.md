@@ -374,3 +374,15 @@ R-1 is older than M20, and R-2 concerns test tools only.
 - **R-5:** ARCHITECTURE §10 is corrected. For §2 of this report: before M20 an export did take a drive-path picture from
   `srcset`, by the same folder rule, only not from `src`.
 - The difference in `cite` for malformed http URLs, which the brief had not named, is accepted: it is not visible.
+
+## Final gates
+
+(Coordinator, 2026-12-31, at `478ca1a`, one job at a time.) `npm test` 337/337; `npm run check` clean. End to end, all checks passed: run,
+run5 218, run6 186, run8 104, run9 52, run10 136, run11 68, run13 47, run14 137, run15 89, run16 131. run7 147 of 148 (only the opt-in
+cmark-gfm check).
+
+**run12** (files handed over to a running MDEdit) passed in 2 of 4 full runs, 32 of 32. In the other two, one window of 27 came to the
+front and lost it again about half a second later. `os-launch.ps1` now names what takes the front. In five more runs of that section two
+passed; in the other three, one window each lost the front to a **Windows Terminal** window, a program of the user's that was
+running on the PC and was left alone. All files opened, in front, with their content. The first two failures came before the
+check named the program; the pattern is the same. Not a fault of MDEdit, and not hidden: the check still fails when it happens.
