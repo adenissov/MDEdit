@@ -7,7 +7,11 @@ How it works: `README.md`. Last changed 2026-12-31.
 
 The batch in work. One at a time.
 
-*(nothing; the preparation for GitHub is next, then M21)*
+**M22** (target 0.1.0-rc.16), ahead of the preparation for GitHub and M21 (user, 2026-12-31):
+
+| # | Item | Kind | Severity | Lane | Title |
+|---|---|---|---|---|---|
+| 1 | [CR-016](CR-016.md) | change request | wish | Small | The syntax colours of VS Code's classic light and dark themes; YAML values coloured |
 
 ## Fixed, waiting for the user's check
 
@@ -134,7 +138,6 @@ Then the user decides where M21 is developed: on GitHub only if step 3 shows tha
 
 | Item | Kind | Severity | Lane | Title | Open point |
 |---|---|---|---|---|---|
-| [CR-016](CR-016.md) | change request | wish | Feature | The syntax colours of VS Code's classic light and dark themes; YAML values coloured | Points 1–4, and which batch; suggested: M21 |
 | [BUG-021](BUG-021.md) | bug | minor | Small | A paste test fails now and then on a slow PC, because its time limit is tight | Which batch; suggested: M21 |
 | [BUG-022](BUG-022.md) | bug | minor | Small | An export ignores the picture choice of a `<picture>` that stands outside an HTML block | Which batch |
 | [BUG-023](BUG-023.md) | bug | minor | Small | Exporting a document with very deeply nested HTML takes minutes | Which batch |
