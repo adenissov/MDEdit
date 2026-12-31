@@ -102,6 +102,19 @@ The batch in work. One at a time.
 
 In order. The next batch is taken from the top.
 
+**First, after M20 and before M21: preparing development on GitHub** (user, 2026-12-30). Process work, no change
+to the program and no build of its own:
+
+| # | Step | Done when |
+|---|---|---|
+| 1 | The working rules in a `CLAUDE.md` in the repository, without private details | A session that has only the repository knows the rules, the lanes and the gates |
+| 2 | A place for the hidden (holdout) cases outside this public repository, which the coding agent cannot read; proposed: a private repository | The user has decided the place; the cases run from there |
+| 3 | A trial of the end-to-end suites on GitHub's Windows runners | Each suite has a result there, repeated enough to tell whether it is reliable, compared with the results on the PC |
+
+Then the user decides where M21 is developed: on GitHub only if step 3 shows that the window tests work there.
+
+**M21:**
+
 | Item | Kind | Severity | Lane | Title | Batch |
 |---|---|---|---|---|---|
 | [BUG-015](BUG-015.md) | bug | minor | Small | A small Markdown file with a very wide table takes about 10 seconds to open | M21 (approved 2026-12-30) |
