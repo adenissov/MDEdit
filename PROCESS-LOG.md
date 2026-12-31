@@ -670,6 +670,12 @@ See §4. The publishing decisions:
   moved forward to them at the user's word. Release build **0.1.0-rc.14** from `81266d1`: SHA-256
   `4D26D84E…708794B9`; path check clean, reproducible PE header. Gates: runner 460/460, cargo 243, npm 332, every
   e2e suite (run7 except the opt-in cmark-gfm check). Checklist R1 has the new hash; new section AA.
+- **12-30 – 12-31.** rc.14 pushed and published by the user, the first release that can be downloaded. The CI audit failed on new
+  advisories: BUG-019, M20, the third hotfix. The fixer stopped, as the brief asked, because the new `ammonia` changed what exports
+  contain; the user chose to update and to accept drive letters (BUG-020). An independent security review approved. run12 failed in part of its runs; the
+  check was made to name the program that takes the front, and it was a terminal window of the user's, not MDEdit. Release build **0.1.0-rc.15** from
+  `585751d`: SHA-256 `8505F27A…66FD36B4`; path check clean, reproducible PE header. Gates: runner 460/460, cargo 248, npm 337, every e2e suite (run7 except the
+  opt-in cmark-gfm check). M21 approved (BUG-015, CR-012, CR-014, CR-015); before it, the preparation for development on GitHub.
 
 ---
 

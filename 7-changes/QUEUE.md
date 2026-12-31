@@ -1,20 +1,22 @@
 # Queue
 
 The working order of the items in this folder. The coordinator proposes it; the user decides it.
-How it works: `README.md`. Last changed 2026-12-30.
+How it works: `README.md`. Last changed 2026-12-31.
 
 ## Now
 
 The batch in work. One at a time.
 
-**M20**, a hotfix (target 0.1.0-rc.15; brief: `6-milestones/M20-BRIEF.md`):
+*(nothing; the preparation for GitHub is next, then M21)*
+
+## Fixed, waiting for the user's check
+
+**M20**, a hotfix, built 2026-12-31 as 0.1.0-rc.15 (`6-milestones/M20-REPORT.md`); manual checklist section AB:
 
 | # | Item | Kind | Severity | Lane | Title |
 |---|---|---|---|---|---|
 | 1 | [BUG-019](BUG-019.md) | bug | security | Hotfix | New advisories for dependencies of rc.14 (ammonia 4.2.5; zbus and zvariant; ws, parse5 and other test tools) |
 | 2 | [BUG-020](BUG-020.md) | bug | minor | Small | An export leaves out a picture that raw HTML names by a full Windows path (C:/…) |
-
-## Fixed, waiting for the user's check
 
 **M19**, built 2026-12-30 as 0.1.0-rc.14 (`6-milestones/M19-REPORT.md`); manual checklist section AA:
 

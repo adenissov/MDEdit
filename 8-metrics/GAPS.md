@@ -35,6 +35,10 @@ Since rc.13 (2026-12-26 to 12-29), all by `agent-review` in the reviews of M19: 
 (`minor`) and BUG-018 (`major`, the caret in the dark theme). BUG-013 and BUG-018 had passed every earlier gate and
 are fixed in rc.14. The owner's use brought one change request, CR-013.
 
+Since rc.14 (2026-12-30 to 12-31): BUG-019 (`security`) by `ci-gate`, the third dependency finding of the CI audit; BUG-020 to BUG-023
+(`minor`) by `agent-review` during M20; BUG-020 is fixed in rc.15. The owner's use brought CR-014 and CR-015; the analysis of CR-014
+found four faults in pasted tables that every earlier gate had passed.
+
 Source: the `found-by` field in `../7-changes/`.
 
 ## Contest value (MDEdit)

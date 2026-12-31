@@ -1312,7 +1312,7 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
   - Do: on the other PC, put `mdedit.exe` in a folder of its own (for example `C:\Apps\MDEdit\`). In
     PowerShell: `Get-FileHash C:\Apps\MDEdit\mdedit.exe` (or in cmd:
     `certutil -hashfile C:\Apps\MDEdit\mdedit.exe SHA256`). Double-click `mdedit.exe`.
-  - Expected: the hash is `4D26D84EAB864FAB249B26FC1044900ED74B75F57CAC08E81617485A708794B9` (0.1.0-rc.14, batch M19, commit `81266d1`, 2026-12-30; 21,293,568 bytes). The exe shows the third logo, a blue page with a folded corner and a white `M` and a down arrow drawn with light and shadow, in Explorer and the taskbar; Help > About says `0.1.0-rc.14 (81266d1)`.
+  - Expected: the hash is `8505F27A1E50DA2F4C476B7F1DEA45485EC9CF6AC51212722B4ABA6F66FD36B4` (0.1.0-rc.15, batch M20, commit `585751d`, 2026-12-31; 21,336,576 bytes). The exe shows the third logo, a blue page with a folded corner and a white `M` and a down arrow drawn with light and shadow, in Explorer and the taskbar; Help > About says `0.1.0-rc.15 (585751d)`.
     Windows SmartScreen may say "Windows protected your PC" (the file is not signed): *More info >
     Run anyway*. The window opens with an empty document within about 2–3 s the first time, faster
     afterwards. No message about a missing DLL or Visual C++. If a box says the WebView2 Runtime is
@@ -1365,7 +1365,7 @@ only. R1–R2 can be done at once; R3–R5 run over days; R6 when you stop.
 
 ## S. Changes in 0.1.0-rc.3 (batch M11, added 2026-11-23)
 
-Each step checks one item of `7-changes/`. They were built into rc.3; check them on the current build (rc.14), where S1 reads `0.1.0-rc.14 (81266d1)`. An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.3; check them on the current build (rc.15), where S1 reads `0.1.0-rc.15 (585751d)`. An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **S1. Help > About (CR-001)**
@@ -1427,7 +1427,7 @@ checked it here. Use made-up files in a test folder.
 
 ## T. Changes in 0.1.0-rc.4 (batch M12, added 2026-11-23)
 
-Each step checks one item of `7-changes/`. They were built into rc.4; check them on the current build (rc.14). An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.4; check them on the current build (rc.15). An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **T1. A double-clicked file opens in front (BUG-004)**
@@ -1450,7 +1450,7 @@ checked it here. Use made-up files in a test folder.
 
 - [ ] **T3. Help > About names the author (CR-005)**
   - Do: Help > About.
-  - Expected: `MDEdit 0.1.0-rc.14 (81266d1)`, then "A Markdown editor for Windows.", then
+  - Expected: `MDEdit 0.1.0-rc.15 (585751d)`, then "A Markdown editor for Windows.", then
     "Author: Alexander Denissov", then the WebView2 line. Nothing else personal.
   - Notes / result:
 
@@ -1465,7 +1465,7 @@ checked it here. Use made-up files in a test folder.
 
 ## U. Changes in 0.1.0-rc.7 (batch M13, added 2026-11-24)
 
-Each step checks one item of `7-changes/`. They were built into rc.7; check them on the current build (rc.14). An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.7; check them on the current build (rc.15). An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **U1. Find starts where you clicked, and wraps (CR-007)**
@@ -1496,7 +1496,7 @@ checked it here. Use made-up files in a test folder.
 
 ## V. Changes in 0.1.0-rc.8 (batch M14, added 2026-11-24)
 
-Each step checks one item of `7-changes/`. They were built into rc.8; check them on the current build (rc.14). An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.8; check them on the current build (rc.15). An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **V1. Syntax colours by file type (CR-009)**
@@ -1529,7 +1529,7 @@ checked it here. Use made-up files in a test folder.
 
 ## W. Changes in 0.1.0-rc.9 (batch M15, added 2026-11-25)
 
-Each step checks one item of `7-changes/`. They were built into rc.9; check them on the current build (rc.14). An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.9; check them on the current build (rc.15). An item is closed only when you have
 checked it here. Use made-up files in a test folder.
 
 - [ ] **W1. A `<details>` section folds like GitHub's (BUG-008)**
@@ -1557,7 +1557,7 @@ checked it here. Use made-up files in a test folder.
 
 ## X. Changes in 0.1.0-rc.10 and rc.11 (batch M16, added 2026-11-25)
 
-Each step checks one item of `7-changes/`. They were built into rc.10 and rc.11; check them on the current build (rc.14). An item is closed only when you have
+Each step checks one item of `7-changes/`. They were built into rc.10 and rc.11; check them on the current build (rc.15). An item is closed only when you have
 checked it here.
 
 - [ ] **X1. The app icon from the third logo (CR-010)**
@@ -1582,14 +1582,14 @@ checked it here.
 ## Y. Changes in 0.1.0-rc.12 (batch M17, added 2026-12-08)
 
 A security hotfix: two Rust libraries updated to their patched versions (`url` 2.5.9, `cookie`
-0.18.3). Nothing visible changed. It was built into rc.12; check it on the current build (rc.14). An item is closed only when you have
+0.18.3). Nothing visible changed. It was built into rc.12; check it on the current build (rc.15). An item is closed only when you have
 checked it here.
 
 - [ ] **Y1. The hotfix build works as before (BUG-009)**
   - Do: Help > About. Then open a Markdown file with links and a remote image; click "Allow" on the
     remote-image bar; open a link with its context menu > Open; File > Export as HTML and open it in
     a browser.
-  - Expected: About says `0.1.0-rc.14 (81266d1)`. The remote image loads only after "Allow"; the
+  - Expected: About says `0.1.0-rc.15 (585751d)`. The remote image loads only after "Allow"; the
     link opens in your browser; the HTML export looks as before. No error message.
   - Notes / result:
 
@@ -1597,14 +1597,14 @@ checked it here.
 
 A security hotfix: a Rust library and a UI library updated to their patched versions
 (`serde_json` 1.0.157, `DOMPurify` 3.5.0, the library that cleans HTML in documents). Nothing
-visible changed. It was built into rc.13; check it on the current build (rc.14). An item is closed only when you have checked it here.
+visible changed. It was built into rc.13; check it on the current build (rc.15). An item is closed only when you have checked it here.
 
 - [ ] **Z1. The hotfix build works as before (BUG-011)**
   - Do: Help > About. Then open a made-up Markdown file with an HTML block (for example
     `<details><summary>More</summary>Text</details>` and `<b>bold</b>`), a Mermaid diagram and a
     table. Change a word and save (Ctrl+S); close and reopen it. Copy a paragraph and paste it back.
     File > Export as HTML and open it in a browser.
-  - Expected: About says `0.1.0-rc.14 (81266d1)`. The HTML block, the diagram and the table show as
+  - Expected: About says `0.1.0-rc.15 (585751d)`. The HTML block, the diagram and the table show as
     before; the save, the reopen and the paste work; the HTML export looks as before. No error
     message.
   - Notes / result:
@@ -1652,6 +1652,22 @@ you have checked it here. Use made-up files in a test folder. AA3 to AA5 use you
 - [ ] **AA6. Links still open (BUG-010)**
   - Do: open a web link of a document with its context menu > Open.
   - Expected: it opens in your browser; MDEdit's window keeps the document.
+  - Notes / result:
+
+## AB. Changes in 0.1.0-rc.15 (batch M20, added 2026-12-31)
+
+A security update of the library that cleans HTML for exports. An item is closed only when you have checked it here. Use made-up
+files in a test folder.
+
+- [ ] **AB1. The build and an export (BUG-019)**
+  - Do: Help > About. Open a document with a heading, a table, a link, a picture and an HTML block; File > Export to HTML and to Word; open both files.
+  - Expected: About says `0.1.0-rc.15 (585751d)`. Both files show what the formatted view shows.
+  - Notes / result:
+
+- [ ] **AB2. A picture named by its full path in raw HTML (BUG-020)**
+  - Do: put a picture into the document's folder and write, on a line of its own in the raw view,
+    `<img src="C:/…/picture.png">` with its real full path. Export to HTML. Then name a picture outside the folder and export again.
+  - Expected: the first export shows the picture. The second leaves it out and says so.
   - Notes / result:
 
 ## P. Cleanup
