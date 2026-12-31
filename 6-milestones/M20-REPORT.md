@@ -293,3 +293,69 @@ later gate.
 - **Existing, not filed:** the time limit in `pastetext.test.ts` (§5).
 - `ARCHITECTURE.md` still names older ammonia versions; outside this brief.
 - Not run, as the brief leaves them to others: the other e2e suites, the release build, the security review.
+
+## Independent security review
+
+By an agent that did not write the change. Reviewed: `git diff 5612a89..14e36c4`, and the documents up to `0ae7328`. Experiments
+ran in a copy outside the repository. "Before" below is `5612a89` (ammonia 4.2.5, no letters).
+
+**Verdict: approve.** The 26 letters open nothing but image sources, and those follow the folder rule. No finding blocks the build. R-1
+(test tools only) should be done soon.
+
+### Findings
+
+| # | Severity | Finding |
+|---|---|---|
+| R-1 | Low | **`ws` 8.23.2 has two newer advisories:** GHSA-8862-65x6-997w and GHSA-25qv-j4h4-x525 (both "high", denial of service), fixed in 8.23.4, which npm offers without a major release. So the full `npm audit` now gives **4 high in `ui` and 17 in `e2e`** (7 moderate, 10 high), not the 3 and 16 of §1.1. Scenario: a hostile WebSocket peer stalls a test run. `ws` is not in the program; the audit of shipped packages is still 0. |
+| R-2 | Info, existing | **Print does not apply the folder rule.** Scenario: a stranger's document names `C:/…/private.png`; the user prints it to a PDF file and sends that on; the picture is in it, as it was in the view. ARCHITECTURE §10 says so ("Print keeps what the view shows"). M20 adds the spelling `src="C:/…"` in raw HTML. The same file could be reached in Print before by `file:///C:/…`, `C%3A/…`, `/…`, `../…`, a drive path in `srcset`, or Markdown. |
+| R-3 | Info, existing | **Deeply nested HTML makes the sanitizer very slow.** 100,000 nested `<div>` (500 KB) took 156 s with 4.2.7 and 143 s with 4.2.5. Scenario: exporting a hostile document seems to hang. Only the sanitizer was timed. Worth an item of its own. |
+| R-4 | Info | **A second test with a tight time limit:** `details-review.test.ts`, "close tags with attributes, 500 KB" (107 ms, limit 100 ms) failed once, beside the test of BUG-021 (9344 ms, limit 8000 ms). M20 does not touch either. Belongs in BUG-021. |
+| R-5 | Info | **Two texts are not exact.** §2 says that before M20 an export never took a picture that raw HTML names by a drive path; that is true of `src`, but `srcset` was taken, by the same folder rule. ARCHITECTURE §10 still names ammonia 4.2.5 and does not mention the letters. |
+
+### What was checked
+
+1. **Lock files and sources.** Only the five crates, `ws` and the version changed. The five checksums equal those of the crates.io index and
+   the SHA-256 of the crate files; none is yanked. The `ws` integrity value equals the registry's and the hash of the tarball fetched again.
+   `cargo metadata --locked` accepts the partly hand-made lock file. None of the crates has a build script.
+2. **Upstream.** All six differences were read (test code only in passing). They match their change logs; nothing unrelated to them was seen. zbus and zvariant are
+   not in the Windows build (`cargo tree`). `math` and `set` are not in the allow-list, so RUSTSEC-2026-0716 was not reachable.
+3. **The relaxed check.** ammonia compares schemes only for `href`, `src`, `srcset`, `cite` on four elements, and attributes or elements
+   that the allow-list lacks. So the letters can matter only for the first four; MDEdit's own filter decides `href`, `src` and
+   `srcset`. Tested: 408,576 inputs (every allowed element and 11 others, every allowed attribute and 16 others, 56 values:
+   one-letter schemes, disguised `javascript:`, UNC, `C:x`, device names, streams, mixed `srcset`), in both forms, before and after.
+   - `href`: no difference in any row.
+   - `src` on `img` and `source`: now reaches the rewrite, which keeps only the drive form (`C:/`, `C:\`). `x:alert(1)` and `C:a.png` stay refused.
+     `C:/NUL`, `C:/con.png` and `C:/a.png:s` pass the sanitizer, but `images::resolve` refuses them before a file is opened (read in the code), as it
+     does for the view.
+   - `srcset` and `cite`: they only lose values, such as `javascript:` and `data:`.
+   - All other attributes: no difference.
+   - 200,000 random pieces of broken HTML: no panic in either version, and no difference except in `src`, `srcset` and `cite`.
+4. **The folder rule, on the final output.** A document named 15 pictures outside its folder, each in another way (drive path with `/`, `\`, lower
+   case, entity, `srcset`, `<source>`, `..`, through a junction inside the folder, hidden in `<details>`, `file:`, `%3A`, rooted, relative, Markdown).
+   HTML embedded, HTML linked (beside the document and elsewhere), the page body for PDF, and DOCX: **none of the 15 pictures, and
+   none of their names, is in the output**; nothing was copied; all 15 are counted as left out. The pictures inside the folder are there.
+   HTML and DOCX hold no path of the disk. The page body for PDF holds the address of an inside picture as the document wrote it. An export that
+   contains a picture named by a full path shows that the path was right; `file:///` did that before too.
+5. **The tests.** 4.2.7 without the letters: 6 passed, 3 failed, and the new folder-rule test fails too. 4.2.5 without the letters: 6 passed, 3 failed. The names are
+   those of §2. The only line removed from `sanitize.rs` is the old scheme list; no expected result changed. `144222b` is a
+   legitimate correction: only the input changed, and the export does clean each inline tag by itself (`html.rs`), so the first input could not work with any path (BUG-022).
+6. **Version and privacy.** `0.1.0-rc.15` in 6 files, 7 lines; no rc.14 left. The added lines and commit messages up to `0ae7328` hold no
+   account or machine name, local path, clock time or private email. Commit dates are in UTC.
+
+### Runs
+
+| Run | Result |
+|---|---|
+| `cargo audit` | 0 vulnerabilities, exit 0; 11 allowed warnings; 540 crates |
+| `npm audit --omit=dev --audit-level=moderate`, `ui` / `e2e` | 0 / 0 |
+| `npm audit`, `ui` / `e2e` | 4 / 17 (R-1) |
+| `cargo test --workspace --locked` | 248 passed, 0 failed, 2 ignored |
+| `npm test` | first run 335 of 337, both failures time limits (R-4); second run **337 of 337** |
+| Runner, suite and holdout (with its release build of the two tools) | 460/460, must 0/970, should 0/184; 15 properties ok, 2 not implemented |
+
+### Not checked
+
+- The real application: run8, run10 and the other e2e suites, a real print, and the bytes of a finished PDF file.
+- `npm run check`, the fuzz seeds, and generating the notices again (their difference was read: three lines, only the version).
+- A mapped network drive and a real network share; the code that refuses them did not change.
+- The release build of the program.
