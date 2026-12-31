@@ -27,6 +27,15 @@ describe("HTML sanitizer (§9.3)", () => {
     });
   }
 
+  // BUG-020: what the view does with one-letter schemes outside images; the export's list is in
+  // `sanitize.rs` (`a_one_letter_scheme_opens_nothing_but_an_image`).
+  it("drops one-letter schemes from every URL attribute that is not an image's", () => {
+    for (const c of "abcdefghijklmnopqrstuvwxyz") expect(sanitize(`<a href="${c}:x">x</a><a href="${c}:/x">x</a>`)).toBe("<a>x</a><a>x</a>");
+    for (const t of ["blockquote", "q", "ins", "del", "p"]) expect(sanitize(`<${t} cite="x:a">x</${t}>`)).toBe(`<${t}>x</${t}>`);
+    expect(sanitize('<img longdesc="x:a" usemap="x:a" alt="i">')).toBe('<img alt="i">');
+    expect(sanitize('<p action="x:a" itemtype="x:a">x</p>')).toBe("<p>x</p>");
+  });
+
   it("applies exactly the GitHub allow-list of sanitize.json", async () => {
     const allow = (await import("./sanitize.json")).default;
     const box = win.document.createElement("div");

@@ -18,7 +18,7 @@ unicode-width.workspace = true
 smol_str.workspace = true
 ts-rs.workspace = true
 # Export (milestone 8, §10): the HTML sanitizer of exports, and the DOCX package (a ZIP archive).
-ammonia = "4.2.5"
+ammonia = "4.2.7"
 flate2 = "1.1"
 crc32fast = "1.5"
 base64 = "0.22"

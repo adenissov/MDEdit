@@ -679,6 +679,47 @@ export async function images(work, log) {
   return results;
 }
 
+// ---- 5a. pictures that raw HTML names by a drive path (BUG-020) ---------------------------------
+
+export async function drives(work, log) {
+  live = log;
+  const results = [];
+  const red = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEklEQVR4nGP4z8CAB+GTG8HSALfKY52fTcuYAAAAAElFTkSuQmCC", "base64");
+  const dir = join(work, "drives");
+  mkdirSync(dir, { recursive: true });
+  for (const f of ["a.png", "b.png"]) writeFileSync(join(dir, f), red);
+  const slash = (f) => join(dir, f).replace(/\\/g, "/");
+  const lower = (f) => join(dir, f).replace(/^[A-Z]:/, (d) => d.toLowerCase());
+  const file = join(dir, "drives.md");
+  writeFileSync(file, `# Drive paths\n\n<p><img src="${slash("a.png")}" alt="one"></p>\n\n<p><img src="${lower("a.png")}" srcset="a.png 1x, ${slash("b.png")} 2x" alt="two"></p>\n\n<picture><source srcset="${lower("b.png")}" media="(min-width: 1px)"><img src="a.png" alt="three"></picture>\n\n<p><a href="${slash("a.png")}">link</a></p>\n`);
+  const { app } = await start(work, "drives", file);
+  // The pictures of an exported file: their sources, and whether the page can decode them.
+  const facts = (html) => app.call(async (h) => {
+    const d = new DOMParser().parseFromString(h, "text/html");
+    const of = (n) => (d.querySelector(`img[alt="${n}"]`)?.closest("picture")?.querySelector("source") ?? d.querySelector(`img[alt="${n}"]`))?.getAttribute("srcset") ?? null;
+    const srcs = [...d.querySelectorAll("article img")].map((i) => i.getAttribute("src"));
+    const widths = await Promise.all(srcs.map((s) => new Promise((r) => { const i = new Image(); i.onload = () => r(i.naturalWidth); i.onerror = () => r(0); i.src = s ?? ""; if (!s) r(0); })));
+    return { srcs, widths, two: of("two"), three: of("three"), link: [...d.querySelectorAll("article a")].find((a) => a.textContent === "link")?.getAttribute("href") ?? null };
+  }, html);
+  try {
+    const embedded = join(dir, "embedded.html");
+    await exportVia(app, "html", embedded);
+    const e = await facts(readFileSync(embedded, "utf8"));
+    const data = /^data:image\/png;base64,/;
+    check(results, "embedded: all three pictures are in the HTML file and can be shown", e.srcs.length === 3 && e.srcs.every((s) => data.test(s ?? "")) && e.widths.every((w) => w === 4), JSON.stringify(e.widths));
+    check(results, "embedded: the srcset of the img (1x relative, 2x drive path) and of the source are there", (e.two?.match(/data:image\/png;base64,/g) ?? []).length === 2 && / 1x, data:.* 2x$/.test(e.two ?? "") && data.test(e.three ?? ""), `${e.two?.length} ${e.three?.length}`);
+    check(results, "a link to a drive path is still not a link", e.link === null, String(e.link));
+    const beside = join(dir, "beside.html");
+    await exportVia(app, "html", beside, "copy");
+    const b = await facts(readFileSync(beside, "utf8"));
+    check(results, "linked beside the document: relative sources only, no drive path", JSON.stringify(b.srcs) === '["a.png","a.png","a.png"]' && b.two === "a.png 1x, b.png 2x" && b.three === "b.png", JSON.stringify(b));
+    check(results, "no errors in the page", (await errors(app)).length === 0, JSON.stringify(await errors(app)));
+  } finally {
+    await app.close();
+  }
+  return results;
+}
+
 // ---- 6. the corpus: real documents export to every format ---------------------------------------
 
 export async function corpus(work, log) {

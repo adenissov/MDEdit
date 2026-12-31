@@ -32,6 +32,11 @@ const DROP_WITH_CONTENT: [&str; 23] = [
     "mi", "mn", "mo", "ms", "mtext",
 ];
 
+/// The drive letters: `ammonia` takes `C:/a.png` for a URL of the scheme `c` and would remove an image
+/// source with it (BUG-020). Past its check, the filter below decides: `href_allowed` refuses every
+/// such link, and the rewrite takes only a drive path.
+const DRIVE_LETTERS: [&str; 26] = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z"];
+
 /// Rewrites an image source as written in the document; `None` removes it.
 pub type Rewrite<'a> = &'a (dyn Fn(&str) -> Option<String> + Send + Sync);
 
@@ -141,7 +146,7 @@ fn sanitize_with(html: &str, rewrite: Rewrite, export: bool) -> String {
     let attributes: HashSet<&str> = list.attributes.iter().map(String::as_str).collect();
     let drop: HashSet<&str> = DROP_WITH_CONTENT.iter().copied().filter(|t| !tags.contains(t)).collect();
     // Every scheme an attribute may hold before the filter decides (`file:` images are local files).
-    let schemes: HashSet<&str> = ["http", "https", "mailto", "file"].into_iter().collect();
+    let schemes: HashSet<&str> = ["http", "https", "mailto", "file"].into_iter().chain(DRIVE_LETTERS).collect();
     // Image sources are rewritten after cleaning (ammonia's filter must be `'static`): the filter
     // leaves a placeholder that names the source it saw.
     let nonce = format!("mdeditsrc{:x}{:x}n", CALLS.fetch_add(1, Ordering::Relaxed), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.subsec_nanos()).unwrap_or(0));
@@ -283,6 +288,111 @@ mod tests {
             }
         }
         assert!(failures.is_empty(), "{}", failures.join("\n"));
+    }
+
+    /// `sanitize` and `sanitize_export` of the same HTML, checked to be the same.
+    fn both(html: &str) -> String {
+        let (view, export) = (sanitize(html, &protocol), sanitize_export(html, &protocol));
+        assert_eq!(view, export, "{html}");
+        view
+    }
+
+    #[test]
+    fn a_drive_path_is_a_local_image_not_a_scheme() {
+        // BUG-020: ammonia takes the drive letter for a URL scheme (its `src`; from 4.2.6 `srcset` too).
+        const L: &str = "http://mdimg.localhost/local?src=";
+        for (html, want) in [
+            (r#"<img src="C:/p/a.png">"#, format!(r#"<img src="{L}C%3A%2Fp%2Fa.png">"#)),
+            (r#"<img src="C:\p\a.png">"#, format!(r#"<img src="{L}C%3A%5Cp%5Ca.png">"#)),
+            (r#"<img src="z:/p/a.png">"#, format!(r#"<img src="{L}z%3A%2Fp%2Fa.png">"#)),
+            (r#"<img srcset="C:/p/a.png">"#, format!(r#"<img srcset="{L}C%3A%2Fp%2Fa.png">"#)),
+            (r#"<img srcset="d:\p\a.png 2x">"#, format!(r#"<img srcset="{L}d%3A%5Cp%5Ca.png 2x">"#)),
+            (r#"<img srcset="a.png 1x, C:/p/b.png 2x">"#, format!(r#"<img srcset="{L}a.png 1x, {L}C%3A%2Fp%2Fb.png 2x">"#)),
+            (r#"<img srcset="C:\p\a.png 100w, img/b.png 200w">"#, format!(r#"<img srcset="{L}C%3A%5Cp%5Ca.png 100w, {L}img%2Fb.png 200w">"#)),
+            (r#"<picture><source src="c:/p/a.png"></picture>"#, format!(r#"<picture><source src="{L}c%3A%2Fp%2Fa.png"></picture>"#)),
+            (r#"<picture><source srcset="C:/p/a.png 1x, https://x.example/b.png 2x"></picture>"#, format!(r#"<picture><source srcset="{L}C%3A%2Fp%2Fa.png 1x, http://mdimg.localhost/remote?u=https%3A%2F%2Fx.example%2Fb.png 2x"></picture>"#)),
+        ] {
+            assert_eq!(both(html), want, "{html}");
+        }
+        // Every letter, in both cases; the rewrite sees the source as written.
+        for c in ('a'..='z').chain('A'..='Z') {
+            for a in ["src", "srcset"] {
+                assert_eq!(sanitize(&format!(r#"<img {a}="{c}:/p.png">"#), &|s: &str| Some(format!("[{s}]"))), format!(r#"<img {a}="[{c}:/p.png]">"#));
+            }
+        }
+    }
+
+    #[test]
+    fn srcset_sources_come_out_as_with_ammonia_4_2_5() {
+        // BUG-019: ammonia 4.2.6 checks and rewrites `srcset` itself; these came out the same before.
+        const L: &str = "http://mdimg.localhost/local?src=";
+        const R: &str = "http://mdimg.localhost/remote?u=";
+        for (srcset, want) in [
+            ("a.png", Some(format!("{L}a.png"))),
+            ("../i/a%20b.png 1.50x", Some(format!("{L}..%2Fi%2Fa%2520b.png 1.50x"))),
+            ("a.png 1x,b.png 2x", Some(format!("{L}a.png 1x, {L}b.png 2x"))),
+            ("a.png 100w, b.png 200w 100h", Some(format!("{L}a.png 100w, {L}b.png 200w 100h"))),
+            ("file:///C:/p/a.png 2x", Some(format!("{L}file%3A%2F%2F%2FC%3A%2Fp%2Fa.png 2x"))),
+            ("https://x.example/a.png 1x, HTTP://x.example/b.png 2x", Some(format!("{R}https%3A%2F%2Fx.example%2Fa.png 1x, {R}HTTP%3A%2F%2Fx.example%2Fb.png 2x"))),
+            ("javascript:alert(1)", None),
+            ("a.png 1x, javascript:alert(1) 2x", None),
+            ("javascript:alert(1) junk, b.png", None),
+            ("data:image/png;base64,AAAA 2x", None),
+            ("blob:x", None),
+            ("ftp://x.example/a.png", None),
+            ("x:alert(1)", None),
+            ("C:a.png", None),
+            ("", None),
+        ] {
+            let want = want.map_or(String::new(), |w| format!(r#" srcset="{w}""#));
+            assert_eq!(both(&format!(r#"<img srcset="{srcset}" alt="s">"#)), format!(r#"<img{want} alt="s">"#), "{srcset}");
+            assert_eq!(both(&format!(r#"<picture><source srcset="{srcset}" media="print"></picture>"#)), format!(r#"<picture><source{want} media="print"></picture>"#), "{srcset}");
+        }
+    }
+
+    #[test]
+    fn a_one_letter_scheme_opens_nothing_but_an_image() {
+        // BUG-020: letting drive letters through ammonia's check must leave links refused. Every line
+        // here gives the same with ammonia 4.2.5 and no letters.
+        for href in [
+            "x:alert(1)", "X:alert(1)", "x://host/a", "&#120;:alert(1)", "x&colon;alert(1)", " x:a", "x:&#9;a", "&#10;x:a", "C:/p/a.md", "C:\\p\\a.md", "c:a.md", "c&Tab;:/p/a.md",
+            "javascript:alert(1)", "JaVaScRiPt:alert(1)", " javascript:alert(1)", "jav&#x09;ascript:alert(1)", "java&#10;script:alert(1)", "&#106;avascript:alert(1)", "&#x6A;&#x61;vascript&colon;alert(1)",
+            "j:avascript:alert(1)", "&#1;javascript:alert(1)", "data:text/html,x", "DATA:text/html,x", "vbscript:msgbox(1)", "VbScript:msgbox(1)", "file:///C:/p/a.md",
+        ] {
+            assert_eq!(both(&format!(r#"<a href="{href}">x</a>"#)), "<a>x</a>", "{href}");
+        }
+        for c in 'a'..='z' {
+            assert_eq!(both(&format!(r#"<a href="{c}:x">x</a><a href="{c}:/x">x</a><a href="{c}://x/">x</a>"#)), "<a>x</a><a>x</a><a>x</a>");
+        }
+        // An image source with a letter that is not a drive path is refused by the rewrite.
+        for src in ["x:alert(1)", "x:a.png", "C:a.png", "x:"] {
+            assert_eq!(both(&format!(r#"<img src="{src}" alt="s">"#)), r#"<img alt="s">"#, "{src}");
+        }
+        // `src` and `srcset` stay removed elsewhere.
+        assert_eq!(both(r#"<p src="x:/a" srcset="x:/a">x</p>"#), "<p>x</p>");
+        // Attributes no browser follows on these elements keep such a value, as before (the view drops
+        // it: `sanitize.test.ts`). None of the elements that would follow one is allowed (`form`, `base`).
+        for html in [
+            r#"<blockquote cite="x:a">x</blockquote>"#, r#"<q cite="C:/p/a.md">x</q>"#, r#"<ins cite="x:a">x</ins>"#, r#"<del cite="x:a">x</del>"#, r#"<p cite="x:a">x</p>"#,
+            r#"<img longdesc="x:a">"#, r#"<p action="x:a">x</p>"#, r##"<img usemap="x:a">"##, r#"<p itemscope="" itemtype="x:a">x</p>"#,
+        ] {
+            assert_eq!(both(html), html);
+        }
+        assert_eq!(both(r#"<form action="x:a"><button formaction="x:a">b</button></form><base href="x:/">"#), "b");
+    }
+
+    #[test]
+    fn cite_keeps_only_the_schemes_ammonia_checks() {
+        // From ammonia 4.2.6 (BUG-019); before, every value stayed.
+        for t in ["blockquote", "q", "ins", "del"] {
+            for cite in ["https://x.example/", "http://x.example/", "mailto:a@b.c", "notes.md", "#top"] {
+                let html = format!(r#"<{t} cite="{cite}">x</{t}>"#);
+                assert_eq!(both(&html), html);
+            }
+            for cite in ["javascript:alert(1)", "java&#10;script:alert(1)", "data:text/html,x", "vbscript:x", "ftp://x.example/", "urn:isbn:0"] {
+                assert_eq!(both(&format!(r#"<{t} cite="{cite}">x</{t}>"#)), format!("<{t}>x</{t}>"), "{cite}");
+            }
+        }
     }
 
     #[test]
