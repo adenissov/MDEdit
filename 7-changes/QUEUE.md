@@ -12,6 +12,7 @@ The batch in work. One at a time.
 | # | Item | Kind | Severity | Lane | Title |
 |---|---|---|---|---|---|
 | 1 | [BUG-019](BUG-019.md) | bug | security | Hotfix | New advisories for dependencies of rc.14 (ammonia 4.2.5; zbus and zvariant; ws, parse5 and other test tools) |
+| 2 | [BUG-020](BUG-020.md) | bug | minor | Small | An export leaves out a picture that raw HTML names by a full Windows path (C:/…) |
 
 ## Fixed, waiting for the user's check
 
@@ -108,7 +109,7 @@ to the program and no build of its own:
 | # | Step | Done when |
 |---|---|---|
 | 1 | The working rules in a `CLAUDE.md` in the repository, without private details | A session that has only the repository knows the rules, the lanes and the gates |
-| 2 | A place for the hidden (holdout) cases outside this public repository, which the coding agent cannot read; proposed: a private repository | The user has decided the place; the cases run from there |
+| 2 | A place for the hidden (holdout) cases outside this public repository, which the coding agent cannot read; proposed: a private repository | The cases run from there (a private repository: user, 2026-12-30) |
 | 3 | A trial of the end-to-end suites on GitHub's Windows runners | Each suite has a result there, repeated enough to tell whether it is reliable, compared with the results on the PC |
 
 Then the user decides where M21 is developed: on GitHub only if step 3 shows that the window tests work there.

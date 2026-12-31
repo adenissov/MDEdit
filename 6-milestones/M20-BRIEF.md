@@ -29,6 +29,22 @@ It is run the way M18 was (`M18-BRIEF.md`, `M18-REPORT.md`). Where they differ, 
    test changes.** If the view (DOMPurify) and the export now differ, stop and report.
 6. `cargo audit`: **0 vulnerabilities**. `npm audit --omit=dev --audit-level=moderate`: 0.
 
+## 2a. Added after the first look (user, 2026-12-30): BUG-020
+
+The update changes exports: `ammonia` 4.2.6 and later check `srcset` and `cite` against the schemes, and a
+drive path (`C:/…`) is taken for a scheme. The user decided: update, and accept drive letters.
+
+1. **Failing tests first**, in Rust, and as shared vectors where the view and the export can be compared: `img` and `source`
+   with `src` and `srcset` on a drive path (`C:/`, `C:\`, lower case, mixed with relative sources and descriptors).
+2. **The change:** the 26 single letters are added to the schemes in `sanitize.rs`, nothing else.
+3. **Tests that nothing else opened:** `href` with `x:…`, `C:/…`, `javascript:` in its known disguises, `data:`,
+   `vbscript:`; `cite`, `longdesc` and every other URL attribute of the allow-list with a one-letter scheme: the result
+   is written down, compared with 4.2.5, and harmless. In the view and in both forms (`sanitize`, `sanitize_export`).
+4. **Accepted differences from before:** `cite` loses schemes that are not allowed, and `srcset` loses malformed
+   http URLs. Neither shows a picture today. They are named in the report.
+5. An export in the real application (run8 or a check beside it) shows such a picture in the HTML file.
+6. The security review examines §2a separately, also for single-letter protocol handlers.
+
 ## 3. Gates
 
 - `cargo test --workspace` in `mdedit/`; `npm test` and `npm run check` in `mdedit/ui`.
