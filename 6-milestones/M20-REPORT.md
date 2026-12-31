@@ -362,3 +362,15 @@ R-1 is older than M20, and R-2 concerns test tools only.
 - `npm run check`, the fuzz seeds, and generating the notices again (their difference was read: three lines, only the version).
 - A mapped network drive and a real network share; the code that refuses them did not change.
 - The release build of the program.
+
+## After the review
+
+(Coordinator, 2026-12-31.) The review approved the batch. What was done about its findings:
+
+- **R-1** is BUG-023, **R-4** was added to BUG-021. Neither comes from M20.
+- **R-2:** `ws` is now 8.23.4 in `ui` and `e2e` (lock files only, within the range its users allow; checksums as the
+  registry gives them). The full audits are back to 3 (`ui`) and 16 (`e2e`), test tools only; shipped packages 0.
+- **R-3** is the documented rule that Print shows what the view shows; unchanged, put to the user again.
+- **R-5:** ARCHITECTURE §10 is corrected. For §2 of this report: before M20 an export did take a drive-path picture from
+  `srcset`, by the same folder rule, only not from `src`.
+- The difference in `cite` for malformed http URLs, which the brief had not named, is accepted: it is not visible.

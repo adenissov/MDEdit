@@ -134,6 +134,7 @@ Then the user decides where M21 is developed: on GitHub only if step 3 shows tha
 |---|---|---|---|---|---|
 | [BUG-021](BUG-021.md) | bug | minor | Small | A paste test fails now and then on a slow PC, because its time limit is tight | Which batch; suggested: M21 |
 | [BUG-022](BUG-022.md) | bug | minor | Small | An export ignores the picture choice of a `<picture>` that stands outside an HTML block | Which batch |
+| [BUG-023](BUG-023.md) | bug | minor | Small | Exporting a document with very deeply nested HTML takes minutes | Which batch |
 | [BUG-014](BUG-014.md) | bug | minor | Small | A list nested about 60 levels deep with Tab cannot be saved, and has no recovery copy | Which batch |
 | [BUG-016](BUG-016.md) | bug | minor | Small | HTML with embedded or local pictures, if dropped into the document, would save placeholder links without the pictures | Which batch |
 | [BUG-017](BUG-017.md) | bug | minor | Small | A paste that loses its layout or formatting because of the size limits says nothing | Which batch |
