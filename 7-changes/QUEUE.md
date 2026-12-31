@@ -134,6 +134,7 @@ Then the user decides where M21 is developed: on GitHub only if step 3 shows tha
 
 | Item | Kind | Severity | Lane | Title | Open point |
 |---|---|---|---|---|---|
+| [CR-016](CR-016.md) | change request | wish | Feature | The syntax colours of VS Code's classic light and dark themes; YAML values coloured | Points 1–4, and which batch; suggested: M21 |
 | [BUG-021](BUG-021.md) | bug | minor | Small | A paste test fails now and then on a slow PC, because its time limit is tight | Which batch; suggested: M21 |
 | [BUG-022](BUG-022.md) | bug | minor | Small | An export ignores the picture choice of a `<picture>` that stands outside an HTML block | Which batch |
 | [BUG-023](BUG-023.md) | bug | minor | Small | Exporting a document with very deeply nested HTML takes minutes | Which batch |
