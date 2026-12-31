@@ -31,7 +31,7 @@ Rust crates:
   aho-corasick 1.1.5  Unlicense OR MIT  https://github.com/BurntSushi/aho-corasick
   alloc-no-stdlib 3.0.0  BSD-3-Clause  https://github.com/dropbox/rust-alloc-no-stdlib
   alloc-stdlib 0.3.0  BSD-3-Clause  https://github.com/dropbox/rust-alloc-no-stdlib
-  ammonia 4.2.5  MIT OR Apache-2.0  https://github.com/rust-ammonia/ammonia
+  ammonia 4.2.7  MIT OR Apache-2.0  https://github.com/rust-ammonia/ammonia
   anyhow 1.0.104  MIT OR Apache-2.0  https://github.com/dtolnay/anyhow
   base64 0.22.1  MIT OR Apache-2.0  https://github.com/marshallpierce/rust-base64
   base64 0.23.1  MIT OR Apache-2.0  https://github.com/marshallpierce/rust-base64
@@ -1199,7 +1199,7 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
-Used by: ammonia 4.2.5 (LICENSE-APACHE), crc32fast 1.5.5 (LICENSE-APACHE), ctor 1.0.13 (LICENSE-APACHE), dpi 0.1.2 (LICENSE), hex 0.4.3 (LICENSE-APACHE), json-patch 4.2.0 (LICENSE-APACHE), tao 0.37.2 (LICENSE)
+Used by: ammonia 4.2.7 (LICENSE-APACHE), crc32fast 1.5.5 (LICENSE-APACHE), ctor 1.0.13 (LICENSE-APACHE), dpi 0.1.2 (LICENSE), hex 0.4.3 (LICENSE-APACHE), json-patch 4.2.0 (LICENSE-APACHE), tao 0.37.2 (LICENSE)
 ------------------------------------------------------------------------------
 
 Apache License
@@ -1405,7 +1405,7 @@ Apache License
    limitations under the License.
 
 ------------------------------------------------------------------------------
-Used by: ammonia 4.2.5 (LICENSE-MIT)
+Used by: ammonia 4.2.7 (LICENSE-MIT)
 ------------------------------------------------------------------------------
 
 Copyright (c) 2015-2022 The ammonia Developers
