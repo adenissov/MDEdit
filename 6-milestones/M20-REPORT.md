@@ -299,16 +299,16 @@ later gate.
 By an agent that did not write the change. Reviewed: `git diff 5612a89..14e36c4`, and the documents up to `0ae7328`. Experiments
 ran in a copy outside the repository. "Before" below is `5612a89` (ammonia 4.2.5, no letters).
 
-**Verdict: approve.** The 26 letters open nothing but image sources, and those follow the folder rule. No finding blocks the build. R-1
-(test tools only) should be done soon.
+**Verdict: approve.** The 26 letters open nothing but image sources, and those follow the folder rule. No finding blocks the build:
+R-1 is older than M20, and R-2 concerns test tools only.
 
 ### Findings
 
 | # | Severity | Finding |
 |---|---|---|
-| R-1 | Low | **`ws` 8.23.2 has two newer advisories:** GHSA-8862-65x6-997w and GHSA-25qv-j4h4-x525 (both "high", denial of service), fixed in 8.23.4, which npm offers without a major release. So the full `npm audit` now gives **4 high in `ui` and 17 in `e2e`** (7 moderate, 10 high), not the 3 and 16 of §1.1. Scenario: a hostile WebSocket peer stalls a test run. `ws` is not in the program; the audit of shipped packages is still 0. |
-| R-2 | Info, existing | **Print does not apply the folder rule.** Scenario: a stranger's document names `C:/…/private.png`; the user prints it to a PDF file and sends that on; the picture is in it, as it was in the view. ARCHITECTURE §10 says so ("Print keeps what the view shows"). M20 adds the spelling `src="C:/…"` in raw HTML. The same file could be reached in Print before by `file:///C:/…`, `C%3A/…`, `/…`, `../…`, a drive path in `srcset`, or Markdown. |
-| R-3 | Info, existing | **Deeply nested HTML makes the sanitizer very slow.** 100,000 nested `<div>` (500 KB) took 156 s with 4.2.7 and 143 s with 4.2.5. Scenario: exporting a hostile document seems to hang. Only the sanitizer was timed. Worth an item of its own. |
+| R-1 | Low, existing | **Deeply nested HTML makes the sanitizer very slow.** 100,000 nested `<div>` (500 KB) took 156 s with 4.2.7 and 143 s with 4.2.5, and an export cleans an HTML block more than once. Scenario: a stranger's document whose export seems to hang. No data is lost or leaked. Only the sanitizer was timed, not an export in the program. M20 did not cause it; it needs an item of its own. |
+| R-2 | Low | **`ws` 8.23.2 has two newer advisories:** GHSA-8862-65x6-997w and GHSA-25qv-j4h4-x525 (both "high", denial of service), fixed in 8.23.4, which npm offers without a major release. So the full `npm audit` now gives **4 high in `ui` and 17 in `e2e`** (7 moderate, 10 high), not the 3 and 16 of §1.1. Scenario: a hostile WebSocket peer stalls a test run. `ws` is not in the program; the audit of shipped packages is still 0. |
+| R-3 | Info, existing | **Print does not apply the folder rule.** Scenario: a stranger's document names `C:/…/private.png`; the user prints it to a PDF file and sends that on; the picture is in it, as it was in the view. ARCHITECTURE §10 says so ("Print keeps what the view shows"). M20 adds the spelling `src="C:/…"` in raw HTML. The same file could be reached in Print before by `file:///C:/…`, `C%3A/…`, `/…`, `../…`, a drive path in `srcset`, or Markdown. |
 | R-4 | Info | **A second test with a tight time limit:** `details-review.test.ts`, "close tags with attributes, 500 KB" (107 ms, limit 100 ms) failed once, beside the test of BUG-021 (9344 ms, limit 8000 ms). M20 does not touch either. Belongs in BUG-021. |
 | R-5 | Info | **Two texts are not exact.** §2 says that before M20 an export never took a picture that raw HTML names by a drive path; that is true of `src`, but `srcset` was taken, by the same folder rule. ARCHITECTURE §10 still names ammonia 4.2.5 and does not mention the letters. |
 
@@ -324,10 +324,13 @@ ran in a copy outside the repository. "Before" below is `5612a89` (ammonia 4.2.5
    `srcset`. Tested: 408,576 inputs (every allowed element and 11 others, every allowed attribute and 16 others, 56 values:
    one-letter schemes, disguised `javascript:`, UNC, `C:x`, device names, streams, mixed `srcset`), in both forms, before and after.
    - `href`: no difference in any row.
-   - `src` on `img` and `source`: now reaches the rewrite, which keeps only the drive form (`C:/`, `C:\`). `x:alert(1)` and `C:a.png` stay refused.
+   - `src` on `img` and `source`: now reaches the rewrite, which keeps the drive form (`C:/`, `C:\`). `x:alert(1)` and `C:a.png` stay refused.
+     A letter with a tab or line break before the colon (`j&#10;:…`) now passes the rewrite as a relative name; `images::resolve` refuses it
+     because of the colon, so no file is opened (the tab form was run through the export code: nothing found).
      `C:/NUL`, `C:/con.png` and `C:/a.png:s` pass the sanitizer, but `images::resolve` refuses them before a file is opened (read in the code), as it
      does for the view.
-   - `srcset` and `cite`: they only lose values, such as `javascript:` and `data:`.
+   - `srcset` and `cite`: they only lose values, such as `javascript:` and `data:`. In a few `srcset` rows words of the document stay after the
+     rewritten address (`…/local?src=C%3A%2Fa.png https://evil/x`). A browser reads them as an invalid descriptor, not as an address; the same before M20.
    - All other attributes: no difference.
    - 200,000 random pieces of broken HTML: no panic in either version, and no difference except in `src`, `srcset` and `cite`.
 4. **The folder rule, on the final output.** A document named 15 pictures outside its folder, each in another way (drive path with `/`, `\`, lower
@@ -348,7 +351,7 @@ ran in a copy outside the repository. "Before" below is `5612a89` (ammonia 4.2.5
 |---|---|
 | `cargo audit` | 0 vulnerabilities, exit 0; 11 allowed warnings; 540 crates |
 | `npm audit --omit=dev --audit-level=moderate`, `ui` / `e2e` | 0 / 0 |
-| `npm audit`, `ui` / `e2e` | 4 / 17 (R-1) |
+| `npm audit`, `ui` / `e2e` | 4 / 17 (R-2) |
 | `cargo test --workspace --locked` | 248 passed, 0 failed, 2 ignored |
 | `npm test` | first run 335 of 337, both failures time limits (R-4); second run **337 of 337** |
 | Runner, suite and holdout (with its release build of the two tools) | 460/460, must 0/970, should 0/184; 15 properties ok, 2 not implemented |
