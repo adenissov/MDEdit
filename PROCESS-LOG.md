@@ -676,6 +676,11 @@ See §4. The publishing decisions:
   check was made to name the program that takes the front, and it was a terminal window of the user's, not MDEdit. Release build **0.1.0-rc.15** from
   `585751d`: SHA-256 `8505F27A…66FD36B4`; path check clean, reproducible PE header. Gates: runner 460/460, cargo 248, npm 337, every e2e suite (run7 except the
   opt-in cmark-gfm check). M21 approved (BUG-015, CR-012, CR-014, CR-015); before it, the preparation for development on GitHub.
+- **12-31.** rc.15 pushed; the CI and the dependency audit are green. The user asked for VS Code's colours and for coloured YAML (CR-016). VS Code's newest themes
+  have the colours MDEdit had, so Light+ and Dark+ were proposed and approved, and the user had it built at once (M22), ahead of the preparation for
+  GitHub. The independent reviewer found a wrong test expectation, hard-to-read text on the current match and missed YAML keys (all fixed), and an
+  older fault, slow typing in long lines with many short values (BUG-025). Release build **0.1.0-rc.16** from `2227cbb`: SHA-256 `59C501D8…43E47030`; path check clean,
+  reproducible PE header. Gates: runner 460/460, cargo 248, npm 429, every e2e suite (run7 except the opt-in cmark-gfm check).
 
 ---
 

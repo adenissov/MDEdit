@@ -39,6 +39,9 @@ Since rc.14 (2026-12-30 to 12-31): BUG-019 (`security`) by `ci-gate`, the third 
 (`minor`) by `agent-review` during M20; BUG-020 is fixed in rc.15. The owner's use brought CR-014 and CR-015; the analysis of CR-014
 found four faults in pasted tables that every earlier gate had passed.
 
+Since rc.15 (2026-12-31): BUG-024 (`minor`) and BUG-025 (`major`, slow typing in a long line with many short values) by `agent-review` in the review
+of M22; both are older than M22, and BUG-025 had passed the typing measurements of M14, which had no such line. The owner's use brought CR-016.
+
 Source: the `found-by` field in `../7-changes/`.
 
 ## Contest value (MDEdit)

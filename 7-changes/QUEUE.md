@@ -7,13 +7,15 @@ How it works: `README.md`. Last changed 2026-12-31.
 
 The batch in work. One at a time.
 
-**M22** (target 0.1.0-rc.16), ahead of the preparation for GitHub and M21 (user, 2026-12-31):
+*(nothing; the preparation for GitHub is next, then M21)*
+
+## Fixed, waiting for the user's check
+
+**M22**, built 2026-12-31 as 0.1.0-rc.16 (`6-milestones/M22-REPORT.md`); manual checklist section AC:
 
 | # | Item | Kind | Severity | Lane | Title |
 |---|---|---|---|---|---|
 | 1 | [CR-016](CR-016.md) | change request | wish | Small | The syntax colours of VS Code's classic light and dark themes; YAML values coloured |
-
-## Fixed, waiting for the user's check
 
 **M20**, a hotfix, built 2026-12-31 as 0.1.0-rc.15 (`6-milestones/M20-REPORT.md`); manual checklist section AB:
 
