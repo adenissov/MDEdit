@@ -677,4 +677,36 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
         assert_eq!(protocol_url("https://x.example/a.png"), "http://mdimg.localhost/remote?u=https%3A%2F%2Fx.example%2Fa.png");
     }
+
+    /// SP-1 for BUG-020: a picture that raw HTML names by a drive path, in `src` or `srcset`, goes into
+    /// an export only from the document's folder.
+    #[test]
+    fn a_drive_path_in_raw_html_is_exported_only_from_the_documents_folder() {
+        let root = std::env::temp_dir().join(format!("mdedit-bug020-{}", std::process::id()));
+        let a = root.join("a");
+        std::fs::create_dir_all(&a).unwrap();
+        let png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+        for p in [root.join("secret.png"), root.join("secret2.png"), a.join("in.png"), a.join("in2.png")] {
+            std::fs::write(p, &png).unwrap();
+        }
+        let abs = |p: std::path::PathBuf| p.to_string_lossy().replace('\\', "/");
+        let (secret, secret2, inside, inside2) = (abs(root.join("secret.png")), abs(root.join("secret2.png")), abs(a.join("in.png")), abs(a.join("in2.png")));
+        let md = format!("<p><img src=\"{secret}\"><img src=\"{inside}\" srcset=\"{inside2} 1x, {secret2} 2x\"></p>\n");
+        let doc = mdedit_core::parse::parse_generation(0, std::sync::Arc::from(md.as_str())).doc;
+        let srcs = mdedit_core::export::assets::image_sources(&doc);
+        assert_eq!(srcs.len(), 4, "{srcs:?}");
+        let load = |src: &str| {
+            let path = crate::protocol::local_path(src, Some(&a)).ok()?;
+            let bytes = std::fs::read(&path).ok()?;
+            Some(Found { content_type: crate::images::sniff(&bytes)?, bytes: Arc::new(bytes), path: Some(path) })
+        };
+        for format in [Format::Html, Format::Pdf, Format::Docx] {
+            let (found, outside) = export_images(srcs.clone(), format, Some(&a), load);
+            let mut kept: Vec<&String> = found.keys().collect();
+            kept.sort();
+            assert_eq!(kept, vec![&inside, &inside2], "{format:?}");
+            assert_eq!(outside, 2, "{format:?}");
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }
